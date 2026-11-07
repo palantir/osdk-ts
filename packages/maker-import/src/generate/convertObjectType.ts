@@ -91,14 +91,18 @@ export function convertObjectType(
 }
 
 function mapObjectStatus(
-  status: string,
+  status: Ontologies.ObjectTypeFullMetadata["objectType"]["status"],
 ): "active" | "experimental" | undefined {
   switch (status) {
     case "ACTIVE":
       return "active";
     case "EXPERIMENTAL":
       return "experimental";
-    default:
+    case "ENDORSED":
+    case "DEPRECATED":
       return "active";
+    default:
+      status satisfies never;
+      throw new Error("Unknown object status");
   }
 }

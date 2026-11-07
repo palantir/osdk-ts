@@ -53,14 +53,18 @@ export function convertActionType(action: Ontologies.ActionTypeV2): ActionType {
 }
 
 function mapActionStatus(
-  status: string,
+  status: Ontologies.ActionTypeV2["status"],
 ): "active" | "experimental" | "example" {
   switch (status) {
     case "ACTIVE":
       return "active";
     case "EXPERIMENTAL":
       return "experimental";
-    default:
+    case "ENDORSED":
+    case "DEPRECATED":
       return "active";
+    default:
+      status satisfies never;
+      throw new Error("Unknown action status");
   }
 }
