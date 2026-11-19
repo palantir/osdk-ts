@@ -17,7 +17,10 @@
 import type { OntologyDefinition } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
-import { OntologyRidGeneratorImpl } from "./generateRid.js";
+import {
+  OntologyRidGeneratorImpl,
+  ReadableIdGenerator,
+} from "./generateRid.js";
 
 const emptyOntology: OntologyDefinition = {
   ACTION_TYPE: {},
@@ -27,6 +30,42 @@ const emptyOntology: OntologyDefinition = {
   SHARED_PROPERTY_TYPE: {},
   VALUE_TYPE: {},
 };
+
+describe("OntologyRidGeneratorImpl.generateStreamLocator", () => {
+  it("derives canonical stream RIDs from distinct readable identities without changing shape IDs", () => {
+    const generator = new OntologyRidGeneratorImpl(emptyOntology);
+    const local = { type: "id", id: "updates" } as const;
+    const input = { type: "apiName", apiName: "updates" } as const;
+    const localId = ReadableIdGenerator.getForStream(local);
+    const inputId = ReadableIdGenerator.getForStream(input);
+    expect(localId).toBe("stream-datasource-updates");
+    expect(inputId).toBe("stream-input-updates");
+    expect(ReadableIdGenerator.getForStreamColumn(local, "id")).toBe(
+      "stream-datasource-column-updates-id",
+    );
+    expect(ReadableIdGenerator.getForStreamColumn(input, "id")).toBe(
+      "stream-input-column-updates-id",
+    );
+    const localLocator = generator.generateStreamLocator(
+      local,
+      new Set(["id"]),
+    );
+    const inputLocator = generator.generateStreamLocator(
+      input,
+      new Set(["id"]),
+    );
+    expect(localLocator.streamLocatorRid).toBe(
+      `ri.ontology-metadata.temp.stream.${generator.hashString(localId)}`,
+    );
+    expect(inputLocator.streamLocatorRid).toBe(
+      `ri.ontology-metadata.temp.stream.${generator.hashString(inputId)}`,
+    );
+    expect(localLocator).not.toEqual(inputLocator);
+    expect(generator.generateStreamLocator(local, new Set(["other"]))).toEqual(
+      localLocator,
+    );
+  });
+});
 
 describe("OntologyRidGeneratorImpl.generateRidForValueType", () => {
   it("gives different value types at the same semantic version distinct version IDs", () => {

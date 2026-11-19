@@ -85,6 +85,8 @@ type PropertyTypeTypeString = {
   analyzerOverride?: Analyzer;
 };
 
+/** Maximum precision supported by Foundry decimal schemas. */
+export const MAX_DECIMAL_PRECISION = 38;
 /** Precision applied to decimal properties that don't specify one. */
 export const DEFAULT_DECIMAL_PRECISION = 5;
 /** Scale applied to decimal properties that don't specify one. */

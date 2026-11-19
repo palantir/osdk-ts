@@ -43,6 +43,7 @@ import {
   defineOntologyV2,
   type OntologyPackagingOptions,
 } from "../api/defineOntologyV2.js";
+import { generateStreamBlockResult } from "../conversion/toMarketplace/generateStream.js";
 import { getExternalRecommendations } from "../conversion/toMarketplace/RecommendationUtils.js";
 import type {
   ExternalImportedOntologyMetadata,
@@ -318,6 +319,7 @@ export default async function main(
     backingDatasourceLinkApiNames,
     backingMediaSetNames,
     folders,
+    streams,
   } = await loadOntology(
     commandLineOpts.input,
     apiNamespace,
@@ -393,6 +395,16 @@ export default async function main(
       commandLineOpts.randomnessKey,
     );
   }
+
+  const streamGeneratorResults = await Promise.all(
+    streams.map((stream) =>
+      generateStreamBlockResult(
+        stream,
+        commandLineOpts.buildDir,
+        commandLineOpts.randomnessKey,
+      ),
+    ),
+  );
 
   const directDatasourceGeneratorResults = (
     await Promise.all(
@@ -607,6 +619,7 @@ export default async function main(
       blockGeneratorResult,
       ...folderResults,
       ...directDatasourceGeneratorResults,
+      ...streamGeneratorResults,
       ...backingDsGeneratorResults,
       ...backingDsLinkGeneratorResults,
       ...backingMediaSetGeneratorResults,

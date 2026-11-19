@@ -28,6 +28,7 @@ import type {
   RestrictedViewRid,
   SharedPropertyTypeRid,
   StreamLocatorRid,
+  StructFieldApiNameMapping,
   TimeSeriesSyncRid,
   Type,
   ValueTypeReference,
@@ -378,17 +379,26 @@ export class ObjectTypeShapeExtractor {
         );
       case "streamV3":
         const mapping = new Map<PropertyTypeRid, ColumnName>();
+        const streamPropertyTypes = new Map(propertyTypes);
         for (const [rid, info] of Object.entries(
           dsDefinition.streamV3.propertyMapping,
         )) {
+          if (info.type === "editOnly") continue;
           mapping.set(
             rid as PropertyTypeRid,
             this.getColumnNameFromPropertyTypeMappingInfo(info),
           );
+          const type = propertyTypes.get(rid as PropertyTypeRid);
+          if (info.type === "struct" && type !== undefined) {
+            streamPropertyTypes.set(
+              rid as PropertyTypeRid,
+              this.getStreamColumnType(type, info.struct),
+            );
+          }
         }
         return this.getShapesFromStream(
           datasourcesByReadableId,
-          propertyTypes,
+          streamPropertyTypes,
           propertyReadableIdsByRid,
           propertyOutputShapeMap,
           columnReadableIds,
@@ -537,7 +547,38 @@ export class ObjectTypeShapeExtractor {
     ]);
   }
 
-  private getShapesFromStream<T>(
+  private getStreamColumnType(
+    type: Type,
+    mapping: StructFieldApiNameMapping,
+  ): Type {
+    if (type.type === "array")
+      return {
+        ...type,
+        array: {
+          ...type.array,
+          subtype: this.getStreamColumnType(type.array.subtype, mapping),
+        },
+      };
+    if (type.type !== "struct") return type;
+    return {
+      ...type,
+      struct: {
+        ...type.struct,
+        structFields: Object.entries(mapping.mapping).flatMap(
+          ([name, field]) => {
+            const property = type.struct.structFields.find(
+              (candidate) => candidate.apiName === field.apiName,
+            );
+            return property === undefined
+              ? []
+              : [{ ...property, apiName: name }];
+          },
+        ),
+      },
+    };
+  }
+
+  private getShapesFromStream(
     datasourcesByReadableId: Map<ReadableId, DatasourceLocator>,
     propertyTypes: Map<PropertyTypeRid, Type>,
     propertyReadableIdsByRid: Map<PropertyTypeRid, ReadableId>,
@@ -545,7 +586,7 @@ export class ObjectTypeShapeExtractor {
     columnReadableIds: Map<ReadableId, ResolvedDatasourceColumnShape>,
     streamLocatorRid: StreamLocatorRid,
     branchId: BranchId,
-    propertyMapping: Map<PropertyTypeRid, T> | Record<string, T>,
+    propertyMapping: Map<PropertyTypeRid, string> | Record<string, string>,
     ridGenerator: OntologyRidGenerator,
   ): Map<ReadableId, InputShape> {
     const streamLocator: DatasourceLocator = {
@@ -572,7 +613,7 @@ export class ObjectTypeShapeExtractor {
       propertyMapping instanceof Map
         ? propertyMapping
         : new Map(
-            Object.entries(propertyMapping) as Array<[PropertyTypeRid, T]>,
+            Object.entries(propertyMapping) as Array<[PropertyTypeRid, string]>,
           );
 
     const columnShapes = this.getColumnShapes(
@@ -584,7 +625,7 @@ export class ObjectTypeShapeExtractor {
       datasourceReadableId,
       propertyMappingMap,
       ridGenerator,
-      (val: T) => (typeof val === "string" ? val : (val as any)),
+      (column: string) => column,
     );
 
     const datasourceInputShape: TabularDatasourceInputShape = {

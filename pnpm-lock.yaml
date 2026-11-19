@@ -39,6 +39,9 @@ catalogs:
     '@osdk/foundry.ontologies':
       specifier: 2.87.0
       version: 2.87.0
+    '@osdk/foundry.streams':
+      specifier: 2.87.0
+      version: 2.87.0
     '@osdk/foundry.thirdpartyapplications':
       specifier: 2.87.0
       version: 2.87.0
@@ -4734,6 +4737,15 @@ importers:
       '@osdk/api':
         specifier: workspace:~
         version: link:../api
+      '@osdk/foundry.core':
+        specifier: catalog:foundry-platform-typescript
+        version: 2.87.0
+      '@osdk/foundry.ontologies':
+        specifier: catalog:foundry-platform-typescript
+        version: 2.87.0
+      '@osdk/foundry.streams':
+        specifier: catalog:foundry-platform-typescript
+        version: 2.87.0
       '@osdk/generator-converters.ontologyir':
         specifier: workspace:~
         version: link:../generator-converters.ontologyir

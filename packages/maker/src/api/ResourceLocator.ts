@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
-/** Identifies a named resource input. The consumer determines the resource type. */
-export type ResourceLocator = {
-  readonly type: "apiName";
-  readonly apiName: string;
-};
+/** Identifies a package-local resource or a named installation input. The consumer determines the resource type. */
+export type ResourceLocator =
+  | { readonly type: "apiName"; readonly apiName: string }
+  | { readonly type: "id"; readonly id: string };
+
+export function getResourceLocator<T extends ResourceLocator>(
+  resource: T | { readonly locator: T },
+): T {
+  return "locator" in resource ? resource.locator : resource;
+}

@@ -1891,9 +1891,12 @@ exports[`Object Types > Explicit datasource definitions are properly defined 1`]
       "datasources": [
         {
           "datasource": {
-            "streamV2": {
+            "streamV3": {
               "propertyMapping": {
-                "buzz": "buzz",
+                "buzz": {
+                  "column": "buzz",
+                  "type": "column",
+                },
               },
               "propertySecurityGroups": undefined,
               "retentionPolicy": {
@@ -1904,7 +1907,7 @@ exports[`Object Types > Explicit datasource definitions are properly defined 1`]
               },
               "streamLocator": "com.palantir.buzz",
             },
-            "type": "streamV2",
+            "type": "streamV3",
           },
           "datasourceName": "com.palantir.buzz",
           "editsConfiguration": {
@@ -1997,10 +2000,16 @@ exports[`Object Types > Explicit datasource definitions are properly defined 1`]
       "datasources": [
         {
           "datasource": {
-            "streamV2": {
+            "streamV3": {
               "propertyMapping": {
-                "bar": "bar",
-                "fizz": "fizz",
+                "bar": {
+                  "column": "bar",
+                  "type": "column",
+                },
+                "fizz": {
+                  "column": "fizz",
+                  "type": "column",
+                },
               },
               "propertySecurityGroups": undefined,
               "retentionPolicy": {
@@ -2009,7 +2018,7 @@ exports[`Object Types > Explicit datasource definitions are properly defined 1`]
               },
               "streamLocator": "com.palantir.fizz",
             },
-            "type": "streamV2",
+            "type": "streamV3",
           },
           "datasourceName": "com.palantir.fizz",
           "editsConfiguration": {
@@ -2703,10 +2712,16 @@ exports[`Object Types > Property-level datasources are properly defined 1`] = `
           },
           {
             "datasource": {
-              "streamV2": {
+              "streamV3": {
                 "propertyMapping": {
-                  "bar": "bar",
-                  "fizz": "fizz",
+                  "bar": {
+                    "column": "bar",
+                    "type": "column",
+                  },
+                  "fizz": {
+                    "column": "fizz",
+                    "type": "column",
+                  },
                 },
                 "propertySecurityGroups": undefined,
                 "retentionPolicy": {
@@ -2715,7 +2730,7 @@ exports[`Object Types > Property-level datasources are properly defined 1`] = `
                 },
                 "streamLocator": "com.palantir.fizz",
               },
-              "type": "streamV2",
+              "type": "streamV3",
             },
             "datasourceName": "com.palantir.fizz",
             "editsConfiguration": {

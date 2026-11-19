@@ -18,7 +18,12 @@ import * as fs from "fs";
 
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
-import type { LinkType, ObjectType, OntologyDefinition } from "@osdk/maker";
+import type {
+  LinkType,
+  ObjectType,
+  OntologyDefinition,
+  ResolvedStreamSnapshot,
+} from "@osdk/maker";
 import {
   getFolderDefinitions,
   getImportedTypes,
@@ -26,6 +31,7 @@ import {
   importOntologyEntity,
   initializeOntologyState,
   OntologyEntityTypeEnum,
+  resolveStreams,
   writeDependencyFile,
   writeStaticObjects,
 } from "@osdk/maker";
@@ -69,6 +75,7 @@ export interface OntologyV2Result {
   backingDatasourceLinkApiNames: string[];
   backingMediaSetNames: string[];
   folders: OntologyFolder[];
+  streams: ResolvedStreamSnapshot[];
 }
 
 export interface FunctionsIr {
@@ -123,6 +130,7 @@ export async function defineOntologyV2(
     getFolderDefinitions(),
     ontologyDefinition,
   );
+  const streams = resolveStreams(Object.values(ontologyDefinition.OBJECT_TYPE));
 
   let functionsIr: FunctionsIr | undefined;
   if (functionsIrFile) {
@@ -185,6 +193,23 @@ export async function defineOntologyV2(
     )
     .map(([apiName]) => apiName);
 
+  for (const stream of streams) {
+    const inputs = [
+      ReadableIdGenerator.getForStream(stream.locator),
+      ...stream.schema.fields.map((field) =>
+        ReadableIdGenerator.getForStreamColumn(stream.locator, field.name),
+      ),
+    ];
+    for (const input of inputs) {
+      if (shapes.inputShapes.has(input)) {
+        shapes.inputMappings.push({
+          input,
+          output: ReadableIdGenerator.getProducedReadableId(input),
+        });
+      }
+    }
+  }
+
   const backingDatasourceLinkApiNames = Object.entries(
     ontologyDefinition[OntologyEntityTypeEnum.LINK_TYPE],
   )
@@ -216,7 +241,9 @@ export async function defineOntologyV2(
   ).flatMap((object) =>
     (object.properties ?? []).flatMap(
       (property) =>
-        property.reference?.sources.map((source) => source.apiName) ?? [],
+        property.reference?.sources.flatMap((source) =>
+          source.type === "apiName" ? [source.apiName] : [],
+        ) ?? [],
     ),
   );
 
@@ -277,5 +304,6 @@ export async function defineOntologyV2(
     backingDatasourceLinkApiNames,
     backingMediaSetNames,
     folders,
+    streams,
   };
 }

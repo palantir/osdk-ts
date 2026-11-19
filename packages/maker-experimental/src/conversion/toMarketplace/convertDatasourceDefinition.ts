@@ -33,6 +33,7 @@ import type {
   ObjectTypeDatasourceDefinition_direct,
   SecurityConditionDefinition,
 } from "@osdk/maker";
+import { convertStreamPropertyMappings, getResourceLocator } from "@osdk/maker";
 import invariant from "tiny-invariant";
 
 import {
@@ -65,22 +66,36 @@ export function convertDatasourceDefinition(
         ? { type: "time", time: { window } }
         : { type: "none", none: {} };
 
-      // Use generateStreamLocator instead of generateRid
+      const stream = baseDatasource.stream;
+      const locator = stream && getResourceLocator(stream);
+      const mappings = convertStreamPropertyMappings(
+        properties,
+        baseDatasource,
+      );
+      const columns = new Set(
+        Object.values(mappings).flatMap((mapping) =>
+          mapping.type === "column"
+            ? [mapping.column]
+            : mapping.type === "struct"
+              ? [mapping.struct.column]
+              : [],
+        ),
+      );
       const streamLocator = ridGenerator.generateStreamLocator(
-        objectType.apiName,
-        getColumnNames(properties),
+        locator ?? { type: "id", id: objectType.apiName },
+        columns,
       );
 
       const propertyMapping = Object.fromEntries(
-        properties.map((prop) => [
-          ridGenerator.generatePropertyRid(prop.apiName, objectType.apiName),
-          prop.apiName,
+        Object.entries(mappings).map(([name, mapping]) => [
+          ridGenerator.generatePropertyRid(name, objectType.apiName),
+          mapping,
         ]),
       );
 
       return {
-        type: "streamV2",
-        streamV2: {
+        type: "streamV3",
+        streamV3: {
           streamLocator: {
             branchId: streamLocator.branchId,
             streamLocatorRid: streamLocator.streamLocatorRid,
@@ -219,6 +234,13 @@ export function convertDatasourceForEdge(
       };
       break;
     }
+    case "streamV3":
+      direct = {
+        directSourceRid: definition.streamV3.streamLocator.streamLocatorRid,
+        propertyMapping: definition.streamV3.propertyMapping,
+        propertySecurityGroups: definition.streamV3.propertySecurityGroups,
+      };
+      break;
     case "streamV2":
       direct = {
         directSourceRid: definition.streamV2.streamLocator.streamLocatorRid,

@@ -59,6 +59,7 @@ import type { InterfaceImplementation } from "./object/InterfaceImplementation.j
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
+import { resetStreams, resolveStreams } from "./stream/defineStream.js";
 
 // type -> apiName -> entity
 /** @internal */
@@ -107,6 +108,7 @@ export async function defineOntology(
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
   beforeWrite?: (ontology: OntologyDefinition) => void | Promise<void>,
 ): Promise<OntologyIr> {
+  resetStreams();
   namespace = ns;
   dependencies = {};
   ontologyDefinition = {
@@ -132,6 +134,7 @@ export async function defineOntology(
     consola.debug("Unexpected error while processing the body of the ontology");
     throw e;
   }
+  resolveStreams(Object.values(ontologyDefinition.OBJECT_TYPE));
   await beforeWrite?.(ontologyDefinition);
   if (outputDir) {
     writeStaticObjects(outputDir);
@@ -812,6 +815,7 @@ export function addNamespaceIfNone(apiName: string): string {
 }
 
 export function initializeOntologyState(ns: string): void {
+  resetStreams();
   namespace = ns;
   dependencies = {};
   folderDefinitions = new Map();

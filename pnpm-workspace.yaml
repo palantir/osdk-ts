@@ -31,5 +31,6 @@ catalogs:
     "@osdk/foundry.admin": 2.87.0
     "@osdk/foundry.mediasets": 2.87.0
     "@osdk/foundry.ontologies": 2.87.0
+    "@osdk/foundry.streams": 2.87.0
     "@osdk/foundry.thirdpartyapplications": 2.87.0
     "@osdk/internal.foundry.ontologies": 2.87.0

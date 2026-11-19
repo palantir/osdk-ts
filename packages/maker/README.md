@@ -562,6 +562,106 @@ const document = defineObject({
 
 Allowed markings, organizations, and maximum classification are supplied through Marketplace marking inputs. If an allowed set is empty, corresponding marking properties may contain only empty arrays. These options do not bypass access controls or configure read policies.
 
+### Foundry streams
+
+Declare a stream with `defineStream` and use it as a backing datasource for an Object Type.
+
+```typescript
+import { defineObject, defineStream } from "@osdk/maker";
+
+const updates = defineStream({
+  // The stable stream ID, do not change.
+  id: "event-updates",
+  streamType: "HIGH_THROUGHPUT",
+  partitionsCount: 4,
+  compressed: true,
+  schema: {
+    // Omit fields to auto-derive columns from the object type
+    // fields: [...]
+    keyFieldNames: ["id"],
+    changeDataCapture: {
+      type: "fullRow",
+      deletionFieldName: "deleted",
+      orderingFieldName: "updatedAt",
+    },
+  },
+});
+
+defineObject({
+  apiName: "Event",
+  displayName: "Event",
+  pluralDisplayName: "Events",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "id",
+  datasources: [{ type: "stream", stream: updates }],
+  properties: {
+    id: {
+      type: "string",
+      nullability: { noNulls: true, noEmptyCollections: false },
+    },
+    updatedAt: { type: "timestamp" },
+    deleted: { type: "boolean" },
+  },
+});
+```
+
+Passing the snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Explicit stream references currently support only package-local IDs. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
+
+Omitting `schema` (or `schema.fields`) derives the schema from that object's properties backed by the stream. Column names default to property API names, and `nullability.noNulls` determines stream column nullability.
+
+If desired, you can define a custom schema on your stream. Decimal fields in an explicit schema must specify both precision and scale. Inferred decimal fields use Maker's ontology defaults.
+
+```typescript
+const stream = defineStream({
+  id: "external-events",
+  schema: {
+    fields: [
+      {
+        name: "id",
+        schema: { dataType: { type: "string" }, nullable: false }
+      },
+      {
+        name: "amount",
+        schema: {
+          dataType: { type: "decimal", precision: 18, scale: 2 },
+          nullable: true,
+          customMetadata: { description: "Event amount" },
+        },
+      },
+    ],
+  },
+});
+```
+
+Use the stream datasource's `propertyMapping` to bind properties to columns. Its values use the public `@osdk/foundry.ontologies` mapping type. When the stream supplies explicit schema fields, every non-derived, non-edit-only property requires a mapping, even for same-name columns. Inferred schemas default to same-name bindings:
+
+```typescript
+defineObject({
+  apiName: "Event",
+  displayName: "Event",
+  pluralDisplayName: "Events",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "id",
+  properties: {
+    id: { type: "string" },
+    eventAmount: { type: { type: "decimal", precision: 18, scale: 2 } },
+    note: { type: "string", editOnly: true },
+  },
+  datasources: [{
+    type: "stream",
+    stream,
+    propertyMapping: {
+      id: { type: "column", column: "id" },
+      eventAmount: { type: "column", column: "amount" },
+    },
+  }],
+});
+```
+
+Struct mappings use `{ type: "struct", column, fields }`, where `fields` maps backing field names to `{ apiName: objectStructFieldName }`. Mappings apply to both explicit and inferred schemas. A `{ type: "editOnly" }` mapping associates a property with the datasource for permissions without creating a column; properties marked `editOnly: true` receive this mapping automatically.
+
+Stream key and CDC field names refer to backing column names, not property API names. Keys must be supported by stream partition hashing and, when CDC is enabled, by the primary-key validator as well. Partition hashing does not support date or decimal keys.
+
 ### Object with Property Security Groups
 
 ```typescript

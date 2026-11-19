@@ -45,7 +45,7 @@ import type {
 type ParameterRid = string;
 import { createHash } from "crypto";
 
-import type { OntologyDefinition } from "@osdk/maker";
+import type { OntologyDefinition, ResourceLocator } from "@osdk/maker";
 
 import { toBlockShapeId } from "../cli/marketplaceSerialization/CodeBlockSpec.js";
 import type { InputMappingEntry } from "../cli/marketplaceSerialization/index.js";
@@ -178,7 +178,7 @@ export interface OntologyRidGenerator {
     branchId: string,
   ): DatasetDatasourceLocator;
   generateStreamLocator(
-    streamName: string,
+    reference: ResourceLocator,
     columnNames: Set<string>,
   ): StreamLocator;
   generateRestrictedViewLocator(
@@ -254,15 +254,19 @@ export class ReadableIdGenerator {
     return `compass-folder-output-${folderId}` as ReadableId;
   }
 
-  static getForStream(streamName: string): ReadableId {
-    return `stream-datasource-${streamName}` as ReadableId;
+  static getForStream(reference: ResourceLocator): ReadableId {
+    return reference.type === "id"
+      ? (`stream-datasource-${reference.id}` as ReadableId)
+      : (`stream-input-${reference.apiName}` as ReadableId);
   }
 
   static getForStreamColumn(
-    streamName: string,
+    reference: ResourceLocator,
     columnName: string,
   ): ReadableId {
-    return `stream-datasource-column-${streamName}-${columnName}` as ReadableId;
+    return reference.type === "id"
+      ? (`stream-datasource-column-${reference.id}-${columnName}` as ReadableId)
+      : (`stream-input-column-${reference.apiName}-${columnName}` as ReadableId);
   }
 
   static getForTimeSeriesSync(timeSeriesSyncName: string): ReadableId {
@@ -1025,12 +1029,11 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   }
 
   generateStreamLocator(
-    streamName: string,
+    reference: ResourceLocator,
     columnNames: Set<string>,
   ): StreamLocator {
-    const streamLocatorRid = `ri.ontology-metadata.temp.stream-datasource.${this.hashString(
-      streamName,
-    )}`;
+    const readableId = ReadableIdGenerator.getForStream(reference);
+    const streamLocatorRid = `ri.ontology-metadata.temp.stream.${this.hashString(readableId)}`;
     const branchId = "main";
 
     const locator: StreamLocator = {
@@ -1049,7 +1052,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     // Register column shapes
     columnNames.forEach((name) => {
       this.columnShapes.put(
-        ReadableIdGenerator.getForStreamColumn(streamName, name),
+        ReadableIdGenerator.getForStreamColumn(reference, name),
         {
           datasource: marketplaceLocator,
           name,
@@ -1058,10 +1061,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     });
 
     // Register datasource locator
-    this.datasourceLocators.put(
-      ReadableIdGenerator.getForStream(streamName),
-      marketplaceLocator,
-    );
+    this.datasourceLocators.put(readableId, marketplaceLocator);
 
     return locator;
   }

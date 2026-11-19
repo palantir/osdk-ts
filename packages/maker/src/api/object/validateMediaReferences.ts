@@ -26,16 +26,17 @@ function validateMediaSet(
   locator: ResourceLocator,
   collector: MakerValidationIssueCollector,
   path: MakerValidationIssue["path"],
-): void {
+): locator is Extract<ResourceLocator, { type: "apiName" }> {
   collector.addIssue(locator.type === "apiName", {
     code: "invalid_format",
     message: "Expected a media set API name locator",
     path,
     suggestion: 'Use { type: "apiName", apiName: "mediaSource" }.',
   });
-  if (locator.type !== "apiName") return;
+  if (locator.type !== "apiName") return false;
 
   validateInputApiName(locator.apiName, collector, [...path, "apiName"]);
+  return true;
 }
 
 export function validateMediaReferences(
@@ -52,7 +53,10 @@ export function validateMediaReferences(
       path: [...path, "type"],
       suggestion: 'Set type to "media".',
     });
-    validateMediaSet(source.mediaSet, collector, [...path, "mediaSet"]);
+    if (!validateMediaSet(source.mediaSet, collector, [...path, "mediaSet"])) {
+      continue;
+    }
+
     addIssue(!declared.has(source.mediaSet.apiName), {
       code: "duplicate_media_source",
       message: `Duplicate media reference source on object ${object.apiName}: ${source.mediaSet.apiName}`,
@@ -114,7 +118,7 @@ export function validateMediaReferences(
     const selected = new Set<string>();
     for (const [index, source] of reference.sources.entries()) {
       const sourcePath = [...path, "sources", index];
-      validateMediaSet(source, collector, sourcePath);
+      if (!validateMediaSet(source, collector, sourcePath)) continue;
       addIssue(declared.has(source.apiName), {
         code: "invalid_media_reference",
         message: `${context} selects an undeclared media source: ${source.apiName}`,
@@ -132,7 +136,8 @@ export function validateMediaReferences(
     }
     if (reference.uploadDestination !== undefined) {
       const uploadPath = [...path, "uploadDestination"];
-      validateMediaSet(reference.uploadDestination, collector, uploadPath);
+      if (!validateMediaSet(reference.uploadDestination, collector, uploadPath))
+        continue;
       addIssue(selected.has(reference.uploadDestination.apiName), {
         code: "invalid_media_reference",
         message: `${context} uploadDestination must be one of its sources`,
