@@ -80,7 +80,7 @@ declare const actionEditResponse_withReturnValue: ActionEditResponse<
   ActionResult.PrimitiveType<"string">
 >;
 
-/** An action's return value, which is undefined if the OSDK could not convert it. */
+/** An action's return value. */
 declare const actionEditResponse_withReturnValue_returnValue: ActionEditResponse<
   ActionResult.PrimitiveType<"string">
 >["returnValue"];

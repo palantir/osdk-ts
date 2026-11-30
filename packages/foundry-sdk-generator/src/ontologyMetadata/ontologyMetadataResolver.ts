@@ -685,7 +685,10 @@ export class OntologyMetadataResolver {
       if (result.isErr()) {
         errors.push(...result.error);
       }
-      warnIfActionReturnTypeUnsupported(action);
+      const returnTypeResult = validateActionReturnType(action);
+      if (returnTypeResult.isErr()) {
+        errors.push(...returnTypeResult.error);
+      }
     }
 
     if (missingActionTypes.length > 0) {
@@ -1008,22 +1011,25 @@ export class OntologyMetadataResolver {
   }
 }
 
-/**
- * The action is still generated, but without a return type, so applyAction
- * will not return the value.
- */
-function warnIfActionReturnTypeUnsupported(actionType: ActionTypeV2): void {
+function validateActionReturnType(
+  actionType: ActionTypeV2,
+): Result<{}, GeneratorError[]> {
   if (
-    actionType.returnType != null
-    && wireActionReturnTypeToActionDataTypeDefinition(actionType.returnType)
-      == null
+    actionType.returnType == null
+    || wireActionReturnTypeToActionDataTypeDefinition(actionType.returnType)
+      != null
   ) {
-    // eslint-disable-next-line no-console
-    console.warn(
-      `Action "${actionType.apiName}" returns a type the OSDK does not support, so applyAction will not return its value.`,
-      JSON.stringify(actionType.returnType),
-    );
+    return Result.ok({});
   }
+  return Result.err([
+    new GeneratorError(
+      "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+      {
+        actionApiName: actionType.apiName,
+        actionReturnType: JSON.stringify(actionType.returnType),
+      },
+    ),
+  ]);
 }
 
 function hasObjectType(z: PackageInfo, fromFull: ObjectTypeFullMetadata) {

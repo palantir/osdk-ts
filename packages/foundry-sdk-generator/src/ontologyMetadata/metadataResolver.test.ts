@@ -337,7 +337,7 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.queryTypes)).toHaveLength(0);
   });
 
-  it("Warns about, but still loads, actions with unsupported return types", async () => {
+  it("Fails on actions with unsupported return types", async () => {
     fauxFoundry.getDefaultOntology().registerActionType({
       apiName: "returnsAttachment",
       parameters: {},
@@ -346,7 +346,6 @@ describe("Load Ontologies Metadata", () => {
       operations: [],
       returnType: { type: "attachment" },
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     const ontologyDefinitions = await ontologyMetadataResolver
       .getWireOntologyDefinition(
@@ -357,19 +356,47 @@ describe("Load Ontologies Metadata", () => {
         },
       );
 
+    if (ontologyDefinitions.isOk()) {
+      throw new Error();
+    }
+    expect(errorDetails(ontologyDefinitions.error)).toEqual([
+      {
+        message:
+          "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+        params: undefined,
+        unsafeParams: {
+          actionApiName: "returnsAttachment",
+          actionReturnType: "{\"type\":\"attachment\"}",
+        },
+      },
+    ]);
+  });
+
+  it("Loads actions without a return type", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsNothing",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsNothing",
+      status: "ACTIVE",
+      operations: [],
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsNothing"],
+        },
+      );
+
     if (ontologyDefinitions.isErr()) {
       console.error(ontologyDefinitions.error);
       throw new Error();
     }
-    expect(
-      Object.keys(ontologyDefinitions.value.requestedMetadata.actionTypes),
-    ).toEqual(["returnsAttachment"]);
-    expect(warn).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(
-      `Action "returnsAttachment" returns a type the OSDK does not support, so applyAction will not return its value.`,
-      "{\"type\":\"attachment\"}",
-    );
-    warn.mockRestore();
+    const { actionTypes } = ontologyDefinitions.value.requestedMetadata;
+    expect(Object.keys(actionTypes)).toEqual(["returnsNothing"]);
+    expect(actionTypes.returnsNothing).not.toHaveProperty("returnType");
   });
 
   it("Loads object, action, interface types without link types", async () => {

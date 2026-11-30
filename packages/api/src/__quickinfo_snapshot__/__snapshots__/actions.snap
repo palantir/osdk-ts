@@ -15,8 +15,8 @@ type actionEditResponse_withReturnValue =
   })
   & ActionReturnValue<string>;
 
-/** An action's return value, which is undefined if the OSDK could not convert it. */
-type actionEditResponse_withReturnValue_returnValue = string | undefined;
+/** An action's return value. */
+type actionEditResponse_withReturnValue_returnValue = string;
 
 /** What an interface-typed action parameter accepts. */
 type actionParam_interfaceType = {
@@ -48,7 +48,7 @@ type actionParam_structType =
   & {};
 
 /** applyAction's resolved value for an action that returns a string. */
-type actionReturnType_withReturnValue = { returnValue: string | undefined };
+type actionReturnType_withReturnValue = { returnValue: string };
 
 /** applyAction's resolved value for an action that returns a string, with $returnEdits: true. */
 type actionReturnType_withReturnValueAndEdits =

@@ -206,7 +206,7 @@ export type ActionReturnTypeForOptions<
 
 // @public
 export type ActionReturnValue<ReturnValue> = {
-    	returnValue: ReturnValue | undefined
+    	returnValue: ReturnValue
 };
 
 // @public (undocumented)

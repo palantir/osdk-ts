@@ -34,8 +34,9 @@ export function wireActionTypeV2ToSdkActionMetadata(
   unsanitizedApiName?: string,
 ): ActionMetadata {
   const modifiedEntityTypes = getModifiedEntityTypes(input);
-  // Unsupported return types are dropped. Generators warn about them; this
-  // also runs on every client metadata load, so it stays silent.
+  // Unsupported return types are dropped. The SDK generator rejects them
+  // before this runs; this also runs on every client metadata load, so it
+  // stays silent.
   const returnType = input.returnType != null
     ? wireActionReturnTypeToActionDataTypeDefinition(input.returnType)
     : undefined;
