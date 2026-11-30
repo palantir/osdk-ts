@@ -22,6 +22,7 @@ import { CipherText } from '@osdk/api';
 import { CipherTextValue } from '@osdk/api';
 import { CompileTimeMetadata } from '@osdk/api';
 import { CreateCipherText } from '@osdk/api';
+import type { DataValue } from '@osdk/foundry.ontologies';
 import type { DataValueClientToWire } from '@osdk/api';
 import type { DataValueWireToClient } from '@osdk/api';
 import { DerivedProperty } from '@osdk/api';
@@ -95,6 +96,17 @@ export { ActionResult }
 export { ActionReturnTypeForOptions }
 
 export { ActionReturnValue }
+
+// @public
+export class ActionReturnValueError extends Error {
+    	constructor(actionApiName: string, returnValue: DataValue | undefined, edits: ActionEditResponse | undefined, options?: {
+        		cause?: unknown
+        	});
+    	// (undocumented)
+    actionApiName: string;
+    	edits: ActionEditResponse | undefined;
+    	returnValue: DataValue | undefined;
+}
 
 // @public (undocumented)
 export class ActionValidationError extends Error {

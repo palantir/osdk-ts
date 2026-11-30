@@ -59,6 +59,7 @@ import { beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
 import { createAttachmentUpload } from "../object/AttachmentUpload.js";
+import { ActionReturnValueError } from "./ActionReturnValueError.js";
 import { ActionValidationError } from "./ActionValidationError.js";
 import { remapActionResponse } from "./applyAction.js";
 
@@ -919,8 +920,13 @@ describe("action return values", () => {
   const returnsOptional = actionDefinition<number | undefined>(
     "returnsOptional",
   );
+  const returnsOptionalOmitted = actionDefinition<number | undefined>(
+    "returnsOptionalOmitted",
+  );
   const returnsOmitted = actionDefinition<string>("returnsOmitted");
-  const returnsInvalid = actionDefinition<string>("returnsInvalid");
+  const returnsNullForRequired = actionDefinition<string>(
+    "returnsNullForRequired",
+  );
 
   let client: Client;
   let apiServer: SetupServer;
@@ -1011,8 +1017,13 @@ describe("action return values", () => {
       { type: "union", unionTypes: [{ type: "integer" }, { type: "null" }] },
       null,
     );
+    registerAction(
+      "returnsOptionalOmitted",
+      { type: "union", unionTypes: [{ type: "integer" }, { type: "null" }] },
+      undefined,
+    );
     registerAction("returnsOmitted", { type: "string" }, undefined);
-    registerAction("returnsInvalid", { type: "string" }, null);
+    registerAction("returnsNullForRequired", { type: "string" }, null);
 
     return () => {
       apiServer.close();
@@ -1079,17 +1090,51 @@ describe("action return values", () => {
     expect(result).toEqual({ returnValue: undefined });
   });
 
-  it("returns undefined when the server omits the return value", async () => {
-    const result = await client(returnsOmitted).applyAction({});
+  it("returns undefined when the server omits an optional return value", async () => {
+    const result = await client(returnsOptionalOmitted).applyAction({});
 
-    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<string>>();
+    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<number | undefined>>();
     expect(result).toEqual({ returnValue: undefined });
   });
 
-  it("returns undefined instead of throwing when the value cannot be converted", async () => {
-    const result = await client(returnsInvalid).applyAction({});
+  it("throws when the server omits a required return value", async () => {
+    const error = await client(returnsOmitted)
+      .applyAction({})
+      .catch((e: unknown) => e);
 
-    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<string>>();
-    expect(result).toEqual({ returnValue: undefined });
+    expect(error).toBeInstanceOf(ActionReturnValueError);
+    expect(error).toMatchObject({
+      message:
+        "The action was applied, but its return value couldn't be read as the declared return type. Action: returnsOmitted",
+      actionApiName: "returnsOmitted",
+      returnValue: undefined,
+      edits: undefined,
+    });
+  });
+
+  it("throws when the server returns null for a required return value", async () => {
+    const error = await client(returnsNullForRequired)
+      .applyAction({})
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ActionReturnValueError);
+    expect(error).toMatchObject({
+      actionApiName: "returnsNullForRequired",
+      returnValue: null,
+    });
+  });
+
+  it("includes the applied edits when the return value can't be read", async () => {
+    const error = await client(returnsNullForRequired)
+      .applyAction({}, { $returnEdits: true })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ActionReturnValueError);
+    expect(error).toMatchObject({
+      edits: {
+        type: "edits",
+        addedObjects: [{ objectType: "Employee", primaryKey: 1 }],
+      },
+    });
   });
 });

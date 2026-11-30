@@ -73,6 +73,7 @@ export type {
 } from "@osdk/api";
 export { PalantirApiError } from "@osdk/shared.net.errors";
 
+export { ActionReturnValueError } from "./actions/ActionReturnValueError.js";
 export { ActionValidationError } from "./actions/ActionValidationError.js";
 export type { Client } from "./Client.js";
 export { createClient } from "./createClient.js";

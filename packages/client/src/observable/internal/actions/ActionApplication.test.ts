@@ -53,6 +53,7 @@ import {
   vi,
 } from "vitest";
 
+import { ActionReturnValueError } from "../../../actions/ActionReturnValueError.js";
 import type { Client } from "../../../Client.js";
 import { createClient } from "../../../createClient.js";
 import type { FunctionPayload } from "../../FunctionPayload.js";
@@ -120,6 +121,15 @@ async function hasSettled(promise: Promise<unknown>): Promise<boolean> {
   return settled;
 }
 
+const editTodoMissingReturnValue: Omit<
+  typeof editTodo,
+  "apiName" | "unsanitizedApiName"
+> & { apiName: string; unsanitizedApiName: string } = {
+  ...editTodo,
+  apiName: "editTodoMissingReturnValue",
+  unsanitizedApiName: "editTodoMissingReturnValue",
+};
+
 describe("ActionApplication invalidation", () => {
   let client: Client;
   let store: Store;
@@ -151,6 +161,28 @@ describe("ActionApplication invalidation", () => {
         { capacity: payload.parameters.newCapacity as number },
       );
     });
+    // Edits a Todo but omits the required return value, so applyAction
+    // throws after the edits were applied.
+    fauxOntology.registerActionType(
+      {
+        ...stubData.editTodo.actionTypeV2,
+        apiName: editTodoMissingReturnValue.apiName,
+        rid: "ri.actions.main.action-type.editTodoMissingReturnValue",
+        returnType: { type: "string" },
+      },
+      (b, payload): SyncApplyActionResponseV2 => {
+        const { id, ...other } = payload.parameters;
+        b.modifyObject<typeof Todo>(Todo.apiName, id, { ...other });
+        return {
+          validation: {
+            parameters: {},
+            result: "VALID",
+            submissionCriteria: [],
+          },
+          edits: { type: "edits", ...b.objectEdits },
+        };
+      },
+    );
     stubData.registerLazyQueries(fauxOntology);
 
     return () => {
@@ -436,6 +468,36 @@ describe("ActionApplication invalidation", () => {
 
       subscription.unsubscribe();
     });
+  });
+
+  it("invalidates the action's edits when its return value can't be read", async () => {
+    const subFn = mockFunctionSubCallback();
+
+    const subscription = store.functions.observe(
+      {
+        queryDef: addOne,
+        params: { n: 2 },
+        dependsOnObjects: [{ $apiName: Todo.apiName, $primaryKey: 0 }],
+        dedupeInterval: 0,
+      },
+      subFn,
+    );
+
+    await waitForCall(subFn, 2);
+    subFn.next.mockClear();
+
+    await expect(
+      store.applyAction(editTodoMissingReturnValue, {
+        id: 0,
+        text: "edited without a return value",
+      }),
+    ).rejects.toBeInstanceOf(ActionReturnValueError);
+
+    await vi.waitFor(() => {
+      expect(subFn.next).toHaveBeenCalled();
+    });
+
+    subscription.unsubscribe();
   });
 
   it("does not fan out per-type invalidation when an action throws", async () => {

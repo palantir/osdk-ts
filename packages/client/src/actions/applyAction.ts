@@ -45,6 +45,7 @@ import type { NOOP } from "../util/NOOP.js";
 import type { NullableProps } from "../util/NullableProps.js";
 import type { PartialBy } from "../util/partialBy.js";
 import { toDataValue } from "../util/toDataValue.js";
+import { ActionReturnValueError } from "./ActionReturnValueError.js";
 import { ActionValidationError } from "./ActionValidationError.js";
 
 type BaseType<APD extends Pick<ActionMetadata.Parameter<any>, "type">> =
@@ -232,6 +233,7 @@ export async function applyAction<
         actionMetadata.apiName,
         actionMetadata.returnType,
         response.returnValue,
+        editsResult as ActionEditResponse | undefined,
       ),
     };
   }
@@ -242,11 +244,10 @@ async function remapActionReturnValue(
   actionApiName: string,
   returnType: ActionDataTypeDefinition,
   returnValue: DataValue | undefined,
+  edits: ActionEditResponse | undefined,
 ): Promise<unknown> {
-  if (returnValue === undefined) {
-    return undefined;
-  }
   try {
+    // Returns undefined for a missing value only if the return type is nullable.
     return await remapQueryResponse(
       client,
       returnType,
@@ -254,11 +255,9 @@ async function remapActionReturnValue(
       await getRequiredDefinitions(returnType, client),
     );
   } catch (e) {
-    client.logger?.warn(
-      { error: e, actionApiName },
-      "Could not read the value the action returned, so returnValue is undefined. The action was still applied.",
-    );
-    return undefined;
+    throw new ActionReturnValueError(actionApiName, returnValue, edits, {
+      cause: e,
+    });
   }
 }
 
