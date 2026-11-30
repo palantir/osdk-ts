@@ -54,7 +54,6 @@ import {
   getMultiInterfaceSptApiNames,
   MIGRATION_SHAPE_READABLE_ID,
 } from "./shapeExtractors/IrShapeExtractor.js";
-import { SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID } from "./shapeExtractors/SchemaMigrationCandidatesExtractor.js";
 
 function toActionTypeRestrictionStatus(
   p: EntityPermission,
@@ -688,7 +687,7 @@ function buildKnownIdentifiers(
       MIGRATION_SHAPE_READABLE_ID,
     ),
     shapeIdForOntologySchemaMigrationInputs: ridGenerator.toBlockInternalId(
-      SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID,
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
     shapeIdForInstallPrefix: null,
     structFieldRidsToApiNames,

@@ -59,16 +59,13 @@ import {
   ReadableIdGenerator,
 } from "../../../util/generateRid.js";
 import {
+  getMarkingType,
   typeToMarketplaceBaseType,
   typeToMarketplaceObjectPropertyType,
 } from "../typeVisitors.js";
 import { LinkTypeShapeExtractor } from "./LinkTypeShapeExtractor.js";
 import { ObjectTypeShapeExtractor } from "./ObjectTypeShapeExtractor.js";
-import {
-  getMarkingType,
-  getSchemaMigrationCandidates,
-  SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID,
-} from "./SchemaMigrationCandidatesExtractor.js";
+import { getSchemaMigrationCandidates } from "./SchemaMigrationCandidatesExtractor.js";
 
 export const MIGRATION_SHAPE_READABLE_ID: ReadableId =
   "migration-input" as ReadableId;
@@ -1112,18 +1109,21 @@ function getSchemaMigrationInputsShapes(
     blockShapes.inputShapes.set(readableId, { type: "markings", markings });
     blockShapes.inputShapeMetadata.set(readableId, metadata);
   }
-  blockShapes.inputShapes.set(SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID, {
-    type: "ontologySchemaMigrationInputs",
-    ontologySchemaMigrationInputs: {
-      about: createLocalizedAbout(
-        "Ontology schema migration inputs",
-        "Values required by schema migrations inferred at install time.",
-      ),
-      candidates,
+  blockShapes.inputShapes.set(
+    ReadableIdGenerator.getForSchemaMigrationInputs(),
+    {
+      type: "ontologySchemaMigrationInputs",
+      ontologySchemaMigrationInputs: {
+        about: createLocalizedAbout(
+          "Ontology schema migration inputs",
+          "Values required by schema migrations inferred at install time.",
+        ),
+        candidates,
+      },
     },
-  });
+  );
   blockShapes.inputShapeMetadata.set(
-    SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID,
+    ReadableIdGenerator.getForSchemaMigrationInputs(),
     metadata,
   );
   return blockShapes;

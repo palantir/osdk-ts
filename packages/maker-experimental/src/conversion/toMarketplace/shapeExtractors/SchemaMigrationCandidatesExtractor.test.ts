@@ -23,8 +23,7 @@ import {
   type OntologyPackagingOptions,
 } from "../../../api/defineOntologyV2.js";
 import { toBlockShapeId } from "../../../cli/marketplaceSerialization/CodeBlockSpec.js";
-import type { ReadableId } from "../../../util/generateRid.js";
-import { SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID } from "./SchemaMigrationCandidatesExtractor.js";
+import { ReadableIdGenerator } from "../../../util/generateRid.js";
 
 type ObjectProperties = Parameters<typeof defineObject>[0]["properties"];
 
@@ -94,10 +93,10 @@ async function build(
     idToBlockShapeId,
     propertyBlockInternalId,
     inputShape: result.shapes.inputShapes.get(
-      SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID,
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
     inputShapeMetadata: result.shapes.inputShapeMetadata.get(
-      SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID,
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
   };
 }
@@ -155,7 +154,7 @@ describe("schema migration candidates", () => {
     );
     expect(inputShapeMetadata).toEqual(OPTIONAL_INPUT_METADATA);
     expect(knownIdentifiers.shapeIdForOntologySchemaMigrationInputs).toBe(
-      idToBlockShapeId[SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID],
+      idToBlockShapeId[ReadableIdGenerator.getForSchemaMigrationInputs()],
     );
   });
 
@@ -223,7 +222,10 @@ describe("schema migration candidates", () => {
 
     expect(inputShape).toBeUndefined();
     expect(knownIdentifiers.shapeIdForOntologySchemaMigrationInputs).toBe(
-      toBlockShapeId(SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID, RANDOMNESS_KEY),
+      toBlockShapeId(
+        ReadableIdGenerator.getForSchemaMigrationInputs(),
+        RANDOMNESS_KEY,
+      ),
     );
   });
 
@@ -245,7 +247,10 @@ describe("schema migration candidates", () => {
     // where nameId = propertyBlockInternalId("name").
     expect(inputShape).toBeUndefined();
     expect(knownIdentifiers.shapeIdForOntologySchemaMigrationInputs).toBe(
-      toBlockShapeId(SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID, RANDOMNESS_KEY),
+      toBlockShapeId(
+        ReadableIdGenerator.getForSchemaMigrationInputs(),
+        RANDOMNESS_KEY,
+      ),
     );
   });
 
@@ -271,9 +276,13 @@ describe("schema migration candidates", () => {
 
       const propertyId = propertyBlockInternalId("classification");
       const candidateId = candidateIdFor(propertyId);
-      // Matches OMS's ontology-as-code SchemaMigrationCandidateShapeExtractor.
       const markingsReadableId =
-        `schema-migration-candidate-input-${OBJECT_API_NAME}-property-type-classification-set-property-value-if-unset` as ReadableId;
+        ReadableIdGenerator.getForSchemaMigrationCandidateMarkingsInput(
+          ReadableIdGenerator.getForObjectProperty(
+            OBJECT_API_NAME,
+            "classification",
+          ),
+        );
       const identifierClause = `API name: '${OBJECT_API_NAME}.classification'`;
 
       expect(result.shapes.inputShapes.get(markingsReadableId)).toEqual({

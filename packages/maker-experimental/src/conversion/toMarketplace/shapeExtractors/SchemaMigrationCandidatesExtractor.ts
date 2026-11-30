@@ -15,7 +15,6 @@
  */
 
 import type {
-  MarkingType,
   ObjectType,
   ObjectTypeBlockDataV2,
   ObjectTypeDatasourceDefinition,
@@ -35,9 +34,8 @@ import type {
   OntologyRidGenerator,
   ReadableId,
 } from "../../../util/generateRid.js";
-
-export const SCHEMA_MIGRATION_INPUTS_SHAPE_READABLE_ID: ReadableId =
-  "schema-migration-inputs" as ReadableId;
+import { ReadableIdGenerator } from "../../../util/generateRid.js";
+import { getMarkingType } from "../typeVisitors.js";
 
 export interface SchemaMigrationCandidates {
   candidates: Record<
@@ -98,7 +96,9 @@ export function getSchemaMigrationCandidates(
       const markingType = getMarkingType(propertyType.type);
       if (markingType != null) {
         const markingsInputReadableId =
-          `schema-migration-candidate-input-${propertyReadableId}-set-property-value-if-unset` as ReadableId;
+          ReadableIdGenerator.getForSchemaMigrationCandidateMarkingsInput(
+            propertyReadableId,
+          );
         result.markingsInputs.set(markingsInputReadableId, {
           about: createLocalizedAbout(
             `Markings to backfill for property '${labels.propertyTypeDisplayName}' on object type '${labels.objectTypeDisplayName}'`,
@@ -141,14 +141,6 @@ export function getSchemaMigrationCandidates(
   }
 
   return result;
-}
-
-export function getMarkingType(type: Type): MarkingType | undefined {
-  if (type.type === "array") {
-    return getMarkingType(type.array.subtype);
-  }
-
-  return type.type === "marking" ? type.marking.markingType : undefined;
 }
 
 function isSupportedType(type: Type): boolean {
