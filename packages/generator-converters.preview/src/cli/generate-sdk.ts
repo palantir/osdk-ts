@@ -23,7 +23,10 @@ import * as path from "node:path";
 
 import { generatePackage } from "@osdk/foundry-sdk-generator";
 import type { OntologyFullMetadata } from "@osdk/foundry.ontologies";
-import { OntologyIrToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
+import {
+  normalizeOntologyImports,
+  OntologyIrToFullMetadataConverter,
+} from "@osdk/generator-converters.ontologyir";
 import { consola } from "consola";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
@@ -246,7 +249,7 @@ async function main(): Promise<void> {
       },
       "import-json": {
         describe:
-          "Path to the import JSON file (ontology-full-metadata.json) produced by 'foundry import ontology'. Imported entities are merged into the generated SDK.",
+          "Path to imports.json or legacy ontology metadata produced by 'foundry import ontology'. Cached ontology entities are merged into the generated SDK.",
         type: "string",
         coerce: path.resolve,
       },
@@ -264,7 +267,9 @@ async function main(): Promise<void> {
   consola.info(`Converting ${argv.input ?? argv.blockResultsInput}...`);
 
   const importJson = argv.importJson
-    ? JSON.parse(await fs.readFile(argv.importJson, "utf-8"))
+    ? normalizeOntologyImports(
+      JSON.parse(await fs.readFile(argv.importJson, "utf-8")),
+    ).metadata
     : undefined;
 
   const previewMetadata = PreviewOntologyIrConverter

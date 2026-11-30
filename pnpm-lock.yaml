@@ -4897,6 +4897,9 @@ importers:
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
         version: 2.87.0
+      '@osdk/generator-converters.ontologyir':
+        specifier: workspace:~
+        version: link:../generator-converters.ontologyir
       '@osdk/maker':
         specifier: workspace:~
         version: link:../maker

@@ -22,6 +22,7 @@ import type * as Ontologies from "@osdk/foundry.ontologies";
 import { defineOntology, getImportedTypes, type ObjectType } from "@osdk/maker";
 import { afterEach, describe, expect, it } from "vitest";
 
+import main from "../../cli/main.js";
 import { mapActionParameterType } from "../mapActionParameterType.js";
 import { mapPropertyType } from "../mapPropertyType.js";
 import {
@@ -393,6 +394,69 @@ describe("writeImportedOntology", () => {
     queryTypes: {},
     valueTypes: {},
   };
+
+  it("generates the same modules from legacy and product imports files", async () => {
+    fs.mkdirSync(TEST_OUTPUT_DIR, { recursive: true });
+    const legacyInput = path.join(
+      TEST_OUTPUT_DIR,
+      "ontology-full-metadata.json",
+    );
+    const productInput = path.join(TEST_OUTPUT_DIR, "imports.json");
+    fs.writeFileSync(legacyInput, JSON.stringify(sampleMetadata));
+    fs.writeFileSync(
+      productInput,
+      JSON.stringify({
+        schemaVersion: 1,
+        importedEntities: [
+          ...Object.values(sampleMetadata.objectTypes).map((objectType) => ({
+            source: { type: "external", rid: objectType.objectType.rid },
+            metadata: {
+              type: "objectType",
+              objectType: {
+                ...objectType,
+                ontologyRid: sampleMetadata.ontology.rid,
+              },
+            },
+          })),
+          ...Object.values(sampleMetadata.actionTypes).map((actionType) => ({
+            source: { type: "external", rid: actionType.rid },
+            metadata: {
+              type: "actionType",
+              actionType: {
+                actionType,
+                fullLogicRules: [],
+                ontologyRid: sampleMetadata.ontology.rid,
+              },
+            },
+          })),
+        ],
+      }),
+    );
+
+    const legacyOutput = path.join(TEST_OUTPUT_DIR, "legacy");
+    const productOutput = path.join(TEST_OUTPUT_DIR, "product");
+    for (const [input, output] of [
+      [legacyInput, legacyOutput],
+      [productInput, productOutput],
+    ]) {
+      await main(["node", "maker-import", "-i", input, "-o", output]);
+    }
+
+    const readModules = (directory: string) =>
+      Object.fromEntries(
+        fs
+          .readdirSync(directory, { recursive: true })
+          .map(String)
+          .filter((file) => file.endsWith(".ts"))
+          .map((file) => [
+            file,
+            fs.readFileSync(path.join(directory, file), "utf-8"),
+          ]),
+      );
+    const expected = readModules(legacyOutput);
+    expect(Object.keys(expected)).toHaveLength(3);
+    expect(readModules(productOutput)).toEqual(expected);
+  });
 
   it("imports canonical SPT dependencies through generated object proxies", async () => {
     const sptApiName = "com.example.fullName";

@@ -1,0 +1,134 @@
+/*
+ * Copyright 2026 Palantir Technologies, Inc. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import type * as Ontologies from "@osdk/foundry.ontologies";
+import type { ImportsFile } from "./ImportsFile.js";
+
+/**
+ * Adapts typed product imports or legacy metadata for the ontology converters.
+ * A schemaVersion field identifies product imports; only version 1 is supported.
+ * As-code settings and configuration for other integrations do not register
+ * ontology definitions.
+ *
+ * Legacy metadata is returned unchanged, including its additional preset fields.
+ * Product imports retain ontologyRid on their cached entity payloads and use a
+ * synthetic aggregate ontology, which must not be used for resolved presets.
+ */
+export function normalizeOntologyImports(
+  input: ImportsFile | Ontologies.OntologyFullMetadata,
+): {
+  format: "legacy" | "imports";
+  metadata: Ontologies.OntologyFullMetadata;
+} {
+  if (!("schemaVersion" in input)) {
+    return { format: "legacy", metadata: input };
+  }
+  if (input.schemaVersion !== 1) {
+    throw new Error(
+      `Unsupported imports schema version ${input.schemaVersion}; supported version is 1`,
+    );
+  }
+
+  const fullActions: Record<string, Ontologies.ActionTypeFullMetadata> = {};
+  const metadata: Ontologies.OntologyFullMetadata = {
+    ontology: {
+      rid: "ri.ontology.main.ontology.0000",
+      apiName: "",
+      displayName: "",
+      description: "",
+    },
+    objectTypes: {},
+    actionTypes: {},
+    actionTypesFullMetadata: fullActions,
+    interfaceTypes: {},
+    sharedPropertyTypes: {},
+    queryTypes: {},
+    valueTypes: {},
+  };
+  const identities = new Map<string, string>();
+
+  function register(
+    kind: string,
+    sourceRid: string,
+    entity: { apiName: string; rid: string },
+  ): string {
+    if (entity.rid !== sourceRid) {
+      throw new Error(
+        `Cached ${kind} RID ${entity.rid} does not match external import ${sourceRid}`,
+      );
+    }
+    const key = `${kind}:${entity.apiName}`;
+    const previousRid = identities.get(key);
+    if (previousRid !== undefined && previousRid !== sourceRid) {
+      throw new Error(
+        `Ambiguous imported ${kind} API name ${entity.apiName}: ${previousRid} and ${sourceRid}`,
+      );
+    }
+    identities.set(key, sourceRid);
+    return entity.apiName;
+  }
+
+  for (const { source, metadata: cached } of input.importedEntities ?? []) {
+    if (source.type !== "external") {
+      continue;
+    }
+    if (cached == null) {
+      const [, service, , resourceType] = source.rid.split(".");
+      if (
+        service === "ontology"
+        && [
+          "object-type",
+          "action-type",
+          "interface",
+          "interface-type",
+          "shared-property",
+          "shared-property-type",
+        ].includes(resourceType)
+      ) {
+        throw new Error(
+          `External ontology import ${source.rid} has no cached metadata. Refresh the import before generating ontology sources or an SDK.`,
+        );
+      }
+      continue;
+    }
+    switch (cached.type) {
+      case "objectType":
+        metadata.objectTypes[
+          register(cached.type, source.rid, cached.objectType.objectType)
+        ] = cached.objectType;
+        break;
+      case "actionType": {
+        const action = cached.actionType;
+        const apiName = register(cached.type, source.rid, action.actionType);
+        metadata.actionTypes[apiName] = action.actionType;
+        fullActions[apiName] = action;
+        break;
+      }
+      case "interfaceType":
+        metadata.interfaceTypes[
+          register(cached.type, source.rid, cached.interfaceType)
+        ] = cached.interfaceType;
+        break;
+      case "sharedPropertyType":
+        metadata.sharedPropertyTypes[
+          register(cached.type, source.rid, cached.sharedPropertyType)
+        ] = cached.sharedPropertyType;
+        break;
+    }
+  }
+
+  return { format: "imports", metadata };
+}

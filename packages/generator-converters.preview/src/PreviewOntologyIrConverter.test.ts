@@ -25,7 +25,10 @@ import type {
   ValueTypeReference,
 } from "@osdk/client.unstable";
 import { generateClientSdkVersionTwoPointZero } from "@osdk/generator";
-import { OntologyBlockDataToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
+import {
+  normalizeOntologyImports,
+  OntologyBlockDataToFullMetadataConverter,
+} from "@osdk/generator-converters.ontologyir";
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { convertIrLogicRuleToActionLogicRule } from "./ActionLogicRuleConverter.js";
@@ -352,13 +355,18 @@ describe("preview action metadata", () => {
     },
   );
 
-  it.each([true, false])(
-    "preserves imported full action metadata and prefers local definitions (local action: %s)",
-    hasLocalAction => {
+  it.each([
+    { format: "legacy", hasLocalAction: true },
+    { format: "legacy", hasLocalAction: false },
+    { format: "imports", hasLocalAction: true },
+    { format: "imports", hasLocalAction: false },
+  ])(
+    "preserves imported full action metadata and prefers local definitions ($format, local action: $hasLocalAction)",
+    ({ format, hasLocalAction }) => {
       const blockData = hasLocalAction
         ? getActionBlockData()
         : getBlockData("2.0.0");
-      const importedTypes = OntologyBlockDataToFullMetadataConverter
+      let importedTypes = OntologyBlockDataToFullMetadataConverter
         .getFullMetadataFromBlockData(getActionBlockData());
       importedTypes.actionTypes.createItem.rid = "imported-action-rid";
       importedTypes.actionTypes.createItem.description = "Imported action";
@@ -387,6 +395,20 @@ describe("preview action metadata", () => {
           fullLogicRules: [],
         },
       };
+      if (format === "imports") {
+        const ontologyRid = importedTypes.ontology.rid;
+        importedTypes = normalizeOntologyImports({
+          schemaVersion: 1,
+          importedEntities: Object.values(importedTypes.actionTypesFullMetadata)
+            .map((actionType) => ({
+              source: { type: "external", rid: actionType.actionType.rid },
+              metadata: {
+                type: "actionType",
+                actionType: { ...actionType, ontologyRid },
+              },
+            })),
+        }).metadata;
+      }
       const importedBefore = structuredClone(importedTypes);
 
       const metadata = PreviewOntologyIrConverter
