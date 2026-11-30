@@ -42,6 +42,8 @@ const STARTUP_LINE = /Ontology Explorer listening on http:\/\/(.+):(\d+)$/u;
 const isDefaultPortFree = await isPortFree(DEFAULT_PORT);
 // Some CI containers have no IPv6, not even on loopback.
 const isIpv6LoopbackAvailable = await isPortFree(0, "::1");
+// Linux routes all of 127.0.0.0/8 to loopback; macOS only 127.0.0.1 by default.
+const isOtherLoopbackAvailable = await isPortFree(0, "127.0.0.2");
 
 // Launch as the Foundry CLI would, outside vitest's test environment.
 const launchEnv: NodeJS.ProcessEnv = {
@@ -183,6 +185,36 @@ describe("ontology-explorer bin", { timeout: 2 * STARTUP_TIMEOUT_MS }, () => {
       );
 
       expect(url.hostname).toBe("localhost");
+      expect(root.status).toBe(200);
+    },
+  );
+
+  it.skipIf(!isOtherLoopbackAvailable)(
+    "prints any other loopback address as itself",
+    async () => {
+      // localhost resolves only to 127.0.0.1 and ::1, so it can't reach this.
+      const explorer = await start(
+        ["--port", "0", "--host", "127.0.0.2"],
+        workDir,
+        running,
+      );
+      const root = await fetch(`http://127.0.0.2:${explorer.port}/`);
+      writeArtifact(
+        "other-loopback-host.json",
+        JSON.stringify(
+          {
+            startupLine: explorer.startupLine.replace(
+              String(explorer.port),
+              "<port>",
+            ),
+            "GET /": root.status,
+          },
+          undefined,
+          2,
+        ),
+      );
+
+      expect(explorer.host).toBe("127.0.0.2");
       expect(root.status).toBe(200);
     },
   );

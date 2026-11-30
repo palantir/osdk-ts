@@ -72,12 +72,11 @@ export async function cli(args: string[] = process.argv): Promise<void> {
 }
 
 /**
- * The host to print in the startup URL for `address`: `localhost` for a
- * loopback address, whether IPv4 or IPv6, and brackets around any other IPv6
- * address.
+ * The host to print in the startup URL for `address`: `localhost` for the two
+ * addresses it resolves to, and brackets around any other IPv6 address.
  */
 function urlHost(address: string): string {
-  if (address === "::1" || address.startsWith("127.")) {
+  if (address === "127.0.0.1" || address === "::1") {
     return "localhost";
   }
   return isIPv6(address) ? `[${address}]` : address;
