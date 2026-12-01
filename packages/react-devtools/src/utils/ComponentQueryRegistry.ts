@@ -26,6 +26,7 @@ export interface ComponentHookBinding {
     | "useOsdkObjects"
     | "useOsdkAction"
     | "useOsdkAggregation"
+    | "useAgentSessionState"
     | "useLinks"
     | "useObjectSet";
   hookIndex: number;
@@ -56,6 +57,12 @@ export type QueryParams =
       pageSize?: number;
     }
   | { type: "action"; actionName: string }
+  | {
+      type: "agentSession";
+      agent: string;
+      agentVersion: string;
+      sessionId: string;
+    }
   | { type: "links"; sourceObject: string; linkName: string }
   | { type: "objectSet"; baseObjectSet: string; operations: unknown[] }
   | {
@@ -380,6 +387,8 @@ export class ComponentQueryRegistry {
         return `links:${hookMeta.sourceObjectType || "unknown"}:${
           hookMeta.linkName || "unknown"
         }`;
+      case "useAgentSessionState":
+        return `agentSession:${hookMeta.objectType}:${hookMeta.agentVersion}:${hookMeta.primaryKey}`;
       case "useOsdkAggregation":
         return `aggregation:${hookMeta.objectType}:${JSON.stringify(
           hookMeta.aggregate,
@@ -403,6 +412,8 @@ export class ComponentQueryRegistry {
         return "useLinks";
       case "useOsdkAggregation":
         return "useOsdkAggregation";
+      case "useAgentSessionState":
+        return "useAgentSessionState";
       default:
         return "useOsdkObject";
     }
@@ -436,6 +447,13 @@ export class ComponentQueryRegistry {
           type: "links",
           sourceObject: hookMeta.sourceObjectType || "Unknown",
           linkName: hookMeta.linkName || "Unknown",
+        };
+      case "useAgentSessionState":
+        return {
+          type: "agentSession",
+          agent: hookMeta.objectType || "Unknown",
+          agentVersion: hookMeta.agentVersion || "Unknown",
+          sessionId: hookMeta.primaryKey || "",
         };
       case "useOsdkAggregation":
         return {

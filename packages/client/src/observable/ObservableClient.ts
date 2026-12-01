@@ -33,12 +33,14 @@ import type {
   WhereClause,
   WirePropertyTypes,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import { createFetchHeaderMutator } from "@osdk/shared.net.fetch";
 
 import type {
   ActionReturnValueFromDef,
   ActionSignatureFromDef,
 } from "../actions/applyAction.js";
+import type { AgentSignatureFromDef } from "../agents/types.js";
 import { additionalContext, type Client } from "../Client.js";
 import { createClientFromContext } from "../createClient.js";
 import type { QueryReturnType } from "../queries/types.js";
@@ -342,6 +344,33 @@ export interface ObserveAggregationArgs<
   error?: Error;
 }
 
+/** @beta */
+export interface ObserveAgentSessionStateOptions extends CommonObserveOptions {
+  /**
+   * The delay in milliseconds between reads.
+   *
+   * Defaults to 2 seconds.
+   */
+  pollIntervalMs?: number;
+}
+
+/** @beta */
+export type AgentSessionFromDef<D extends AgentDefinition<unknown>> = Awaited<
+  ReturnType<AgentSignatureFromDef<D>["experimental_getSession"]>
+>;
+
+/** @beta */
+export interface ObserveAgentSessionStateCallbackArgs<
+  D extends AgentDefinition<unknown>,
+> {
+  result:
+    | Awaited<ReturnType<AgentSessionFromDef<D>["experimental_getState"]>>
+    | undefined;
+  status: Status;
+  lastUpdated: number;
+  error?: Error;
+}
+
 export interface ObserveFunctionOptions extends CommonObserveOptions {
   /**
    * Object types this function depends on.
@@ -517,6 +546,23 @@ export interface ObservableClient extends ObserveLinks {
   ): Promise<Unsubscribable>;
 
   /**
+   * Observe an agent session.
+   *
+   * @param agentDef - Agent definition for the session.
+   * @param session - Session ID or an existing session handle.
+   * @param options - Observation options.
+   * @param subFn - Observer that receives session state updates.
+   * @returns Subscription that can be unsubscribed to stop updates
+   * @beta
+   */
+  observeAgentSessionState<D extends AgentDefinition<unknown>>(
+    agentDef: D,
+    session: string | AgentSessionFromDef<D>,
+    options: ObserveAgentSessionStateOptions,
+    subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
+  ): Unsubscribable;
+
+  /**
    * Observe a function execution with automatic updates.
    *
    * @param queryDef - The QueryDefinition to execute
@@ -615,6 +661,15 @@ export interface ObservableClient extends ObserveLinks {
    */
   invalidateObjectType<T extends ObjectTypeDefinition>(
     type: T | T["apiName"],
+  ): Promise<void>;
+
+  /**
+   * Invalidate agent sessions.
+   * @beta
+   */
+  invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
   ): Promise<void>;
 
   /**

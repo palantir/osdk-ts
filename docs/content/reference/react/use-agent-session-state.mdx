@@ -1,0 +1,51 @@
+---
+title: useAgentSessionState
+description: Subscribe to changes in an agent session.
+---
+
+```ts
+import { useAgentSessionState } from "@osdk/react";
+
+function useAgentSessionState<D extends AgentDefinition<unknown>>(
+  agentDef: D,
+  session: string | AgentSessionFromDef<D>,
+  options?: UseAgentSessionStateOptions,
+): UseAgentSessionStateResult<D>;
+```
+
+Subscribes to changes in an agent session. Pass a session ID or an existing `Session` object as the second argument.
+
+Polls for state updates every `pollIntervalMs` if there are online subscribers. The default poll interval is 2,000 ms. All subscribers share the same underlying poll loop. If different subscribers declare different poll intervals, the shortest interval is used.
+
+The client retries on failures. Any previously loaded state and its timestamp stay available in the result alongside the error. Polling stops when the last online subscriber leaves or the session completes, fails, or is canceled.
+
+## Options
+
+<auto-type-table path="../../../../packages/react/src/new/useAgentSessionState.ts" name="UseAgentSessionStateOptions" />
+
+## Returns
+
+<auto-type-table path="../../../../packages/react/src/new/useAgentSessionState.ts" name="UseAgentSessionStateResult" />
+
+## Example
+
+```tsx title="src/SessionStatus.tsx"
+import { employeeAssistant } from "@my-app/sdk";
+import { useAgentSessionState } from "@osdk/react";
+
+export function SessionStatus({ id }: { id: string }) {
+  const { data, isLoading, error, refetch } = useAgentSessionState(employeeAssistant, id);
+
+  return (
+    <section aria-busy={isLoading}>
+      <p>{data?.status}</p>
+      {error && <p role="alert">{error.message}</p>}
+      <button onClick={() => void refetch()}>Refresh</button>
+    </section>
+  );
+}
+```
+
+## See also
+
+- [Start a session for a generated agent](../../ai/agents.mdx#start-a-session-for-a-generated-agent)

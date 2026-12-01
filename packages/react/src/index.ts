@@ -20,6 +20,11 @@
 
 export { useStableObjectSet } from "./new/core/useStableObjectSet.js";
 export { OsdkProvider } from "./new/OsdkProvider.js";
+export type {
+  UseAgentSessionStateOptions,
+  UseAgentSessionStateResult,
+} from "./new/useAgentSessionState.js";
+export { useAgentSessionState } from "./new/useAgentSessionState.js";
 export { useLinks } from "./new/useLinks.js";
 export { useObjectSet } from "./new/useObjectSet.js";
 export { useOsdkAction } from "./new/useOsdkAction.js";

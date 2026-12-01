@@ -26,6 +26,7 @@ export const OSDK_HOOK_METADATA: symbol = Symbol.for("__OSDK_HOOK_METADATA__");
 export interface OsdkStoreMetadata {
   hookType: string;
   objectType?: string;
+  agentVersion?: string;
   primaryKey?: string;
   actionName?: string;
   sourceObjectType?: string;

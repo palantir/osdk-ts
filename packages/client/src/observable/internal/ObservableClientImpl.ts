@@ -30,6 +30,7 @@ import type {
   WhereClause,
   WirePropertyTypes,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import { Subscription } from "rxjs";
 
 import type { ActionSignatureFromDef } from "../../actions/applyAction.js";
@@ -49,6 +50,9 @@ import type {
   CanonicalizedOptions,
   CanonicalizeOptionsInput,
   ObservableClient,
+  ObserveAgentSessionStateCallbackArgs,
+  ObserveAgentSessionStateOptions,
+  AgentSessionFromDef,
   ObserveAggregationArgs,
   ObserveAggregationOptions,
   ObserveAggregationOptionsWithObjectSet,
@@ -68,6 +72,7 @@ import type {
 } from "../ObservableClient/MediaObservableTypes.js";
 import type { MediaPropertyLocation } from "../ObservableClient/MediaTypes.js";
 import type { ObserveLinks } from "../ObservableClient/ObserveLink.js";
+import type { AgentSessionPayload } from "./agent/AgentSessionQuery.js";
 import type { AggregationPayloadBase } from "./aggregation/AggregationQuery.js";
 import type { Canonical } from "./Canonical.js";
 import type { ObserveObjectSetOptions } from "./objectset/ObjectSetQueryOptions.js";
@@ -182,6 +187,18 @@ export class ObservableClientImpl implements ObservableClient {
       subFn as Observer<AggregationPayloadBase>,
     );
   }
+
+  public observeAgentSessionState: <D extends AgentDefinition<unknown>>(
+    agentDef: D,
+    session: string | AgentSessionFromDef<D>,
+    options: ObserveAgentSessionStateOptions,
+    subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
+  ) => Unsubscribable = (agentDef, session, options, subFn) => {
+    return this.__experimentalStore.agentSessions.observe(
+      { ...options, agentDef, session },
+      subFn as Observer<AgentSessionPayload>,
+    );
+  };
 
   public observeFunction: <Q extends QueryDefinition<unknown>>(
     queryDef: Q,
@@ -313,6 +330,13 @@ export class ObservableClientImpl implements ObservableClient {
     type: T | T["apiName"],
   ): Promise<void> {
     return this.__experimentalStore.invalidateObjectType(type, undefined);
+  }
+
+  public invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
+  ): Promise<void> {
+    return this.__experimentalStore.invalidateAgentSession(agent, sessionId);
   }
 
   public invalidateFunction(
