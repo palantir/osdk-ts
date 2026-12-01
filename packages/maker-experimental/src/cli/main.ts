@@ -43,7 +43,6 @@ import {
   defineOntologyV2,
   type OntologyPackagingOptions,
 } from "../api/defineOntologyV2.js";
-import { generateStreamBlockResult } from "../conversion/toMarketplace/generateStream.js";
 import { getExternalRecommendations } from "../conversion/toMarketplace/RecommendationUtils.js";
 import type {
   ExternalImportedOntologyMetadata,
@@ -396,16 +395,6 @@ export default async function main(
     );
   }
 
-  const streamGeneratorResults = await Promise.all(
-    streams.map((stream) =>
-      generateStreamBlockResult(
-        stream,
-        commandLineOpts.buildDir,
-        commandLineOpts.randomnessKey,
-      ),
-    ),
-  );
-
   const directDatasourceGeneratorResults = (
     await Promise.all(
       Object.values(ontologyIr.ontology.objectTypes).map((objectType) =>
@@ -619,7 +608,6 @@ export default async function main(
       blockGeneratorResult,
       ...folderResults,
       ...directDatasourceGeneratorResults,
-      ...streamGeneratorResults,
       ...backingDsGeneratorResults,
       ...backingDsLinkGeneratorResults,
       ...backingMediaSetGeneratorResults,
@@ -631,6 +619,17 @@ export default async function main(
   await fs.promises.writeFile(commandLineOpts.output, blockGeneratorResultJson);
   consola.success(`BlockGeneratorResult written to ${commandLineOpts.output}`);
   consola.info(`Block data directory: ${blockDataDir}`);
+
+  // The CLI generates resource blocks; ontology input mappings declare their bindings.
+  const resourceDefinitionsPath = path.join(
+    commandLineOpts.buildDir,
+    "resource-definitions.json",
+  );
+  await fs.promises.writeFile(
+    resourceDefinitionsPath,
+    JSON.stringify({ streams }, null, 2),
+  );
+  consola.info(`Wrote resource-definitions.json to ${resourceDefinitionsPath}`);
 
   if (valueTypeResults.length > 0) {
     const valueTypeResultsJson = JSON.stringify(valueTypeResults, null, 2);
