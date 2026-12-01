@@ -53,7 +53,6 @@ import {
   vi,
 } from "vitest";
 
-import { ActionReturnValueError } from "../../../actions/ActionReturnValueError.js";
 import type { Client } from "../../../Client.js";
 import { createClient } from "../../../createClient.js";
 import type { FunctionPayload } from "../../FunctionPayload.js";
@@ -491,7 +490,7 @@ describe("ActionApplication invalidation", () => {
         id: 0,
         text: "edited without a return value",
       }),
-    ).rejects.toBeInstanceOf(ActionReturnValueError);
+    ).rejects.toThrow("Got null response when nullable was not allowed");
 
     await vi.waitFor(() => {
       expect(subFn.next).toHaveBeenCalled();

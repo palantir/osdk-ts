@@ -59,7 +59,6 @@ import { beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
 import { createAttachmentUpload } from "../object/AttachmentUpload.js";
-import { ActionReturnValueError } from "./ActionReturnValueError.js";
 import { ActionValidationError } from "./ActionValidationError.js";
 import { remapActionResponse } from "./applyAction.js";
 
@@ -1098,43 +1097,14 @@ describe("action return values", () => {
   });
 
   it("throws when the server omits a required return value", async () => {
-    const error = await client(returnsOmitted)
-      .applyAction({})
-      .catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(ActionReturnValueError);
-    expect(error).toMatchObject({
-      message:
-        "The action was applied, but its return value couldn't be read as the declared return type. Action: returnsOmitted",
-      actionApiName: "returnsOmitted",
-      returnValue: undefined,
-      edits: undefined,
-    });
+    await expect(client(returnsOmitted).applyAction({})).rejects.toThrow(
+      "Got null response when nullable was not allowed",
+    );
   });
 
   it("throws when the server returns null for a required return value", async () => {
-    const error = await client(returnsNullForRequired)
-      .applyAction({})
-      .catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(ActionReturnValueError);
-    expect(error).toMatchObject({
-      actionApiName: "returnsNullForRequired",
-      returnValue: null,
-    });
-  });
-
-  it("includes the applied edits when the return value can't be read", async () => {
-    const error = await client(returnsNullForRequired)
-      .applyAction({}, { $returnEdits: true })
-      .catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(ActionReturnValueError);
-    expect(error).toMatchObject({
-      edits: {
-        type: "edits",
-        addedObjects: [{ objectType: "Employee", primaryKey: 1 }],
-      },
-    });
+    await expect(
+      client(returnsNullForRequired).applyAction({}),
+    ).rejects.toThrow("Got null response when nullable was not allowed");
   });
 });
