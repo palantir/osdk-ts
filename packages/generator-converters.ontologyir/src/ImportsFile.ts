@@ -20,7 +20,11 @@ export interface ImportsFile {
   schemaVersion: 1;
   importedEntities?: ReadonlyArray<{
     source:
-      | { type: "external"; rid: string }
+      | {
+        type: "external";
+        rid: string;
+        version?: { type: "exact" | "range"; value: string };
+      }
       | {
         type: "asCode";
         package: string;
@@ -43,6 +47,12 @@ type OntologyImportMetadata =
   | {
     type: "actionType";
     actionType: WithOntology<Ontologies.ActionTypeFullMetadata>;
+  }
+  | {
+    type: "queryType";
+    queryType: WithOntology<Ontologies.QueryTypeV2>;
+    // Opaque Registry metadata used by Foundry CLI.
+    functionSpec: unknown;
   }
   | {
     type: "interfaceType";

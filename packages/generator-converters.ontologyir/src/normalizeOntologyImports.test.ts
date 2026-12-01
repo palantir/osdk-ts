@@ -64,6 +64,41 @@ const action: WithOntology<Ontologies.ActionTypeFullMetadata> = {
     structPropertyArguments: {},
   }],
 };
+const query: WithOntology<Ontologies.QueryTypeV2> = {
+  ontologyRid: ONTOLOGY_RID,
+  rid: "ri.function-registry.main.function.find-employees",
+  apiName: "com.example.findEmployees",
+  version: "1.2.3",
+  displayName: "Find employees",
+  parameters: {
+    name: { required: true, dataType: { type: "string" } },
+    limit: { required: false, dataType: { type: "integer" } },
+  },
+  output: { type: "typeReference", typeId: "Employee" },
+  typeReferences: {
+    Employee: {
+      type: "struct",
+      fields: [
+        { name: "name", fieldType: { type: "string" } },
+        {
+          name: "reports",
+          fieldType: {
+            type: "array",
+            subType: { type: "typeReference", typeId: "Employee" },
+          },
+        },
+      ],
+    },
+  },
+};
+const queryImport = {
+  source: { type: "external", rid: query.rid },
+  metadata: {
+    type: "queryType",
+    queryType: query,
+    functionSpec: { rid: query.rid, version: query.version },
+  },
+} satisfies NonNullable<ImportsFile["importedEntities"]>[number];
 const iface: WithOntology<Ontologies.InterfaceType> = {
   ontologyRid: ONTOLOGY_RID,
   rid: "ri.ontology.main.interface.employee",
@@ -101,7 +136,7 @@ function legacyMetadata(): Ontologies.OntologyFullMetadata {
     actionTypesFullMetadata: { [action.actionType.apiName]: action },
     interfaceTypes: { [iface.apiName]: iface },
     sharedPropertyTypes: { [shared.apiName]: shared },
-    queryTypes: {},
+    queryTypes: { [query.apiName]: query },
     valueTypes: {},
   };
 }
@@ -133,6 +168,7 @@ describe("normalizeOntologyImports", () => {
         source: { type: "external", rid: action.actionType.rid },
         metadata: { type: "actionType", actionType: action },
       },
+      queryImport,
       {
         source: { type: "external", rid: iface.rid },
         metadata: { type: "interfaceType", interfaceType: iface },
@@ -160,7 +196,26 @@ describe("normalizeOntologyImports", () => {
     );
     expect(metadata.interfaceTypes[iface.apiName]).toEqual(iface);
     expect(metadata.sharedPropertyTypes[shared.apiName]).toEqual(shared);
+    expect(metadata.queryTypes).toEqual(legacyMetadata().queryTypes);
     expect(file).toEqual(original);
+  });
+
+  it.each(
+    [
+      { type: "exact", value: "1.2.3" },
+      { type: "range", value: "^1.2.0" },
+    ] as const,
+  )("accepts query-only imports with a $type version selector", (version) => {
+    const { metadata } = normalizeOntologyImports({
+      schemaVersion: 1,
+      importedEntities: [{
+        ...queryImport,
+        source: { ...queryImport.source, version },
+      }],
+    });
+
+    expect(metadata.queryTypes).toEqual(legacyMetadata().queryTypes);
+    expect(metadata.objectTypes).toEqual({});
   });
 
   const emptyFiles: ImportsFile[] = [
@@ -219,37 +274,70 @@ describe("normalizeOntologyImports", () => {
           },
           metadata: { type: "objectType", objectType: object },
         },
+        {
+          source: {
+            type: "asCode",
+            package: "@example/functions",
+            entityType: "queryType",
+            apiName: query.apiName,
+          },
+          metadata: queryImport.metadata,
+        },
         { source: { type: "external", rid: "ri.models.main.model.example" } },
+        {
+          source: {
+            type: "external",
+            rid: "ri.function-registry.main.repository.example",
+          },
+        },
       ],
     });
     expect(metadata.objectTypes).toEqual({});
+    expect(metadata.queryTypes).toEqual({});
   });
 
-  it("reports uncached external ontology definitions instead of treating them as empty", () => {
-    expect(() =>
-      normalizeOntologyImports({
-        schemaVersion: 1,
-        importedEntities: [{
-          source: { type: "external", rid: object.objectType.rid },
-        }],
-      })
-    ).toThrow(`${object.objectType.rid} has no cached metadata`);
-  });
+  it.each([object.objectType.rid, query.rid])(
+    "reports uncached external definitions: %s",
+    (rid) => {
+      expect(() =>
+        normalizeOntologyImports({
+          schemaVersion: 1,
+          importedEntities: [{
+            source: { type: "external", rid },
+          }],
+        })
+      ).toThrow(`${rid} has no cached metadata`);
+    },
+  );
 
-  it("rejects a cache whose RID does not match its source", () => {
-    expect(() =>
-      normalizeOntologyImports({
-        schemaVersion: 1,
-        importedEntities: [{
-          source: {
-            type: "external",
-            rid: "ri.ontology.main.object-type.other",
-          },
-          metadata: { type: "objectType", objectType: object },
-        }],
-      })
-    ).toThrow("does not match external import");
-  });
+  it.each(
+    [
+      {
+        source: {
+          type: "external",
+          rid: "ri.ontology.main.object-type.other",
+        },
+        metadata: { type: "objectType", objectType: object },
+      },
+      {
+        ...queryImport,
+        source: {
+          type: "external",
+          rid: "ri.function-registry.main.function.other",
+        },
+      },
+    ] satisfies NonNullable<ImportsFile["importedEntities"]>,
+  )(
+    "rejects a $metadata.type cache whose RID does not match its source",
+    (importedEntity) => {
+      expect(() =>
+        normalizeOntologyImports({
+          schemaVersion: 1,
+          importedEntities: [importedEntity],
+        })
+      ).toThrow("does not match external import");
+    },
+  );
 
   it("rejects API-name collisions across different external identities", () => {
     const other: WithOntology<Ontologies.ObjectTypeFullMetadata> = {

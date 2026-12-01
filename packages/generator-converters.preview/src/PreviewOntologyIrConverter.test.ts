@@ -24,6 +24,7 @@ import type {
   ValueTypeBlockData,
   ValueTypeReference,
 } from "@osdk/client.unstable";
+import type { QueryTypeV2 } from "@osdk/foundry.ontologies";
 import { generateClientSdkVersionTwoPointZero } from "@osdk/generator";
 import {
   normalizeOntologyImports,
@@ -296,6 +297,75 @@ function getActionBlockData(): OntologyBlockDataV2 {
   };
   return blockData;
 }
+
+it("generates the same query SDK from legacy and product imports", async () => {
+  const blockData = getBlockData("2.0.0");
+  const query = {
+    ontologyRid: "ri.ontology.main.ontology.external",
+    rid: "ri.function-registry.main.function.find-items",
+    apiName: "findItems",
+    version: "1.2.3",
+    parameters: {
+      limit: { required: false, dataType: { type: "integer" } },
+    },
+    output: {
+      type: "array",
+      subType: {
+        type: "object",
+        objectApiName: "Item",
+        objectTypeApiName: "Item",
+      },
+    },
+    typeReferences: {},
+  } satisfies QueryTypeV2 & { ontologyRid: string };
+  const inputs = [
+    {
+      ...OntologyBlockDataToFullMetadataConverter.getFullMetadataFromBlockData(
+        blockData,
+      ),
+      queryTypes: { [query.apiName]: query },
+    },
+    {
+      schemaVersion: 1,
+      importedEntities: [{
+        source: { type: "external", rid: query.rid },
+        metadata: {
+          type: "queryType",
+          queryType: query,
+          functionSpec: { rid: query.rid, version: query.version },
+        },
+      }],
+    },
+  ] satisfies Parameters<typeof normalizeOntologyImports>[0][];
+  const queryModules: Array<string | undefined> = [];
+  for (const input of inputs) {
+    const importedTypes = normalizeOntologyImports(input).metadata;
+    const metadata = PreviewOntologyIrConverter
+      .getPreviewFullMetadataFromBlockData(blockData, importedTypes);
+    expect(metadata.queryTypes).toEqual({ [query.apiName]: query });
+
+    const writeFile = vi.fn<(file: string, content: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    await generateClientSdkVersionTwoPointZero(
+      { ...metadata, agents: {}, actionTypes: {} },
+      "test",
+      {
+        readdir: () => Promise.resolve([]),
+        mkdir: () => Promise.resolve(),
+        writeFile,
+      },
+      "/virtual-sdk",
+      "module",
+    );
+    const queryModule = writeFile.mock.calls.find(([file]) =>
+      file === path.join("/virtual-sdk", "ontology", "queries", "findItems.ts")
+    )?.[1];
+    expect(queryModule).toContain("export const findItems");
+    expect(queryModule).toContain("version: '1.2.3'");
+    queryModules.push(queryModule);
+  }
+  expect(queryModules[0]).toBe(queryModules[1]);
+});
 
 describe("preview action metadata", () => {
   it.each(["local", "imported"])(

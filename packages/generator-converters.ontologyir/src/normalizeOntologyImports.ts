@@ -88,15 +88,16 @@ export function normalizeOntologyImports(
     if (cached == null) {
       const [, service, , resourceType] = source.rid.split(".");
       if (
-        service === "ontology"
-        && [
-          "object-type",
-          "action-type",
-          "interface",
-          "interface-type",
-          "shared-property",
-          "shared-property-type",
-        ].includes(resourceType)
+        (service === "ontology"
+          && [
+            "object-type",
+            "action-type",
+            "interface",
+            "interface-type",
+            "shared-property",
+            "shared-property-type",
+          ].includes(resourceType))
+        || (service === "function-registry" && resourceType === "function")
       ) {
         throw new Error(
           `External ontology import ${source.rid} has no cached metadata. Refresh the import before generating ontology sources or an SDK.`,
@@ -117,6 +118,11 @@ export function normalizeOntologyImports(
         fullActions[apiName] = action;
         break;
       }
+      case "queryType":
+        metadata.queryTypes[
+          register(cached.type, source.rid, cached.queryType)
+        ] = cached.queryType;
+        break;
       case "interfaceType":
         metadata.interfaceTypes[
           register(cached.type, source.rid, cached.interfaceType)
