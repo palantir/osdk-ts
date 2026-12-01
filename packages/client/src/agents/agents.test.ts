@@ -1053,41 +1053,51 @@ describe("agents", () => {
       expect(read.mock.calls[1][0].consistencyKey).toBe("weather-state");
     });
 
-    it("does not share consistency keys between handles", async () => {
-      const otherSession = await client(
+    it("keeps consistency keys separate across clients", async () => {
+      const otherClient = createClient(
+        baseUrl,
+        fauxFoundry.defaultOntologyRid,
+        auth,
+      );
+      const otherSession = await otherClient(
         weatherAgent,
-      ).experimental_createSession({
-        city: "London",
-      });
+      ).experimental_getSession(session.id);
+      const read = vi.spyOn(agentImpl, "getState");
+
       await session.experimental_sendEvent({
         LookupWeather: { city: "Paris" },
       });
-      const read = vi.spyOn(agentImpl, "getState");
       await otherSession.experimental_getState();
+
       expect(read.mock.calls[0][0].consistencyKey).toBeUndefined();
     });
 
-    it("does not share consistency keys between looked-up handles", async () => {
+    it("shares consistency keys between created and reopened handles", async () => {
       const first = await client(weatherAgent).experimental_getSession(
         session.id,
       );
+      const read = vi.spyOn(agentImpl, "getState");
+
+      await session.experimental_sendEvent({
+        LookupWeather: { city: "Paris" },
+      });
       const second = await client(weatherAgent).experimental_getSession(
         session.id,
       );
-      await first.experimental_sendEvent({
-        LookupWeather: { city: "Paris" },
-      });
-      const read = vi.spyOn(agentImpl, "getState");
       await second.experimental_getState();
-      expect(read.mock.calls[0][0].consistencyKey).toBeUndefined();
       await first.experimental_getState();
-      expect(read.mock.calls[1][0].consistencyKey).toBe("accepted-event");
+
+      expect(read.mock.calls[0][0].consistencyKey).toBe("accepted-event");
+      expect(read.mock.calls[1][0].consistencyKey).toBe("weather-state");
     });
 
     it("keeps a read's captured key while another send completes", async () => {
       await session.experimental_sendEvent({
         LookupWeather: { city: "Paris" },
       });
+      const otherHandle = await client(weatherAgent).experimental_getSession(
+        session.id,
+      );
       const first = pDefer<GetStateResponse>();
       const read = vi
         .spyOn(agentImpl, "getState")
@@ -1097,11 +1107,12 @@ describe("agents", () => {
       vi.spyOn(agentImpl, "sendEvent").mockReturnValue({
         result: { type: "accepted", consistencyKey: "later-send" },
       });
-      await session.experimental_sendEvent({
+      await otherHandle.experimental_sendEvent({
         LookupWeather: { city: "Paris" },
       });
       first.resolve({ type: "behind" });
       await result;
+
       expect(read.mock.calls[1][0].consistencyKey).toBe("accepted-event");
     });
 
