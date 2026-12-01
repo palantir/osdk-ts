@@ -15,7 +15,9 @@
  */
 
 import type { ActionTypeV2, QueryDataType } from "@osdk/foundry.ontologies";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { GeneratorError } from "./GeneratorError.js";
 import { wireActionTypeV2ToSdkActionMetadata } from "./wireActionTypeV2ToSdkActionMetadata.js";
 
 function actionType(returnType?: QueryDataType): ActionTypeV2 {
@@ -139,12 +141,20 @@ describe(wireActionTypeV2ToSdkActionMetadata, () => {
         valueType: { type: "attachment" },
       },
     ],
-  ])("omits %s return type without logging", (_, returnType) => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const result = wireActionTypeV2ToSdkActionMetadata(actionType(returnType));
-    expect(result).not.toHaveProperty("returnType");
-    expect(result.apiName).toBe("returnsValue");
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
+  ])("throws for %s return type", (_, returnType) => {
+    let error: unknown;
+    try {
+      wireActionTypeV2ToSdkActionMetadata(actionType(returnType));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(GeneratorError);
+    expect(error).toMatchObject({
+      message: "Unsupported action return type",
+      unsafeParams: {
+        actionApiName: "returnsValue",
+        returnType: JSON.stringify(returnType),
+      },
+    });
   });
 });
