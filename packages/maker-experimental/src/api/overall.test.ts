@@ -207,8 +207,8 @@ describe("Experimental Test Suite", () => {
     );
   });
 
-  describe("Function-backed action display configuration", () => {
-    it("passes form, submission, permission and icon settings through", async () => {
+  describe("Function-backed action configuration", () => {
+    it("passes display, permission and isolation settings through", async () => {
       const result = await withFunctionsIr(
         [{ name: "tag", dataType: { type: "string", string: {} } }],
         (functionsIrFile) =>
@@ -225,6 +225,13 @@ describe("Experimental Test Suite", () => {
               });
               defineFunctionBackedAction({
                 functionApiName: "updateTags",
+                isolationSettings: {
+                  isolationMode: {
+                    type: "snapshotIsolation",
+                    snapshotIsolation: {},
+                  },
+                  retrySettings: { type: "default", default: {} },
+                },
                 defaultFormat: "TABLE",
                 enableLayoutSwitch: true,
                 submissionMetadata: {
@@ -244,6 +251,10 @@ describe("Experimental Test Suite", () => {
         result.ontologyIr.ontology.actionTypes,
       );
       const { displayMetadata } = actionType.metadata;
+      expect(actionType.metadata.isolationSettings).toEqual({
+        isolationMode: { type: "snapshotIsolation", snapshotIsolation: {} },
+        retrySettings: { type: "default", default: {} },
+      });
       expect(displayMetadata.configuration).toMatchObject({
         defaultLayout: "TABLE",
         enableLayoutUserSwitch: true,
@@ -269,6 +280,209 @@ describe("Experimental Test Suite", () => {
           },
         }
       `);
+    });
+  });
+
+  describe("Function-backed action input configuration", () => {
+    const defineTaggedObject = () =>
+      defineObject({
+        apiName: "TaggedObject",
+        displayName: "Tagged object",
+        pluralDisplayName: "Tagged objects",
+        titlePropertyApiName: "id",
+        primaryKeyPropertyApiName: "id",
+        properties: { id: { type: "string" } },
+      });
+    const inputs: FunctionsIr["discoveredFunctions"][number]["inputs"] = [
+      { name: "tag", dataType: { type: "string", string: {} } },
+      { name: "note", dataType: { type: "string", string: {} } },
+      { name: "editor", dataType: { type: "string", string: {} } },
+    ];
+
+    it("applies parameter, mapping, form and validation settings", async () => {
+      const result = await withFunctionsIr(inputs, (functionsIrFile) =>
+        defineOntologyV2(
+          "com.palantir.",
+          () => {
+            defineTaggedObject();
+            defineFunctionBackedAction({
+              functionApiName: "updateTags",
+              parameterConfiguration: {
+                tag: {
+                  displayName: "Tag name",
+                  description: "The tag to apply",
+                  required: false,
+                },
+              },
+              nonParameterMappings: { editor: { type: "currentUser" } },
+              parameterOrdering: ["note", "tag"],
+              sections: [
+                { id: "details", displayName: "Details", parameters: ["tag"] },
+              ],
+              actionLevelValidation: [
+                {
+                  condition: {
+                    type: "parameter",
+                    parameterId: "tag",
+                    matches: {
+                      type: "staticValue",
+                      staticValue: { type: "string", string: "valid" },
+                    },
+                  },
+                  displayMetadata: {
+                    failureMessage: "Tag must be valid",
+                    typeClasses: [],
+                  },
+                },
+              ],
+            });
+          },
+          undefined,
+          undefined,
+          functionsIrFile,
+        ),
+      );
+      const [{ actionType }] = Object.values(
+        result.ontologyIr.ontology.actionTypes,
+      );
+      const rule = actionType.actionTypeLogic.logic.rules[0];
+      expect(
+        rule.type === "functionRule" && rule.functionRule.functionInputValues,
+      ).toEqual({
+        tag: { type: "parameterId", parameterId: "tag" },
+        note: { type: "parameterId", parameterId: "note" },
+        editor: { type: "currentUser", currentUser: {} },
+      });
+      expect(Object.keys(actionType.metadata.parameters)).toEqual([
+        "tag",
+        "note",
+      ]);
+      expect(actionType.metadata.parameterOrdering).toEqual(["note", "tag"]);
+      expect(actionType.metadata.parameters.tag.displayMetadata).toMatchObject({
+        displayName: "Tag name",
+        description: "The tag to apply",
+      });
+      expect(
+        actionType.actionTypeLogic.validation.parameterValidations.tag
+          .defaultValidation.validation.required,
+      ).toEqual({ type: "notRequired", notRequired: {} });
+      expect(Object.keys(actionType.metadata.sections)).toEqual(["details"]);
+      expect(JSON.stringify(actionType.actionTypeLogic.validation)).toContain(
+        "Tag must be valid",
+      );
+    });
+
+    it("rejects settings for inputs the function does not have", async () => {
+      await expect(
+        withFunctionsIr(inputs, (functionsIrFile) =>
+          defineOntologyV2(
+            "com.palantir.",
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                parameterConfiguration: { missing: { displayName: "Missing" } },
+              });
+            },
+            undefined,
+            undefined,
+            functionsIrFile,
+          ),
+        ),
+      ).rejects.toThrow(
+        "missing, which is not an input of function updateTags",
+      );
+    });
+
+    it("keeps generated validations for struct fields left out of the configuration", async () => {
+      const result = await withFunctionsIr(
+        [
+          {
+            name: "address",
+            dataType: {
+              type: "anonymousCustomType",
+              anonymousCustomType: {
+                fields: {
+                  street: { type: "string", string: {} },
+                  city: { type: "string", string: {} },
+                },
+              },
+            },
+          },
+        ],
+        (functionsIrFile) =>
+          defineOntologyV2(
+            "com.palantir.",
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                parameterConfiguration: {
+                  address: {
+                    structFieldValidations: {
+                      street: { defaultVisibility: "hidden" },
+                    },
+                  },
+                },
+              });
+            },
+            undefined,
+            undefined,
+            functionsIrFile,
+          ),
+      );
+      const [{ actionType }] = Object.values(
+        result.ontologyIr.ontology.actionTypes,
+      );
+      const fields =
+        actionType.actionTypeLogic.validation.parameterValidations.address
+          .structFieldValidations;
+      expect(fields.street.defaultValidation).toMatchObject({
+        display: { visibility: { type: "hidden", hidden: {} } },
+        validation: { required: { type: "required", required: {} } },
+      });
+      expect(fields.city.defaultValidation.validation.required).toEqual({
+        type: "required",
+        required: {},
+      });
+    });
+
+    it("rejects mappings that reference undefined parameters", async () => {
+      await expect(
+        withFunctionsIr(inputs, (functionsIrFile) =>
+          defineOntologyV2(
+            "com.palantir.",
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                nonParameterMappings: {
+                  note: { type: "parameterId", parameterId: "missing" },
+                },
+              });
+            },
+            undefined,
+            undefined,
+            functionsIrFile,
+          ),
+        ),
+      ).rejects.toThrow(
+        'Parameters ["missing"] were referenced but not defined',
+      );
+    });
+
+    it("ignores input settings before functions are discovered", async () => {
+      const result = await defineOntologyV2("com.palantir.", () => {
+        defineTaggedObject();
+        defineFunctionBackedAction({
+          functionApiName: "updateTags",
+          parameterConfiguration: { tag: { displayName: "Tag name" } },
+          sections: [
+            { id: "details", displayName: "Details", parameters: ["tag"] },
+          ],
+        });
+      });
+      expect(result.ontologyIr.ontology.actionTypes).toEqual({});
     });
   });
 

@@ -49,6 +49,7 @@ import {
 import invariant from "tiny-invariant";
 
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
+import { getMediaSetMarkings } from "../../util/mediaSetMarkings.js";
 import { buildDatasource } from "./convertActionHelpers.js";
 import {
   convertDatasourceDefinition,
@@ -531,7 +532,9 @@ export function extractPropertyDatasource(
       const mediaSetDefinition: ObjectTypeDatasourceDefinition = {
         type: "mediaSetView",
         mediaSetView: {
-          assumedMarkings: [],
+          assumedMarkings: getMediaSetMarkings(
+            property.backingMediaSetMarkings ?? {},
+          ).placeholderMarkings,
           clearOnDeleteProperties: [],
           mediaSetViewLocator:
             ridGenerator.generateMediaSetViewLocator(identifier),
@@ -731,6 +734,15 @@ function buildEntityMetadata(
       objectType.apiName,
       objectType.editsHistoryConfig,
     ),
+    ...(objectType.interfaceActionsEnabled === undefined
+      ? {}
+      : {
+          interfaceSettings: {
+            enableInterfaceActions: objectType.interfaceActionsEnabled
+              ? { type: "enabled", enabled: {} }
+              : { type: "disabled", disabled: {} },
+          },
+        }),
   };
   return metadata as MarketplaceObjectTypeEntityMetadata;
 }

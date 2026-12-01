@@ -60,6 +60,7 @@ import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import { resetStreams, resolveStreams } from "./stream/defineStream.js";
+import { type OntologyContext, validateOntology } from "./validateOntology.js";
 
 // type -> apiName -> entity
 /** @internal */
@@ -106,7 +107,7 @@ export async function defineOntology(
   snippetFileOutputDir?: string,
   randomnessKey?: string,
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
-  beforeWrite?: (ontology: OntologyDefinition) => void | Promise<void>,
+  beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyIr> {
   resetStreams();
   namespace = ns;
@@ -134,8 +135,10 @@ export async function defineOntology(
     consola.debug("Unexpected error while processing the body of the ontology");
     throw e;
   }
+  const context = { ontology: ontologyDefinition, importedTypes };
+  validateOntology(context);
   resolveStreams(Object.values(ontologyDefinition.OBJECT_TYPE));
-  await beforeWrite?.(ontologyDefinition);
+  await beforeWrite?.(context);
   if (outputDir) {
     writeStaticObjects(outputDir);
   }
@@ -549,6 +552,9 @@ export function convertAction(
               } as unknown as ActionTypeStatus)
             : action.status,
         entities: action.entities,
+        ...(action.isolationSettings !== undefined && {
+          isolationSettings: action.isolationSettings,
+        }),
       },
     },
   };

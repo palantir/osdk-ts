@@ -18,41 +18,43 @@ import type { AgentSession } from "@osdk/api/unstable";
 import type { AgentDefinitionVersion } from "@osdk/foundry.agents";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
+import { createClientCache } from "../object/Cache.js";
 import { getAgentSessionState } from "./getAgentSessionState.js";
 import { sendEventToAgentSession } from "./sendEventToAgentSession.js";
+
+const consistencyKeys = createClientCache<string, string>();
 
 export function createAgentSessionHandle(
   client: MinimalClient,
   id: string,
   sessionAgentDefinition: AgentDefinitionVersion,
 ): AgentSession {
-  let consistencyKey: string | undefined;
-
   return {
     id,
     async experimental_sendEvent(event, options) {
       // TODO(mhogberg): Blindly accepting the consistency key here is not correct. If multiple events are being sent
       //  concurrently the consistency keys will arrive out-of-order. Consistency keys are not orderable, so there is
       //  no way for us to fix this currently.
-      consistencyKey = await sendEventToAgentSession(
+      const consistencyKey = await sendEventToAgentSession(
         client,
         id,
         sessionAgentDefinition.eventDefinitions,
         event,
         options,
       );
+      consistencyKeys.set(client, id, consistencyKey);
     },
     async experimental_getState(options) {
       const result = await getAgentSessionState(
         client,
         id,
         sessionAgentDefinition,
-        consistencyKey,
+        consistencyKeys.get(client, id),
         options,
       );
       // TODO(mhogberg): Blindly accepting the consistency key here can overwrite a newer key from a concurrent
       //  read or send. Consistency keys are not orderable, so there is no way to tell which key is newer.
-      consistencyKey = result.consistencyKey;
+      consistencyKeys.set(client, id, result.consistencyKey);
       return result.state;
     },
   };

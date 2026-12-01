@@ -87,29 +87,29 @@ function isValidStreamFieldName(name: string): boolean {
 /** Declares a managed stream. Passing only its locator references it without requesting creation. */
 export function defineStream(definition: StreamDefinition): StreamSnapshot {
   const collector = createValidationIssueCollector();
-  const { addIssue } = collector;
+  const { check } = collector;
   const normalized = {
     ...definition,
     apiName: definition.apiName ?? definition.id,
   };
-  addIssue(normalized.apiName.length > 0, {
+  check(normalized.apiName.length > 0, {
     code: "invalid_stream_api_name",
     message: "Stream apiName must not be empty",
     path: ["apiName"],
   });
-  addIssue(definition.id.length > 0, {
+  check(definition.id.length > 0, {
     code: "invalid_stream_id",
     message: "Stream id must not be empty",
     path: ["id"],
   });
 
-  addIssue(!streamsRegister.has(definition.id), {
+  check(!streamsRegister.has(definition.id), {
     code: "duplicate_definition",
     message: `Stream "${definition.id}" is already defined`,
     path: ["id"],
   });
 
-  addIssue(
+  check(
     definition.partitionsCount === undefined ||
       (Number.isInteger(definition.partitionsCount) &&
         definition.partitionsCount > 0),
@@ -151,7 +151,7 @@ export function resolveStreams(
   objects: ObjectType[],
 ): ResolvedStreamDefinition[] {
   const collector = createValidationIssueCollector();
-  const { addIssue } = collector;
+  const { check } = collector;
 
   const declarations = new Map(streamsRegister);
   const bindings = new Map<string, ObjectType[]>();
@@ -172,7 +172,7 @@ export function resolveStreams(
         // Snapshots can carry declarations across ontology state resets.
         const definition = streamDefinitionFromSnapshot(stream);
         const existing = declarations.get(locator.id);
-        addIssue(
+        check(
           existing === undefined || isDeepStrictEqual(existing, definition),
           {
             code: "conflicting_stream_definition",
@@ -188,7 +188,7 @@ export function resolveStreams(
     }
   }
   for (const id of bindings.keys()) {
-    addIssue(declarations.has(id), {
+    check(declarations.has(id), {
       code: "undefined_stream",
       message: `Stream "${id}" is not declared in this package`,
       path: ["streams", id],
@@ -198,14 +198,14 @@ export function resolveStreams(
   }
   const resolved: ResolvedStreamDefinition[] = [];
   for (const [id, definition] of declarations) {
-    addIssue(!inputNames.has(definition.apiName), {
+    check(!inputNames.has(definition.apiName), {
       code: "duplicate_stream_api_name",
       message: `Stream input name "${definition.apiName}" is already used`,
       path: ["streams", id, "apiName"],
     });
     inputNames.add(definition.apiName);
     const consumers = bindings.get(id) ?? [];
-    addIssue(consumers.length <= 1, {
+    check(consumers.length <= 1, {
       code: "shared_stream",
       message: `Stream "${id}" cannot be shared by multiple object types`,
       path: ["streams", id],
@@ -216,7 +216,7 @@ export function resolveStreams(
         : undefined;
     const fields = definition.schema?.fields ?? inferred;
     if (fields === undefined) {
-      addIssue(consumers.length > 0, {
+      check(consumers.length > 0, {
         code: "missing_stream_schema",
         message: `Stream "${id}" needs an explicit schema when it is not bound to an object type`,
         path: ["streams", id, "schema", "fields"],
@@ -278,14 +278,14 @@ function validateStreamColumns(
       (candidate) => candidate.name === property.name,
     );
     if (index === -1) {
-      collector.addIssue(false, {
+      collector.check(false, {
         code: "missing_stream_column",
         message: `Stream "${id}" is missing column "${property.name}"`,
         path: ["streams", id, "schema", "fields"],
       });
       continue;
     }
-    collector.addIssue(
+    collector.check(
       equalDataTypes(fields[index].schema.dataType, property.schema.dataType),
       {
         code: "incompatible_stream_column",
@@ -371,7 +371,7 @@ function getExpectedStreamFields(
         !property.editOnly &&
         datasource?.propertyMapping?.[property.apiName] === undefined
       ) {
-        collector.addIssue(false, {
+        collector.check(false, {
           code: "missing_stream_property_mapping",
           message: `Property "${property.apiName}" requires an explicit mapping for stream "${stream.id}" because its schema fields were supplied`,
           path: ["objects", object.apiName, "properties", property.apiName],
@@ -450,26 +450,26 @@ function validateStreamPropertyMappings(
     const property = object.properties?.find(
       (candidate) => candidate.apiName === name,
     );
-    collector.addIssue(property !== undefined && !derived.has(name), {
+    collector.check(property !== undefined && !derived.has(name), {
       code: "invalid_stream_property_mapping",
       message: `Stream mapping must name a non-derived object property: "${name}"`,
       path: [...path, name],
     });
     if (property === undefined) continue;
-    collector.addIssue(!property.editOnly || mapping.type === "editOnly", {
+    collector.check(!property.editOnly || mapping.type === "editOnly", {
       code: "conflicting_stream_property_mapping",
       message: `Edit-only property "${name}" cannot map to a stream column`,
       path: [...path, name],
     });
     if (mapping.type === "editOnly") continue;
-    collector.addIssue(isValidStreamFieldName(mapping.column), {
+    collector.check(isValidStreamFieldName(mapping.column), {
       code: "invalid_stream_column_name",
       message: `Invalid stream column name "${mapping.column}"`,
       path: [...path, name, "column"],
     });
     if (mapping.type !== "struct") continue;
     const type = property.type;
-    collector.addIssue(typeof type === "object" && type.type === "struct", {
+    collector.check(typeof type === "object" && type.type === "struct", {
       code: "invalid_stream_struct_mapping",
       message: `Struct mapping requires a struct property: "${name}"`,
       path: [...path, name],
@@ -477,12 +477,12 @@ function validateStreamPropertyMappings(
     if (typeof type !== "object" || type.type !== "struct") continue;
     const targets = new Set<string>();
     for (const [source, field] of Object.entries(mapping.fields)) {
-      collector.addIssue(isValidStreamFieldName(source), {
+      collector.check(isValidStreamFieldName(source), {
         code: "invalid_stream_column_name",
         message: `Invalid stream struct field name "${source}"`,
         path: [...path, name, "fields", source],
       });
-      collector.addIssue(
+      collector.check(
         Object.hasOwn(type.structDefinition, field.apiName) &&
           !targets.has(field.apiName),
         {
@@ -527,7 +527,7 @@ function propertyTypeToFieldDataType(
       case "attachment":
       case "mediaReference":
       case "geotimeSeries":
-        collector.addIssue(false, {
+        collector.check(false, {
           code: "unsupported_stream_property",
           message: `Cannot derive a stream column from property type "${type}"`,
           path,
@@ -636,10 +636,10 @@ function validateStreamSchema(
 ): void {
   validateFields(schema.fields, collector, [...path, "fields"]);
 
-  const { addIssue } = collector;
+  const { check } = collector;
   const fields = new Map(schema.fields.map((field) => [field.name, field]));
   const keys = schema.keyFieldNames ?? [];
-  addIssue(new Set(keys).size === keys.length, {
+  check(new Set(keys).size === keys.length, {
     code: "duplicate_stream_key",
     message: "Stream keyFieldNames must not contain duplicates",
     path: [...path, "keyFieldNames"],
@@ -648,7 +648,7 @@ function validateStreamSchema(
   const cdc = schema.changeDataCapture;
   for (const [index, key] of keys.entries()) {
     const field = fields.get(key);
-    addIssue(
+    check(
       field !== undefined && partitionKeyTypes.has(field.schema.dataType.type),
       {
         code: "invalid_stream_key",
@@ -657,7 +657,7 @@ function validateStreamSchema(
       },
     );
     if (cdc !== undefined && field !== undefined) {
-      addIssue(cdcKeyTypes.has(field.schema.dataType.type), {
+      check(cdcKeyTypes.has(field.schema.dataType.type), {
         code: "invalid_cdc_key_type",
         message: `Stream CDC key "${key}" must name a supported primary-key column`,
         path: [...path, "keyFieldNames", index],
@@ -666,13 +666,13 @@ function validateStreamSchema(
   }
 
   if (cdc !== undefined) {
-    addIssue(keys.length > 0, {
+    check(keys.length > 0, {
       code: "missing_cdc_key",
       message: "Stream CDC requires at least one keyFieldName",
       path: [...path, "keyFieldNames"],
     });
 
-    addIssue(
+    check(
       fields.get(cdc.deletionFieldName)?.schema.dataType.type === "boolean",
       {
         code: "invalid_cdc_deletion_column",
@@ -682,7 +682,7 @@ function validateStreamSchema(
     );
 
     const ordering = fields.get(cdc.orderingFieldName);
-    addIssue(
+    check(
       ordering !== undefined &&
         orderingTypes.has(ordering.schema.dataType.type),
       {
@@ -694,7 +694,7 @@ function validateStreamSchema(
     );
 
     for (const name of ["deletionFieldName", "orderingFieldName"] as const) {
-      addIssue(!keys.includes(cdc[name]), {
+      check(!keys.includes(cdc[name]), {
         code: "invalid_cdc_key_column",
         message:
           "Stream CDC deletion and ordering columns cannot be key columns",
@@ -711,14 +711,14 @@ function validateFields(
 ): void {
   const names = new Set<string>();
   for (const [index, field] of fields.entries()) {
-    collector.addIssue(!names.has(field.name), {
+    collector.check(!names.has(field.name), {
       code: "duplicate_stream_column",
       message: `Stream schema has duplicate column name "${field.name}"`,
       path: [...path, index, "name"],
     });
     names.add(field.name);
 
-    collector.addIssue(isValidStreamFieldName(field.name), {
+    collector.check(isValidStreamFieldName(field.name), {
       code: "invalid_stream_column_name",
       message: `Invalid stream column name "${field.name}"`,
       path: [...path, index, "name"],
@@ -747,12 +747,12 @@ function validateDataType(
         Number.isInteger(precision) &&
         precision > 0 &&
         precision <= MAX_DECIMAL_PRECISION;
-      collector.addIssue(validPrecision, {
+      collector.check(validPrecision, {
         code: "invalid_decimal_precision",
         message: `Decimal precision is required and must be an integer between 1 and ${MAX_DECIMAL_PRECISION}`,
         path: [...path, "precision"],
       });
-      collector.addIssue(
+      collector.check(
         type.scale !== undefined &&
           Number.isInteger(type.scale) &&
           type.scale >= 0 &&
