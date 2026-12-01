@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { isDeepStrictEqual } from "node:util";
+
 import type { Field, FieldDataType } from "@osdk/foundry.core";
 import type { StructPropertyMapping } from "@osdk/foundry.ontologies";
 import type { CreateStreamRequest } from "@osdk/foundry.streams";
@@ -45,6 +47,8 @@ export interface StreamDefinition extends Omit<
    * The stable stream ID. Changing this will result in a new Stream being created.
    */
   id: string;
+  /** The stream input name. Defaults to id. */
+  apiName?: string;
   /**
    * If the schema fields are omitted, the fields are derived automatically when used to back an object type.
    * Explicit decimal fields must specify precision and scale.
@@ -54,15 +58,20 @@ export interface StreamDefinition extends Omit<
   };
 }
 
-export type StreamSnapshot = Omit<StreamDefinition, "id"> & {
+type NormalizedStreamDefinition = StreamDefinition & { apiName: string };
+
+export type StreamSnapshot = Omit<NormalizedStreamDefinition, "id"> & {
   locator: Extract<ResourceLocator, { type: "id" }>;
 };
 
-export interface ResolvedStreamSnapshot extends Omit<StreamSnapshot, "schema"> {
+export interface ResolvedStreamDefinition extends Omit<
+  NormalizedStreamDefinition,
+  "schema"
+> {
   schema: CreateStreamRequest["schema"];
 }
 
-const streamsRegister = new Map<string, StreamSnapshot>();
+const streamsRegister = new Map<string, NormalizedStreamDefinition>();
 
 const AVRO_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const RESERVED_STREAM_FIELD_NAMES = new Set([
@@ -79,6 +88,15 @@ function isValidStreamFieldName(name: string): boolean {
 export function defineStream(definition: StreamDefinition): StreamSnapshot {
   const collector = createValidationIssueCollector();
   const { addIssue } = collector;
+  const normalized = {
+    ...definition,
+    apiName: definition.apiName ?? definition.id,
+  };
+  addIssue(normalized.apiName.length > 0, {
+    code: "invalid_stream_api_name",
+    message: "Stream apiName must not be empty",
+    path: ["apiName"],
+  });
   addIssue(definition.id.length > 0, {
     code: "invalid_stream_id",
     message: "Stream id must not be empty",
@@ -102,23 +120,25 @@ export function defineStream(definition: StreamDefinition): StreamSnapshot {
     },
   );
 
-  const { id, ...settings } = definition;
-  const stream: StreamSnapshot = {
-    locator: { type: "id", id },
-    ...settings,
-  };
-
-  if (stream.schema?.fields !== undefined) {
+  if (definition.schema?.fields !== undefined) {
     validateStreamSchema(
-      { ...stream.schema, fields: stream.schema.fields },
+      { ...definition.schema, fields: definition.schema.fields },
       collector,
       ["schema"],
     );
   }
 
   collector.throwIfAnyIssues();
-  streamsRegister.set(id, stream);
-  return stream;
+  streamsRegister.set(definition.id, normalized);
+  const { id, ...settings } = normalized;
+  return { locator: { type: "id", id }, ...settings };
+}
+
+function streamDefinitionFromSnapshot(
+  snapshot: StreamSnapshot,
+): NormalizedStreamDefinition {
+  const { locator, ...settings } = snapshot;
+  return { id: locator.id, ...settings };
 }
 
 /** @internal */
@@ -129,18 +149,20 @@ export function resetStreams(): void {
 /** Resolves schemas after all object definitions are registered, without mutating snapshots. */
 export function resolveStreams(
   objects: ObjectType[],
-): ResolvedStreamSnapshot[] {
+): ResolvedStreamDefinition[] {
   const collector = createValidationIssueCollector();
   const { addIssue } = collector;
 
   const declarations = new Map(streamsRegister);
   const bindings = new Map<string, ObjectType[]>();
+  const inputNames = new Set<string>();
   for (const object of objects) {
     for (const datasource of object.datasources ?? []) {
       if (datasource.type !== "stream") continue;
       const stream = datasource.stream;
       // Without an explicit reference, the existing stream datasource is an installation input.
       if (stream === undefined) {
+        inputNames.add(object.apiName);
         continue;
       }
 
@@ -148,17 +170,17 @@ export function resolveStreams(
       if (locator.type !== "id") continue;
       if ("locator" in stream) {
         // Snapshots can carry declarations across ontology state resets.
+        const definition = streamDefinitionFromSnapshot(stream);
         const existing = declarations.get(locator.id);
         addIssue(
-          existing === undefined ||
-            JSON.stringify(existing) === JSON.stringify(stream),
+          existing === undefined || isDeepStrictEqual(existing, definition),
           {
             code: "conflicting_stream_definition",
             message: `Conflicting declarations for stream "${locator.id}"`,
             path: ["streams", locator.id],
           },
         );
-        if (existing === undefined) declarations.set(locator.id, stream);
+        if (existing === undefined) declarations.set(locator.id, definition);
       }
       const consumers = bindings.get(locator.id) ?? [];
       if (!consumers.includes(object)) consumers.push(object);
@@ -174,8 +196,14 @@ export function resolveStreams(
         "Declare the stream with defineStream before resolving the ontology.",
     });
   }
-  const resolved: ResolvedStreamSnapshot[] = [];
-  for (const [id, snapshot] of declarations) {
+  const resolved: ResolvedStreamDefinition[] = [];
+  for (const [id, definition] of declarations) {
+    addIssue(!inputNames.has(definition.apiName), {
+      code: "duplicate_stream_api_name",
+      message: `Stream input name "${definition.apiName}" is already used`,
+      path: ["streams", id, "apiName"],
+    });
+    inputNames.add(definition.apiName);
     const consumers = bindings.get(id) ?? [];
     addIssue(consumers.length <= 1, {
       code: "shared_stream",
@@ -184,9 +212,9 @@ export function resolveStreams(
     });
     const inferred =
       consumers.length === 1
-        ? getExpectedStreamFields(consumers[0], snapshot, collector)
+        ? getExpectedStreamFields(consumers[0], definition, collector)
         : undefined;
-    const fields = snapshot.schema?.fields ?? inferred;
+    const fields = definition.schema?.fields ?? inferred;
     if (fields === undefined) {
       addIssue(consumers.length > 0, {
         code: "missing_stream_schema",
@@ -196,12 +224,12 @@ export function resolveStreams(
       continue;
     }
     const schema: CreateStreamRequest["schema"] = {
-      ...snapshot.schema,
+      ...definition.schema,
       fields,
     };
     validateStreamSchema(schema, collector, ["streams", id, "schema"]);
     validateStreamColumns(id, fields, inferred ?? [], collector);
-    resolved.push({ ...snapshot, schema });
+    resolved.push({ ...definition, schema });
   }
   collector.throwIfAnyIssues();
   return resolved;
@@ -227,7 +255,7 @@ export function validateStreamBindings(
     if (locator.type !== "id") continue;
     const declaration =
       "locator" in datasource.stream
-        ? datasource.stream
+        ? streamDefinitionFromSnapshot(datasource.stream)
         : streamsRegister.get(locator.id);
     if (declaration?.schema?.fields === undefined) continue;
     validateStreamColumns(
@@ -325,7 +353,7 @@ function equalDataTypes(a: FieldDataType, b: FieldDataType): boolean {
 
 function getExpectedStreamFields(
   object: ObjectType,
-  stream: StreamSnapshot,
+  stream: StreamDefinition,
   collector: MakerValidationIssueCollector,
 ): Field[] {
   const derived = new Set(
@@ -345,7 +373,7 @@ function getExpectedStreamFields(
       ) {
         collector.addIssue(false, {
           code: "missing_stream_property_mapping",
-          message: `Property "${property.apiName}" requires an explicit mapping for stream "${stream.locator.id}" because its schema fields were supplied`,
+          message: `Property "${property.apiName}" requires an explicit mapping for stream "${stream.id}" because its schema fields were supplied`,
           path: ["objects", object.apiName, "properties", property.apiName],
           suggestion:
             "Add a propertyMapping entry, or omit the stream's schema fields to infer same-name bindings.",

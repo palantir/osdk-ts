@@ -572,6 +572,8 @@ import { defineObject, defineStream } from "@osdk/maker";
 const updates = defineStream({
   // The stable stream ID, do not change.
   id: "event-updates",
+  // Optional input name; defaults to id.
+  apiName: "eventUpdates",
   streamType: "HIGH_THROUGHPUT",
   partitionsCount: 4,
   compressed: true,
@@ -605,6 +607,8 @@ defineObject({
 });
 ```
 
+Stream output shapes use the stable `id`; input shapes use `apiName`, which defaults to `id`. Stream API names must be unique within the package, including implicit stream inputs named after their object type. Changing `apiName` changes the input contract without changing the resource's output identity.
+
 Passing the snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Explicit stream references currently support only package-local IDs. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
 
 Omitting `schema` (or `schema.fields`) derives the schema from that object's properties backed by the stream. Column names default to property API names, and `nullability.noNulls` determines stream column nullability.
@@ -618,7 +622,7 @@ const stream = defineStream({
     fields: [
       {
         name: "id",
-        schema: { dataType: { type: "string" }, nullable: false }
+        schema: { dataType: { type: "string" }, nullable: false },
       },
       {
         name: "amount",
@@ -647,14 +651,16 @@ defineObject({
     eventAmount: { type: { type: "decimal", precision: 18, scale: 2 } },
     note: { type: "string", editOnly: true },
   },
-  datasources: [{
-    type: "stream",
-    stream,
-    propertyMapping: {
-      id: { type: "column", column: "id" },
-      eventAmount: { type: "column", column: "amount" },
+  datasources: [
+    {
+      type: "stream",
+      stream,
+      propertyMapping: {
+        id: { type: "column", column: "id" },
+        eventAmount: { type: "column", column: "amount" },
+      },
     },
-  }],
+  ],
 });
 ```
 

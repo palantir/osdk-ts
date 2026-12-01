@@ -22,7 +22,7 @@ import type {
   LinkType,
   ObjectType,
   OntologyDefinition,
-  ResolvedStreamSnapshot,
+  ResolvedStreamDefinition,
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
@@ -75,7 +75,7 @@ export interface OntologyV2Result {
   backingDatasourceLinkApiNames: string[];
   backingMediaSetNames: string[];
   folders: OntologyFolder[];
-  streams: ResolvedStreamSnapshot[];
+  streams: ResolvedStreamDefinition[];
 }
 
 export interface FunctionsIr {
@@ -140,6 +140,7 @@ export async function defineOntologyV2(
   const ridGenerator = new OntologyRidGeneratorImpl(
     importedTypes,
     randomnessKey,
+    new Map(streams.map((stream) => [stream.id, stream.apiName])),
   );
   const ontologyIr = convertOntologyDefinition(
     ontologyDefinition,
@@ -194,18 +195,25 @@ export async function defineOntologyV2(
     .map(([apiName]) => apiName);
 
   for (const stream of streams) {
-    const inputs = [
-      ReadableIdGenerator.getForStream(stream.locator),
-      ...stream.schema.fields.map((field) =>
-        ReadableIdGenerator.getForStreamColumn(stream.locator, field.name),
-      ),
+    const mappings = [
+      {
+        input: ReadableIdGenerator.getForStream(stream.apiName),
+        output: ReadableIdGenerator.getForStreamOutput(stream.id),
+      },
+      ...stream.schema.fields.map((field) => ({
+        input: ReadableIdGenerator.getForStreamColumn(
+          stream.apiName,
+          field.name,
+        ),
+        output: ReadableIdGenerator.getForStreamColumnOutput(
+          stream.id,
+          field.name,
+        ),
+      })),
     ];
-    for (const input of inputs) {
-      if (shapes.inputShapes.has(input)) {
-        shapes.inputMappings.push({
-          input,
-          output: ReadableIdGenerator.getProducedReadableId(input),
-        });
+    for (const mapping of mappings) {
+      if (shapes.inputShapes.has(mapping.input)) {
+        shapes.inputMappings.push(mapping);
       }
     }
   }

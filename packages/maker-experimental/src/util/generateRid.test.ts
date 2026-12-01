@@ -32,38 +32,36 @@ const emptyOntology: OntologyDefinition = {
 };
 
 describe("OntologyRidGeneratorImpl.generateStreamLocator", () => {
-  it("derives canonical stream RIDs from distinct readable identities without changing shape IDs", () => {
-    const generator = new OntologyRidGeneratorImpl(emptyOntology);
-    const local = { type: "id", id: "updates" } as const;
-    const input = { type: "apiName", apiName: "updates" } as const;
-    const localId = ReadableIdGenerator.getForStream(local);
-    const inputId = ReadableIdGenerator.getForStream(input);
-    expect(localId).toBe("stream-datasource-updates");
-    expect(inputId).toBe("stream-input-updates");
-    expect(ReadableIdGenerator.getForStreamColumn(local, "id")).toBe(
-      "stream-datasource-column-updates-id",
+  it("resolves local IDs to API names when registering stream and column inputs", () => {
+    const generator = new OntologyRidGeneratorImpl(
+      emptyOntology,
+      undefined,
+      new Map([["stable-id", "updates"]]),
     );
-    expect(ReadableIdGenerator.getForStreamColumn(input, "id")).toBe(
-      "stream-input-column-updates-id",
-    );
-    const localLocator = generator.generateStreamLocator(
-      local,
+    const locator = generator.generateStreamLocator(
+      { type: "id", id: "stable-id" },
       new Set(["id"]),
     );
-    const inputLocator = generator.generateStreamLocator(
-      input,
-      new Set(["id"]),
+    const readableId = ReadableIdGenerator.getForStream("updates");
+    expect(readableId).toBe("stream-datasource-updates");
+    expect(locator.streamLocatorRid).toBe(
+      `ri.ontology-metadata.temp.stream.${generator.hashString(readableId)}`,
     );
-    expect(localLocator.streamLocatorRid).toBe(
-      `ri.ontology-metadata.temp.stream.${generator.hashString(localId)}`,
-    );
-    expect(inputLocator.streamLocatorRid).toBe(
-      `ri.ontology-metadata.temp.stream.${generator.hashString(inputId)}`,
-    );
-    expect(localLocator).not.toEqual(inputLocator);
-    expect(generator.generateStreamLocator(local, new Set(["other"]))).toEqual(
-      localLocator,
-    );
+    expect(generator.getDatasourceLocators().get(readableId)).toEqual({
+      type: "stream",
+      stream: { rid: locator.streamLocatorRid, branch: "main" },
+    });
+    expect(
+      generator
+        .getColumnShapes()
+        .get(ReadableIdGenerator.getForStreamColumn("updates", "id")),
+    ).toMatchObject({ name: "id" });
+    expect(
+      generator.generateStreamLocator(
+        { type: "apiName", apiName: "updates" },
+        new Set(["id"]),
+      ),
+    ).toEqual(locator);
   });
 });
 

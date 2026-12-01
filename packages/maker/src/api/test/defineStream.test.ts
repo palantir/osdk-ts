@@ -136,6 +136,66 @@ describe("managed streams", () => {
     expect(resolve()).toEqual([]);
   });
 
+  it.each(["same build", "carried", "redeclared"])(
+    "resolves snapshots independently of declaration key order (%s)",
+    (context) => {
+      const snapshot = defineStream({ partitionsCount: 2, id: "updates" });
+      if (context !== "same build") initializeOntologyState("com.example.");
+      if (context === "redeclared") {
+        defineStream({ id: "updates", partitionsCount: 2 });
+      }
+      defineStreamBackedObject(snapshot);
+      expect(resolve()).toMatchObject([
+        {
+          id: "updates",
+          partitionsCount: 2,
+          schema: {
+            fields: ["id", "updatedAt", "deleted", "labels"].map((name) => ({
+              name,
+            })),
+          },
+        },
+      ]);
+      expect(snapshot.schema?.fields).toBeUndefined();
+      expect(snapshot.apiName).toBe("updates");
+    },
+  );
+
+  it.each(["declaration", "carried snapshot", "implicit input"])(
+    "rejects API names that collide with a %s",
+    (source) => {
+      if (source === "implicit input") {
+        defineObject(object({ datasources: [{ type: "stream" }] }));
+      } else {
+        const snapshot = defineStream({
+          id: "first",
+          apiName: "com.example.Plan",
+        });
+        if (source === "carried snapshot")
+          initializeOntologyState("com.example.");
+        defineStreamBackedObject(snapshot);
+      }
+      defineStream({
+        id: "com.example.Plan",
+        schema: { fields: [streamField("id")] },
+      });
+      expect(resolve).toThrowError(
+        expect.objectContaining({
+          issues: [
+            expect.objectContaining({
+              code: "duplicate_stream_api_name",
+              path: [
+                "streams",
+                source === "carried snapshot" ? "first" : "com.example.Plan",
+                "apiName",
+              ],
+            }),
+          ],
+        }),
+      );
+    },
+  );
+
   it("rejects a carried snapshot that conflicts with the current build's declaration", () => {
     const previous = defineStream({ id: "updates", partitionsCount: 2 });
     initializeOntologyState("com.example.");
@@ -530,21 +590,13 @@ describe("managed streams", () => {
     },
   );
 
-  it("supports explicit schemas without an object binding", () => {
-    defineStream({
+  it("resolves an unbound stream to a definition rather than a snapshot", () => {
+    const definition: StreamDefinition = {
       id: "independent",
-      schema: {
-        fields: [
-          {
-            name: "bytes",
-            schema: { nullable: false, dataType: { type: "binary" } },
-          },
-        ],
-      },
-    });
-    expect(resolve()[0].schema.fields[0].schema.dataType).toEqual({
-      type: "binary",
-    });
+      schema: { fields: [streamField("bytes", { type: "binary" }, false)] },
+    };
+    defineStream(definition);
+    expect(resolve()).toEqual([{ ...definition, apiName: definition.id }]);
   });
 
   it("accepts API Gateway V2 stream configuration without reshaping", () => {
@@ -607,6 +659,7 @@ describe("managed streams", () => {
     const snapshot = defineStream({ id: "from-api", ...configuration });
     expect(snapshot).toEqual({
       locator: { type: "id", id: "from-api" },
+      apiName: "from-api",
       ...configuration,
     });
     expect(resolve()[0].schema).toEqual(schema);
@@ -922,6 +975,7 @@ describe("managed streams", () => {
   });
 
   it.each<StreamDefinition>([
+    { id: "updates", apiName: "" },
     { id: "updates", partitionsCount: 0 },
     { id: "updates", partitionsCount: 1.5 },
     {

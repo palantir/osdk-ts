@@ -623,13 +623,15 @@ export default async function main(
   // The CLI generates resource blocks; ontology input mappings declare their bindings.
   const resourceDefinitionsPath = path.join(
     commandLineOpts.buildDir,
-    "resource-definitions.json",
+    "maker-resource-definitions.json",
   );
   await fs.promises.writeFile(
     resourceDefinitionsPath,
     JSON.stringify({ streams }, null, 2),
   );
-  consola.info(`Wrote resource-definitions.json to ${resourceDefinitionsPath}`);
+  consola.info(
+    `Wrote maker-resource-definitions.json to ${resourceDefinitionsPath}`,
+  );
 
   if (valueTypeResults.length > 0) {
     const valueTypeResultsJson = JSON.stringify(valueTypeResults, null, 2);

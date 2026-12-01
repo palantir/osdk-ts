@@ -46,6 +46,7 @@ type ParameterRid = string;
 import { createHash } from "crypto";
 
 import type { OntologyDefinition, ResourceLocator } from "@osdk/maker";
+import invariant from "tiny-invariant";
 
 import { toBlockShapeId } from "../cli/marketplaceSerialization/CodeBlockSpec.js";
 import type { InputMappingEntry } from "../cli/marketplaceSerialization/index.js";
@@ -254,19 +255,27 @@ export class ReadableIdGenerator {
     return `compass-folder-output-${folderId}` as ReadableId;
   }
 
-  static getForStream(reference: ResourceLocator): ReadableId {
-    return reference.type === "id"
-      ? (`stream-datasource-${reference.id}` as ReadableId)
-      : (`stream-input-${reference.apiName}` as ReadableId);
+  static getForStream(streamName: string): ReadableId {
+    return `stream-datasource-${streamName}` as ReadableId;
   }
 
   static getForStreamColumn(
-    reference: ResourceLocator,
+    streamName: string,
     columnName: string,
   ): ReadableId {
-    return reference.type === "id"
-      ? (`stream-datasource-column-${reference.id}-${columnName}` as ReadableId)
-      : (`stream-input-column-${reference.apiName}-${columnName}` as ReadableId);
+    return `stream-datasource-column-${streamName}-${columnName}` as ReadableId;
+  }
+
+  // The CLI generates stream blocks, so these outputs must match its readable IDs.
+  static getForStreamOutput(streamId: string): ReadableId {
+    return `produced-stream-${streamId}` as ReadableId;
+  }
+
+  static getForStreamColumnOutput(
+    streamId: string,
+    columnName: string,
+  ): ReadableId {
+    return `produced-stream-column-${streamId}-${columnName}` as ReadableId;
   }
 
   static getForTimeSeriesSync(timeSeriesSyncName: string): ReadableId {
@@ -529,7 +538,14 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   private readonly objectTypeIds: BiMap<ReadableId, string>;
   private readonly randomnessUuid?: string;
 
-  constructor(importedTypes: OntologyDefinition, randomnessUuid?: string) {
+  constructor(
+    importedTypes: OntologyDefinition,
+    randomnessUuid?: string,
+    private readonly streamApiNamesById: ReadonlyMap<
+      string,
+      string
+    > = new Map(),
+  ) {
     this.objectTypeRids = BiMapImpl.create();
 
     Object.entries(importedTypes.OBJECT_TYPE)
@@ -1032,7 +1048,15 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     reference: ResourceLocator,
     columnNames: Set<string>,
   ): StreamLocator {
-    const readableId = ReadableIdGenerator.getForStream(reference);
+    const apiName =
+      reference.type === "apiName"
+        ? reference.apiName
+        : this.streamApiNamesById.get(reference.id);
+    invariant(
+      apiName !== undefined,
+      "Stream reference must be resolved before conversion",
+    );
+    const readableId = ReadableIdGenerator.getForStream(apiName);
     const streamLocatorRid = `ri.ontology-metadata.temp.stream.${this.hashString(readableId)}`;
     const branchId = "main";
 
@@ -1052,7 +1076,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     // Register column shapes
     columnNames.forEach((name) => {
       this.columnShapes.put(
-        ReadableIdGenerator.getForStreamColumn(reference, name),
+        ReadableIdGenerator.getForStreamColumn(apiName, name),
         {
           datasource: marketplaceLocator,
           name,

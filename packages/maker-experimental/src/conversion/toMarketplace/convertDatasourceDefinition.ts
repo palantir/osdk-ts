@@ -82,7 +82,7 @@ export function convertDatasourceDefinition(
         ),
       );
       const streamLocator = ridGenerator.generateStreamLocator(
-        locator ?? { type: "id", id: objectType.apiName },
+        locator ?? { type: "apiName", apiName: objectType.apiName },
         columns,
       );
 

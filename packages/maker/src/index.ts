@@ -108,7 +108,7 @@ export { defineValueType } from "./api/defineValueType.js";
 export { defineStream, resolveStreams } from "./api/stream/defineStream.js";
 export { convertStreamPropertyMappings } from "./api/stream/streamPropertyMapping.js";
 export type {
-  ResolvedStreamSnapshot,
+  ResolvedStreamDefinition,
   StreamDefinition,
   StreamSnapshot,
 } from "./api/stream/defineStream.js";
