@@ -16,9 +16,15 @@
 
 import * as fs from "fs";
 
+import type { MarkingType } from "@osdk/client.unstable";
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
-import type { LinkType, ObjectType, OntologyDefinition } from "@osdk/maker";
+import type {
+  LinkType,
+  ObjectType,
+  OntologyContext,
+  OntologyDefinition,
+} from "@osdk/maker";
 import {
   getFolderDefinitions,
   getImportedTypes,
@@ -52,6 +58,7 @@ import {
   OntologyRidGeneratorImpl,
   ReadableIdGenerator,
 } from "../util/generateRid.js";
+import { getMediaSetMarkings } from "../util/mediaSetMarkings.js";
 import type { OntologyIrV2 } from "./OntologyIrV2.js";
 
 export interface OntologyPackagingOptions {
@@ -68,11 +75,22 @@ export interface OntologyV2Result {
   backingDatasourceApiNames: string[];
   backingDatasourceLinkApiNames: string[];
   backingMediaSetNames: string[];
+  backingMediaSetMarkings: Record<string, Record<string, MarkingType>>;
   folders: OntologyFolder[];
 }
 
 export interface FunctionsIr {
   discoveredFunctions: Array<IDiscoveredFunction>;
+}
+
+let currentFunctionsIr: FunctionsIr | undefined;
+
+export function getFunctionsIr(): FunctionsIr | undefined {
+  return currentFunctionsIr;
+}
+
+export function setFunctionsIr(functionsIr: FunctionsIr | undefined): void {
+  currentFunctionsIr = functionsIr;
 }
 
 export async function defineOntologyV2(
@@ -86,11 +104,19 @@ export async function defineOntologyV2(
   externalImportedMetadata?: ExternalImportedOntologyMetadata,
   packagingOptions: OntologyPackagingOptions = {},
   /** Runs once the ontology is fully converted, but before any block data is written to disk. */
-  beforeWrite?: (ontology: OntologyDefinition) => void | Promise<void>,
+  beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyV2Result> {
   initializeOntologyState(ns);
+  const functionsIr: FunctionsIr | undefined = functionsIrFile
+    ? JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"))
+    : undefined;
+  setFunctionsIr(functionsIr);
 
-  await body();
+  try {
+    await body();
+  } finally {
+    setFunctionsIr(undefined);
+  }
 
   if (externalImportedMetadata) {
     const importedOntology = convertOntologyFullMetadata(
@@ -110,15 +136,12 @@ export async function defineOntologyV2(
 
   const ontologyDefinition = getOntologyDefinition();
   const importedTypes = getImportedTypes();
+  const context = { ontology: ontologyDefinition, importedTypes };
+
   const folderDefinitions = resolveFolderDefinitions(
     getFolderDefinitions(),
     ontologyDefinition,
   );
-
-  let functionsIr: FunctionsIr | undefined;
-  if (functionsIrFile) {
-    functionsIr = JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"));
-  }
 
   const ridGenerator = new OntologyRidGeneratorImpl(
     importedTypes,
@@ -190,17 +213,71 @@ export async function defineOntologyV2(
     })
     .map(([apiName]) => apiName);
 
-  const backingMediaSetNames = Object.values(
+  const backingMediaSetMarkings = Object.fromEntries(
+    Object.values(
+      ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE],
+    ).flatMap((ontologyEntity) => {
+      const objectType = ontologyEntity as ObjectType;
+      return (objectType.properties ?? [])
+        .filter(
+          ({ includeEmptyBackingMediaSet }) =>
+            includeEmptyBackingMediaSet === true,
+        )
+        .map(
+          ({ apiName, backingMediaSetMarkings }) =>
+            [
+              `${objectType.apiName}.${apiName}`,
+              backingMediaSetMarkings ?? {},
+            ] as const,
+        );
+    }),
+  );
+  const backingMediaSetNames = Object.keys(backingMediaSetMarkings);
+
+  for (const object of Object.values(
     ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE],
-  ).flatMap((ontologyEntity) => {
-    const objectType = ontologyEntity as ObjectType;
-    return (objectType.properties ?? [])
-      .filter(
-        ({ includeEmptyBackingMediaSet }) =>
-          includeEmptyBackingMediaSet === true,
-      )
-      .map(({ apiName }) => `${objectType.apiName}.${apiName}`);
-  });
+  )) {
+    for (const property of (object as ObjectType).properties ?? []) {
+      const markings = property.backingMediaSetMarkings ?? {};
+      const groups = Object.keys(markings).sort();
+      if (groups.length > 0) {
+        const { readableId, shapeTypes } = getMediaSetMarkings(markings);
+        const existing = shapes.inputShapes.get(readableId);
+        const affectedShape = ridGenerator.toBlockInternalId(
+          ReadableIdGenerator.getForObjectProperty(
+            (object as ObjectType).apiName,
+            property.apiName,
+          ),
+        );
+        shapes.inputShapes.set(readableId, {
+          type: "markings",
+          markings: {
+            ...(existing?.type === "markings"
+              ? existing.markings
+              : {
+                  about: {
+                    fallbackTitle: `Assumed media markings ${groups.join(", ")}`,
+                    fallbackDescription: "",
+                    localizedTitle: {},
+                    localizedDescription: {},
+                  },
+                  ...shapeTypes,
+                  stableId: groups.join(","),
+                }),
+            operation: "DECLASSIFY",
+            affectedShapes: [
+              ...new Set([
+                ...(existing?.type === "markings"
+                  ? existing.markings.affectedShapes
+                  : []),
+                affectedShape,
+              ]),
+            ],
+          },
+        });
+      }
+    }
+  }
 
   const explicitMediaSetNames = Object.values(
     ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE],
@@ -226,7 +303,7 @@ export async function defineOntologyV2(
   }
 
   // Runs last so that an ontology which fails conversion can't have already updated the lockfile.
-  await beforeWrite?.(ontologyDefinition);
+  await beforeWrite?.(context);
 
   if (outputDir) {
     writeStaticObjects(outputDir);
@@ -267,6 +344,7 @@ export async function defineOntologyV2(
     backingDatasourceApiNames,
     backingDatasourceLinkApiNames,
     backingMediaSetNames,
+    backingMediaSetMarkings,
     folders,
   };
 }

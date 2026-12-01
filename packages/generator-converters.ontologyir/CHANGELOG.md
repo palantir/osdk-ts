@@ -1,5 +1,29 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+  - @osdk/client.unstable@2.95.0
+
+## 2.94.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.94.0
+
+## 2.93.0
+
+### Minor Changes
+
+- f1d12b0: Add spt mappings for non-interface object props
+
+### Patch Changes
+
+- @osdk/client.unstable@2.93.0
+
 ## 2.92.0
 
 ### Minor Changes
