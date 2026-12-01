@@ -337,14 +337,16 @@ function dedupe(lists) {
   return out;
 }
 
-/** True when a member's type is `undefined` or `never` — a stub branch in a
- * discriminated union that exists only to make the prop syntactically present. */
+/** True when a member's type is `undefined`, `null`, or `never` — a stub branch
+ * in a discriminated union that exists only to make the prop syntactically present. */
 function isStubType(member) {
   if (member.type == null) return false;
   const kind = member.type.kind;
   return (
     kind === ts.SyntaxKind.UndefinedKeyword ||
-    kind === ts.SyntaxKind.NeverKeyword
+    kind === ts.SyntaxKind.NeverKeyword ||
+    (kind === ts.SyntaxKind.LiteralType &&
+      member.type.literal.kind === ts.SyntaxKind.NullKeyword)
   );
 }
 
