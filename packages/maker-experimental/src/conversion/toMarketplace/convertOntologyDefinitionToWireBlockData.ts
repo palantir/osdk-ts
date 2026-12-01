@@ -686,6 +686,9 @@ function buildKnownIdentifiers(
     shapeIdForOntologyAllowSchemaMigrations: ridGenerator.toBlockInternalId(
       MIGRATION_SHAPE_READABLE_ID,
     ),
+    shapeIdForOntologySchemaMigrationInputs: ridGenerator.toBlockInternalId(
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
+    ),
     shapeIdForInstallPrefix: null,
     structFieldRidsToApiNames,
     timeSeriesSyncs,
