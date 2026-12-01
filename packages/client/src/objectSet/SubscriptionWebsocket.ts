@@ -76,6 +76,8 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   #lastWsConnect = 0;
   #heartbeatInterval: ReturnType<typeof setInterval> | undefined;
   #maybeDisconnectTimeout: ReturnType<typeof setTimeout> | undefined;
+  /** The socket currently being torn down, to guard reentrant teardown */
+  #retiringWs: SubscriptionConnection | undefined;
 
   constructor(client: MinimalClient, loggerPrefix: string) {
     this.client = client;
@@ -112,6 +114,12 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   protected abstract clearListener(subscription: S): void;
 
   protected onSubscriptionEnded(_subscription: S): void {}
+
+  /** Called after the socket opens, including reopens */
+  protected onWebsocketOpen(): void {}
+
+  /** Called once per socket when teardown starts, before it is closed */
+  protected onWebsocketClose(): void {}
 
   protected sendSubscribeMessage = (): void => {
     if (process.env.NODE_ENV !== "production") {
@@ -252,17 +260,30 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
       this.#heartbeatInterval = undefined;
     }
 
-    if (this.ws) {
-      this.ws.removeEventListener("open", this.#onOpen);
-      this.ws.removeEventListener("message", this.#onMessage);
-      this.ws.removeEventListener("close", this.#onClose);
+    const ws = this.ws;
+    if (ws) {
+      // a callback re-entered teardown; the outer call finishes it
+      if (ws === this.#retiringWs) {
+        return;
+      }
+      this.#retiringWs = ws;
+      try {
+        this.onWebsocketClose();
+      } catch (error) {
+        this.logger?.error(error, "Error in onWebsocketClose");
+      }
+
+      ws.removeEventListener("open", this.#onOpen);
+      ws.removeEventListener("message", this.#onMessage);
+      ws.removeEventListener("close", this.#onClose);
 
       if (
-        this.ws.readyState !== WebSocket.CLOSING &&
-        this.ws.readyState !== WebSocket.CLOSED
+        ws.readyState !== WebSocket.CLOSING &&
+        ws.readyState !== WebSocket.CLOSED
       ) {
-        this.ws.close();
+        ws.close();
       }
+      this.#retiringWs = undefined;
       this.ws = undefined;
     }
 
@@ -302,6 +323,12 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
         this.sendSubscribeMessage();
       }
     }, WEBSOCKET_HEARTBEAT_INTERVAL_MS);
+
+    try {
+      this.onWebsocketOpen();
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketOpen");
+    }
   };
 
   #onMessage = async (message: WebSocket.MessageEvent): Promise<void> => {

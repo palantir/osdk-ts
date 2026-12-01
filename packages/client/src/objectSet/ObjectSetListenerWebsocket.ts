@@ -56,6 +56,7 @@ function fillOutListener<
   P extends PropertyKeys<Q>,
   R extends boolean = false,
 >({
+  __websocketLifecycleCbs = {},
   onChange = doNothing,
   onError = doNothing,
   onOutOfDate = doNothing,
@@ -63,7 +64,13 @@ function fillOutListener<
 }: ObjectSetSubscription.Listener<Q, P, R>): Required<
   ObjectSetSubscription.Listener<Q, P, R>
 > {
-  return { onChange, onError, onOutOfDate, onSuccessfulSubscription };
+  return {
+    __websocketLifecycleCbs,
+    onChange,
+    onError,
+    onOutOfDate,
+    onSuccessfulSubscription,
+  };
 }
 
 interface Subscription<
@@ -162,6 +169,27 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
 
   protected override onSubscriptionEnded(sub: Subscription<any, any>): void {
     this.#endedSubscriptions.add(sub.subscriptionId);
+  }
+
+  protected override onWebsocketOpen(): void {
+    this.#notifyLifecycle("onConnect");
+  }
+
+  protected override onWebsocketClose(): void {
+    this.#notifyLifecycle("onClose");
+  }
+
+  #notifyLifecycle(event: "onClose" | "onConnect"): void {
+    // snapshot, since callbacks may unsubscribe or subscribe
+    for (const sub of Array.from(this.subscriptions.values())) {
+      if (isSubscriptionDone(sub)) continue;
+      try {
+        sub.listener.__websocketLifecycleCbs[event]?.();
+      } catch (error) {
+        this.logger?.error(error, `Error in ${event} callback`);
+        this.#tryCatchOnError(sub, false, error);
+      }
+    }
   }
 
   async subscribe<

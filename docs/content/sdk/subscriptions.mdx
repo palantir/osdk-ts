@@ -123,6 +123,35 @@ Loading after `onSuccessfulSubscription`, not before, means a change made while 
 
 All subscriptions from one client share a single WebSocket. When the connection drops, the client reconnects with exponential backoff, resubscribes, and calls `onOutOfDate` on each subscription it restored. In Node.js, the client uses the `ws` package, so no polyfill is needed.
 
+### Connection lifecycle callbacks
+
+<Callout type="warn">Experimental. The name and behavior may change.</Callout>
+
+To observe the shared WebSocket, pass `__websocketLifecycleCbs` in the listener:
+
+```ts title="src/connectionStatus.ts"
+import { Employee } from "@my-app/sdk";
+import { client } from "./client";
+
+const subscription = client(Employee).subscribe({
+  __websocketLifecycleCbs: {
+    onClose() {
+      console.log("Disconnected; the client will reconnect");
+    },
+    onConnect() {
+      console.log("Connected");
+    },
+  },
+});
+```
+
+| Callback | Called when |
+| --- | --- |
+| `onConnect()` | The shared socket opens, including after a reconnect. A subscription created while the socket is already open is not called. |
+| `onClose()` | The client observed a disconnect or is closing the socket, for example to rebalance load. Called once per socket, before the client reconnects. A failed connection attempt also calls it, without a preceding `onConnect`. |
+
+Both callbacks describe the connection only. They do not mean the subscription is accepted or the data is current; use `onSuccessfulSubscription` and `onOutOfDate` for that. The client reconnects on its own after `onClose`. An exception thrown in either callback is reported to that subscription's `onError` like other callbacks, and does not affect other subscriptions or the reconnect.
+
 Call `unsubscribe` when you no longer need updates, such as when a component unmounts or a request handler finishes. An open subscription keeps the connection open.
 
 ## In React
