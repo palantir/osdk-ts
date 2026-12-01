@@ -2,6 +2,7 @@ import type {
   ActionDefinition,
   ActionMetadata,
   ActionParam,
+  ActionResult,
   ActionReturnTypeForOptions,
   ApplyActionOptions,
   ApplyBatchActionOptions,
@@ -51,12 +52,14 @@ export namespace modifyTestEschwartz {
     readonly graduated?: ActionParam.PrimitiveType<'boolean'> | null;
   }
 
+  export type ReturnType = ActionResult.PrimitiveType<'double'>;
+
   // Represents a fqn of the action
   export interface Signatures {
     applyAction<OP extends ApplyActionOptions>(
       args: modifyTestEschwartz.Params,
       options?: OP,
-    ): Promise<ActionReturnTypeForOptions<OP>>;
+    ): Promise<ActionReturnTypeForOptions<OP, modifyTestEschwartz.ReturnType>>;
 
     batchApplyAction<OP extends ApplyBatchActionOptions>(
       args: ReadonlyArray<modifyTestEschwartz.Params>,

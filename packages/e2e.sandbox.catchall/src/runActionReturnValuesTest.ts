@@ -19,30 +19,18 @@ import invariant from "tiny-invariant";
 
 import { mjMainClient } from "./client.js";
 
-// The generator does not emit action return types yet, so the typed results
-// below do not include `returnValue`. The client reads the return type from
-// the action metadata it fetches at runtime, so the value is still returned.
-function getReturnValue(result: unknown): unknown {
-  invariant(
-    typeof result === "object" && result != null && "returnValue" in result,
-    "Expected the action result to include a returnValue",
-  );
-  return result.returnValue;
-}
-
 // Applies the action once without `$returnEdits`. This action's backing
 // function fails when edits are requested, and it uses Ontology
 // transactions, so it cannot be batched.
 export async function runActionReturnValuesTest(): Promise<void> {
-  const result: unknown = await mjMainClient(modifyTestEschwartz).applyAction({
+  const { returnValue } = await mjMainClient(modifyTestEschwartz).applyAction({
     gpa: 3.5,
     age: 21,
     favFood: "pizza",
     graduated: false,
   });
-  console.log("applyAction result:", result);
+  console.log("applyAction returnValue:", returnValue);
 
-  const returnValue = getReturnValue(result);
   invariant(
     typeof returnValue === "number",
     `Expected a number returnValue, got ${typeof returnValue}`,
