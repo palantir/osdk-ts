@@ -43,15 +43,15 @@ declare const content: ReadonlyArray<
 }) satisfies ActionFormProps<ActionDefinition<unknown>>;
 ({
   actionDefinition: action,
-  formFieldDefinitions: null,
-  formContentDefinitions: null,
+  formFieldDefinitions: undefined,
+  formContentDefinitions: undefined,
 }) satisfies ActionFormProps<ActionDefinition<unknown>>;
 
 // Wrappers commonly forward an optional prop for a generic action unchanged.
 export function forwardOptionalDefinitions<A extends ActionDefinition<unknown>>(
   actionDefinition: A,
   formFieldDefinitions: ReadonlyArray<FormFieldDefinition<A>> | undefined,
-  formContentDefinitions: ReadonlyArray<ActionFormContentItem<A>> | null,
+  formContentDefinitions: ReadonlyArray<ActionFormContentItem<A>> | undefined,
 ): [ActionFormProps<A>, ActionFormProps<A>] {
   return [
     { actionDefinition, formFieldDefinitions },
@@ -64,4 +64,10 @@ export function forwardOptionalDefinitions<A extends ActionDefinition<unknown>>(
   formFieldDefinitions: fields,
   formContentDefinitions: content,
   // @ts-expect-error Only one of formFieldDefinitions and formContentDefinitions may be set
+}) satisfies ActionFormProps<ActionDefinition<unknown>>;
+
+({
+  actionDefinition: action,
+  // @ts-expect-error null is not an accepted value
+  formFieldDefinitions: null,
 }) satisfies ActionFormProps<ActionDefinition<unknown>>;

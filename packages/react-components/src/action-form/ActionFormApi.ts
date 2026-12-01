@@ -58,25 +58,25 @@ export type ActionFormProps<Q extends ActionDefinition<unknown>> =
 
 /**
  * Determines how the form fields are specified. At most one of the two props
- * may be non-nullish:
+ * may be defined:
  *
  * 1. Neither prop — fields are auto-generated from action metadata.
  * 2. `formFieldDefinitions` — a flat list of field definitions.
  * 3. `formContentDefinitions` — fields and sections for richer layout.
  *
- * Both props accept `null` or `undefined` so callers can forward an optional
- * value without branching on it.
+ * Both props accept `undefined` so callers can forward an optional value
+ * without branching on it.
  */
 type ActionFormContentConfig<Q extends ActionDefinition<unknown>> =
   | {
       /** Custom flat list of field definitions. */
-      formFieldDefinitions?: ReadonlyArray<FormFieldDefinition<Q>> | null;
-      formContentDefinitions?: null;
+      formFieldDefinitions?: ReadonlyArray<FormFieldDefinition<Q>>;
+      formContentDefinitions?: undefined;
     }
   | {
       /** Ordered list of fields and sections that define the form layout. */
-      formContentDefinitions?: ReadonlyArray<ActionFormContentItem<Q>> | null;
-      formFieldDefinitions?: null;
+      formContentDefinitions?: ReadonlyArray<ActionFormContentItem<Q>>;
+      formFieldDefinitions?: undefined;
     };
 
 type ActionFormConfigProps<Q extends ActionDefinition<unknown>> =
