@@ -143,7 +143,7 @@ export class AggregationQuery extends Query<
       !this.#rdpConfig
     ) {
       this.#invalidationTypes = new Set([this.#apiName]);
-    } else {
+    } else if (opts.mode !== "offline") {
       void this.ensureInvalidationTypesReady().catch(() => undefined);
     }
   }

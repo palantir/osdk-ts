@@ -421,5 +421,27 @@ describe("aggregation ObjectSet support", () => {
         subscription.unsubscribe();
       }
     });
+
+    it("does not load invalidation dependencies in offline mode", async () => {
+      const getInterfaceDefinition = vi.spyOn(
+        client[additionalContext].ontologyProvider,
+        "getInterfaceDefinition",
+      );
+      const subscription = store.aggregations.observe(
+        {
+          type: FooInterface,
+          aggregate: { $select: { $count: "unordered" } },
+          mode: "offline",
+        },
+        { next: () => {}, error: () => {}, complete: () => {} },
+      );
+
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(getInterfaceDefinition).not.toHaveBeenCalled();
+      } finally {
+        subscription.unsubscribe();
+      }
+    });
   });
 });
