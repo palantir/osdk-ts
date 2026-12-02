@@ -54,7 +54,7 @@ export interface CbacPickerProps {
   /**
    * Whether deleted markings and marking categories are shown.
    *
-   * @default true
+   * @default false
    */
   includeDeleted?: boolean;
 
@@ -69,7 +69,7 @@ export function CbacPicker({
   onChange,
   maxClassificationConstraint,
   readOnly,
-  includeDeleted,
+  includeDeleted = false,
   className,
 }: CbacPickerProps): React.ReactElement {
   const {
