@@ -40,7 +40,7 @@ If a skill ever conflicts with this file or `CONTRIBUTING.md`, those win — fla
 
 ### Reuse before writing
 
-- **Reuse from `src/base-components/` first.** This folder contains shared internal UI primitives (`action-button/`, `checkbox/`, `combobox/`, `dialog/`, `draggable-list/`, `icon/`, `input/`, `popover/`, `search-bar/`, `searchable-menu/`, `select/`, `skeleton/`, `switch/`, `tooltip/`). Check this folder before writing a new UI primitive — reusing avoids visual / behavioral drift
+- **Reuse from `src/base-components/` first.** This folder contains shared internal UI primitives (`action-button/`, `checkbox/`, `dialog/`, `draggable-list/`, `icon/`, `input/`, `popover/`, `search-bar/`, `searchable-menu/`, `skeleton/`, `switch/`, `tooltip/`). Check this folder before writing a new UI primitive — reusing avoids visual / behavioral drift
 - **Public primitives barrel: `src/public/primitives.ts`.** Enumerates primitives that are intentionally re-exported (`ActionButton`, `Dialog`, `SkeletonBar`, `Tooltip`, etc.). Anything in `src/base-components/` not re-exported through `primitives.ts` stays internal-only
 - **NEVER export UI primitives from a component folder.** Anything in `src/base-components/` is internal. If a primitive is reusable across components, move it into `src/base-components/` so the next component can pick it up
 - **Prefer `@blueprintjs/core` for interactive elements.** When you need a button, dialog, menu, popover, tooltip, select, switch, or similar interactive primitive, use the Blueprint component or a shared adapter in `src/base-components/`. Plain semantic HTML (`<div>`, `<section>`, `<span>`, `<a>`) is fine for non-interactive layout

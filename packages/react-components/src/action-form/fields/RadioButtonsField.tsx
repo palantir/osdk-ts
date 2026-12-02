@@ -20,8 +20,6 @@ import React, { useCallback, useMemo } from "react";
 import { typedReactMemo } from "../../shared/typedMemo.js";
 import type { RadioButtonsFieldProps } from "../FormFieldApi.js";
 
-import styles from "./RadioButtonsField.module.css";
-
 export const RadioButtonsField: <V>(
   props: RadioButtonsFieldProps<V>,
 ) => React.ReactElement = typedReactMemo(function RadioButtonsFieldFn<V>({
@@ -53,8 +51,8 @@ export const RadioButtonsField: <V>(
   return (
     <RadioGroup
       id={id}
-      className={styles.osdkRadioGroup}
       data-orientation={orientation ?? "vertical"}
+      inline={orientation === "horizontal"}
       selectedValue={selectedLabel}
       onChange={handleValueChange}
       disabled={disabled}
@@ -63,7 +61,6 @@ export const RadioButtonsField: <V>(
         <Radio
           key={option.label}
           value={option.label}
-          className={styles.osdkRadioItem}
           disabled={disabled}
           label={option.label}
         />

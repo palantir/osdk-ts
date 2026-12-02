@@ -179,7 +179,7 @@ describe("EditableCell", () => {
 
       const trueOption = screen.getByRole("option", { name: "true" });
       fireEvent.mouseMove(trueOption);
-      fireEvent.click(trueOption);
+      fireEvent.click(trueOption.querySelector("a") ?? trueOption);
 
       await waitFor(() => {
         expect(onCellEdit).toHaveBeenCalledWith(
@@ -292,7 +292,7 @@ describe("EditableCell", () => {
       });
 
       const falseOption = screen.getByRole("option", { name: "false" });
-      fireEvent.click(falseOption);
+      fireEvent.click(falseOption.querySelector("a") ?? falseOption);
 
       await waitFor(() => {
         expect(onCellEdit).toHaveBeenCalledWith(

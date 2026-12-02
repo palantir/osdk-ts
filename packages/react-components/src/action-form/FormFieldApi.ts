@@ -240,8 +240,8 @@ export interface DropdownFieldProps<
 
   /**
    * Whether the dropdown allows searching/filtering.
-   * When true, renders a Combobox with a search input.
-   * When false (default), renders a Select dropdown.
+   * When true, enables search in Blueprint Select. Multi-select fields use
+   * Blueprint MultiSelect.
    */
   isSearchable?: boolean;
 
@@ -281,7 +281,7 @@ export interface DropdownFieldProps<
   onQueryChange?: (query: string) => void;
 
   /**
-   * When true, disables the combobox's built-in client-side filtering.
+   * When true, disables Blueprint's client-side filtering.
    * Use when items are already filtered server-side (e.g. via `onQueryChange`).
    *
    * @default false

@@ -97,18 +97,28 @@ async function buildTokenCss() {
 }
 
 async function buildBlueprintCss() {
-  const cssPath = path.join(
-    __dirname,
-    "..",
-    "node_modules",
-    "@blueprintjs",
-    "core",
-    "lib",
-    "css",
-    "blueprint.css",
+  const cssFiles = [
+    ["core", "blueprint.css"],
+    ["select", "blueprint-select.css"],
+  ];
+  const contents = await Promise.all(
+    cssFiles.map(([packageName, fileName]) => {
+      const cssPath = path.join(
+        __dirname,
+        "..",
+        "node_modules",
+        "@blueprintjs",
+        packageName,
+        "lib",
+        "css",
+        fileName,
+      );
+      return fs.readFile(cssPath, "utf-8");
+    }),
   );
-  const content = await fs.readFile(cssPath, "utf-8");
-  return content.replace(/^@charset "UTF-8";\s*/u, "");
+  return contents
+    .map((content) => content.replace(/^@charset "UTF-8";\s*/u, ""))
+    .join("\n");
 }
 
 async function processCssModules() {

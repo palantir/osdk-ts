@@ -18,10 +18,7 @@ import {
   Switch as BlueprintSwitch,
   type SwitchProps as BlueprintSwitchProps,
 } from "@blueprintjs/core";
-import classnames from "classnames";
-import React, { useCallback } from "react";
-
-import styles from "./Switch.module.css";
+import React, { useCallback, useState } from "react";
 
 interface SwitchProps extends Omit<BlueprintSwitchProps, "onChange"> {
   onCheckedChange?: (checked: boolean) => void;
@@ -30,21 +27,31 @@ interface SwitchProps extends Omit<BlueprintSwitchProps, "onChange"> {
 export function Switch({
   className,
   onCheckedChange,
+  checked,
+  defaultChecked,
   ...rest
 }: SwitchProps): React.ReactElement {
+  const [internalChecked, setInternalChecked] = useState(
+    defaultChecked ?? false,
+  );
+  const isChecked = checked ?? internalChecked;
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      onCheckedChange?.(event.currentTarget.checked);
+      const nextChecked = event.currentTarget.checked;
+      if (checked === undefined) setInternalChecked(nextChecked);
+      onCheckedChange?.(nextChecked);
     },
-    [onCheckedChange],
+    [checked, onCheckedChange],
   );
 
   return (
     <BlueprintSwitch
       {...rest}
-      className={classnames(styles.osdkSwitchRoot, className)}
+      className={className}
+      checked={isChecked}
       onChange={handleChange}
       role="switch"
+      aria-checked={isChecked}
       tagName="span"
     />
   );

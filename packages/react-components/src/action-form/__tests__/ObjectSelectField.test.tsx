@@ -164,7 +164,7 @@ describe("ObjectSelectField", () => {
       const objectSet = createMockObjectSet();
       mockLoadedState();
       renderObjectSelect({ objectSet });
-      await openCombobox();
+      await openSelect();
 
       const searchInput = screen.getByPlaceholderText("Search…");
       fireEvent.change(searchInput, { target: { value: "Ali" } });
@@ -206,7 +206,7 @@ describe("ObjectSelectField", () => {
   it("displays object titles as dropdown items", async () => {
     mockLoadedState();
     renderObjectSelect();
-    await openCombobox();
+    await openSelect();
 
     await vi.waitFor(() => {
       const popup = getPopup();
@@ -220,7 +220,7 @@ describe("ObjectSelectField", () => {
     const onChange = vi.fn();
     mockLoadedState();
     renderObjectSelect({ onChange });
-    await openCombobox();
+    await openSelect();
 
     await vi.waitFor(() => {
       expect(getPopup()?.textContent).toContain("Alice Smith");
@@ -241,7 +241,7 @@ describe("ObjectSelectField", () => {
     try {
       mockLoadedState();
       renderObjectSelect();
-      await openCombobox();
+      await openSelect();
 
       // The search input is inside the popup, separate from the trigger.
       const searchInput = screen.getByPlaceholderText("Search…");
@@ -273,7 +273,7 @@ describe("ObjectSelectField", () => {
     try {
       mockLoadedState();
       renderObjectSelect();
-      await openCombobox();
+      await openSelect();
 
       const searchInput = screen.getByPlaceholderText("Search…");
       fireEvent.change(searchInput, { target: { value: "Ali" } });
@@ -293,7 +293,7 @@ describe("ObjectSelectField", () => {
   it("clears the search query on selection", async () => {
     mockLoadedState();
     renderObjectSelect();
-    await openCombobox();
+    await openSelect();
 
     await vi.waitFor(() => {
       expect(getPopup()?.textContent).toContain("Alice Smith");
@@ -310,7 +310,9 @@ describe("ObjectSelectField", () => {
     mockLoadedState();
     renderObjectSelect({ disabled: true });
 
-    const trigger = screen.getByRole("combobox") as HTMLButtonElement;
+    const trigger = document.querySelector(
+      ".bp6-popover-target > button",
+    ) as HTMLButtonElement;
     expect(trigger.disabled).toBe(true);
     fireEvent.click(trigger);
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
@@ -332,7 +334,7 @@ describe("ObjectSelectField", () => {
   it("uses $primaryKey as fallback display when $title is missing", async () => {
     mockLoadedState([makeMockObject(99)]);
     renderObjectSelect();
-    await openCombobox();
+    await openSelect();
 
     await vi.waitFor(() => {
       const popup = getPopup();
@@ -384,15 +386,14 @@ function renderObjectSelect(
 }
 
 function getPopup(): Element | null {
-  return document.querySelector("[class*='osdkComboboxPopup']");
+  return document.querySelector(".bp6-select-popover");
 }
 
-async function openCombobox(): Promise<void> {
-  const input = screen.getByRole("combobox");
-  fireEvent.focus(input);
-  fireEvent.keyDown(input, { key: "ArrowDown" });
-  // In virtualized mode, items may not have role="option" in HappyDOM
-  // (no layout engine), so wait for the popup container instead.
+async function openSelect(): Promise<void> {
+  const trigger = document.querySelector(".bp6-popover-target > button");
+  if (!(trigger instanceof HTMLElement))
+    throw new Error("Expected select trigger");
+  fireEvent.click(trigger);
   await vi.waitFor(() => {
     expect(getPopup()).not.toBeNull();
   });

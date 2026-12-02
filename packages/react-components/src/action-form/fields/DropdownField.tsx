@@ -14,50 +14,24 @@
  * limitations under the License.
  */
 
-import { CaretDown, Cross, SmallCross, Tick } from "@blueprintjs/icons";
-import React, { useCallback, useState } from "react";
+import { Button, Menu, MenuItem } from "@blueprintjs/core";
+import {
+  MultiSelect,
+  Select,
+  type ItemRendererProps,
+  type ItemListRendererProps,
+} from "@blueprintjs/select";
+import React, { useCallback, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { Combobox } from "../../base-components/combobox/Combobox.js";
-import { Select } from "../../base-components/select/Select.js";
+import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
 import { PortalDismissLayer } from "../../shared/PortalDismissLayer.js";
 import { typedReactMemo } from "../../shared/typedMemo.js";
 import type { DropdownFieldProps } from "../FormFieldApi.js";
 
-import comboboxStyles from "../../base-components/combobox/Combobox.module.css";
-import selectStyles from "../../base-components/select/Select.module.css";
-import dropdownStyles from "./DropdownField.module.css";
+import styles from "./DropdownField.module.css";
 
-const EMPTY_ARRAY: [] = [];
-
-/**
- * SelectDropdown is only used for single-select (the multi-select path
- * always routes to ComboboxDropdown). We keep the `Multiple` generic so
- * the spread from DropdownField type-checks, but SelectDropdown never
- * reads `isMultiple`.
- */
-interface InnerSelectProps<V, Multiple extends boolean> extends Omit<
-  DropdownFieldProps<V, Multiple>,
-  "isSearchable"
-> {
-  itemToStringLabel: (item: V) => string;
-  renderItemLabel: (item: V) => React.ReactNode;
-  getKey: (item: V) => string;
-  portalRef?: React.Ref<HTMLDivElement>;
-  query?: string;
-  onQueryChange?: (query: string) => void;
-  onBlur?: () => void;
-  modal?: boolean;
-}
-
-interface InnerComboboxProps<
-  V,
-  Multiple extends boolean,
-> extends InnerSelectProps<V, Multiple> {
-  isSearchable: boolean;
-  disableClientSideFiltering?: boolean;
-  popupStatus?: React.ReactNode;
-  trailingItem?: DropdownFieldProps<V, Multiple>["trailingItem"];
-}
+const EMPTY_ITEMS: unknown[] = [];
 
 export const DropdownField: <V, Multiple extends boolean = false>(
   props: DropdownFieldProps<V, Multiple> & { onBlur?: () => void },
@@ -65,427 +39,241 @@ export const DropdownField: <V, Multiple extends boolean = false>(
   V,
   Multiple extends boolean = false,
 >({
-  isSearchable = false,
-  isMultiple,
-  itemToStringLabel,
+  id,
+  value,
+  onChange,
+  items,
+  itemToStringLabel = defaultItemToStringLabel,
   renderItemLabel,
   itemToKey,
-  value,
+  isItemEqual,
+  isMultiple = false as Multiple,
+  isSearchable = false,
+  placeholder,
+  portalRef,
+  portalContainer,
   query,
   onQueryChange,
   disableClientSideFiltering,
   popupStatus,
   trailingItem,
+  onBlur,
   modal = true,
-  ...rest
+  disabled,
 }: DropdownFieldProps<V, Multiple> & {
   onBlur?: () => void;
 }): React.ReactElement {
-  // Ensure always controlled from first render: multi-select needs [],
-  // single-select needs null. This keeps the adapters controlled from mount.
-  const normalizedValue = (value ??
-    (isMultiple ? EMPTY_ARRAY : null)) as typeof value;
-
-  const resolvedItemToStringLabel =
-    itemToStringLabel ?? defaultItemToStringLabel;
-
-  const resolvedRenderItemLabel = renderItemLabel ?? resolvedItemToStringLabel;
-
-  const getKey = useCallback(
-    (item: V) => itemToKey?.(item) ?? resolvedItemToStringLabel(item),
-    [itemToKey, resolvedItemToStringLabel],
+  const [isOpen, setIsOpen] = useState(false);
+  const { portalContainer: resolvedPortalContainer } =
+    useBlueprintPortalContainer(portalContainer);
+  const label = renderItemLabel ?? itemToStringLabel;
+  const selectedItems = useMemo(
+    () => (isMultiple && Array.isArray(value) ? value : EMPTY_ITEMS) as V[],
+    [isMultiple, value],
   );
-
-  // Multi-select always uses Combobox for the chip-based UI because it looks better
-  if (isSearchable || isMultiple) {
-    return (
-      <ComboboxDropdown
-        {...rest}
-        isMultiple={isMultiple}
-        value={normalizedValue}
-        itemToStringLabel={resolvedItemToStringLabel}
-        renderItemLabel={resolvedRenderItemLabel}
-        getKey={getKey}
-        isSearchable={isSearchable}
-        query={query}
-        onQueryChange={onQueryChange}
-        disableClientSideFiltering={disableClientSideFiltering}
-        popupStatus={popupStatus}
-        trailingItem={trailingItem}
-        modal={modal}
-      />
-    );
-  }
-
-  // TODO: Support trailingItem
-  return (
-    <SelectDropdown
-      {...rest}
-      value={normalizedValue}
-      itemToStringLabel={resolvedItemToStringLabel}
-      renderItemLabel={resolvedRenderItemLabel}
-      getKey={getKey}
-      modal={modal}
-    />
+  const selectedValue = isMultiple ? null : (value as V | null);
+  const equals = useCallback(
+    (a: V, b: V) => isItemEqual?.(a, b) ?? Object.is(a, b),
+    [isItemEqual],
   );
-});
-
-const SelectDropdown = typedReactMemo(function SelectDropdownFn<
-  V,
-  Multiple extends boolean,
->({
-  id,
-  value,
-  onChange,
-  items,
-  itemToStringLabel,
-  renderItemLabel,
-  getKey,
-  isItemEqual,
-  placeholder,
-  portalRef,
-  portalContainer,
-  onBlur,
-  modal = true,
-  disabled,
-}: InnerSelectProps<V, Multiple>): React.ReactElement {
-  const [open, setOpen] = useState(false);
-  const isOpen = !disabled && open;
-
-  const hasValue = value != null;
-
-  const renderSingleSelectedItemLabel = useCallback(
-    (selectedValue: V | null) =>
-      selectedValue == null ? null : renderItemLabel(selectedValue),
-    [renderItemLabel],
+  const isSelected = useCallback(
+    (item: V) =>
+      isMultiple
+        ? selectedItems.some((selected) => equals(selected, item))
+        : selectedValue != null && equals(selectedValue, item),
+    [isMultiple, selectedItems, selectedValue, equals],
   );
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (disabled) {
-        return;
-      }
-      setOpen(nextOpen);
-      // Mark the field as touched when the popover closes so RHF validates.
-      // Opening the popover does not trigger validation.
-      if (!nextOpen) {
-        onBlur?.();
-      }
-    },
-    [disabled, onBlur],
-  );
-
-  const handleClear = useCallback(() => {
-    // SelectDropdown is always single-select, so cleared value is null.
-    (onChange as ((v: V | null) => void) | undefined)?.(null);
-    handleOpenChange(false);
-  }, [onChange, handleOpenChange]);
-
-  const handleDismiss = useCallback(() => {
-    handleOpenChange(false);
-  }, [handleOpenChange]);
-
-  return (
-    <div>
-      <Select.Root<V>
-        value={value as V | null}
-        onValueChange={onChange as ((value: V | null) => void) | undefined}
-        open={isOpen}
-        onOpenChange={handleOpenChange}
-        isItemEqualToValue={isItemEqual}
-        itemToStringLabel={itemToStringLabel}
-        modal={modal}
-        disabled={disabled}
-      >
-        <Select.Trigger id={id} placeholder={placeholder} disabled={disabled}>
-          <div className={selectStyles.osdkSelectValueContainer}>
-            <Select.Value>{renderSingleSelectedItemLabel}</Select.Value>
-            {placeholder != null && (
-              <span className={selectStyles.osdkSelectPlaceholder}>
-                {placeholder}
-              </span>
-            )}
-          </div>
-          {hasValue && (
-            <span
-              role="button"
-              aria-label="Clear"
-              className={selectStyles.osdkSelectClear}
-              aria-disabled={disabled || undefined}
-              onMouseDown={disabled ? undefined : preventTriggerOpen}
-              onClick={disabled ? undefined : handleClear}
-            >
-              <SmallCross />
-            </span>
-          )}
-          <span className={selectStyles.osdkSelectIcon}>
-            <CaretDown />
-          </span>
-        </Select.Trigger>
-        <Select.Portal ref={portalRef} container={portalContainer}>
-          {isOpen && modal && (
-            <PortalDismissLayer
-              className={dropdownStyles.osdkSelectDismissLayer}
-              onDismiss={handleDismiss}
-            />
-          )}
-          <Select.Positioner>
-            <Select.Popup>
-              {items.map((item) => {
-                const itemLabel = itemToStringLabel(item);
-                return (
-                  <Select.Item
-                    key={getKey(item)}
-                    value={item}
-                    label={itemLabel}
-                    aria-label={itemLabel}
-                  >
-                    {renderItemLabel(item)}
-                  </Select.Item>
-                );
-              })}
-            </Select.Popup>
-          </Select.Positioner>
-        </Select.Portal>
-      </Select.Root>
-    </div>
-  );
-});
-
-const ComboboxDropdown = typedReactMemo(function ComboboxDropdownFn<
-  V,
-  Multiple extends boolean,
->({
-  id,
-  value,
-  onChange,
-  items,
-  itemToStringLabel,
-  renderItemLabel,
-  getKey,
-  isItemEqual,
-  isMultiple,
-  isSearchable,
-  placeholder,
-  portalRef,
-  portalContainer,
-  query,
-  onQueryChange,
-  disableClientSideFiltering,
-  popupStatus,
-  trailingItem,
-  onBlur,
-  modal = true,
-  disabled,
-}: InnerComboboxProps<V, Multiple>): React.ReactElement {
-  const [open, setOpen] = useState(false);
-  const isOpen = !disabled && open;
-
-  const hasValue = isMultiple
-    ? Array.isArray(value) && value.length > 0
-    : value != null;
-
-  const renderSingleSelectedItemLabel = useCallback(
-    (selectedValue: V | null) =>
-      selectedValue == null ? null : renderItemLabel(selectedValue),
-    [renderItemLabel],
-  );
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      setOpen(nextOpen);
-      if (!nextOpen) {
-        onBlur?.();
-      }
-    },
-    [onBlur],
-  );
-
-  // Mark the field as touched on every value change so RHF revalidates
-  // immediately — especially important for multi-select where the popup
-  // stays open after toggling an item.
-  const handleValueChange: typeof onChange = useCallback(
-    (...args: Parameters<NonNullable<typeof onChange>>) => {
-      onChange?.(...args);
-      // Multi-select: popover stays open, so fire onBlur directly.
-      // Single-select: popover closes on selection, handleOpenChange(false)
-      // already fires onBlur.
-      if (isMultiple) {
-        onBlur?.();
-      }
-    },
-    [onChange, onBlur, isMultiple],
-  );
-
-  const handleClear = useCallback(() => {
-    // TypeScript can't narrow the conditional type `Multiple extends true ? V[] : V`
-    // at runtime, so we cast through the known parameter type at this single call site.
-    const cleared = isMultiple ? (EMPTY_ARRAY as V[]) : null;
-    (handleValueChange as (v: V[] | V | null) => void)(cleared);
-    // Single-select: close after clearing. Multi-select: keep open for continued selection.
-    if (!isMultiple) {
-      handleOpenChange(false);
-    }
-  }, [isMultiple, handleValueChange, handleOpenChange]);
-
-  const handleRemoveItem = useCallback(
-    (itemToRemove: V) => {
-      if (!isMultiple || !Array.isArray(value)) {
-        return;
-      }
-      const next = value.filter((v) =>
-        isItemEqual != null
-          ? !isItemEqual(v, itemToRemove)
-          : v !== itemToRemove,
-      );
-      (handleValueChange as (v: V[] | V | null) => void)(next);
-    },
-    [isMultiple, value, handleValueChange, isItemEqual],
-  );
-
-  const handleDismiss = useCallback(() => {
-    handleOpenChange(false);
-  }, [handleOpenChange]);
-
   const renderItem = useCallback(
-    (item: V) => {
-      const itemLabel = itemToStringLabel(item);
-      return (
-        <Combobox.Item key={getKey(item)} value={item} aria-label={itemLabel}>
-          {isMultiple && (
-            <Combobox.ItemIndicator>
-              <Tick />
-            </Combobox.ItemIndicator>
-          )}
-          {renderItemLabel(item)}
-        </Combobox.Item>
-      );
-    },
-    [getKey, isMultiple, itemToStringLabel, renderItemLabel],
+    (
+      item: V,
+      { handleClick, modifiers, ref, id: optionId }: ItemRendererProps,
+    ) => (
+      <MenuItem
+        key={itemToKey?.(item) ?? itemToStringLabel(item)}
+        ref={ref}
+        id={optionId}
+        roleStructure="listoption"
+        aria-label={itemToStringLabel(item)}
+        text={label(item)}
+        active={modifiers.active}
+        selected={isSelected(item)}
+        shouldDismissPopover={!isMultiple}
+        onClick={handleClick}
+      />
+    ),
+    [itemToKey, itemToStringLabel, label, isSelected, isMultiple],
   );
+  const handleSelect = useCallback(
+    (item: V) => {
+      if (isMultiple) {
+        const next = isSelected(item)
+          ? selectedItems.filter((selected) => !equals(selected, item))
+          : [...selectedItems, item];
+        (onChange as ((value: V[]) => void) | undefined)?.(next);
+        onBlur?.();
+      } else {
+        (onChange as ((value: V) => void) | undefined)?.(item);
+        setIsOpen(false);
+        onBlur?.();
+      }
+    },
+    [isMultiple, isSelected, selectedItems, equals, onChange, onBlur],
+  );
+  const handleRemove = useCallback(
+    (item: V) => {
+      (onChange as ((value: V[]) => void) | undefined)?.(
+        selectedItems.filter((selected) => !equals(selected, item)),
+      );
+      onBlur?.();
+    },
+    [onChange, onBlur, selectedItems, equals],
+  );
+  const handleClear = useCallback(() => {
+    if (isMultiple) {
+      (onChange as ((value: V[]) => void) | undefined)?.([]);
+    } else {
+      (onChange as ((value: V | null) => void) | undefined)?.(null);
+      setIsOpen(false);
+    }
+    onBlur?.();
+  }, [isMultiple, onChange, onBlur]);
+  const handleQueryChange = useCallback(
+    (nextQuery: string) => {
+      onQueryChange?.(nextQuery);
+      if (nextQuery !== "") setIsOpen(true);
+    },
+    [onQueryChange],
+  );
+  const itemPredicate = useCallback(
+    (queryText: string, item: V) =>
+      disableClientSideFiltering ||
+      itemToStringLabel(item).toLowerCase().includes(queryText.toLowerCase()),
+    [disableClientSideFiltering, itemToStringLabel],
+  );
+  const renderItemList = useCallback(
+    (listProps: ItemListRendererProps<V>) => (
+      <>
+        {popupStatus}
+        <Menu
+          role="listbox"
+          {...listProps.menuProps}
+          ulRef={listProps.itemsParentRef}
+        >
+          {listProps.filteredItems.length > 0
+            ? listProps.filteredItems.map(listProps.renderItem)
+            : popupStatus == null && (
+                <MenuItem
+                  roleStructure="listoption"
+                  disabled
+                  text="No results"
+                />
+              )}
+        </Menu>
+        {trailingItem}
+      </>
+    ),
+    [popupStatus, trailingItem],
+  );
+  const popoverProps = {
+    portalContainer: resolvedPortalContainer,
+    popoverRef: portalRef as React.Ref<HTMLElement>,
+    isOpen,
+    onInteraction: setIsOpen,
+    onClosing: () => {
+      setIsOpen(false);
+      onBlur?.();
+    },
+    minimal: true,
+  };
+  const popoverTargetProps = {
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+        setIsOpen(true);
+      } else if (event.key === "Escape" || event.key === "Tab") {
+        setIsOpen(false);
+      }
+    },
+  };
+  const commonProps = {
+    items,
+    itemRenderer: renderItem,
+    onItemSelect: handleSelect,
+    itemsEqual: equals,
+    itemPredicate,
+    query,
+    onQueryChange: handleQueryChange,
+    itemListRenderer:
+      popupStatus != null || trailingItem != null ? renderItemList : undefined,
+    noResults: (
+      <MenuItem roleStructure="listoption" disabled text="No results" />
+    ),
+    disabled,
+    popoverProps,
+    popoverTargetProps,
+  };
 
   return (
-    <div>
-      <Combobox.Root<V, Multiple>
-        value={value as Multiple extends true ? V[] : V | null}
-        onValueChange={
-          handleValueChange as (
-            value: Multiple extends true ? V[] : V | null,
-          ) => void
-        }
-        open={isOpen}
-        onOpenChange={handleOpenChange}
-        multiple={isMultiple}
-        itemToStringLabel={itemToStringLabel}
-        isItemEqualToValue={isItemEqual}
-        items={items}
-        inputValue={query}
-        onInputValueChange={onQueryChange}
-        filter={disableClientSideFiltering ? null : undefined}
-        disabled={disabled}
-      >
-        <Combobox.Trigger
-          id={id}
-          disabled={disabled}
-          className={
-            isMultiple ? comboboxStyles.osdkComboboxTriggerMulti : undefined
-          }
-        >
-          <div className={comboboxStyles.osdkComboboxValueContainer}>
-            {isMultiple && Array.isArray(value) && value.length > 0 ? (
-              <div className={comboboxStyles.osdkComboboxTriggerChips}>
-                {value.map((item: V) => (
-                  <span
-                    key={getKey(item)}
-                    className={comboboxStyles.osdkComboboxTriggerChip}
-                  >
-                    {renderItemLabel(item)}
-                    <span
-                      role="button"
-                      aria-label={`Remove ${itemToStringLabel(item)}`}
-                      className={comboboxStyles.osdkComboboxTriggerChipRemove}
-                      aria-disabled={disabled || undefined}
-                      onMouseDown={disabled ? undefined : preventTriggerOpen}
-                      onClick={
-                        disabled ? undefined : () => handleRemoveItem(item)
-                      }
-                    >
-                      <Cross size={12} />
-                    </span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <>
-                <Combobox.Value>{renderSingleSelectedItemLabel}</Combobox.Value>
-                {!hasValue && placeholder != null && (
-                  <span className={comboboxStyles.osdkComboboxPlaceholder}>
-                    {placeholder}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-          {hasValue && (
-            <span
-              role="button"
+    <>
+      {isMultiple ? (
+        <MultiSelect<V>
+          {...commonProps}
+          selectedItems={selectedItems}
+          tagRenderer={label}
+          onRemove={handleRemove}
+          onClear={handleClear}
+          placeholder={placeholder}
+          tagInputProps={{
+            inputProps: { id, "aria-label": placeholder ?? "Search options" },
+          }}
+          menuProps={{ "aria-label": placeholder ?? "Options" }}
+        />
+      ) : (
+        <div className={styles.dropdownControl}>
+          <Select<V>
+            {...commonProps}
+            filterable={isSearchable}
+            placeholder="Search…"
+            menuProps={{ "aria-label": placeholder ?? "Options" }}
+            inputProps={{ "aria-label": placeholder ?? "Search options" }}
+          >
+            <Button
+              id={id}
+              disabled={disabled}
+              fill
+              endIcon="caret-down"
+              text={
+                selectedValue == null
+                  ? (placeholder ?? "Select…")
+                  : label(selectedValue)
+              }
+            />
+          </Select>
+          {selectedValue != null && (
+            <Button
               aria-label="Clear"
-              className={comboboxStyles.osdkComboboxClear}
-              aria-disabled={disabled || undefined}
-              onMouseDown={disabled ? undefined : preventTriggerOpen}
-              onClick={disabled ? undefined : handleClear}
-            >
-              <SmallCross />
-            </span>
-          )}
-          <Combobox.Icon>
-            <CaretDown />
-          </Combobox.Icon>
-        </Combobox.Trigger>
-        <Combobox.Portal ref={portalRef} container={portalContainer}>
-          {isOpen && modal && (
-            <PortalDismissLayer
-              className={dropdownStyles.osdkComboboxDismissLayer}
-              onDismiss={handleDismiss}
+              disabled={disabled}
+              icon="cross"
+              variant="minimal"
+              onClick={handleClear}
             />
           )}
-          <Combobox.Positioner>
-            <Combobox.Popup aria-label={placeholder || "Options"}>
-              {isSearchable && (
-                <div className={comboboxStyles.osdkComboboxPopupSearchInput}>
-                  <Combobox.SearchInput placeholder="Search…" />
-                </div>
-              )}
-              {popupStatus}
-              {/* Hide "No results" when popupStatus provides its own message (e.g. "Searching…") */}
-              {popupStatus == null && (
-                <Combobox.Empty>No results</Combobox.Empty>
-              )}
-              <Combobox.List>
-                <Combobox.Collection>{renderItem}</Combobox.Collection>
-                {trailingItem}
-              </Combobox.List>
-            </Combobox.Popup>
-          </Combobox.Positioner>
-        </Combobox.Portal>
-      </Combobox.Root>
-    </div>
+        </div>
+      )}
+      {modal &&
+        isOpen &&
+        createPortal(
+          <PortalDismissLayer
+            className={styles.dismissLayer}
+            onDismiss={() => setIsOpen(false)}
+          />,
+          resolvedPortalContainer ?? document.body,
+        )}
+    </>
   );
 });
-
-// Prevent the clear/remove click from bubbling into the trigger
-// and toggling the dropdown open/closed.
-function preventTriggerOpen(e: React.MouseEvent): void {
-  e.stopPropagation();
-  e.preventDefault();
-}
 
 function defaultItemToStringLabel<V>(item: V): string {
-  if (item == null || typeof item !== "object") {
-    return String(item);
-  }
-  if ("label" in item && item.label != null && typeof item.label === "string") {
-    return item.label;
-  }
+  if (item == null || typeof item !== "object") return String(item);
+  if ("label" in item && typeof item.label === "string") return item.label;
   return String(item);
 }

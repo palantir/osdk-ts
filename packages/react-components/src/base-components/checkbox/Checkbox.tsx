@@ -18,10 +18,7 @@ import {
   Checkbox as BlueprintCheckbox,
   type CheckboxProps as BlueprintCheckboxProps,
 } from "@blueprintjs/core";
-import classnames from "classnames";
 import React, { useCallback } from "react";
-
-import styles from "./Checkbox.module.css";
 
 interface CheckboxProps extends Omit<BlueprintCheckboxProps, "onChange"> {
   isExcluding?: boolean;
@@ -44,7 +41,7 @@ export function Checkbox({
   return (
     <BlueprintCheckbox
       {...rest}
-      className={classnames(styles.osdkCheckboxRoot, className)}
+      className={className}
       data-excluding={isExcluding || undefined}
       onChange={handleChange}
       tagName="span"

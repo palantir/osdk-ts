@@ -20,8 +20,6 @@ import React, { memo, useCallback, useMemo } from "react";
 import { CheckIcon, ChevronDownIcon, ExcludeIcon } from "./FilterIcons.js";
 import { useFilterListBoundary } from "./FilterListBoundaryContext.js";
 
-import styles from "./ExcludeDropdown.module.css";
-
 interface ExcludeDropdownProps {
   isExcluding: boolean;
   onToggleExclude: () => void;
@@ -50,30 +48,16 @@ function ExcludeDropdownInner({
 
   const content = useMemo(
     () => (
-      <Menu className={styles.popup}>
+      <Menu>
         <MenuItem
-          className={styles.menuItem}
           onClick={handleSelectKeeping}
-          text={
-            <>
-              <span className={styles.menuItemCheck}>
-                {!isExcluding && <CheckIcon />}
-              </span>
-              Keeping
-            </>
-          }
+          icon={!isExcluding ? <CheckIcon /> : <span />}
+          text="Keeping"
         />
         <MenuItem
-          className={styles.menuItem}
           onClick={handleSelectExcluding}
-          text={
-            <>
-              <span className={styles.menuItemCheck}>
-                {isExcluding && <CheckIcon />}
-              </span>
-              Excluding
-            </>
-          }
+          icon={isExcluding ? <CheckIcon /> : <span />}
+          text="Excluding"
         />
       </Menu>
     ),
@@ -81,26 +65,22 @@ function ExcludeDropdownInner({
   );
 
   return (
-    <div className={styles.excludeDropdownContainer}>
-      <PopoverNext
-        content={content}
-        popoverClassName={styles.positioner}
-        boundary={collisionBoundary}
-        middleware={MENU_MIDDLEWARE}
-        placement="bottom-start"
-        transitionDuration={0}
-      >
-        <Button
-          className={styles.trigger}
-          aria-label={label}
-          data-excluding={isExcluding || undefined}
-        >
-          {isExcluding && <ExcludeIcon />}
-          <span className={styles.triggerLabel}>{label}</span>
-          <ChevronDownIcon />
-        </Button>
-      </PopoverNext>
-    </div>
+    <PopoverNext
+      content={content}
+      boundary={collisionBoundary}
+      middleware={MENU_MIDDLEWARE}
+      placement="bottom-start"
+      transitionDuration={0}
+    >
+      <Button
+        variant="minimal"
+        icon={isExcluding ? <ExcludeIcon /> : undefined}
+        rightIcon={<ChevronDownIcon />}
+        text={label}
+        aria-label={label}
+        data-excluding={isExcluding || undefined}
+      />
+    </PopoverNext>
   );
 }
 

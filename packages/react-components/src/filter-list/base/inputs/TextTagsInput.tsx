@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Button } from "@blueprintjs/core";
+import { MenuItem } from "@blueprintjs/core";
+import { MultiSelect, type ItemRendererProps } from "@blueprintjs/select";
 import classnames from "classnames";
 import React, { memo, useCallback, useMemo, useState } from "react";
 
-import { Combobox } from "../../../base-components/combobox/Combobox.js";
 import type { PropertyAggregationValue } from "../../types/AggregationTypes.js";
 import { useFilterListBoundary } from "../FilterListBoundaryContext.js";
 import { getOptionLabelText, OptionLabel } from "./OptionLabel.js";
@@ -28,33 +28,6 @@ import sharedStyles from "./shared.module.css";
 import styles from "./TextTagsInput.module.css";
 
 const TAG_SEPARATOR_PATTERN = /[,\n]/u;
-
-interface TagItemProps {
-  tag: string;
-  onRemove: (tag: string) => void;
-}
-
-const TagItem = memo(function TagItem({ tag, onRemove }: TagItemProps) {
-  const handleRemove = useCallback(() => {
-    onRemove(tag);
-  }, [tag, onRemove]);
-
-  const displayLabel = getOptionLabelText(tag);
-
-  return (
-    <span className={sharedStyles.tag}>
-      <OptionLabel value={tag} />
-      <Button
-        type="button"
-        className={sharedStyles.tagRemove}
-        onClick={handleRemove}
-        aria-label={`Remove ${displayLabel}`}
-      >
-        ×
-      </Button>
-    </span>
-  );
-});
 
 interface TextTagsInputProps {
   suggestions: PropertyAggregationValue[];
@@ -86,17 +59,14 @@ function TextTagsInputInner({
   const collisionBoundary = useFilterListBoundary();
   const [inputValue, setInputValue] = useState("");
 
-  const filteredSuggestions = useMemo(() => {
-    if (!suggestionLimit) return [];
-    const lowerInput = inputValue.toLowerCase();
-    return suggestions
-      .filter(
-        (s) =>
-          (!inputValue.trim() || s.value.toLowerCase().includes(lowerInput)) &&
-          !tags.includes(s.value),
-      )
-      .slice(0, suggestionLimit);
-  }, [suggestions, inputValue, tags, suggestionLimit]);
+  const availableSuggestions = useMemo(
+    () => suggestions.filter(({ value }) => !tags.includes(value)),
+    [suggestions, tags],
+  );
+  const countByValue = useMemo(
+    () => new Map(suggestions.map(({ value, count }) => [value, count])),
+    [suggestions],
+  );
 
   const addTag = useCallback(
     (tag: string) => {
@@ -116,33 +86,9 @@ function TextTagsInputInner({
     [tags, onChange],
   );
 
-  const handleValueChange = useCallback(
-    (newTags: string[] | null) => {
-      onChange(newTags ?? []);
-    },
-    [onChange],
-  );
-
   const handleInputValueChange = useCallback((value: string) => {
     setInputValue(value);
   }, []);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter" && inputValue.trim()) {
-        if (filteredSuggestions.length > 0) {
-          return;
-        }
-        e.preventDefault();
-        if (allowCustomTags) {
-          addTag(inputValue);
-        }
-      } else if (e.key === "Backspace" && !inputValue && tags.length > 0) {
-        removeTag(tags[tags.length - 1]);
-      }
-    },
-    [inputValue, tags, addTag, removeTag, allowCustomTags, filteredSuggestions],
-  );
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -161,6 +107,47 @@ function TextTagsInputInner({
     [tags, onChange],
   );
 
+  const renderItem = useCallback(
+    (value: string, { handleClick, modifiers, ref, id }: ItemRendererProps) => (
+      <MenuItem
+        key={value}
+        ref={ref}
+        id={id}
+        roleStructure="listoption"
+        aria-label={getOptionLabelText(value)}
+        active={modifiers.active}
+        text={
+          <>
+            <OptionLabel value={value} /> (
+            {(countByValue.get(value) ?? 0).toLocaleString()})
+          </>
+        }
+        onClick={handleClick}
+        shouldDismissPopover={false}
+      />
+    ),
+    [countByValue],
+  );
+  const renderTag = useCallback(
+    (tag: string) => <OptionLabel value={tag} />,
+    [],
+  );
+  const renderCreateItem = useCallback(
+    (
+      query: string,
+      active: boolean,
+      handleClick: React.MouseEventHandler<HTMLElement>,
+    ) => (
+      <MenuItem
+        roleStructure="listoption"
+        text={`Add "${query}"`}
+        active={active}
+        onClick={handleClick}
+      />
+    ),
+    [],
+  );
+
   return (
     <div
       className={classnames(styles.textTags, className)}
@@ -177,53 +164,41 @@ function TextTagsInputInner({
         </div>
       )}
 
-      <Combobox.Root<string, true>
-        multiple={true}
-        value={tags}
-        onValueChange={handleValueChange}
-        inputValue={inputValue}
-        onInputValueChange={handleInputValueChange}
-      >
-        {tags.length > 0 && (
-          <div className={sharedStyles.tagContainer}>
-            {tags.map((tag) => (
-              <TagItem key={tag} tag={tag} onRemove={removeTag} />
-            ))}
-          </div>
-        )}
-
-        <Combobox.SearchInput
-          className={styles.input}
-          placeholder={tags.length > 0 ? "" : placeholder}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          aria-label={ariaLabel}
-        />
-
-        <Combobox.Portal>
-          <Combobox.Positioner collisionBoundary={collisionBoundary}>
-            <Combobox.Popup>
-              {filteredSuggestions.length === 0 ? (
-                allowCustomTags && inputValue.trim() ? (
-                  <Combobox.Empty>
-                    Press Enter to add "{inputValue}"
-                  </Combobox.Empty>
-                ) : (
-                  <Combobox.Empty>
-                    {suggestionLimit ? "No suggestions" : "Type to add a tag"}
-                  </Combobox.Empty>
-                )
-              ) : (
-                filteredSuggestions.map(({ value, count }) => (
-                  <Combobox.Item key={value} value={value}>
-                    <OptionLabel value={value} /> ({count.toLocaleString()})
-                  </Combobox.Item>
-                ))
-              )}
-            </Combobox.Popup>
-          </Combobox.Positioner>
-        </Combobox.Portal>
-      </Combobox.Root>
+      <MultiSelect<string>
+        items={availableSuggestions.map(({ value }) => value)}
+        itemRenderer={renderItem}
+        onItemSelect={addTag}
+        selectedItems={tags}
+        tagRenderer={renderTag}
+        onRemove={removeTag}
+        onClear={() => onChange([])}
+        query={inputValue}
+        onQueryChange={handleInputValueChange}
+        itemListPredicate={(query, items) =>
+          items
+            .filter((value) =>
+              value.toLowerCase().includes(query.toLowerCase()),
+            )
+            .slice(0, suggestionLimit)
+        }
+        createNewItemFromQuery={
+          allowCustomTags ? (query) => query.trim() : undefined
+        }
+        createNewItemRenderer={allowCustomTags ? renderCreateItem : undefined}
+        noResults={
+          <MenuItem
+            roleStructure="listoption"
+            disabled
+            text={suggestionLimit ? "No suggestions" : "Type to add a tag"}
+          />
+        }
+        placeholder={placeholder}
+        menuProps={{ "aria-label": ariaLabel }}
+        tagInputProps={{
+          inputProps: { "aria-label": ariaLabel, onPaste: handlePaste },
+        }}
+        popoverProps={{ boundary: collisionBoundary, minimal: true }}
+      />
 
       {!error && suggestions.length === 0 && isLoading && !!suggestionLimit && (
         <SelectInputSkeleton />

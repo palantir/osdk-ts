@@ -175,10 +175,10 @@ When `editable` is truthy, columns default to a text or number input (auto-detec
 
 **Supported editor components:**
 
-| `fieldComponent` | Description                              | Renders                                                      |
-| ---------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| `"DROPDOWN"`     | A select dropdown or searchable combobox | `Select` (default) or `Combobox` (when `isSearchable: true`) |
-| `"DATE_PICKER"`  | A date or datetime picker                | `DatetimePicker`                                             |
+| `fieldComponent` | Description                                                                                    | Renders                   |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ------------------------- |
+| `"DROPDOWN"`     | A Blueprint Select dropdown with optional search, or Blueprint MultiSelect for multiple values | `Select` or `MultiSelect` |
+| `"DATE_PICKER"`  | A date or datetime picker                                                                      | `DatetimePicker`          |
 
 Without `editFieldConfig`, editable columns use a text input for string properties and a number input for numeric properties (`double`, `integer`, `long`, `float`, `decimal`, `byte`, `short`).
 
@@ -213,7 +213,7 @@ Type parameters: `V = unknown`
 | `itemToStringLabel` | `(item: V \| undefined) => string` | Converts an item to a display string. Defaults to `String()`.<br /><br />`item` may be `undefined` when the cell has no value yet — the formatter is responsible for producing a sensible label in that case. |
 | `itemToKey`         | `(item: V) => string`              | Returns a unique string key for a list item. Used as the React `key`. Falls back to the item's index when not provided.                                                                                       |
 | `isItemEqual`       | `(a: V, b: V) => boolean`          | Custom equality check for item values. Defaults to `Object.is`. Required when items are objects to ensure correct selection matching.                                                                         |
-| `isSearchable`      | `boolean`                          | Whether the dropdown allows searching/filtering. When true, renders a Combobox with a search input. When false (default), renders a Select dropdown.                                                          |
+| `isSearchable`      | `boolean`                          | Enables Blueprint Select's search input for single-value dropdowns.                                                                                                                                           |
 | `placeholder`       | `string`                           | Placeholder text shown when no value is selected.                                                                                                                                                             |
 | `isMultiple`        | `boolean`                          | Whether multiple values can be selected.                                                                                                                                                                      |
 
@@ -772,7 +772,7 @@ const columnDefinitions: Array<ColumnDefinition<typeof Employee>> = [
           "Product Manager",
           "Designer",
         ],
-        isSearchable: true, // Renders a searchable combobox
+        isSearchable: true, // Enables search in the dropdown
         placeholder: "Search job titles…",
       }),
     },
@@ -837,7 +837,7 @@ function EditableEmployeesTable() {
    - **Text input** (default): For string properties
    - **Number input** (auto-detected): For numeric properties (`double`, `integer`, `long`, `float`, `decimal`, `byte`, `short`)
    - **Dropdown (Select)**: Fixed list of options via `editFieldConfig` with `fieldComponent: "DROPDOWN"`
-   - **Dropdown (Combobox)**: Searchable list via `isSearchable: true` in `fieldComponentProps`
+   - **Dropdown (Select)**: Searchable list via `isSearchable: true` in `fieldComponentProps`
 
 3. **Validation**:
    - Use `validateEdit` on columns for async validation

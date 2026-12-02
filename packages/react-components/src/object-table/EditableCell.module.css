@@ -45,22 +45,6 @@
 }
 
 .osdkEditableCellDropdown {
-  /* Override the default borders in dropdown */
-  --osdk-select-border-color: transparent;
-  --osdk-combobox-border-color: transparent;
-  --osdk-combobox-focus-border-color: transparent;
-
-  /* Match the text-input editable cell background so the row reads as a
-     single field strip instead of mixed surface colors. */
-  --osdk-select-trigger-bg: var(--osdk-table-cell-input-bg);
-  --osdk-combobox-trigger-bg: var(--osdk-table-cell-input-bg);
-
-  --osdk-combobox-input-padding: var(--osdk-surface-spacing)
-    calc(var(--osdk-surface-spacing) * 3);
-
-  --osdk-select-trigger-padding: var(--osdk-surface-spacing)
-    calc(var(--osdk-surface-spacing) * 3);
-
   border-radius: var(--osdk-surface-border-radius);
 
   tr[data-focused="true"] & {

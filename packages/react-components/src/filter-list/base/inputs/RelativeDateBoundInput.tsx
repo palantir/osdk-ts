@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-import { Radio, RadioGroup } from "@blueprintjs/core";
-import { CaretDown } from "@blueprintjs/icons";
+import { Button, MenuItem, Radio, RadioGroup } from "@blueprintjs/core";
+import { Select, type ItemRendererProps } from "@blueprintjs/select";
 import React, { memo, useCallback } from "react";
 
 import { Input } from "../../../base-components/input/Input.js";
 import { Popover } from "../../../base-components/popover/Popover.js";
-import { Select } from "../../../base-components/select/Select.js";
 import type { RelativeDateBound } from "../../FilterListItemApi.js";
 import { formatRelativeBound } from "../../utils/resolveRelativeDate.js";
 
@@ -113,38 +112,22 @@ function RelativeDateBoundInputInner({
 
   return (
     <Popover.Root>
-      <Popover.Trigger className={styles.trigger}>
-        <div className={styles.triggerValueContainer}>
-          <span
-            className={
-              displayText != null
-                ? styles.triggerValue
-                : styles.triggerPlaceholder
-            }
-          >
-            {displayText ?? placeholder}
-          </span>
-        </div>
-        <span className={styles.triggerIcon}>
-          <CaretDown />
-        </span>
-      </Popover.Trigger>
+      <Popover.Trigger
+        fill
+        endIcon="caret-down"
+        text={displayText ?? placeholder}
+      />
       <Popover.Portal>
-        <Popover.Positioner className={styles.positioner} sideOffset={4}>
+        <Popover.Positioner sideOffset={4}>
           <Popover.Popup className={styles.popover}>
             <RadioGroup
-              className={styles.radioGroup}
               selectedValue={mode}
               onChange={handleModeChange}
               aria-label={placeholder}
             >
               {/* Custom relative bound */}
               <div className={styles.radioItem}>
-                <Radio
-                  value="custom"
-                  className={styles.radioRoot}
-                  aria-label={`${placeholder} custom`}
-                />
+                <Radio value="custom" aria-label={`${placeholder} custom`} />
                 <div className={styles.customRow}>
                   <Input
                     type="number"
@@ -156,79 +139,82 @@ function RelativeDateBoundInputInner({
                     aria-label={`${placeholder} count`}
                   />
                   <div className={styles.unitSelect}>
-                    <Select.Root<RelativeDateUnit>
+                    <RelativeOptionSelect
+                      items={Object.keys(UNIT_LABELS) as RelativeDateUnit[]}
+                      labels={UNIT_LABELS}
                       value={currentBound.unit}
-                      onValueChange={handleUnitChange}
+                      onChange={handleUnitChange}
                       disabled={!isCustom}
-                    >
-                      <Select.Trigger
-                        placeholder={UNIT_LABELS[currentBound.unit]}
-                      >
-                        <Select.Value>
-                          {(selected: RelativeDateUnit) =>
-                            UNIT_LABELS[selected]
-                          }
-                        </Select.Value>
-                      </Select.Trigger>
-                      <Select.Portal>
-                        <Select.Positioner>
-                          <Select.Popup>
-                            {Object.entries(UNIT_LABELS).map(([val, label]) => (
-                              <Select.Item key={val} value={val}>
-                                {label}
-                              </Select.Item>
-                            ))}
-                          </Select.Popup>
-                        </Select.Positioner>
-                      </Select.Portal>
-                    </Select.Root>
+                    />
                   </div>
                   <div className={styles.directionSelect}>
-                    <Select.Root<RelativeDateDirection>
+                    <RelativeOptionSelect
+                      items={
+                        Object.keys(DIRECTION_LABELS) as RelativeDateDirection[]
+                      }
+                      labels={DIRECTION_LABELS}
                       value={currentBound.direction}
-                      onValueChange={handleDirectionChange}
+                      onChange={handleDirectionChange}
                       disabled={!isCustom}
-                    >
-                      <Select.Trigger
-                        placeholder={DIRECTION_LABELS[currentBound.direction]}
-                      >
-                        <Select.Value>
-                          {(selected: RelativeDateDirection) =>
-                            DIRECTION_LABELS[selected]
-                          }
-                        </Select.Value>
-                      </Select.Trigger>
-                      <Select.Portal>
-                        <Select.Positioner>
-                          <Select.Popup>
-                            {Object.entries(DIRECTION_LABELS).map(
-                              ([val, label]) => (
-                                <Select.Item key={val} value={val}>
-                                  {label}
-                                </Select.Item>
-                              ),
-                            )}
-                          </Select.Popup>
-                        </Select.Positioner>
-                      </Select.Portal>
-                    </Select.Root>
+                    />
                   </div>
                 </div>
               </div>
 
               {/* Indefinitely */}
               <div className={styles.radioItem}>
-                <Radio
-                  value="indefinitely"
-                  className={styles.radioRoot}
-                  label="Indefinitely"
-                />
+                <Radio value="indefinitely" label="Indefinitely" />
               </div>
             </RadioGroup>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+interface RelativeOptionSelectProps<T extends string> {
+  items: T[];
+  labels: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
+  disabled: boolean;
+}
+
+function RelativeOptionSelect<T extends string>({
+  items,
+  labels,
+  value,
+  onChange,
+  disabled,
+}: RelativeOptionSelectProps<T>): React.ReactElement {
+  const renderOption = useCallback(
+    (item: T, { handleClick, modifiers, ref, id }: ItemRendererProps) => (
+      <MenuItem
+        key={item}
+        ref={ref}
+        id={id}
+        roleStructure="listoption"
+        text={labels[item]}
+        active={modifiers.active}
+        selected={item === value}
+        onClick={handleClick}
+      />
+    ),
+    [labels, value],
+  );
+
+  return (
+    <Select<T>
+      items={items}
+      itemRenderer={renderOption}
+      onItemSelect={onChange}
+      filterable={false}
+      disabled={disabled}
+      popoverProps={{ minimal: true }}
+    >
+      <Button disabled={disabled} endIcon="caret-down" text={labels[value]} />
+    </Select>
   );
 }
 

@@ -412,7 +412,6 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
     const wrapperClassName = classnames(
       commonStyles.osdkDatePickerInputWrapper,
       styles.osdkDatetimeInputWrapper,
-      inputError != null && commonStyles.osdkDatePickerInputWrapperError,
     );
     const isPopoverOpen = !disabled && isOpen;
 
@@ -447,6 +446,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
                 value={displayedValue}
                 onValueChange={handleInputValueChange}
                 disabled={disabled}
+                intent={inputError != null ? "danger" : "none"}
                 onFocus={handleFocus}
                 onPointerDown={handlePointerDown}
                 onBlur={handleBlur}

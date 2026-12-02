@@ -20,7 +20,9 @@ import React from "react";
 
 export interface InputProps extends Omit<InputGroupProps, "inputRef"> {}
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+export const Input: React.ForwardRefExoticComponent<
+  InputProps & React.RefAttributes<HTMLInputElement>
+> = React.forwardRef<HTMLInputElement, InputProps>(
   function Input({ className, inputClassName, ...rest }, ref) {
     return (
       <InputGroup

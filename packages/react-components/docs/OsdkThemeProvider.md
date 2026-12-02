@@ -6,7 +6,7 @@ Components inside the provider re-render when the resolved theme changes.
 
 ## Prerequisites
 
-Before using `OsdkThemeProvider`, complete the library setup described in [Prerequisites](./Prerequisites.md), in particular the CSS layer imports - the provider only flips an attribute; the OSDK token CSS does the rest.
+Before using `OsdkThemeProvider`, complete the library setup described in [Prerequisites](./Prerequisites.md), including `BlueprintProvider` and the CSS layer import. `OsdkThemeProvider` manages the color scheme attribute; Blueprint's provider supplies overlay and hotkey context.
 
 ## Import
 
@@ -22,13 +22,16 @@ import {
 ## Quick start
 
 ```tsx
+import { BlueprintProvider } from "@blueprintjs/core";
 import { OsdkThemeProvider } from "@osdk/react-components/experimental/theme";
 
 function App() {
   return (
-    <OsdkProvider client={client}>
-      <OsdkThemeProvider>{/* your app */}</OsdkThemeProvider>
-    </OsdkProvider>
+    <BlueprintProvider>
+      <OsdkProvider client={client}>
+        <OsdkThemeProvider>{/* your app */}</OsdkThemeProvider>
+      </OsdkProvider>
+    </BlueprintProvider>
   );
 }
 ```

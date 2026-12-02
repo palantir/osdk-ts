@@ -578,7 +578,6 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
             className={classnames(
               commonStyles.osdkDatePickerInputWrapper,
               styles.osdkDateRangeInputWrapper,
-              startInvalid && commonStyles.osdkDatePickerInputWrapperError,
             )}
             data-disabled={disabled || undefined}
           >
@@ -599,6 +598,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
                   aria-expanded={isPopoverOpen && activeBoundary === "start"}
                   aria-label="Start date"
                   aria-invalid={startInvalid || undefined}
+                  intent={startInvalid ? "danger" : "none"}
                   {...sharedInputProps}
                 />
               }
@@ -608,7 +608,6 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
             className={classnames(
               commonStyles.osdkDatePickerInputWrapper,
               styles.osdkDateRangeInputWrapper,
-              endInvalid && commonStyles.osdkDatePickerInputWrapperError,
             )}
             data-disabled={disabled || undefined}
           >
@@ -629,6 +628,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
                   aria-expanded={isPopoverOpen && activeBoundary === "end"}
                   aria-label="End date"
                   aria-invalid={endInvalid || undefined}
+                  intent={endInvalid ? "danger" : "none"}
                   {...sharedInputProps}
                 />
               }

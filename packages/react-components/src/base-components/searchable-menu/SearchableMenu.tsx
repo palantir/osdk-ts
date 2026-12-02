@@ -15,7 +15,6 @@
  */
 
 import { Button, Menu, MenuItem, PopoverNext } from "@blueprintjs/core";
-import classnames from "classnames";
 import React, { memo, useCallback, useMemo, useState } from "react";
 
 import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
@@ -89,14 +88,15 @@ function SearchableMenuInner({
   const content = useMemo(
     () => (
       <div className={styles.popup}>
-        <SearchBar
-          value={searchQuery}
-          onChange={handleSearchChange}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
-          className={styles.searchContainer}
-          onKeyDown={handleKeyDown}
-        />
+        <div className={styles.searchContainer}>
+          <SearchBar
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
         <Menu>
           {filteredItems.map((item) => (
             <SearchableMenuItemRow
@@ -128,7 +128,7 @@ function SearchableMenuInner({
       isOpen={isOpen && resolvedPortal.ready}
       onInteraction={handleMenuOpenChange}
       portalContainer={resolvedPortal.portalContainer}
-      popoverClassName={classnames(styles.positioner, className)}
+      popoverClassName={className}
       boundary={
         collisionBoundary === "clipping-ancestors"
           ? undefined
@@ -162,13 +162,7 @@ function SearchableMenuItemRowInner({
     [onItemSelected, item.key],
   );
 
-  return (
-    <MenuItem
-      className={styles.menuItem}
-      onClick={handleClick}
-      text={item.label}
-    />
-  );
+  return <MenuItem onClick={handleClick} text={item.label} />;
 }
 
 const SearchableMenuItemRow = memo(SearchableMenuItemRowInner);

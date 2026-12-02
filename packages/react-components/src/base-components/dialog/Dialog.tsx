@@ -14,14 +14,15 @@
  * limitations under the License.
  */
 
-import { Dialog as BlueprintDialog } from "@blueprintjs/core";
-import classnames from "classnames";
+import {
+  Dialog as BlueprintDialog,
+  DialogBody,
+  DialogFooter,
+} from "@blueprintjs/core";
 import React, { useCallback } from "react";
 
 import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
 import { usePortalContainer } from "../../shared/PortalContainerContext.js";
-
-import styles from "./Dialog.module.css";
 
 export interface DialogProps {
   isOpen: boolean;
@@ -54,13 +55,12 @@ export function Dialog({
       onClose={handleClose}
       canOutsideClickClose={!disablePointerDismissal}
       portalContainer={resolvedPortal.portalContainer}
-      backdropClassName={styles.backdrop}
-      className={classnames(styles.popup, className)}
+      className={className}
       title={title}
       transitionDuration={0}
     >
-      <div className={styles.body}>{children}</div>
-      {footer != null && <div className={styles.footer}>{footer}</div>}
+      <DialogBody>{children}</DialogBody>
+      {footer != null && <DialogFooter actions={footer} />}
     </BlueprintDialog>
   );
 }

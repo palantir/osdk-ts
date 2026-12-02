@@ -12,25 +12,26 @@ Use whichever package manager your project uses:
 ```bash
 # npm
 npm install @osdk/api @osdk/client @osdk/oauth @osdk/react
-npm install @osdk/react-components
+npm install @osdk/react-components @blueprintjs/core
 npm install react react-dom classnames
 
 # pnpm
 pnpm add @osdk/api @osdk/client @osdk/oauth @osdk/react
-pnpm add @osdk/react-components
+pnpm add @osdk/react-components @blueprintjs/core
 pnpm add react react-dom classnames
 
 # yarn
 yarn add @osdk/api @osdk/client @osdk/oauth @osdk/react
-yarn add @osdk/react-components
+yarn add @osdk/react-components @blueprintjs/core
 yarn add react react-dom classnames
 ```
 
 ## Configure the OSDK client
 
-Create an OSDK client with a `createPublicOauthClient` token provider and wrap your app with `OsdkProvider`. Use the client ID and redirect URL from your application's OAuth settings in Developer Console:
+Create an OSDK client with a `createPublicOauthClient` token provider. Wrap your app with `BlueprintProvider` and `OsdkProvider`. Use the client ID and redirect URL from your application's OAuth settings in Developer Console:
 
 ```tsx
+import { BlueprintProvider } from "@blueprintjs/core";
 import { createClient } from "@osdk/client";
 import { createPublicOauthClient } from "@osdk/oauth";
 import { OsdkProvider } from "@osdk/react";
@@ -50,11 +51,15 @@ const client = createClient(
 );
 
 function App() {
-  return <OsdkProvider client={client}>{/* your app */}</OsdkProvider>;
+  return (
+    <BlueprintProvider>
+      <OsdkProvider client={client}>{/* your app */}</OsdkProvider>
+    </BlueprintProvider>
+  );
 }
 ```
 
-All component packages require an `OsdkProvider` wrapping your app. Without it, data fetching hooks will throw.
+`BlueprintProvider` supplies Blueprint's overlay and hotkey context. OSDK-aware components also require `OsdkProvider` for data fetching hooks.
 
 ## CSS setup
 
@@ -113,12 +118,14 @@ import { OsdkThemeProvider } from "@osdk/react-components/experimental/theme";
 
 function App() {
   return (
-    <OsdkProvider client={client}>
-      <OsdkThemeProvider>
-        {/* defaults to "system" */}
-        {/* your app */}
-      </OsdkThemeProvider>
-    </OsdkProvider>
+    <BlueprintProvider>
+      <OsdkProvider client={client}>
+        <OsdkThemeProvider>
+          {/* defaults to "system" */}
+          {/* your app */}
+        </OsdkThemeProvider>
+      </OsdkProvider>
+    </BlueprintProvider>
   );
 }
 ```

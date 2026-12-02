@@ -187,7 +187,9 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
   }
 }
 
-const PopoverTrigger = React.forwardRef<HTMLElement, PopoverTriggerProps>(
+const PopoverTrigger: React.ForwardRefExoticComponent<
+  PopoverTriggerProps & React.RefAttributes<HTMLElement>
+> = React.forwardRef<HTMLElement, PopoverTriggerProps>(
   function PopoverTrigger(
     {
       render,
@@ -229,7 +231,9 @@ const PopoverTrigger = React.forwardRef<HTMLElement, PopoverTriggerProps>(
   },
 );
 
-const PopoverPortal = React.forwardRef<
+const PopoverPortal: React.ForwardRefExoticComponent<
+  Omit<PopoverPortalProps, "ref"> & React.RefAttributes<HTMLDivElement>
+> = React.forwardRef<
   HTMLDivElement,
   Omit<PopoverPortalProps, "ref">
 >(function PopoverPortal({ children }, _ref) {
@@ -242,7 +246,9 @@ function PopoverPositioner({
   return <>{children}</>;
 }
 
-const PopoverPopup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(
+const PopoverPopup: React.ForwardRefExoticComponent<
+  PopoverPopupProps & React.RefAttributes<HTMLDivElement>
+> = React.forwardRef<HTMLDivElement, PopoverPopupProps>(
   function PopoverPopup({ finalFocus: _finalFocus, children, ...rest }, ref) {
     return (
       <div {...rest} ref={ref}>
@@ -252,7 +258,13 @@ const PopoverPopup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(
   },
 );
 
-export const Popover = {
+export const Popover: {
+  Root: typeof PopoverRoot;
+  Trigger: typeof PopoverTrigger;
+  Portal: typeof PopoverPortal;
+  Positioner: typeof PopoverPositioner;
+  Popup: typeof PopoverPopup;
+} = {
   Root: PopoverRoot,
   Trigger: PopoverTrigger,
   Portal: PopoverPortal,

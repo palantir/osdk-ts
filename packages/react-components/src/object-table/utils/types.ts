@@ -98,7 +98,7 @@ export interface DropdownEditConfig<V = unknown> {
 
   /**
    * Whether the dropdown allows searching/filtering.
-   * When true, renders a Combobox with a search input.
+   * When true, enables search in the Blueprint Select popover.
    * When false (default), renders a Select dropdown.
    */
   isSearchable?: boolean;

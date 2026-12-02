@@ -14,20 +14,15 @@
  * limitations under the License.
  */
 
-import React from "react";
+import type { ReactNode } from "react";
 
-import { Combobox } from "../../../base-components/combobox/Combobox.js";
-
-interface MultiSelectDropdownLayoutProps {
-  renderChips: (selected: string[]) => React.ReactNode;
-}
-
-export function MultiSelectDropdownLayout({
-  renderChips,
-}: MultiSelectDropdownLayoutProps): React.ReactElement {
-  return (
-    <Combobox.Chips>
-      <Combobox.Value>{renderChips}</Combobox.Value>
-    </Combobox.Chips>
-  );
+/** JSX cannot be searched as text, so fall back to the item's raw value. */
+export function createRenderValuePredicate(
+  renderValue: (value: string) => ReactNode,
+): (query: string, itemValue: string) => boolean {
+  return (query, itemValue) => {
+    const rendered = renderValue(itemValue);
+    const searchText = typeof rendered === "string" ? rendered : itemValue;
+    return searchText.toLowerCase().includes(query.toLowerCase());
+  };
 }

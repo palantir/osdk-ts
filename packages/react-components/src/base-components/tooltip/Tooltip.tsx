@@ -18,8 +18,6 @@ import { Tooltip as BlueprintTooltip } from "@blueprintjs/core";
 import classnames from "classnames";
 import React from "react";
 
-import styles from "./Tooltip.module.css";
-
 export interface TooltipProps {
   children: React.ReactNode;
   disabled?: boolean;
@@ -101,20 +99,13 @@ function TooltipTrigger({
       render,
       {
         ...rest,
-        className: classnames(
-          styles.osdkTooltipTrigger,
-          render.props.className,
-          className,
-        ),
+        className: classnames(render.props.className, className),
       },
       children ?? render.props.children,
     );
   }
   return (
-    <span
-      {...rest}
-      className={classnames(styles.osdkTooltipTrigger, className)}
-    >
+    <span {...rest} className={className}>
       {children}
     </span>
   );
@@ -140,7 +131,7 @@ function TooltipPopup({
   ...rest
 }: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
   return (
-    <div {...rest} className={classnames(styles.osdkTooltipPopup, className)}>
+    <div {...rest} className={className}>
       {children}
     </div>
   );
@@ -150,7 +141,15 @@ export function TooltipArrow(): React.ReactElement {
   return <></>;
 }
 
-export const Tooltip = {
+export const Tooltip: {
+  Root: typeof TooltipRoot;
+  Provider: typeof TooltipProvider;
+  Trigger: typeof TooltipTrigger;
+  Portal: typeof TooltipPortal;
+  Positioner: typeof TooltipPositioner;
+  Popup: typeof TooltipPopup;
+  Arrow: typeof TooltipArrow;
+} = {
   Root: TooltipRoot,
   Provider: TooltipProvider,
   Trigger: TooltipTrigger,

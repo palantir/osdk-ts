@@ -62,13 +62,16 @@ brand overrides will always take precedence over OSDK defaults.
 Wrap your app with `OsdkThemeProvider` to control the color scheme:
 
 ```tsx
+import { BlueprintProvider } from "@blueprintjs/core";
 import { OsdkThemeProvider } from "@osdk/react-components/experimental/theme";
 
 function App() {
   return (
-    <OsdkThemeProvider defaultTheme="system">
-      {/* your app */}
-    </OsdkThemeProvider>
+    <BlueprintProvider>
+      <OsdkThemeProvider defaultTheme="system">
+        {/* your app */}
+      </OsdkThemeProvider>
+    </BlueprintProvider>
   );
 }
 ```

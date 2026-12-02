@@ -115,15 +115,13 @@ describe("filtered-out initialFilterStates values", () => {
         />,
       );
 
-      // Without the fix, values.length === 0 shows "No options available"
-      // and the Combobox never mounts — no chip, no way to see the selection.
       expect(screen.queryByText("No options available")).toBeNull();
       expect(screen.getByText("Research")).toBeDefined();
     });
   });
 
   describe("SingleSelectFilterInput", () => {
-    it("mounts combobox for filtered-out selected value instead of showing empty message", () => {
+    it("keeps the single-select input for a filtered-out selected value", () => {
       mockAggregationData([]);
 
       render(
@@ -139,9 +137,6 @@ describe("filtered-out initialFilterStates values", () => {
         />,
       );
 
-      // Without the fix, values.length === 0 renders "No options available"
-      // and the Combobox never mounts. With the fix, the filtered-out value
-      // makes values.length > 0, so the search input renders instead.
       expect(screen.queryByText("No options available")).toBeNull();
       expect(screen.getByLabelText("Select name")).toBeDefined();
     });

@@ -140,10 +140,6 @@ describe("ListogramInput showCount", () => {
 });
 
 describe("MultiSelectInput showCounts", () => {
-  // MultiSelectInput renders dropdown items inside a Combobox portal
-  // which only mounts when opened. These tests verify the component
-  // accepts the prop and renders without errors.
-
   it("mounts with showCounts=false without error", () => {
     const { container } = render(
       <MultiSelectInput
@@ -190,10 +186,6 @@ describe("MultiSelectInput showCounts", () => {
 });
 
 describe("SingleSelectInput showCounts", () => {
-  // SingleSelectInput renders dropdown items inside a Combobox portal
-  // which only mounts when opened. These tests verify the component
-  // accepts the prop and renders without errors.
-
   it("mounts with showCounts=false without error", () => {
     const { container } = render(
       <SingleSelectInput
