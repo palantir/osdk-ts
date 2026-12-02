@@ -1,5 +1,22 @@
 # @osdk/maker-experimental
 
+## 0.92.0
+
+### Minor Changes
+
+- 097e7d5: emit OntologySchemaMigrationInputs backfill candidates and markings inputs
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+- Updated dependencies [097e7d5]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/generator-converters.preview@0.68.0
+  - @osdk/maker@0.95.0
+  - @osdk/api@2.96.0
+  - @osdk/maker-import@0.60.0
+
 ## 0.91.0
 
 ### Minor Changes

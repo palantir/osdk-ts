@@ -1,5 +1,24 @@
 # @osdk/seed-compiler
 
+## 0.19.0
+
+### Minor Changes
+
+- 7824c2c: Add `mergeSeedData(files, metadata)` to merge ontology and Foundry seed files and return a `Promise<FoundrySeedOutput>`. `compileSeedData` accepts both input formats and writes ontology JSON by default. Pass `"foundry"` as its fourth argument or use `--format foundry` on the CLI to write the full result.
+
+  Add `AdminSeedBuilder.addAll` to merge an existing admin seed into the builder.
+
+### Patch Changes
+
+- Updated dependencies [7824c2c]
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/seed-helpers@0.35.0
+  - @osdk/client@2.96.0
+  - @osdk/api@2.96.0
+
 ## 0.18.0
 
 ### Minor Changes

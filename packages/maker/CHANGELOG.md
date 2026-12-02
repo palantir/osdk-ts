@@ -1,5 +1,13 @@
 # @osdk/maker
 
+## 0.95.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/api@2.96.0
+
 ## 0.94.0
 
 ### Minor Changes
