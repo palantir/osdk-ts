@@ -304,7 +304,6 @@ export function ObjectTable<
       headerMenuFeatureFlags={headerMenuFeatureFlags}
       editableConfig={editableConfig}
       getRowAttributes={props.getRowAttributes}
-      experimentalBlueprintTable={props.experimentalBlueprintTable}
       showEditFooter={props.showEditFooter}
       focusedRowId={
         focusedRow == null ? focusedRow : getRowIdFromPrimaryKey<Q>(focusedRow)

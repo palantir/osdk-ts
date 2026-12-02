@@ -32,6 +32,7 @@ import {
   type Table,
   type VisibilityState,
 } from "@tanstack/react-table";
+import classNames from "classnames";
 import React, { useCallback, useRef, useState } from "react";
 
 import { CellContextMenu } from "./CellContextMenu.js";
@@ -70,6 +71,9 @@ interface BlueprintTableProps<TData extends RowData> {
 
 interface BlueprintBodyCellProps<TData extends RowData> {
   cell: TanStackCell<TData, unknown>;
+  rowIndex: number;
+  columnIndex: number;
+  isFocused: boolean;
   onRowClick?: (row: TData) => void;
   renderCellContextMenu?: BlueprintTableProps<TData>["renderCellContextMenu"];
   setFocusedRowId: (id: string | null) => void;
@@ -78,6 +82,9 @@ interface BlueprintBodyCellProps<TData extends RowData> {
 
 function BlueprintBodyCell<TData extends RowData>({
   cell,
+  rowIndex,
+  columnIndex,
+  isFocused,
   onRowClick,
   renderCellContextMenu,
   setFocusedRowId,
@@ -119,6 +126,10 @@ function BlueprintBodyCell<TData extends RowData>({
         ref={contentRef}
         className={styles.osdkBlueprintCellContent}
         data-editable={isEditable ? "true" : undefined}
+        data-row-index={rowIndex}
+        data-column-index={columnIndex}
+        data-focused={isFocused}
+        data-selected={cell.row.getIsSelected()}
         role="gridcell"
         tabIndex={0}
         onClickCapture={() => setFocusedRowId(cell.row.id)}
@@ -178,11 +189,11 @@ function createHeaderRenderer<TData extends RowData>({
 }: HeaderRendererOptions<TData>) {
   return () => (
     <ColumnHeaderCell
-      className={
-        header.column.getCanResize()
-          ? undefined
-          : styles.osdkBlueprintNonResizableHeader
-      }
+      className={classNames({
+        [styles.osdkBlueprintNonResizableHeader]: !header.column.getCanResize(),
+        [styles.osdkBlueprintFrozenHeader]:
+          header.column.getIsPinned() === "left",
+      })}
       name={getHeaderName(header.column, headers)}
       nameRenderer={() => (
         <div className={styles.osdkBlueprintHeaderContent}>
@@ -240,6 +251,9 @@ function createCellRenderer<TData extends RowData>({
       >
         <BlueprintBodyCell
           cell={cell}
+          rowIndex={rowIndex}
+          columnIndex={columnIndex}
+          isFocused={focusedRowId === cell.row.id}
           onRowClick={onRowClick}
           renderCellContextMenu={renderCellContextMenu}
           setFocusedRowId={setFocusedRowId}

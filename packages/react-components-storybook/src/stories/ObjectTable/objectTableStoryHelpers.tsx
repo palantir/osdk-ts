@@ -26,7 +26,7 @@ import type {
   ObjectTableProps,
 } from "@osdk/react-components/object-table";
 import type { Meta } from "@storybook/react-vite";
-import { screen, type within, userEvent } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 
 import { fauxFoundry } from "../../mocks/fauxFoundry.js";
 import type { Employee } from "../../types/Employee.js";
@@ -452,19 +452,20 @@ type Canvas = ReturnType<typeof within>;
 const headerMenuName = (columnId: string): string =>
   `Open header menu for column with id=${columnId}`;
 
-/** Resolve a column's `<th>` via its header-menu trigger button. */
 export async function getColumnHeader(
   root: Canvas,
   columnId: string,
 ): Promise<HTMLElement> {
-  const trigger = await root.findByRole("button", {
+  const trigger = (await root.findByRole("button", {
     name: headerMenuName(columnId),
-  });
-  const th = trigger.closest("th");
-  if (th == null) {
-    throw new Error(`Could not find <th> for column "${columnId}"`);
+  })) as HTMLElement;
+  const header = trigger.closest<HTMLElement>(
+    "th, .bp6-table-column-header-cell",
+  );
+  if (header == null) {
+    throw new Error(`Could not find header for column "${columnId}"`);
   }
-  return th;
+  return header;
 }
 
 export async function openHeaderMenu(
@@ -516,13 +517,18 @@ export function sortDirectionOf(
 ): "asc" | "desc" | "none" {
   const trigger = root.queryByRole("button", {
     name: headerMenuName(columnId),
-  });
-  const th = trigger?.closest("th");
+  }) as HTMLElement | null;
+  const th = trigger?.closest<HTMLElement>("th, .bp6-table-column-header-cell");
   return th != null ? getSortDirection(th) : "none";
 }
 
-/** The resize handle is the trailing `<div>` child of each header `<th>`. */
 export function getResizeHandle(th: HTMLElement): HTMLElement {
+  const blueprintHandle = th.querySelector<HTMLElement>(
+    ".bp6-table-resize-handle-target",
+  );
+  if (blueprintHandle != null) {
+    return blueprintHandle;
+  }
   const children = th.querySelectorAll(":scope > div");
   const handle = children[children.length - 1];
   if (!(handle instanceof HTMLElement)) {
@@ -556,11 +562,49 @@ export function getHeaderWidth(th: HTMLElement): number {
 }
 
 export function rowContaining(cell: HTMLElement): HTMLElement {
-  const tr = cell.closest("tr");
-  if (tr == null) {
-    throw new Error("Cell is not inside a row");
+  const row = cell.closest<HTMLElement>(
+    'tr, [role="gridcell"][data-row-index]',
+  );
+  if (row == null) {
+    throw new Error("Cell is not inside a row or grid cell");
   }
-  return tr;
+  return row;
+}
+
+function sortGridCells(cells: HTMLElement[]): HTMLElement[] {
+  return cells.sort(
+    (a, b) => Number(a.dataset.columnIndex) - Number(b.dataset.columnIndex),
+  );
+}
+
+export function cellsInRow(root: Canvas, rowIndex: number): HTMLElement[] {
+  const htmlRow = root.queryAllByRole("row")[rowIndex + 1];
+  if (htmlRow != null) {
+    return within(htmlRow).getAllByRole("cell");
+  }
+  return sortGridCells(
+    root
+      .getAllByRole("gridcell")
+      .filter(
+        (cell: HTMLElement) => cell.dataset.rowIndex === String(rowIndex),
+      ),
+  );
+}
+
+export function cellsInSameRow(cell: HTMLElement): HTMLElement[] {
+  const row = rowContaining(cell);
+  if (row.tagName === "TR") {
+    return within(row).getAllByRole("cell");
+  }
+  const grid = row.closest<HTMLElement>(".bp6-table-container");
+  if (grid == null) {
+    throw new Error("Grid cell is not inside a Blueprint table");
+  }
+  return sortGridCells(
+    [...grid.querySelectorAll<HTMLElement>("[role='gridcell']")].filter(
+      (candidate) => candidate.dataset.rowIndex === row.dataset.rowIndex,
+    ),
+  );
 }
 
 /**

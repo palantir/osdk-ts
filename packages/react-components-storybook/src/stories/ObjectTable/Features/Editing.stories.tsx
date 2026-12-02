@@ -31,9 +31,10 @@ import {
 
 import { Employee } from "../../../types/Employee.js";
 import {
+  cellsInRow,
+  cellsInSameRow,
   editableColumnDefinitions,
   objectTableMeta,
-  rowContaining,
   TARGET_DATA,
 } from "../objectTableStoryHelpers.js";
 import type { EmployeeTableProps } from "../objectTableStoryHelpers.js";
@@ -228,9 +229,7 @@ return (
     // Enter edit mode; cells become editable inputs.
     await userEvent.click(canvas.getByRole("button", { name: "Edit Table" }));
 
-    // First data row (header row is index 0). Cells follow column order.
-    const firstRow = canvas.getAllByRole("row")[1];
-    const cellsOf = () => within(firstRow).getAllByRole("cell");
+    const cellsOf = () => cellsInRow(canvas, 0);
 
     // Text edit (fullName, column 0). Typing then tabbing away commits the edit.
     const nameInput = within(cellsOf()[0]).getByRole("textbox");
@@ -722,8 +721,7 @@ return (
     await canvas.findByText(TARGET_DATA);
     await userEvent.click(canvas.getByRole("button", { name: "Edit Table" }));
 
-    const firstRow = canvas.getAllByRole("row")[1];
-    const firstCell = within(firstRow).getAllByRole("cell")[0];
+    const firstCell = cellsInRow(canvas, 0)[0];
     const nameInput = within(firstCell).getByRole("textbox");
     await userEvent.click(nameInput);
     await userEvent.clear(nameInput);
@@ -867,20 +865,19 @@ return (
     await canvas.findByText(TARGET_DATA);
 
     // jobTitle (column 1) is editable only for the Senior Product Manager.
-    const editableCell = within(
-      rowContaining(canvas.getByText("Margaret Jackson")),
-    ).getAllByRole("cell");
+    const editableCell = cellsInSameRow(canvas.getByText("Margaret Jackson"));
     await expect(editableCell[1]).toHaveAttribute("data-editable", "true");
 
-    const nonEditableCell = within(
-      rowContaining(canvas.getByText(TARGET_DATA)),
-    ).getAllByRole("cell");
+    const nonEditableCell = cellsInSameRow(canvas.getByText(TARGET_DATA));
     await expect(nonEditableCell[1]).not.toHaveAttribute("data-editable");
 
     // Operations row department dropdown shows only 2 options.
-    const opRow = rowContaining(canvas.getByText("William Liu"));
     await userEvent.click(canvas.getByText("William Liu"));
-    void fireEvent.click(await within(opRow).findByRole("combobox"));
+    void fireEvent.click(
+      await within(
+        cellsInSameRow(canvas.getByText("William Liu"))[2],
+      ).findByRole("combobox"),
+    );
     await expect(await screen.findAllByRole("option")).toHaveLength(2);
     await expect(
       screen.queryByRole("option", { name: "Finance" }),
@@ -888,9 +885,12 @@ return (
     await userEvent.keyboard("{Escape}");
 
     // Non-Operations row: the list includes "Finance".
-    const ahmedRow = rowContaining(canvas.getByText(TARGET_DATA));
     await userEvent.click(canvas.getByText(TARGET_DATA));
-    void fireEvent.click(await within(ahmedRow).findByRole("combobox"));
+    void fireEvent.click(
+      await within(cellsInSameRow(canvas.getByText(TARGET_DATA))[2]).findByRole(
+        "combobox",
+      ),
+    );
     await expect(
       await screen.findByRole("option", { name: "Finance" }),
     ).toBeInTheDocument();

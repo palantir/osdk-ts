@@ -183,13 +183,6 @@ export interface BaseTableProps<TData extends RowData> {
   getRowAttributes?: (object: TData) => Record<string, string | undefined>;
 
   /**
-   * Tries Blueprint's grid renderer for populated tables. Tables with right-pinned
-   * columns, grouped headers, or custom row attributes retain the HTML renderer.
-   * This option is experimental while those features are evaluated.
-   */
-  experimentalBlueprintTable?: boolean;
-
-  /**
    * Class name applied to the table's outermost wrapper element.
    */
   className?: string;
@@ -218,7 +211,6 @@ function BaseTableInner<TData extends RowData>({
   headerMenuFeatureFlags,
   editableConfig,
   getRowAttributes,
-  experimentalBlueprintTable,
   showEditFooter = true,
   renderEmptyState,
   focusedRowId: focusedRowIdProp,
@@ -307,13 +299,12 @@ function BaseTableInner<TData extends RowData>({
   const rows = table.getRowModel().rows;
   const headerGroups = table.getHeaderGroups();
   const hasData = rows.length > 0;
-  const useBlueprintTable =
-    experimentalBlueprintTable === true &&
-    hasData &&
-    getRowAttributes == null &&
-    headerGroups.length === 1 &&
-    headerGroups[0].headers.length > 0 &&
-    !table
+  const requiresHtmlTable =
+    !hasData ||
+    getRowAttributes != null ||
+    headerGroups.length !== 1 ||
+    headerGroups[0].headers.length === 0 ||
+    table
       .getVisibleLeafColumns()
       .some((column) => column.getIsPinned() === "right");
 
@@ -357,11 +348,11 @@ function BaseTableInner<TData extends RowData>({
         <div
           ref={tableContainerRef}
           className={classNames(styles.osdkTableContainer, {
-            [styles.osdkBlueprintTableContainer]: useBlueprintTable,
+            [styles.osdkBlueprintTableContainer]: !requiresHtmlTable,
           })}
-          onScroll={useBlueprintTable ? undefined : handleScroll}
+          onScroll={requiresHtmlTable ? handleScroll : undefined}
         >
-          {useBlueprintTable ? (
+          {!requiresHtmlTable ? (
             <BlueprintTable
               table={table}
               rows={rows}

@@ -439,7 +439,9 @@ export const WithCustomColumn: Story = {
     await expect(
       (await canvas.findAllByRole("button", { name: "View" })).length,
     ).toBeGreaterThan(0);
-    await expect(canvas.getByText("Actions")).toBeInTheDocument();
+    await expect(await getColumnHeader(canvas, "actions")).toHaveTextContent(
+      "Actions",
+    );
     await expect(
       canvas.getAllByRole("button", { name: "Edit" }).length,
     ).toBeGreaterThan(0);
@@ -562,9 +564,13 @@ export const WithCustomRenderers: Story = {
     await canvas.findByText(TARGET_DATA);
 
     await expect(
-      canvas.getByRole("link", { name: "Employee Name" }),
+      within(await getColumnHeader(canvas, "fullName")).getByRole("link", {
+        name: "Employee Name",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Employment Status")).toBeInTheDocument();
+    await expect(
+      await getColumnHeader(canvas, "employment-status"),
+    ).toHaveTextContent("Employment Status");
     await expect(
       canvas.getAllByText(/^(Active|Inactive)$/u).length,
     ).toBeGreaterThan(0);

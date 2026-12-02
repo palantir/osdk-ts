@@ -23,6 +23,7 @@ import { Employee } from "../../../types/Employee.js";
 import { WorkerInterface } from "../../../types/WorkerInterface.js";
 import {
   defaultEmployeeColumns,
+  getColumnHeader,
   objectTableMeta,
   TARGET_DATA,
 } from "../objectTableStoryHelpers.js";
@@ -114,7 +115,11 @@ export const WithInterfaceType: Story = {
     await canvas.findByText(TARGET_DATA);
 
     // The interface's columns are shown by their display names.
-    await expect(canvas.getByText("Name")).toBeInTheDocument();
-    await expect(canvas.getByText("Email")).toBeInTheDocument();
+    await expect(await getColumnHeader(canvas, "name")).toHaveTextContent(
+      "Name",
+    );
+    await expect(await getColumnHeader(canvas, "email")).toHaveTextContent(
+      "Email",
+    );
   },
 };

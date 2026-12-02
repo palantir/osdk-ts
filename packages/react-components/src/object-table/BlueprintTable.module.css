@@ -18,6 +18,19 @@
   width: 100%;
 }
 
+/* Keep headers behind fixed quadrants out of the accessibility tree. */
+.osdkBlueprintTable :global(.bp6-table-quadrant-main .bp6-table-column-headers),
+.osdkBlueprintTable
+  :global(.bp6-table-quadrant-left .bp6-table-column-headers) {
+  visibility: hidden;
+}
+
+.osdkBlueprintTable
+  :global(.bp6-table-quadrant-top)
+  .osdkBlueprintFrozenHeader {
+  visibility: hidden;
+}
+
 .osdkBlueprintHeaderContent {
   display: flex;
   align-items: center;

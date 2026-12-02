@@ -10,7 +10,7 @@
   border: var(--osdk-surface-border-width) solid transparent;
   background: inherit;
 
-  tr[data-focused="true"] & {
+  [data-focused="true"] & {
     border: var(--osdk-table-cell-editable-border);
     background: var(--osdk-table-cell-input-bg);
 
@@ -47,7 +47,7 @@
 .osdkEditableCellDropdown {
   border-radius: var(--osdk-surface-border-radius);
 
-  tr[data-focused="true"] & {
+  [data-focused="true"] & {
     border: var(--osdk-table-cell-editable-border);
     background: var(--osdk-table-cell-input-bg);
 
@@ -100,7 +100,7 @@
      matching .osdkEditableCell. */
   border: var(--osdk-surface-border-width) solid transparent;
 
-  tr[data-focused="true"] & {
+  [data-focused="true"] & {
     border: var(--osdk-table-cell-editable-border);
     background: var(--osdk-table-cell-input-bg);
 

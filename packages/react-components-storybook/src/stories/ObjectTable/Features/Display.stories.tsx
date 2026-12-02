@@ -24,6 +24,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Employee } from "../../../types/Employee.js";
 import {
+  clickHeaderMenuItem,
   columnDefinitions,
   defaultEmployeeColumns,
   dragResizeHandle,
@@ -31,6 +32,7 @@ import {
   getHeaderWidth,
   getResizeHandle,
   objectTableMeta,
+  openHeaderMenu,
   rowContaining,
   TARGET_DATA,
 } from "../objectTableStoryHelpers.js";
@@ -74,9 +76,8 @@ export const CustomColumnWidths: Story = {
       <ObjectTable {...args} />
     </div>
   ),
-  // Columns render at their configured widths; dragging the resize handle
-  // changes a column's width (firing onColumnResize), and a double-click on the
-  // handle resets it back to the configured width (firing onColumnResize null).
+  // Blueprint auto-fits on double-click. The header menu restores the configured
+  // width, which reports a null width to consumers.
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
 
@@ -94,9 +95,19 @@ export const CustomColumnWidths: Story = {
       expect.any(Number),
     );
 
-    // Double-clicking the handle resets the column to its configured width.
+    // Double-clicking auto-fits to visible cell content.
     (args.onColumnResize as ReturnType<typeof fn>).mockClear();
     await userEvent.dblClick(getResizeHandle(fullNameHeader));
+    await waitFor(() => expect(getHeaderWidth(fullNameHeader)).not.toBe(250));
+    await expect(args.onColumnResize).toHaveBeenCalledWith(
+      "fullName",
+      expect.any(Number),
+    );
+
+    // Reset through the header menu to restore the configured width.
+    (args.onColumnResize as ReturnType<typeof fn>).mockClear();
+    await openHeaderMenu(canvas, "fullName");
+    await clickHeaderMenuItem("Reset Column Size");
     await waitFor(() => expect(getHeaderWidth(fullNameHeader)).toBe(250));
     await expect(args.onColumnResize).toHaveBeenCalledWith("fullName", null);
   },
@@ -126,7 +137,8 @@ export const CustomRowHeight: Story = {
 
     await canvas.findByText(TARGET_DATA);
 
-    await expect(rowContaining(canvas.getByText(TARGET_DATA))).toHaveStyle({
+    const row = rowContaining(canvas.getByText(TARGET_DATA));
+    await expect(row.closest(".bp6-table-cell") ?? row).toHaveStyle({
       height: "56px",
     });
   },

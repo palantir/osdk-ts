@@ -242,9 +242,8 @@ function MyCustomTable({ data }) {
   },
 };
 
-export const BlueprintGrid: Story = {
+export const WithAllHeaderFeatures: Story = {
   args: {
-    experimentalBlueprintTable: true,
     headerMenuFeatureFlags: {
       showSortingItems: true,
       showPinningItems: true,
