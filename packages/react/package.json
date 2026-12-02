@@ -1,6 +1,6 @@
 {
   "name": "@osdk/react",
-  "version": "2.94.0",
+  "version": "2.95.0",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -87,7 +87,7 @@
     "clean": "rm -rf lib dist types build tsconfig.tsbuildinfo",
     "fix-lint": "oxlint -c ../../oxlint.config.ts --fix . && oxfmt -c ../../oxfmt.config.ts .",
     "lint": "oxlint -c ../../oxlint.config.ts . && oxfmt -c ../../oxfmt.config.ts --check .",
-    "prepack": "rm -rf docs && cp -r ../../docs/react docs",
+    "prepack": "rm -rf docs && cp -r ../../docs/content/react docs",
     "test": "vitest run",
     "transpileBrowser": "monorepo.tool.transpile -f esm -m normal -t browser",
     "transpileCjs": "monorepo.tool.transpile -f cjs -m bundle -t node",
@@ -124,6 +124,7 @@
     "@osdk/foundry.core": "catalog:foundry-platform-typescript",
     "@osdk/monorepo.api-extractor": "workspace:~",
     "@osdk/monorepo.tsconfig": "workspace:~",
+    "@osdk/shared.test": "workspace:~",
     "@osdk/shared.test.intellisense": "workspace:~",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^18.3.24",

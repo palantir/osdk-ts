@@ -19,7 +19,12 @@ import * as fs from "fs";
 import type { MarkingType } from "@osdk/client.unstable";
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
-import type { LinkType, ObjectType, OntologyDefinition } from "@osdk/maker";
+import type {
+  LinkType,
+  ObjectType,
+  OntologyDefinition,
+  OntologyContext,
+} from "@osdk/maker";
 import {
   getFolderDefinitions,
   getImportedTypes,
@@ -78,6 +83,16 @@ export interface FunctionsIr {
   discoveredFunctions: Array<IDiscoveredFunction>;
 }
 
+let currentFunctionsIr: FunctionsIr | undefined;
+
+export function getFunctionsIr(): FunctionsIr | undefined {
+  return currentFunctionsIr;
+}
+
+export function setFunctionsIr(functionsIr: FunctionsIr | undefined): void {
+  currentFunctionsIr = functionsIr;
+}
+
 export async function defineOntologyV2(
   ns: string,
   body: () => void | Promise<void>,
@@ -89,9 +104,13 @@ export async function defineOntologyV2(
   externalImportedMetadata?: ExternalImportedOntologyMetadata,
   packagingOptions: OntologyPackagingOptions = {},
   /** Runs once the ontology is fully converted, but before any block data is written to disk. */
-  beforeWrite?: (ontology: OntologyDefinition) => void | Promise<void>,
+  beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyV2Result> {
   initializeOntologyState(ns);
+  const functionsIr: FunctionsIr | undefined = functionsIrFile
+    ? JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"))
+    : undefined;
+  setFunctionsIr(functionsIr);
 
   try {
     await body();
@@ -102,6 +121,8 @@ export async function defineOntologyV2(
       e,
     );
     throw e;
+  } finally {
+    setFunctionsIr(undefined);
   }
 
   if (externalImportedMetadata) {
@@ -122,15 +143,12 @@ export async function defineOntologyV2(
 
   const ontologyDefinition = getOntologyDefinition();
   const importedTypes = getImportedTypes();
+  const context = { ontology: ontologyDefinition, importedTypes };
+
   const folderDefinitions = resolveFolderDefinitions(
     getFolderDefinitions(),
     ontologyDefinition,
   );
-
-  let functionsIr: FunctionsIr | undefined;
-  if (functionsIrFile) {
-    functionsIr = JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"));
-  }
 
   const ridGenerator = new OntologyRidGeneratorImpl(
     importedTypes,
@@ -149,6 +167,10 @@ export async function defineOntologyV2(
     ridGenerator,
     functionsIr,
     randomnessKey,
+    // Edge stacks can lag far behind and may not support OntologySchemaMigrationInputs yet,
+    // so we'll avoid packaging until the fleet upgrades or we have a use case to pipe the flag
+    // through SuperRepo
+    packagingOptions.targetEnvironment !== "EDGE",
   );
   const folders = getOntologyFolders(folderDefinitions, shapes.outputShapes);
   const folderLocations = getFolderLocationInputs(folders);
@@ -292,7 +314,7 @@ export async function defineOntologyV2(
   }
 
   // Runs last so that an ontology which fails conversion can't have already updated the lockfile.
-  await beforeWrite?.(ontologyDefinition);
+  await beforeWrite?.(context);
 
   if (outputDir) {
     writeStaticObjects(outputDir);
