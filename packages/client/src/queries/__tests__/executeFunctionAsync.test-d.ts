@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  __EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync,
-  type FunctionExecution,
-} from "@osdk/api/unstable";
+import type { FunctionExecution } from "@osdk/api/unstable";
 import {
   queryTypeReturnsArrayOfObjects,
   returnsDate,
@@ -27,15 +24,13 @@ import { expectTypeOf } from "vitest";
 import type { Client, QueryDefinition } from "../../index.js";
 
 declare const client: Client;
-const { executeFunctionAsync } = client(
-  __EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync,
+const { experimental_executeFunctionAsync } = client(
+  queryTypeReturnsArrayOfObjects,
 );
-// @ts-expect-error Async execution requires the experiment.
-void client(queryTypeReturnsArrayOfObjects).executeFunctionAsync;
-const execution = await executeFunctionAsync(queryTypeReturnsArrayOfObjects, {
+const execution = await experimental_executeFunctionAsync({
   people: ["Alice"],
 });
-const result = await execution.getResult({ $timeoutSeconds: 30 });
+const result = await execution.experimental_getResult({ $timeoutSeconds: 30 });
 if (result.type === "succeeded") {
   expectTypeOf(
     result.value,
@@ -43,18 +38,15 @@ if (result.type === "succeeded") {
 }
 
 // @ts-expect-error The generated parameter accepts strings.
-void executeFunctionAsync(queryTypeReturnsArrayOfObjects, { people: [42] });
+void experimental_executeFunctionAsync({ people: [42] });
 
-expectTypeOf(executeFunctionAsync(returnsDate)).toEqualTypeOf<
-  Promise<FunctionExecution<string>>
->();
+expectTypeOf(
+  client(returnsDate).experimental_executeFunctionAsync(),
+).toEqualTypeOf<Promise<FunctionExecution<string>>>();
 
 declare const legacyQuery: QueryDefinition<never> & {
   __DefinitionMetadata?: never;
 };
-expectTypeOf(executeFunctionAsync<typeof legacyQuery>).toEqualTypeOf<
-  (
-    query: typeof legacyQuery,
-    params: never,
-  ) => Promise<FunctionExecution<never>>
->();
+expectTypeOf(
+  client(legacyQuery).experimental_executeFunctionAsync,
+).toEqualTypeOf<(params: never) => Promise<FunctionExecution<never>>>();

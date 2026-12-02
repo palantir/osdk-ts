@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { __EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync as asyncFunctions } from "@osdk/api/unstable";
 import { addOne, queryAcceptsObject } from "@osdk/client.test.ontology";
 import {
   LegacyFauxFoundry,
@@ -37,7 +36,7 @@ import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
 import { withScenario } from "../scenarios/withScenario.js";
 
-describe("executeFunctionAsync", () => {
+describe("experimental_executeFunctionAsync", () => {
   const fauxFoundry = new LegacyFauxFoundry();
   const executionId = "job/1+=";
   const executionPath = `executions/${encodeURIComponent(executionId)}`;
@@ -83,18 +82,17 @@ describe("executeFunctionAsync", () => {
     submit.mockReturnValueOnce(
       msw.HttpResponse.json({ type: "completed", value: 50031 }),
     );
-    const execution = await client(asyncFunctions).executeFunctionAsync(
+    const execution = await client(
       queryAcceptsObject,
-      {
-        object: { $apiName: "Employee", $primaryKey: 50030 },
-      },
-    );
+    ).experimental_executeFunctionAsync({
+      object: { $apiName: "Employee", $primaryKey: 50030 },
+    });
     expect(execution.executionId).toBeUndefined();
-    expect(await execution.getResult()).toMatchObject({
+    expect(await execution.experimental_getResult()).toMatchObject({
       type: "succeeded",
       value: { $apiName: "Employee", $primaryKey: 50031 },
     });
-    await execution.cancel();
+    await execution.experimental_cancel();
     expect(poll).not.toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();
   });
@@ -109,36 +107,41 @@ describe("executeFunctionAsync", () => {
         UNSTABLE_DO_NOT_USE_BRANCH: branch,
       },
     );
-    const execution = await branchClient(asyncFunctions).executeFunctionAsync(
+    const execution = await branchClient(
       queryAcceptsObject,
-      {
-        object: { $apiName: "Employee", $primaryKey: 50030 },
-      },
-    );
+    ).experimental_executeFunctionAsync({
+      object: { $apiName: "Employee", $primaryKey: 50030 },
+    });
     expect(execution.executionId).toBe(executionId);
     expect(await submit.mock.calls[0][0].json()).toMatchObject({
       branch,
       parameters: { object: 50030 },
     });
-    expect(await execution.getResult()).toEqual({ type: "running" });
+    expect(await execution.experimental_getResult()).toEqual({
+      type: "running",
+    });
     poll.mockReturnValueOnce(
       msw.HttpResponse.json({ type: "succeeded", value: 50031 }),
     );
-    const result = await execution.getResult({ $timeoutSeconds: 30 });
+    const result = await execution.experimental_getResult({
+      $timeoutSeconds: 30,
+    });
     expect(await poll.mock.calls[1][0].json()).toEqual({ branch, timeout: 30 });
     expect(result).toMatchObject({
       type: "succeeded",
       value: { $apiName: "Employee", $primaryKey: 50031 },
     });
-    expect(await execution.getResult()).toEqual(result);
+    expect(await execution.experimental_getResult()).toEqual(result);
     expect(poll).toHaveBeenCalledTimes(2);
   });
 
   it("selects the latest published version for an unpinned query on the default branch", async () => {
-    await client(asyncFunctions).executeFunctionAsync(
-      { ...addOne, isFixedVersion: false },
-      { n: 2 },
-    );
+    await client({
+      ...addOne,
+      isFixedVersion: false,
+    }).experimental_executeFunctionAsync({
+      n: 2,
+    });
     expect(await submit.mock.calls[0][0].json()).toEqual({
       ontology: fauxFoundry.defaultOntologyRid,
       parameters: { n: 2 },
@@ -159,17 +162,16 @@ describe("executeFunctionAsync", () => {
       "ri.actions..scenario.test",
     );
     await expect(
-      scenario(asyncFunctions).executeFunctionAsync(addOne, { n: 1 }),
+      scenario(addOne).experimental_executeFunctionAsync({ n: 1 }),
     ).rejects.toThrow(/scenario/iu);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("forwards cancellation and reports the service error on the next poll", async () => {
-    const execution = await client(asyncFunctions).executeFunctionAsync(
-      addOne,
-      { n: 1 },
-    );
-    await execution.cancel();
+    const execution = await client(addOne).experimental_executeFunctionAsync({
+      n: 1,
+    });
+    await execution.experimental_cancel();
     expect(cancel).toHaveBeenCalledOnce();
     const canceled = {
       errorCode: "INVALID_ARGUMENT",
@@ -178,23 +180,24 @@ describe("executeFunctionAsync", () => {
       parameters: {},
     };
     poll.mockReturnValueOnce(msw.HttpResponse.json(canceled, { status: 400 }));
-    await expect(execution.getResult()).rejects.toMatchObject(canceled);
+    await expect(execution.experimental_getResult()).rejects.toMatchObject(
+      canceled,
+    );
   });
 
   it("keeps a successful result when an older poll returns running", async () => {
-    const execution = await client(asyncFunctions).executeFunctionAsync(
-      addOne,
-      { n: 2 },
-    );
+    const execution = await client(addOne).experimental_executeFunctionAsync({
+      n: 2,
+    });
     const first = pDefer<Response>();
     poll.mockReturnValueOnce(first.promise);
-    const pending = execution.getResult({ $timeoutSeconds: 30 });
+    const pending = execution.experimental_getResult({ $timeoutSeconds: 30 });
     await vi.waitFor(() => expect(poll).toHaveBeenCalledOnce());
-    await execution.cancel();
+    await execution.experimental_cancel();
     poll.mockReturnValueOnce(
       msw.HttpResponse.json({ type: "succeeded", value: 3 }),
     );
-    expect(await execution.getResult()).toEqual({
+    expect(await execution.experimental_getResult()).toEqual({
       type: "succeeded",
       value: 3,
     });

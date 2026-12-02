@@ -26,13 +26,35 @@ import type {
   QueryParam,
   QueryResult,
 } from "@osdk/api";
+import type { FunctionExecution } from "@osdk/api/unstable";
 
 import type { PartialByNotStrict } from "../util/partialBy.js";
 
-export type QuerySignatureFromDef<T extends QueryDefinition<any>> = {
+type AsyncQuerySignature<Signature> = Signature extends (
+  ...args: infer Args
+) => Promise<infer Result>
+  ? (...args: Args) => Promise<FunctionExecution<Result>>
+  : never;
+
+export type QuerySignatureFromDef<T extends QueryDefinition> = {
   executeFunction: CompileTimeMetadata<T> extends never
     ? QuerySignature<T>
     : CompileTimeMetadata<T>["signature"];
+
+  /**
+   * Submits a query for asynchronous execution. Requires the `api:ontologies-read` and
+   * `api:functions-execute` OAuth scopes. Scenario clients are unsupported.
+   * On the default branch, use an unpinned query or an exact version.
+   * @example
+   * ```ts
+   * const execution = await client(generateReport).experimental_executeFunctionAsync({ year: 2025 });
+   * const result = await execution.experimental_getResult({ $timeoutSeconds: 30 });
+   * ```
+   * @beta
+   */
+  experimental_executeFunctionAsync: AsyncQuerySignature<
+    QuerySignatureFromDef<T>["executeFunction"]
+  >;
 };
 
 export type QuerySignature<T extends QueryDefinition<any>> =

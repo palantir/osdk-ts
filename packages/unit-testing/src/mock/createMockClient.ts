@@ -20,6 +20,7 @@ import type {
   ObjectSet,
   QueryDefinition,
 } from "@osdk/api";
+import type { FunctionExecution } from "@osdk/api/unstable";
 import { createPlatformClient } from "@osdk/client";
 import invariant from "tiny-invariant";
 
@@ -94,13 +95,25 @@ export function createMockClient(): MockClient {
     invariant("apiName" in def, "Expected ObjectType, Interface, or Query");
 
     if (def.type === "query") {
+      const executeFunction = (params?: unknown) => {
+        try {
+          return Promise.resolve(resolveQuery(def.apiName, params));
+        } catch (e) {
+          return Promise.reject(e);
+        }
+      };
       return {
-        executeFunction: (params?: unknown) => {
-          try {
-            return Promise.resolve(resolveQuery(def.apiName, params));
-          } catch (e) {
-            return Promise.reject(e);
-          }
+        executeFunction,
+        async experimental_executeFunctionAsync(
+          params?: unknown,
+        ): Promise<FunctionExecution<unknown>> {
+          const value = await executeFunction(params);
+          return {
+            executionId: undefined,
+            experimental_getResult: () =>
+              Promise.resolve({ type: "succeeded", value }),
+            experimental_cancel: () => Promise.resolve(),
+          };
         },
       };
     }

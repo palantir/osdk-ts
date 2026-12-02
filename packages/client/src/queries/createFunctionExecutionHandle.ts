@@ -34,7 +34,7 @@ export async function createFunctionExecutionHandle<T>(
 
   return {
     executionId,
-    async getResult({ $timeoutSeconds = 0 } = {}) {
+    async experimental_getResult({ $timeoutSeconds = 0 } = {}) {
       if (!Number.isInteger($timeoutSeconds) || $timeoutSeconds < 0) {
         throw new Error("$timeoutSeconds must be a non-negative integer");
       }
@@ -52,7 +52,7 @@ export async function createFunctionExecutionHandle<T>(
       }
       return success ?? { type: "running" };
     },
-    async cancel() {
+    async experimental_cancel() {
       if (executionId != null && success == null) {
         await Executions.cancel(client, executionId, { preview: true });
       }

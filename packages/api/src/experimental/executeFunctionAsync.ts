@@ -14,10 +14,6 @@
  * limitations under the License.
  */
 
-import type { CompileTimeMetadata } from "../ontology/ObjectTypeDefinition.js";
-import type { QueryDefinition } from "../ontology/QueryDefinition.js";
-import type { Experiment } from "./Experiment.js";
-
 /** @beta */
 export type FunctionExecutionResult<T> =
   | { type: "running" }
@@ -34,47 +30,16 @@ export interface FunctionExecution<T> {
   /**
    * Checks for the result once. Successful results are cached on this handle.
    * Rejects if the function failed or the execution was canceled.
+   * @beta
    */
-  getResult(options?: {
+  experimental_getResult(options?: {
     /** Maximum seconds to wait, from zero (the default) to 280. Larger values are capped at 280. */
     $timeoutSeconds?: number;
   }): Promise<FunctionExecutionResult<T>>;
 
-  /** Requests cancellation. Resolves immediately if the handle has already received the result. */
-  cancel(): Promise<void>;
+  /**
+   * Requests cancellation. Resolves immediately if the handle has already received the result.
+   * @beta
+   */
+  experimental_cancel(): Promise<void>;
 }
-
-type AsyncQuery = QueryDefinition<(...args: never[]) => Promise<unknown>>;
-
-type QuerySignature<Q extends AsyncQuery> = CompileTimeMetadata<Q>["signature"];
-
-type ExecuteFunctionAsync = <Q extends AsyncQuery>(
-  query: Q,
-  // Match executeFunction's uncallable signature for legacy definitions without metadata.
-  ...args: [QuerySignature<Q>] extends [never]
-    ? [params: never]
-    : Parameters<QuerySignature<Q>>
-) => Promise<FunctionExecution<Awaited<ReturnType<QuerySignature<Q>>>>>;
-
-/**
- * Submits a query using the private-beta Functions API. Requires the
- * `api:ontologies-read` and `api:functions-execute` OAuth scopes.
- * Some functions complete during submission. Scenario clients are unsupported.
- * On the default branch, use an unpinned query or an exact version.
- * @example
- * ```ts
- * const { executeFunctionAsync } = client(__EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync);
- * const execution = await executeFunctionAsync(generateReport, { year: 2025 });
- * const result = await execution.getResult({ $timeoutSeconds: 30 });
- * ```
- * @experimental
- */
-export const __EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync: Experiment<
-  "2.95.0",
-  "__EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync",
-  { executeFunctionAsync: ExecuteFunctionAsync }
-> = {
-  name: "__EXPERIMENTAL__NOT_SUPPORTED_YET__executeFunctionAsync",
-  type: "experiment",
-  version: "2.95.0",
-};
