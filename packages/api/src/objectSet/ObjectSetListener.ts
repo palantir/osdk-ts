@@ -34,17 +34,26 @@ export namespace ObjectSetSubscription {
      */
     readonly __websocketLifecycleCbs?: {
       /**
-       * The SDK observed a disconnect or is disconnecting from the shared socket.
-       * Fires once per socket, before the SDK reconnects, including for a failed
-       * connection attempt.
+       * The shared socket emitted a close event. A replacement may already be open.
        */
-      readonly onClose?: () => void;
+      readonly onClose?: (event: {
+        readonly code: number;
+        readonly reason: string;
+        readonly wasClean: boolean;
+      }) => void;
+
+      /** The shared socket emitted an error. Details depend on the transport. */
+      readonly onError?: (event: {
+        readonly error?: unknown;
+        readonly message?: string;
+        readonly type: string;
+      }) => void;
 
       /**
        * The shared socket opened, including after a reconnect. Not replayed for
        * subscriptions created while the socket is already open.
        */
-      readonly onConnect?: () => void;
+      readonly onOpen?: () => void;
     };
 
     /**

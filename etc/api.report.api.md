@@ -1717,8 +1717,17 @@ export namespace ObjectSetSubscription {
     		R extends boolean = false
     	> {
         		readonly __websocketLifecycleCbs?: {
-            			readonly onClose?: () => void
-            			readonly onConnect?: () => void
+            			readonly onClose?: (event: {
+                				readonly code: number
+                				readonly reason: string
+                				readonly wasClean: boolean
+                			}) => void
+            			readonly onError?: (event: {
+                				readonly error?: unknown
+                				readonly message?: string
+                				readonly type: string
+                			}) => void
+            			readonly onOpen?: () => void
             		};
         		// Warning: (ae-forgotten-export) The symbol "ObjectUpdate" needs to be exported by the entry point index.d.ts
         onChange?: (objectUpdate: ObjectUpdate<O, P, R>) => void;

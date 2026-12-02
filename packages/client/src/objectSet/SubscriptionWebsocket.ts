@@ -115,11 +115,13 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
 
   protected onSubscriptionEnded(_subscription: S): void {}
 
+  protected onWebsocketError(_event: WebSocket.ErrorEvent): void {}
+
   /** Called after the socket opens, including reopens */
   protected onWebsocketOpen(): void {}
 
-  /** Called once per socket when teardown starts, before it is closed */
-  protected onWebsocketClose(): void {}
+  /** Called once per socket when its close event arrives */
+  protected onWebsocketClose(_event: WebSocket.CloseEvent): void {}
 
   protected sendSubscribeMessage = (): void => {
     if (process.env.NODE_ENV !== "production") {
@@ -231,7 +233,15 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
           // awaiting the factory (token/url) is another chance to lose the race
           if (this.ws == null) {
             this.ws = connection;
-            this.ws.addEventListener("close", this.#onClose);
+            let closed = false;
+            const onClose = (event: WebSocket.CloseEvent) => {
+              if (closed) return;
+              closed = true;
+              connection.removeEventListener("close", onClose);
+              this.#onClose(event, connection);
+            };
+            this.ws.addEventListener("close", onClose);
+            this.ws.addEventListener("error", this.#onError);
             this.ws.addEventListener("message", this.#onMessage);
             this.ws.addEventListener("open", this.#onOpen);
           } else {
@@ -267,15 +277,10 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
         return;
       }
       this.#retiringWs = ws;
-      try {
-        this.onWebsocketClose();
-      } catch (error) {
-        this.logger?.error(error, "Error in onWebsocketClose");
-      }
-
       ws.removeEventListener("open", this.#onOpen);
       ws.removeEventListener("message", this.#onMessage);
-      ws.removeEventListener("close", this.#onClose);
+      ws.removeEventListener("error", this.#onError);
+      // Keep the close listener until the physical close event arrives.
 
       if (
         ws.readyState !== WebSocket.CLOSING &&
@@ -307,12 +312,22 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   }
 
   #onOpen = (): void => {
+    const ws = this.ws;
     // Mark that we've successfully connected at least once
     this.#isFirstConnection = false;
     // Reset backoff on successful connection
     this.#backoff.reset();
+
+    try {
+      this.onWebsocketOpen();
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketOpen");
+    }
+    if (this.ws !== ws || ws?.readyState !== WebSocket.OPEN) return;
+
     // resubscribe all of the listeners
     this.sendSubscribeMessage();
+    if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
 
     // Start heartbeat to keep connection alive
     if (this.#heartbeatInterval) {
@@ -323,11 +338,13 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
         this.sendSubscribeMessage();
       }
     }, WEBSOCKET_HEARTBEAT_INTERVAL_MS);
+  };
 
+  #onError = (event: WebSocket.ErrorEvent): void => {
     try {
-      this.onWebsocketOpen();
+      this.onWebsocketError(event);
     } catch (error) {
-      this.logger?.error(error, "Error in onWebsocketOpen");
+      this.logger?.error(error, "Error in onWebsocketError");
     }
   };
 
@@ -339,11 +356,19 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
     await this.handleWebsocketMessage(data);
   };
 
-  #onClose = (event: WebSocket.CloseEvent): void => {
+  #onClose = (
+    event: WebSocket.CloseEvent,
+    ws: SubscriptionConnection,
+  ): void => {
     if (process.env.NODE_ENV !== "production") {
       this.logger?.debug({ event }, "Received close event from ws", event);
     }
-    this.cycleWebsocket();
+    try {
+      this.onWebsocketClose(event);
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketClose");
+    }
+    if (this.ws === ws) this.cycleWebsocket();
   };
 }
 

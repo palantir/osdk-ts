@@ -172,21 +172,35 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
   }
 
   protected override onWebsocketOpen(): void {
-    this.#notifyLifecycle("onConnect");
+    const ws = this.ws;
+    this.#notifyLifecycle((listener) => {
+      if (this.ws === ws) listener.onOpen?.();
+    });
   }
 
-  protected override onWebsocketClose(): void {
-    this.#notifyLifecycle("onClose");
+  protected override onWebsocketError(event: WebSocket.ErrorEvent): void {
+    this.#notifyLifecycle((listener) => listener.onError?.(event));
   }
 
-  #notifyLifecycle(event: "onClose" | "onConnect"): void {
+  protected override onWebsocketClose(event: WebSocket.CloseEvent): void {
+    this.#notifyLifecycle((listener) => listener.onClose?.(event));
+  }
+
+  #notifyLifecycle(
+    notify: (
+      listener: Subscription<
+        ObjectOrInterfaceDefinition,
+        never
+      >["listener"]["__websocketLifecycleCbs"],
+    ) => void,
+  ): void {
     // snapshot, since callbacks may unsubscribe or subscribe
     for (const sub of Array.from(this.subscriptions.values())) {
       if (isSubscriptionDone(sub)) continue;
       try {
-        sub.listener.__websocketLifecycleCbs[event]?.();
+        notify(sub.listener.__websocketLifecycleCbs);
       } catch (error) {
-        this.logger?.error(error, `Error in ${event} callback`);
+        this.logger?.error(error, "Error in WebSocket lifecycle callback");
         this.#tryCatchOnError(sub, false, error);
       }
     }
@@ -321,7 +335,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
         return;
       }
       sub.isReady = true;
-      // if we aren't open, then this happens after we #onConnect
+      // if we aren't open, then this happens after we #onOpen
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.sendSubscribeMessage();
       }
