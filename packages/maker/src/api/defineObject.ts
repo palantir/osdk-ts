@@ -185,8 +185,8 @@ export function defineObject(
     );
   });
 
-  const baseDatasources = (objectDef.datasources ?? []).filter(
-    (ds) => ds.type !== "derived",
+  const baseDatasources = (objectDef.datasources ?? []).filter((ds) =>
+    ["dataset", "stream", "restrictedView", "direct"].includes(ds.type),
   );
   collector.check(
     baseDatasources.length <= 1,
