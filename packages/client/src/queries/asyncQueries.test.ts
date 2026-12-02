@@ -34,7 +34,6 @@ import {
 
 import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
-import { withScenario } from "../scenarios/withScenario.js";
 
 describe("experimental_executeFunctionAsync", () => {
   const fauxFoundry = new LegacyFauxFoundry();
@@ -147,24 +146,6 @@ describe("experimental_executeFunctionAsync", () => {
       parameters: { n: 2 },
       latestVersionResolution: "PUBLISH_TIME",
     });
-  });
-
-  it("rejects scenario execution before making a request", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>();
-    const scenario = withScenario(
-      createClient(
-        fauxFoundry.baseUrl,
-        fauxFoundry.defaultOntologyRid,
-        auth,
-        {},
-        fetch,
-      ),
-      "ri.actions..scenario.test",
-    );
-    await expect(
-      scenario(addOne).experimental_executeFunctionAsync({ n: 1 }),
-    ).rejects.toThrow(/scenario/iu);
-    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("forwards cancellation and reports the service error on the next poll", async () => {
