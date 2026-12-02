@@ -30,7 +30,6 @@ import type {
   BatchApplyActionResponseV2,
   DataValue,
   SyncApplyActionResponseV2,
-  ValidateActionResponseV2,
 } from "@osdk/foundry.ontologies";
 import * as Actions from "@osdk/foundry.ontologies/Action";
 import invariant from "tiny-invariant";
@@ -176,108 +175,67 @@ export async function applyAction<
         : undefined
     ) as ActionReturnTypeForOptions<Op>;
   } else {
-    const result = await applySingleAction(
-      client,
-      action,
-      parameters as
-        | OsdkActionParameters<CompileTimeActionMetadata<AD>["parameters"]>
-        | undefined,
-      options as ApplyActionOptions,
+    const actionMetadata = await client.ontologyProvider.getActionDefinition(
+      action.unsanitizedApiName ?? action.apiName,
     );
-    if (result.type === "validation") {
-      return result.validation as ActionReturnTypeForOptions<Op>;
-    }
-    if (result.readReturnValue == null) {
-      return result.edits as ActionReturnTypeForOptions<Op>;
-    }
-    return {
-      ...result.edits,
-      returnValue: await result.readReturnValue(),
-    };
-  }
-}
-
-/**
- * The result of applying a single action, before its return value is
- * converted. Converting can throw after the action was applied, so callers
- * that need the edits, like ObservableClient's cache, can use them first.
- */
-export type SingleActionResult =
-  | { type: "validation"; validation: ValidateActionResponseV2 | undefined }
-  | {
-      type: "applied";
-      edits: ActionEditResponse | undefined;
-      /**
-       * Converts the return value to the action's declared return type, throwing
-       * the same errors as query results when it can't. Undefined if the action
-       * has no return type.
-       */
-      readReturnValue: (() => Promise<unknown>) | undefined;
-    };
-
-/** Applies a single action without converting its return value. */
-export async function applySingleAction<AD extends ActionDefinition<unknown>>(
-  client: MinimalClient,
-  action: AD,
-  parameters:
-    | OsdkActionParameters<CompileTimeActionMetadata<AD>["parameters"]>
-    | undefined,
-  options: ApplyActionOptions,
-): Promise<SingleActionResult> {
-  const actionMetadata = await client.ontologyProvider.getActionDefinition(
-    action.unsanitizedApiName ?? action.apiName,
-  );
-  const response = await Actions.apply(
-    addUserAgentHeader(client, action),
-    await client.ontologyRid,
-    action.unsanitizedApiName ?? action.apiName,
-    {
-      parameters: await remapActionParams(parameters, client, actionMetadata),
-      options: {
-        mode: options.$validateOnly ? "VALIDATE_ONLY" : "VALIDATE_AND_EXECUTE",
-        returnEdits: options.$returnEdits ? "ALL_V2_WITH_DELETIONS" : "NONE",
+    const response = await Actions.apply(
+      clientWithHeaders,
+      await client.ontologyRid,
+      action.unsanitizedApiName ?? action.apiName,
+      {
+        parameters: await remapActionParams(
+          parameters as OsdkActionParameters<
+            CompileTimeActionMetadata<AD>["parameters"]
+          >,
+          client,
+          actionMetadata,
+        ),
+        options: {
+          mode: (options as ApplyActionOptions)?.$validateOnly
+            ? "VALIDATE_ONLY"
+            : "VALIDATE_AND_EXECUTE",
+          returnEdits: options?.$returnEdits ? "ALL_V2_WITH_DELETIONS" : "NONE",
+        },
       },
-    },
-    {
-      branch: client.branch,
-      transactionId: client.transactionId,
-      scenarioRid: client.scenarioRid,
-    },
-  );
+      {
+        branch: client.branch,
+        transactionId: client.transactionId,
+        scenarioRid: client.scenarioRid,
+      },
+    );
 
-  if (options.$validateOnly) {
-    return { type: "validation", validation: response.validation };
+    if ((options as ApplyActionOptions)?.$validateOnly) {
+      return response.validation as ActionReturnTypeForOptions<Op>;
+    }
+
+    if (response.validation && response.validation?.result === "INVALID") {
+      const validation = response.validation;
+      throw new ActionValidationError(validation);
+    }
+
+    const edits = response.edits;
+    const editsResult = options?.$returnEdits
+      ? edits?.type === "edits"
+        ? remapActionResponse(response)
+        : edits
+      : undefined;
+
+    if (actionMetadata.returnType == null) {
+      return editsResult as ActionReturnTypeForOptions<Op>;
+    }
+
+    return {
+      ...editsResult,
+      // Unsupported return types are rejected when the SDK is generated, so
+      // this converts like a query result.
+      returnValue: await remapQueryResponse(
+        client,
+        actionMetadata.returnType,
+        response.returnValue,
+        await getRequiredDefinitions(actionMetadata.returnType, client),
+      ),
+    };
   }
-
-  if (response.validation && response.validation?.result === "INVALID") {
-    const validation = response.validation;
-    throw new ActionValidationError(validation);
-  }
-
-  const edits = response.edits;
-  const editsResult = options.$returnEdits
-    ? edits?.type === "edits"
-      ? remapActionResponse(response)
-      : edits
-    : undefined;
-
-  const returnType = actionMetadata.returnType;
-  return {
-    type: "applied",
-    edits: editsResult as ActionEditResponse | undefined,
-    readReturnValue:
-      returnType == null
-        ? undefined
-        : async () =>
-            // Returns undefined for a missing value only if the return type is
-            // nullable.
-            remapQueryResponse(
-              client,
-              returnType,
-              response.returnValue,
-              await getRequiredDefinitions(returnType, client),
-            ),
-  };
 }
 
 async function remapActionParams<AD extends ActionDefinition<any>>(

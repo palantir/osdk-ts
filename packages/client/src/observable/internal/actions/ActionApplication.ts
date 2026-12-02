@@ -15,11 +15,8 @@
  */
 
 import type { ActionDefinition, ActionEditResponse } from "@osdk/api";
-import invariant from "tiny-invariant";
 
 import type { ActionSignatureFromDef } from "../../../actions/applyAction.js";
-import { applySingleAction } from "../../../actions/applyAction.js";
-import { additionalContext } from "../../../Client.js";
 import { API_NAME_IDX } from "../list/ListCacheKey.js";
 import type { Store } from "../Store.js";
 import { runOptimisticJob } from "./OptimisticJob.js";
@@ -49,59 +46,44 @@ export class ActionApplication {
 
     let actionResults: ActionEditResponse;
     try {
-      let edits: ActionEditResponse | undefined;
-      let readReturnValue: (() => Promise<unknown>) | undefined;
       if (Array.isArray(args)) {
         if (process.env.NODE_ENV !== "production") {
           logger?.debug("applying action to multiple args", args);
         }
 
-        edits = await this.store
+        actionResults = await this.store
           .client(action)
           .batchApplyAction(args, { $returnEdits: true });
       } else {
         // The types for client get confused when we dynamically applyAction so we
         // have to deal with the `any` here and force cast it to what it should be.
         // TODO: Update the types so this doesn't happen!
-        const result = await applySingleAction(
-          this.store.client[additionalContext],
-          action,
-          args as any,
-          { $returnEdits: true },
-        );
-        invariant(result.type === "applied");
-        ({ edits, readReturnValue } = result);
+        actionResults = await this.store
+          .client(action)
+          .applyAction(args as any, { $returnEdits: true });
 
         if (process.env.NODE_ENV !== "production") {
           // Skip when there's no optimistic update to surface (e.g. FBAs).
           const delayMs = this.store.devModeActionDelayMs;
           if (optimisticUpdate != null && delayMs > 0) {
             this.store.maybeWarnDevModeDelayApplied();
-            logger?.debug("action done, pausing", edits);
+            logger?.debug("action done, pausing", actionResults);
             await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
             logger?.debug("action done, pausing done");
           }
         }
       }
 
-      await this.#invalidatePerObjectEdits(edits);
+      await this.#invalidatePerObjectEdits(actionResults);
       // Per-type invalidation can fan out into expensive list/object-set
       // aggregation refetches. Start it after the precise per-object updates,
       // but do not block the action result on those background refreshes.
-      void this.#invalidatePerTypeEdits(edits).catch((e: unknown) => {
+      void this.#invalidatePerTypeEdits(actionResults).catch((e: unknown) => {
         logger?.warn(
           { err: e },
           "Error while invalidating action edits by object type",
         );
       });
-
-      // Convert the return value only after updating the cache: converting
-      // can throw, but the action was still applied.
-      actionResults = (
-        readReturnValue == null
-          ? edits
-          : { ...edits, returnValue: await readReturnValue() }
-      ) as ActionEditResponse;
     } finally {
       if (process.env.NODE_ENV !== "production") {
         logger?.debug("optimistic action complete; remove the results");
