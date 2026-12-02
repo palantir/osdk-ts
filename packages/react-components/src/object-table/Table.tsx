@@ -28,12 +28,8 @@ import { NonIdealState } from "../shared/NonIdealState.js";
 import { PortalContainerProvider } from "../shared/PortalContainerContext.js";
 import { BlueprintTable } from "./BlueprintTable.js";
 import { useFocusedRow } from "./hooks/useFocusedRow.js";
-import { LoadingStateTable } from "./LoadingStateTable.js";
-import { TableBody } from "./TableBody.js";
 import { TableEditContainer } from "./TableEditContainer.js";
-import { TableHeader } from "./TableHeader.js";
 import type { HeaderMenuFeatureFlags } from "./TableHeaderWithPopover.js";
-import { SCROLL_FETCH_THRESHOLD } from "./utils/constants.js";
 import { isColumnDeclaredEditable } from "./utils/editableUtils.js";
 import {
   PortalTrackerProvider,
@@ -176,10 +172,7 @@ export interface BaseTableProps<TData extends RowData> {
    */
   error?: Error;
 
-  /**
-   * Returns extra HTML attributes (typically `data-*`) to apply to each
-   * row element. Use this to drive conditional row styling
-   */
+  /** Returns attributes to apply to every rendered cell in a row. */
   getRowAttributes?: (object: TData) => Record<string, string | undefined>;
 
   /**
@@ -277,36 +270,8 @@ function BaseTableInner<TData extends RowData>({
     }
   }, [fetchNextPage, isLoading, isLoadingMore]);
 
-  const fetchMoreOnEndReached = useCallback(
-    async (containerRefElement?: HTMLDivElement | null) => {
-      if (containerRefElement) {
-        const { scrollHeight, scrollTop, clientHeight } = containerRefElement;
-        if (scrollHeight - scrollTop - clientHeight < SCROLL_FETCH_THRESHOLD) {
-          await fetchMore();
-        }
-      }
-    },
-    [fetchMore],
-  );
-
-  const handleScroll = useCallback(
-    async (e: React.UIEvent<HTMLDivElement>) => {
-      await fetchMoreOnEndReached(e.currentTarget);
-    },
-    [fetchMoreOnEndReached],
-  );
-
   const rows = table.getRowModel().rows;
-  const headerGroups = table.getHeaderGroups();
   const hasData = rows.length > 0;
-  const requiresHtmlTable =
-    !hasData ||
-    getRowAttributes != null ||
-    headerGroups.length !== 1 ||
-    headerGroups[0].headers.length === 0 ||
-    table
-      .getVisibleLeafColumns()
-      .some((column) => column.getIsPinned() === "right");
 
   const hasEditableColumns = table
     .getAllColumns()
@@ -345,62 +310,24 @@ function BaseTableInner<TData extends RowData>({
         ref={objectTablePortalRef}
         className={classNames(styles.osdkTableWrapper, className)}
       >
-        <div
-          ref={tableContainerRef}
-          className={classNames(styles.osdkTableContainer, {
-            [styles.osdkBlueprintTableContainer]: !requiresHtmlTable,
-          })}
-          onScroll={requiresHtmlTable ? handleScroll : undefined}
-        >
-          {!requiresHtmlTable ? (
-            <BlueprintTable
-              table={table}
-              rows={rows}
-              headers={headerGroups[0].headers}
-              rowHeight={rowHeight}
-              isLoadingMore={isLoadingMore}
-              onRowClick={onRowClick}
-              onColumnHeaderClick={onColumnHeaderClick}
-              renderCellContextMenu={renderCellContextMenu}
-              headerMenuFeatureFlags={headerMenuFeatureFlags}
-              focusedRowId={focusedRowId}
-              setFocusedRowId={setFocusedRowId}
-              isInEditMode={editableConfig?.editModeState.isActive}
-              onLoadMore={fetchMore}
-            />
-          ) : (
-            <table>
-              {isLoading && !hasData ? (
-                <LoadingStateTable
-                  table={table}
-                  headerGroups={headerGroups}
-                  rowHeight={rowHeight}
-                  tableContainerRef={tableContainerRef}
-                />
-              ) : (
-                <>
-                  <TableHeader
-                    table={table}
-                    headerMenuFeatureFlags={headerMenuFeatureFlags}
-                    onColumnHeaderClick={onColumnHeaderClick}
-                  />
-                  <TableBody
-                    rows={rows}
-                    tableContainerRef={tableContainerRef}
-                    onRowClick={onRowClick}
-                    rowHeight={rowHeight}
-                    renderCellContextMenu={renderCellContextMenu}
-                    isLoadingMore={isLoadingMore}
-                    headerGroups={headerGroups}
-                    focusedRowId={focusedRowId}
-                    setFocusedRowId={setFocusedRowId}
-                    isInEditMode={editableConfig?.editModeState.isActive}
-                    getRowAttributes={getRowAttributes}
-                  />
-                </>
-              )}
-            </table>
-          )}
+        <div ref={tableContainerRef} className={styles.osdkTableContainer}>
+          <BlueprintTable
+            table={table}
+            rows={rows}
+            containerRef={tableContainerRef}
+            isInitialLoading={Boolean(isLoading && !hasData)}
+            rowHeight={rowHeight}
+            isLoadingMore={isLoadingMore}
+            onRowClick={onRowClick}
+            onColumnHeaderClick={onColumnHeaderClick}
+            renderCellContextMenu={renderCellContextMenu}
+            headerMenuFeatureFlags={headerMenuFeatureFlags}
+            focusedRowId={focusedRowId}
+            setFocusedRowId={setFocusedRowId}
+            isInEditMode={editableConfig?.editModeState.isActive}
+            getRowAttributes={getRowAttributes}
+            onLoadMore={fetchMore}
+          />
           {!hasData &&
             !isLoading &&
             error == null &&

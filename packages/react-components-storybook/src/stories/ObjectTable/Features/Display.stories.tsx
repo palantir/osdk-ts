@@ -81,7 +81,7 @@ export const CustomColumnWidths: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
 
-    // `getColumnHeader` resolves once the real (non-loading) header renders.
+    await canvas.findAllByText(TARGET_DATA);
     const fullNameHeader = await getColumnHeader(canvas, "fullName");
     await expect(getHeaderWidth(fullNameHeader)).toBe(250);
 
@@ -219,16 +219,14 @@ export const RowAttributesForStyling: Story = {
     docs: {
       description: {
         story:
-          "Demonstrates using `getRowAttributes` to set data attributes on rows and a `className` on the table to scope CSS overrides via the data attribute selector. " +
+          "Demonstrates using `getRowAttributes` to set data attributes on each grid cell and a `className` on the table to scope CSS overrides. " +
           'New York employees get a light blue background through the `[data-highlight-row="true"]` CSS selector scoped under the table\'s className.',
       },
       source: {
         code: `/* CSS (imported stylesheet):
 .customTableStyling {
-  tr[data-highlight-row="true"] {
-    --osdk-table-row-bg-default: #f0f8ff;
-    --osdk-table-row-bg-alternate: #e8f4ff;
-    --osdk-table-row-bg-hover: #e0f0ff;
+  [role="gridcell"][data-highlight-row="true"] {
+    background-color: #f0f8ff;
   }
 }
 */
@@ -269,7 +267,7 @@ return (
         >
           <strong>Row attributes + className for CSS override:</strong> New York
           employees have a light blue background via{" "}
-          <code>tr[data-highlight-row="true"]</code> scoped under{" "}
+          <code>[role="gridcell"][data-highlight-row="true"]</code> scoped under{" "}
           <code>.customTableStyling</code>.
         </div>
         <ObjectTable

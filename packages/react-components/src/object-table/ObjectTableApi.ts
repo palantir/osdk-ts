@@ -738,8 +738,8 @@ export interface ObjectTableProps<
   renderEmptyState?: () => React.ReactNode;
 
   /**
-   * Returns extra HTML attributes (typically `data-*`) to apply to each
-   * row element. Use this to drive conditional row styling
+   * Returns attributes applied to every rendered cell for an object.
+   * Blueprint's grid has no row element, so use a cell selector for row styling.
    */
   getRowAttributes?: (
     object: Osdk.Instance<Q, "$allBaseProperties", PropertyKeys<Q>, RDPs>,

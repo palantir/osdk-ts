@@ -21,6 +21,7 @@ import {
   Regions,
   RenderMode,
   Table as BlueprintGrid,
+  TableLoadingOption,
 } from "@blueprintjs/table";
 import {
   flexRender,
@@ -33,18 +34,29 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import classNames from "classnames";
-import React, { useCallback, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { CellContextMenu } from "./CellContextMenu.js";
 import { type ColumnConfig, ColumnConfigDialog } from "./ColumnConfigDialog.js";
 import { MultiColumnSortDialog } from "./MultiColumnSortDialog.js";
-import { getHeaderName } from "./TableHeader.js";
 import { TableHeaderContent } from "./TableHeaderContent.js";
 import {
   type HeaderMenuFeatureFlags,
   TableHeaderWithPopover,
 } from "./TableHeaderWithPopover.js";
-import { DEFAULT_ROW_HEIGHT, SELECTION_COLUMN_ID } from "./utils/constants.js";
+import {
+  DEFAULT_LOADING_COLUMN_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  MIN_LOADING_ROWS,
+  SELECTION_COLUMN_ID,
+} from "./utils/constants.js";
+import { getHeaderName } from "./utils/getHeaderName.js";
 import { shouldShowEditableCell } from "./utils/shouldShowEditableCell.js";
 import type { ColumnOption } from "./utils/types.js";
 
@@ -53,7 +65,8 @@ import styles from "./BlueprintTable.module.css";
 interface BlueprintTableProps<TData extends RowData> {
   table: Table<TData>;
   rows: Array<Row<TData>>;
-  headers: Array<Header<TData, unknown>>;
+  containerRef: React.RefObject<HTMLDivElement>;
+  isInitialLoading: boolean;
   rowHeight?: number;
   isLoadingMore: boolean;
   onRowClick?: (row: TData) => void;
@@ -66,6 +79,7 @@ interface BlueprintTableProps<TData extends RowData> {
   focusedRowId: string | null;
   setFocusedRowId: (id: string | null) => void;
   isInEditMode?: boolean;
+  getRowAttributes?: (object: TData) => Record<string, string | undefined>;
   onLoadMore: () => Promise<void>;
 }
 
@@ -74,6 +88,7 @@ interface BlueprintBodyCellProps<TData extends RowData> {
   rowIndex: number;
   columnIndex: number;
   isFocused: boolean;
+  rowAttributes?: Record<string, string>;
   onRowClick?: (row: TData) => void;
   renderCellContextMenu?: BlueprintTableProps<TData>["renderCellContextMenu"];
   setFocusedRowId: (id: string | null) => void;
@@ -85,6 +100,7 @@ function BlueprintBodyCell<TData extends RowData>({
   rowIndex,
   columnIndex,
   isFocused,
+  rowAttributes,
   onRowClick,
   renderCellContextMenu,
   setFocusedRowId,
@@ -125,6 +141,7 @@ function BlueprintBodyCell<TData extends RowData>({
       <div
         ref={contentRef}
         className={styles.osdkBlueprintCellContent}
+        {...rowAttributes}
         data-editable={isEditable ? "true" : undefined}
         data-row-index={rowIndex}
         data-column-index={columnIndex}
@@ -219,6 +236,7 @@ function createHeaderRenderer<TData extends RowData>({
 
 interface CellRendererOptions<TData extends RowData> {
   rows: Array<Row<TData>>;
+  rowAttributes: Array<Record<string, string> | undefined>;
   columnIndex: number;
   onRowClick?: (row: TData) => void;
   renderCellContextMenu?: BlueprintTableProps<TData>["renderCellContextMenu"];
@@ -229,6 +247,7 @@ interface CellRendererOptions<TData extends RowData> {
 
 function createCellRenderer<TData extends RowData>({
   rows,
+  rowAttributes,
   columnIndex,
   onRowClick,
   renderCellContextMenu,
@@ -254,6 +273,7 @@ function createCellRenderer<TData extends RowData>({
           rowIndex={rowIndex}
           columnIndex={columnIndex}
           isFocused={focusedRowId === cell.row.id}
+          rowAttributes={rowAttributes[rowIndex]}
           onRowClick={onRowClick}
           renderCellContextMenu={renderCellContextMenu}
           setFocusedRowId={setFocusedRowId}
@@ -264,10 +284,19 @@ function createCellRenderer<TData extends RowData>({
   };
 }
 
+function renderLoadingHeader(): React.ReactElement {
+  return <ColumnHeaderCell loading={true} />;
+}
+
+function renderLoadingCell(): React.ReactElement {
+  return <BlueprintCell loading={true} />;
+}
+
 export function BlueprintTable<TData extends RowData>({
   table,
   rows,
-  headers,
+  containerRef,
+  isInitialLoading,
   rowHeight = DEFAULT_ROW_HEIGHT,
   isLoadingMore,
   onRowClick,
@@ -277,16 +306,67 @@ export function BlueprintTable<TData extends RowData>({
   focusedRowId,
   setFocusedRowId,
   isInEditMode,
+  getRowAttributes,
   onLoadMore,
 }: BlueprintTableProps<TData>): React.ReactElement {
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
   const [multiSortDialogOpen, setMultiSortDialogOpen] = useState(false);
+  const [loadingShape, setLoadingShape] = useState({
+    columns: 5,
+    rows: MIN_LOADING_ROWS,
+  });
+  const headerGroups = table.getHeaderGroups();
+  const headers = headerGroups[headerGroups.length - 1]?.headers ?? [];
+  const allHeaders = headerGroups.flatMap((group) => group.headers);
+  const hasLoadedHeaders =
+    headers.length > (table.options.enableRowSelection ? 1 : 0);
+  const showPlaceholderColumns = isInitialLoading && !hasLoadedHeaders;
+  const placeholderColumnCount = showPlaceholderColumns
+    ? loadingShape.columns
+    : 0;
+  const rowAttributes = useMemo(
+    () =>
+      rows.map((row) =>
+        getRowAttributes == null
+          ? undefined
+          : Object.fromEntries(
+              Object.entries(getRowAttributes(row.original)).filter(
+                (entry): entry is [string, string] => entry[1] != null,
+              ),
+            ),
+      ),
+    [getRowAttributes, rows],
+  );
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!isInitialLoading || container == null) {
+      return;
+    }
+    const updateShape = () => {
+      setLoadingShape({
+        columns: Math.max(
+          1,
+          Math.ceil(container.clientWidth / DEFAULT_LOADING_COLUMN_WIDTH),
+        ),
+        rows: Math.max(
+          MIN_LOADING_ROWS,
+          Math.ceil((container.clientHeight - 30) / rowHeight),
+        ),
+      });
+    };
+    updateShape();
+    const observer = new ResizeObserver(updateShape);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [containerRef, isInitialLoading, rowHeight]);
+
   const columnOptions: ColumnOption[] = table
     .getAllColumns()
     .filter((column) => column.id !== SELECTION_COLUMN_ID)
     .map((column) => ({
       id: column.id,
-      name: getHeaderName(column, headers),
+      name: getHeaderName(column, allHeaders),
       canSort: column.getCanSort(),
       dataType: column.columnDef.meta?.dataType,
     }));
@@ -296,7 +376,10 @@ export function BlueprintTable<TData extends RowData>({
 
   const handleColumnWidthChanged = useCallback(
     (index: number, width: number) => {
-      const column = headers[index]?.column;
+      const currentHeaderGroups = table.getHeaderGroups();
+      const column =
+        currentHeaderGroups[currentHeaderGroups.length - 1]?.headers[index]
+          ?.column;
       if (column?.getCanResize()) {
         table.setColumnSizing((current) => ({
           ...current,
@@ -304,7 +387,7 @@ export function BlueprintTable<TData extends RowData>({
         }));
       }
     },
-    [headers, table],
+    [table],
   );
 
   const handleVisibleCellsChange = useCallback(
@@ -336,20 +419,80 @@ export function BlueprintTable<TData extends RowData>({
     [table],
   );
 
+  const blueprintColumns = showPlaceholderColumns
+    ? Array.from({ length: placeholderColumnCount }, (_, index) => (
+        <BlueprintColumn
+          key={`loading-column-${index}`}
+          id={`loading-column-${index}`}
+          name=""
+          columnHeaderCellRenderer={renderLoadingHeader}
+          cellRenderer={renderLoadingCell}
+        />
+      ))
+    : headers.map((header, columnIndex) => (
+        <BlueprintColumn
+          key={header.id}
+          id={header.id}
+          name={getHeaderName(header.column, headers)}
+          columnHeaderCellRenderer={createHeaderRenderer({
+            table,
+            header,
+            headers,
+            columnOptions,
+            headerMenuFeatureFlags,
+            onColumnHeaderClick,
+            onOpenColumnConfig: () => setConfigDialogOpen(true),
+            onOpenMultiSort: () => setMultiSortDialogOpen(true),
+          })}
+          cellRenderer={createCellRenderer({
+            rows,
+            rowAttributes,
+            columnIndex,
+            onRowClick,
+            renderCellContextMenu,
+            focusedRowId,
+            setFocusedRowId,
+            isInEditMode,
+          })}
+        />
+      ));
+
   return (
     <>
       <BlueprintGrid
         className={styles.osdkBlueprintTable}
-        numRows={rows.length + Number(isLoadingMore)}
+        numRows={
+          isInitialLoading
+            ? loadingShape.rows
+            : rows.length + Number(isLoadingMore)
+        }
         defaultRowHeight={rowHeight}
-        columnWidths={headers.map((header) => header.getSize())}
+        columnWidths={
+          showPlaceholderColumns
+            ? Array.from(
+                { length: placeholderColumnCount },
+                () => DEFAULT_LOADING_COLUMN_WIDTH,
+              )
+            : headers.map((header) => header.getSize())
+        }
         numFrozenColumns={
-          headers.filter((header) => header.column.getIsPinned() === "left")
-            .length
+          showPlaceholderColumns
+            ? 0
+            : headers.filter((header) => header.column.getIsPinned() === "left")
+                .length
+        }
+        loadingOptions={
+          isInitialLoading
+            ? showPlaceholderColumns
+              ? [TableLoadingOption.CELLS, TableLoadingOption.COLUMN_HEADERS]
+              : [TableLoadingOption.CELLS]
+            : undefined
         }
         enableRowHeader={false}
         enableRowResizing={false}
-        enableColumnResizing={headerMenuFeatureFlags?.showResizeItem !== false}
+        enableColumnResizing={
+          !isInitialLoading && headerMenuFeatureFlags?.showResizeItem !== false
+        }
         enableColumnReordering={false}
         selectionModes={[]}
         selectedRegions={selectedRegions}
@@ -364,34 +507,10 @@ export function BlueprintTable<TData extends RowData>({
           isInEditMode,
           onRowClick,
           renderCellContextMenu,
+          rowAttributes,
         ]}
       >
-        {headers.map((header, columnIndex) => (
-          <BlueprintColumn
-            key={header.id}
-            id={header.id}
-            name={getHeaderName(header.column, headers)}
-            columnHeaderCellRenderer={createHeaderRenderer({
-              table,
-              header,
-              headers,
-              columnOptions,
-              headerMenuFeatureFlags,
-              onColumnHeaderClick,
-              onOpenColumnConfig: () => setConfigDialogOpen(true),
-              onOpenMultiSort: () => setMultiSortDialogOpen(true),
-            })}
-            cellRenderer={createCellRenderer({
-              rows,
-              columnIndex,
-              onRowClick,
-              renderCellContextMenu,
-              focusedRowId,
-              setFocusedRowId,
-              isInEditMode,
-            })}
-          />
-        ))}
+        {blueprintColumns}
       </BlueprintGrid>
       {columnOptions.length > 0 && (
         <ColumnConfigDialog

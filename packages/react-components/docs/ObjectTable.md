@@ -99,7 +99,7 @@ Type parameters: `Q extends ObjectOrInterfaceDefinition`, `RDPs extends Record<s
 | `renderCellContextMenu`     | `(row: Osdk.Instance<Q, "$allBaseProperties", PropertyKeys<Q>, RDPs>, cellValue: unknown) => React.ReactNode`                            | If provided, will render this context menu when right clicking on a cell                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `rowHeight`                 | `number`                                                                                                                                 | The height of each row in pixels. Defaults to `40`.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `renderEmptyState`          | `() => React.ReactNode`                                                                                                                  | Render override for the empty state. Called when the table has no rows and no error. When omitted, a default "No Data" indicator is rendered.                                                                                                                                                                                                                                                                                                                                  |
-| `getRowAttributes`          | `(object: Osdk.Instance<Q, "$allBaseProperties", PropertyKeys<Q>, RDPs>) => Record<string, string \| undefined>`                         | Returns extra HTML attributes (typically `data-*`) to apply to each row element. Use this to drive conditional row styling                                                                                                                                                                                                                                                                                                                                                     |
+| `getRowAttributes`          | `(object: Osdk.Instance<Q, "$allBaseProperties", PropertyKeys<Q>, RDPs>) => Record<string, string \| undefined>`                         | Returns attributes applied to every rendered cell for an object. Blueprint's grid has no row element, so use a cell selector for row styling.                                                                                                                                                                                                                                                                                                                                  |
 | `tableRef`                  | `React.Ref<ObjectTableHandle<Q, RDPs>>`                                                                                                  | Imperative handle for programmatic table actions. Pass a ref (`useRef<ObjectTableHandle<Q, RDPs>>(null)`) to call `ObjectTableHandle` methods such as `ObjectTableHandle.getSnapshot`.                                                                                                                                                                                                                                                                                         |
 | `className`                 | `string`                                                                                                                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
@@ -107,13 +107,12 @@ Type parameters: `Q extends ObjectOrInterfaceDefinition`, `RDPs extends Record<s
 
 ### Blueprint grid
 
-Populated tables render with Blueprint's `@blueprintjs/table` grid, the component
-used by Workshop's standard Object Table path. Initial loading, empty tables,
-right-pinned columns, grouped headers, and tables using `getRowAttributes` keep
-the HTML renderer.
-Blueprint's grid renders `div` elements rather than native table elements, so
-CSS selectors targeting `table`, `tr`, `th`, or `td` do not apply while it is
-active.
+Tables render with Blueprint's `@blueprintjs/table` grid, the component used by
+Workshop's standard Object Table path. Blueprint's grid renders `div` elements
+rather than native table elements, so CSS selectors targeting `table`, `tr`,
+`th`, or `td` do not apply. Left-pinned columns stay frozen. Right-pinned
+columns appear at the right end of the grid but scroll horizontally. For
+grouped columns, the grid displays leaf headers without a spanning group row.
 
 ### Object set options
 
@@ -1200,7 +1199,7 @@ Adjust row height for better readability:
 
 ### Row Attributes and Conditional Row Styling
 
-Use `getRowAttributes` to apply custom HTML attributes (typically `data-*` attributes) to each `<tr>` element. This is the recommended pattern for conditional row styling — for example, changing a row's background color based on the underlying object's state.
+Use `getRowAttributes` to apply custom HTML attributes (typically `data-*` attributes) to every grid cell for an object. Blueprint has no row element, so style those cells to highlight a row based on the underlying object's state.
 
 ```tsx
 import { Employee } from "@my-app/sdk";
@@ -1229,30 +1228,27 @@ function EmployeesTable() {
 
 Entries whose value is `undefined` are skipped, so you can include attributes conditionally without emitting empty values.
 
-Then drive your row styling in CSS using attribute selectors. Row background colors come from `--osdk-table-row-bg-default` (and `--osdk-table-row-bg-alternate` for odd zebra rows) — overriding both on a `<tr>` for matching rows takes precedence:
+Then style the matching cells with an attribute selector:
 
 ```css
-.employees-table tr[data-status="Inactive"] {
-  --osdk-table-row-bg-default: #f3f4f6;
-  --osdk-table-row-bg-alternate: #f3f4f6;
+.employees-table [role="gridcell"][data-status="Inactive"] {
+  background-color: #f3f4f6;
   color: #6b7280;
 }
 
-.employees-table tr[data-overdue="true"] {
-  --osdk-table-row-bg-default: #fef2f2;
-  --osdk-table-row-bg-alternate: #fef2f2;
+.employees-table [role="gridcell"][data-overdue="true"] {
+  background-color: #fef2f2;
 }
 
-.employees-table tr[data-status="Active"][data-overdue="true"] {
-  --osdk-table-row-bg-default: #fffbeb;
-  --osdk-table-row-bg-alternate: #fffbeb;
+.employees-table [role="gridcell"][data-status="Active"][data-overdue="true"] {
+  background-color: #fffbeb;
 }
 ```
 
 Notes:
 
 - Combine multiple attribute selectors to express priority (the most specific selector wins, per normal CSS rules).
-- The table sets its own attributes (`data-selected`, `data-focused`, `data-row-parity`, `data-pinned`) on rows and cells. Avoid using these names in `getRowAttributes` since they would override the built-in behavior.
+- The table sets `data-selected`, `data-focused`, `data-row-index`, and `data-column-index` on cells. These built-in values take precedence over attributes returned by `getRowAttributes`.
 
 ### Loading and Empty States
 
@@ -1532,239 +1528,43 @@ type EmployeeProps = PropertyKeys<typeof Employee>;
 
 ## Theming
 
-The ObjectTable emits a stable set of `data-*` attributes on its rendered DOM, and exposes every visual property through `--osdk-table-*` CSS variables. Together they let you override appearance via the table's `className` (or any parent wrapper) without forking the component or relying on internal class names. See [Prerequisites › Token scopes](./Prerequisites.md#token-scopes) for the underlying `--osdk-*` / `--bp-*` token model.
+ObjectTable renders a Blueprint `Table`, so Blueprint supplies the grid, headers, cells, resize handles, loading skeletons, and selection styling. Import `@osdk/react-components/styles.css` to load the Blueprint styles. Pass `className` to scope any table-specific overrides to the outer wrapper.
 
-The sub-sections below list the attributes and variables available on each rendered element, followed by [override examples](#override-examples). CSS variables cascade, so you can override them on a parent element to affect every nested cell or row.
+The grid does not render HTML `<table>`, `<tr>`, or `<td>` elements. Each cell's content has `role="gridcell"` and exposes `data-selected`, `data-focused`, `data-row-index`, `data-column-index`, and `data-editable` (when editable). `getRowAttributes` adds attributes to every cell in an object row; see [Row Attributes and Conditional Row Styling](#row-attributes-and-conditional-row-styling).
 
-### `<thead>` — Table header row container
+Blueprint controls the default appearance. The remaining `--osdk-table-*` variables style the OSDK controls inside and around the grid:
 
-**Data attributes**
+| Area                        | Variables                                                                                                                                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header menu                 | `--osdk-table-header-menu-padding`, `--osdk-table-header-menu-bg`, `--osdk-table-header-menu-border`, `--osdk-table-header-menu-color`, `--osdk-table-header-menu-color-active`, `--osdk-table-header-menu-icon-color`, `--osdk-table-header-menu-bg-hover`, `--osdk-table-header-menu-bg-active` |
+| Inline editing              | `--osdk-table-cell-editable-border`, `--osdk-table-cell-edited-border`, `--osdk-table-cell-edited-border-error`, `--osdk-table-cell-input-bg`, `--osdk-table-edit-container-padding`, `--osdk-table-edit-container-min-height`                                                                    |
+| Column config dialog        | `--osdk-table-column-config-dialog-min-width`, `--osdk-table-column-config-dialog-min-height`, `--osdk-table-column-config-visible-columns-bg`                                                                                                                                                    |
+| Public `LoadingCell` helper | `--osdk-table-cell-padding`, `--osdk-table-cell-fontSize`, `--osdk-table-skeleton-color-from`, `--osdk-table-skeleton-color-to`                                                                                                                                                                   |
+| Edit footer border          | `--osdk-table-border`, `--osdk-table-border-color`, `--osdk-table-border-width`                                                                                                                                                                                                                   |
 
-| Attribute       | Values            | Meaning                                           |
-| --------------- | ----------------- | ------------------------------------------------- |
-| `data-resizing` | `true` \| `false` | Set while the user is actively resizing a column. |
+See [CSSVariables.md](./CSSVariables.md) for defaults. The public `LoadingCell` helper still renders a `<td>` for custom HTML tables; ObjectTable's loading state uses Blueprint skeletons.
 
-**CSS variables**
+### Conditional cell styling
 
-| Variable                            | Default                                  | Description                            |
-| ----------------------------------- | ---------------------------------------- | -------------------------------------- |
-| `--osdk-table-header-height`        | `50px`                                   | Header row height.                     |
-| `--osdk-table-header-bg`            | `var(--osdk-background-secondary)`       | Header background color.               |
-| `--osdk-table-header-fontWeight`    | `var(--osdk-typography-weight-bold)`     | Header text weight.                    |
-| `--osdk-table-header-fontSize`      | `var(--osdk-typography-size-body-small)` | Header text size.                      |
-| `--osdk-table-header-color`         | `var(--osdk-typography-color-muted)`     | Header text color.                     |
-| `--osdk-table-header-divider`       | `var(--osdk-table-border)`               | Vertical divider between header cells. |
-| `--osdk-table-resizer-color-hover`  | `var(--osdk-custom-color-primary-1)`     | Resize handle hover color.             |
-| `--osdk-table-resizer-color-active` | `var(--osdk-intent-primary-rest)`        | Resize handle active color.            |
-
-### `<th>` — Header cell
-
-**Data attributes**
-
-| Attribute     | Values                       | Meaning               |
-| ------------- | ---------------------------- | --------------------- |
-| `data-pinned` | `left` \| `right` \| `false` | Column pinning state. |
-
-**CSS variables**
-
-| Variable                                | Default                                                                  | Description                    |
-| --------------------------------------- | ------------------------------------------------------------------------ | ------------------------------ |
-| `--osdk-table-pinned-column-border`     | `var(--osdk-table-border)`                                               | Border for pinned columns.     |
-| `--osdk-table-header-menu-padding`      | `calc(var(--osdk-surface-spacing) * 0.25)`                               | Menu button padding.           |
-| `--osdk-table-header-menu-bg`           | `var(--osdk-custom-color-light-gray-2)`                                  | Menu button background.        |
-| `--osdk-table-header-menu-border`       | `var(--osdk-surface-border-width) solid var(--osdk-custom-color-gray-4)` | Menu button border.            |
-| `--osdk-table-header-menu-color`        | `var(--osdk-typography-color-muted)`                                     | Menu icon color.               |
-| `--osdk-table-header-menu-color-active` | `var(--osdk-typography-color-default-rest)`                              | Menu icon color when active.   |
-| `--osdk-table-header-menu-icon-color`   | `var(--osdk-table-header-menu-color)`                                    | Menu chevron color.            |
-| `--osdk-table-header-menu-bg-hover`     | `var(--osdk-custom-color-gray-1)`                                        | Menu button hover background.  |
-| `--osdk-table-header-menu-bg-active`    | `var(--osdk-custom-color-gray-2)`                                        | Menu button active background. |
-
-### `<tr>` — Body row
-
-**Data attributes**
-
-| Attribute         | Values            | Meaning                                                 |
-| ----------------- | ----------------- | ------------------------------------------------------- |
-| `data-selected`   | `true` \| `false` | Whether the row is selected.                            |
-| `data-focused`    | `true` \| `false` | Whether the row currently has focus (last-clicked row). |
-| `data-row-parity` | `even` \| `odd`   | Row index parity, for striping.                         |
-
-You can also attach custom `data-*` attributes per row with the `getRowAttributes` prop — see [Row Attributes and Conditional Row Styling](#row-attributes-and-conditional-row-styling).
-
-**CSS variables**
-
-| Variable                               | Default                                                                                    | Description                      |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- |
-| `--osdk-table-row-bg-default`          | `var(--osdk-background-primary)`                                                           | Default row background.          |
-| `--osdk-table-row-bg-alternate`        | `var(--osdk-background-tertiary)`                                                          | Alternate (odd) row background.  |
-| `--osdk-table-row-bg-hover`            | `color-mix(in srgb, var(--osdk-intent-primary-hover) 10%, var(--osdk-background-primary))` | Row hover background.            |
-| `--osdk-table-row-bg-active`           | `color-mix(in srgb, var(--osdk-intent-primary-hover) 10%, var(--osdk-background-primary))` | Active/selected row background.  |
-| `--osdk-table-row-border-color-hover`  | `var(--osdk-intent-primary-rest)`                                                          | Border color for hovered rows.   |
-| `--osdk-table-row-border-color-active` | `var(--osdk-intent-primary-rest)`                                                          | Border color for selected rows.  |
-| `--osdk-table-row-divider`             | `var(--osdk-table-border)`                                                                 | Horizontal divider between rows. |
-
-### `<td>` — Body cell
-
-**Data attributes**
-
-| Attribute       | Values                       | Meaning                                                |
-| --------------- | ---------------------------- | ------------------------------------------------------ |
-| `data-pinned`   | `left` \| `right` \| `false` | Mirrors the column's pinning state.                    |
-| `data-editable` | `true` \| (absent)           | Present when the cell is editable in the current mode. |
-
-**CSS variables**
-
-| Variable                                | Default                                                                          | Description                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| `--osdk-table-cell-padding`             | `0 calc(var(--osdk-surface-spacing) * 2)`                                        | Cell padding.                                 |
-| `--osdk-table-cell-fontSize`            | `var(--osdk-typography-size-body-medium)`                                        | Cell text size.                               |
-| `--osdk-table-cell-color`               | `var(--osdk-typography-color-default-rest)`                                      | Cell text color.                              |
-| `--osdk-table-cell-bg`                  | `inherit`                                                                        | Cell background color.                        |
-| `--osdk-table-cell-divider`             | `var(--osdk-table-border-width) solid transparent`                               | Vertical divider between row cells.           |
-| `--osdk-table-cell-editable-border`     | `var(--osdk-surface-border-width) solid var(--osdk-surface-border-color-strong)` | Border for editable cells in edit mode.       |
-| `--osdk-table-cell-edited-border`       | `var(--osdk-surface-border-width) solid var(--osdk-intent-primary-rest)`         | Border for edited cells with pending changes. |
-| `--osdk-table-cell-edited-border-error` | `var(--osdk-surface-border-width) solid var(--osdk-intent-danger-rest)`          | Border for cells with validation errors.      |
-| `--osdk-table-cell-input-bg`            | `var(--osdk-background-primary)`                                                 | Background for editable inputs.               |
-
-Scope `--osdk-table-cell-*` overrides with `td[data-editable]` to target only editable cells.
-
-### Edit footer container
-
-Rendered when `editMode` is `manual` or when `onSubmitEdits` is provided.
-
-| Variable                                 | Default                                                                       | Description                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
-| `--osdk-table-edit-container-padding`    | `calc(var(--osdk-surface-spacing) * 2) calc(var(--osdk-surface-spacing) * 4)` | Padding for the edit controls container.        |
-| `--osdk-table-edit-container-min-height` | `calc(var(--osdk-surface-spacing) * 12)`                                      | Minimum height for the edit controls container. |
-
-### Column config dialog
-
-Rendered when `enableColumnConfig` is `true` and the user opens the dialog.
-
-| Variable                                        | Default                            | Description                                  |
-| ----------------------------------------------- | ---------------------------------- | -------------------------------------------- |
-| `--osdk-table-column-config-dialog-min-width`   | `800px`                            | Minimum width for the column config dialog.  |
-| `--osdk-table-column-config-dialog-min-height`  | `400px`                            | Minimum height for the column config dialog. |
-| `--osdk-table-column-config-visible-columns-bg` | `var(--osdk-background-secondary)` | Background for the visible columns section.  |
-
-### Skeleton loading rows
-
-Shown while data is loading.
-
-| Variable                           | Default                                | Description                     |
-| ---------------------------------- | -------------------------------------- | ------------------------------- |
-| `--osdk-table-skeleton-color-from` | `var(--osdk-background-skeleton-from)` | Skeleton animation start color. |
-| `--osdk-table-skeleton-color-to`   | `var(--osdk-background-skeleton-to)`   | Skeleton animation end color.   |
-
-### Shared border tokens
-
-These feed into the per-element border variables above.
-
-| Variable                    | Default                                                               | Description                          |
-| --------------------------- | --------------------------------------------------------------------- | ------------------------------------ |
-| `--osdk-table-border-color` | `var(--osdk-surface-border-color-default)`                            | Base color for all table borders.    |
-| `--osdk-table-border-width` | `var(--osdk-surface-border-width)`                                    | Base width for all table borders.    |
-| `--osdk-table-border`       | `var(--osdk-table-border-width) solid var(--osdk-table-border-color)` | Base table border (outermost edges). |
-
-See [CSSVariables.md](./CSSVariables.md) for the canonical reference of every `--osdk-table-*` token.
-
-### Override examples
-
-Each example below scopes overrides under a `className` passed to `<ObjectTable className="my-table" />` so other tables on the page are unaffected. Drop the class selector to apply globally via `:root` in the `user.theme` layer.
-
-#### Editable cell background
-
-Use the `data-editable` attribute that the table sets on every editable `<td>` to highlight only the cells the user can actually change. Pair it with `--osdk-table-cell-editable-border` to outline the cell in edit mode and `--osdk-table-cell-edited-border` to mark cells with pending changes.
-
-```tsx
-<ObjectTable
-  objectType={Employee}
-  columnDefinitions={editableColumns}
-  editMode="manual"
-  className="my-table"
-/>
-```
+Apply custom attributes with `getRowAttributes`, then select the matching grid cell content. For example:
 
 ```css
-/* Editable cells get a soft yellow background to signal they're interactive. */
-.my-table td[data-editable="true"] {
-  --osdk-table-cell-bg: #fffbeb;
-}
-```
-
-#### Row attributes for conditional row styling
-
-Attach custom `data-*` attributes per row with the `getRowAttributes` prop and drive row styling in CSS using attribute selectors. Row background comes from `--osdk-table-row-bg-default` and `--osdk-table-row-bg-alternate` — overriding both ensures the override wins regardless of zebra parity.
-
-```tsx
-import { useCallback } from "react";
-
-const getRowAttributes = useCallback(
-  (employee: Osdk.Instance<typeof Employee>) => ({
-    "data-status": employee.status,
-    "data-overdue": employee.daysOverdue > 0 ? "true" : undefined,
-  }),
-  [],
-);
-
-<ObjectTable
-  objectType={Employee}
-  className="my-table"
-  getRowAttributes={getRowAttributes}
-/>;
-```
-
-```css
-.my-table tr[data-status="Inactive"] {
-  --osdk-table-row-bg-default: #f3f4f6;
-  --osdk-table-row-bg-alternate: #f3f4f6;
+.my-table [role="gridcell"][data-status="Inactive"] {
+  background-color: #f3f4f6;
   color: #6b7280;
 }
 
-.my-table tr[data-overdue="true"] {
-  --osdk-table-row-bg-default: #fef2f2;
-  --osdk-table-row-bg-alternate: #fef2f2;
-}
-
-/* Combine selectors to express priority — most specific wins. */
-.my-table tr[data-status="Active"][data-overdue="true"] {
-  --osdk-table-row-bg-default: #fffbeb;
-  --osdk-table-row-bg-alternate: #fffbeb;
+.my-table [role="gridcell"][data-overdue="true"] {
+  background-color: #fef2f2;
 }
 ```
 
-Notes:
+### Compact rows
 
-- Entries whose value is `undefined` are skipped, so attributes can be conditional without emitting empty values.
-- The table reserves `data-selected`, `data-focused`, `data-row-parity`, and `data-pinned` on rows and cells — don't return those names from `getRowAttributes`.
-
-See [Row Attributes and Conditional Row Styling](#row-attributes-and-conditional-row-styling) for the full pattern walkthrough.
-
-#### Scoped overrides for a specific table
-
-```tsx
-<ObjectTable objectType={Employee} className="custom-employee-table" />
-```
-
-```css
-.custom-employee-table {
-  --osdk-table-header-bg: #1e40af;
-  --osdk-table-header-color: #ffffff;
-  --osdk-table-row-bg-hover: #dbeafe;
-}
-```
-
-#### Compact density
+Set `rowHeight` for the Blueprint grid:
 
 ```tsx
 <ObjectTable objectType={Employee} className="compact-table" rowHeight={32} />
-```
-
-```css
-.compact-table {
-  --osdk-table-header-height: 36px;
-  --osdk-table-cell-padding: 0 8px;
-}
 ```
 
 ## Additional Resources

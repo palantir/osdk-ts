@@ -100,51 +100,38 @@ export const WithDefaultColumnPinning: Story = {
       <ObjectTable {...args} />
     </div>
   ),
-  // fullName is pinned left and department pinned right by default. Unpinning a
-  // column and re-pinning it through the header menu returns it to its pinned
-  // state, firing onColumnsPinnedChanged each time.
+  // Left-pinned columns use Blueprint's frozen quadrant. Right-pinned columns
+  // remain at the right end of the scrollable grid.
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
 
+    await canvas.findByText(TARGET_DATA);
     const fullNameHeader = await getColumnHeader(canvas, "fullName");
     const departmentHeader = await getColumnHeader(canvas, "department");
-    await expect(fullNameHeader).toHaveAttribute("data-pinned", "left");
-    await expect(departmentHeader).toHaveAttribute("data-pinned", "right");
+    await expect(
+      fullNameHeader.closest(".bp6-table-quadrant-top-left"),
+    ).not.toBeNull();
+    await expect(departmentHeader).toHaveClass("bp6-table-cell-col-4");
 
-    // Unpin fullName via its header menu.
     await openHeaderMenu(canvas, "fullName");
     await clickHeaderMenuItem("Unpin Column");
-    await waitFor(() =>
-      expect(fullNameHeader).toHaveAttribute("data-pinned", "false"),
+    await waitFor(async () =>
+      expect(
+        (await getColumnHeader(canvas, "fullName")).closest(
+          ".bp6-table-quadrant-top",
+        ),
+      ).not.toBeNull(),
     );
     await expect(args.onColumnsPinnedChanged).toHaveBeenCalled();
 
-    // Re-pin it to restore the default left-pinned state.
     await openHeaderMenu(canvas, "fullName");
     await clickHeaderMenuItem("Pin column");
-    await waitFor(() =>
-      expect(fullNameHeader).toHaveAttribute("data-pinned", "left"),
-    );
-
-    // Assert that pinned cells have an opaque background
-    // and matches its row background color.
-    const pinnedCell = await waitFor(() => {
-      const cell = canvasElement.querySelector<HTMLElement>(
-        '[data-row-parity] [data-pinned="left"]',
-      );
-      if (cell == null) {
-        throw new Error("no left-pinned body cell rendered");
-      }
-      return cell;
-    });
-    const pinnedRow = pinnedCell.closest<HTMLElement>("[data-row-parity]");
-    if (pinnedRow == null) {
-      throw new Error("pinned cell is not inside a row");
-    }
-    const pinnedCellBg = getComputedStyle(pinnedCell).backgroundColor;
-    await expect(pinnedCellBg).not.toBe("rgba(0, 0, 0, 0)");
-    await expect(pinnedCellBg).toBe(
-      getComputedStyle(pinnedRow).backgroundColor,
+    await waitFor(async () =>
+      expect(
+        (await getColumnHeader(canvas, "fullName")).closest(
+          ".bp6-table-quadrant-top-left",
+        ),
+      ).not.toBeNull(),
     );
   },
 };
@@ -193,10 +180,9 @@ export const WithDerivedPropertyOrderingAndFilter: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    // Header for the RDP column renders once the filtered rows load.
-    await canvas.findByText("Manager");
+    await getColumnHeader(canvas, "managerName");
     await waitFor(() =>
-      expect(canvas.getAllByRole("row").length).toBeGreaterThan(1),
+      expect(canvas.getAllByRole("gridcell").length).toBeGreaterThan(0),
     );
 
     // defaultOrderBy seeds an ascending sort on the derived managerName column.
@@ -330,7 +316,7 @@ const columnDefinitions: ColumnDefinition<Employee, {}, SeniorityFunctions>[] = 
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await canvas.findByText("Seniority");
+    await getColumnHeader(canvas, "seniority");
 
     // At least one row should resolve a computed seniority value.
     await waitFor(() =>

@@ -47,17 +47,8 @@
   --osdk-dark-typography-color-primary-rest: var(--osdk-palette-blue-4);
   --osdk-dark-intent-default-rest: #8f99a8;
   --osdk-dark-intent-default-foreground: #f6f7f9;
-  --osdk-dark-table-row-bg-default: #111418;
-  --osdk-dark-table-header-bg: #1c2127;
-  --osdk-dark-table-header-color: #a5aab3;
-  --osdk-dark-table-cell-color: #a5aab3;
   --osdk-dark-table-header-menu-color: #8f99a8;
   --osdk-dark-table-border-color: #ffffff52;
-  --osdk-dark-table-row-bg-hover: color-mix(
-    in srgb,
-    var(--osdk-intent-primary-rest) 25%,
-    var(--osdk-background-primary)
-  );
 
   /* Callout: use brighter rest shade for readability on dark backgrounds */
   --osdk-dark-callout-error-color: var(--osdk-intent-danger-rest);
@@ -89,16 +80,8 @@
   );
   --osdk-intent-default-rest: var(--osdk-dark-intent-default-rest);
   --osdk-intent-default-foreground: var(--osdk-dark-intent-default-foreground);
-  --osdk-table-row-bg-default: var(--osdk-dark-table-row-bg-default);
-  --osdk-table-header-bg: var(--osdk-dark-table-header-bg);
-  --osdk-table-header-color: var(--osdk-dark-table-header-color);
-  --osdk-table-cell-color: var(--osdk-dark-table-cell-color);
   --osdk-table-header-menu-color: var(--osdk-dark-table-header-menu-color);
   --osdk-table-border-color: var(--osdk-dark-table-border-color);
-  --osdk-table-cell-divider: var(--osdk-table-border-width) solid
-    var(--osdk-table-border-color);
-  --osdk-table-row-bg-hover: var(--osdk-dark-table-row-bg-hover);
-  --osdk-table-row-bg-active: var(--osdk-dark-table-row-bg-hover);
   --osdk-callout-error-color: var(--osdk-dark-callout-error-color);
   --osdk-callout-warning-color: var(--osdk-dark-callout-warning-color);
   --osdk-callout-success-color: var(--osdk-dark-callout-success-color);
