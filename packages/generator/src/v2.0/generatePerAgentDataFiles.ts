@@ -16,8 +16,8 @@
 
 import type { AgentDataTypeDefinition } from "@osdk/api/unstable";
 import {
-  wireAgentDefinitionVersionToSdkAgentDefinitionNoParams,
-  wireAgentDefinitionVersionToSdkAgentMetadata,
+  __UNSTABLE_wireAgentDefinitionVersionToSdkAgentDefinitionNoParams,
+  __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata,
 } from "@osdk/generator-converters";
 import path from "node:path";
 import type { EnhancedAgent } from "../GenerateContext/EnhancedAgent.js";
@@ -96,12 +96,12 @@ async function generateAgentFile(
     ),
   );
   const importObjects = getObjectImports(objectTypes, "", relFilePath, true);
-  const metadata = wireAgentDefinitionVersionToSdkAgentMetadata(
+  const metadata = __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(
     agent.raw,
     agent.fullApiName,
   );
   const baseProps = deleteUndefineds(
-    wireAgentDefinitionVersionToSdkAgentDefinitionNoParams(
+    __UNSTABLE_wireAgentDefinitionVersionToSdkAgentDefinitionNoParams(
       agent.raw,
       agent.fullApiName,
     ),

@@ -28,7 +28,7 @@ export async function loadAgentMetadata(
     ontology: await client.ontologyRid,
     preview: true,
   });
-  const { wireAgentDefinitionVersionToSdkAgentMetadata } =
+  const { __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata } =
     await import("@osdk/generator-converters");
-  return wireAgentDefinitionVersionToSdkAgentMetadata(response, apiName);
+  return __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(response, apiName);
 }

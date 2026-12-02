@@ -16,9 +16,9 @@
 
 export { GeneratorError } from "./GeneratorError.js";
 export { wireActionTypeV2ToSdkActionMetadata } from "./wireActionTypeV2ToSdkActionMetadata.js";
-export { wireAgentDataTypeToAgentDataTypeDefinition } from "./wireAgentDataTypeToAgentDataTypeDefinition.js";
-export { wireAgentDefinitionVersionToSdkAgentMetadata } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
-export { wireAgentDefinitionVersionToSdkAgentDefinitionNoParams } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
+export { wireAgentDataTypeToAgentDataTypeDefinition as __UNSTABLE_wireAgentDataTypeToAgentDataTypeDefinition } from "./wireAgentDataTypeToAgentDataTypeDefinition.js";
+export { wireAgentDefinitionVersionToSdkAgentMetadata as __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
+export { wireAgentDefinitionVersionToSdkAgentDefinitionNoParams as __UNSTABLE_wireAgentDefinitionVersionToSdkAgentDefinitionNoParams } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
 export {
   __UNSTABLE_wireInterfaceTypeV2ToSdkObjectDefinition,
   wireInterfaceTypeV2ToSdkObjectDefinition,
