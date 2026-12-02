@@ -438,15 +438,18 @@ describe("preview action metadata", () => {
         : getBlockData("2.0.0");
       let importedTypes = OntologyBlockDataToFullMetadataConverter
         .getFullMetadataFromBlockData(getActionBlockData());
-      importedTypes.actionTypes.createItem.rid = "imported-action-rid";
+      importedTypes.actionTypes.createItem.rid =
+        "ri.actions.main.action-type.imported-create-item";
       importedTypes.actionTypes.createItem.description = "Imported action";
       importedTypes.actionTypes.importedOnly = {
         ...importedTypes.actionTypes.createItem,
         apiName: "importedOnly",
+        rid: "ri.actions.main.action-type.imported-only",
       };
       importedTypes.actionTypes.withoutFullMetadata = {
         ...importedTypes.actionTypes.createItem,
         apiName: "withoutFullMetadata",
+        rid: "ri.actions.main.action-type.without-full-metadata",
       };
       importedTypes.actionTypesFullMetadata = {
         createItem: {

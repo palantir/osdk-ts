@@ -35,7 +35,7 @@ const object: WithOntology<Ontologies.ObjectTypeFullMetadata> = {
     icon: { type: "blueprint", name: "person", color: "blue" },
     properties: {
       id: {
-        rid: "ri.ontology.main.property.employee-id",
+        rid: "ri.ontology.main.property-type.employee-id",
         dataType: { type: "string" },
         typeClasses: [],
       },
@@ -51,7 +51,7 @@ const object: WithOntology<Ontologies.ObjectTypeFullMetadata> = {
 const action: WithOntology<Ontologies.ActionTypeFullMetadata> = {
   ontologyRid: ONTOLOGY_RID,
   actionType: {
-    rid: "ri.ontology.main.action-type.create-employee",
+    rid: "ri.actions.main.action-type.create-employee",
     apiName: "create-employee",
     status: "ACTIVE",
     parameters: {},
@@ -116,7 +116,7 @@ const iface: WithOntology<Ontologies.InterfaceType> = {
 };
 const shared: WithOntology<Ontologies.SharedPropertyType> = {
   ontologyRid: ONTOLOGY_RID,
-  rid: "ri.ontology.main.shared-property-type.name",
+  rid: "ri.ontology.main.shared-property.name",
   apiName: "com.example.name",
   displayName: "Name",
   dataType: { type: "string" },
@@ -147,7 +147,9 @@ describe("normalizeOntologyImports", () => {
       ...legacyMetadata(),
       objectTypeIdsByRid: { [object.objectType.rid]: "employee" },
       actionTypeVersionsByRid: { [action.actionType.rid]: "123" },
-      linkTypeIdsByRid: { "link-rid": "employee-department" },
+      linkTypeIdsByRid: {
+        "ri.ontology.main.relation.employee-department": "employee-department",
+      },
       resolvedShapePresetEntityRids: [object.objectType.rid],
     };
 
@@ -296,7 +298,13 @@ describe("normalizeOntologyImports", () => {
     expect(metadata.queryTypes).toEqual({});
   });
 
-  it.each([object.objectType.rid, query.rid])(
+  it.each([
+    object.objectType.rid,
+    action.actionType.rid,
+    query.rid,
+    iface.rid,
+    shared.rid,
+  ])(
     "reports uncached external definitions: %s",
     (rid) => {
       expect(() =>

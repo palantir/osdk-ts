@@ -313,7 +313,7 @@ describe("writeImportedOntology", () => {
       apiName: "test-ontology",
       displayName: "Test",
       description: "",
-      rid: "ri.test",
+      rid: "ri.ontology.main.ontology.test",
     },
     objectTypes: {
       Employee: {
@@ -328,19 +328,19 @@ describe("writeImportedOntology", () => {
           status: "ACTIVE",
           properties: {
             employeeId: {
-              rid: "ri.ontology.main.ontology.1",
+              rid: "ri.ontology.main.property-type.employee-id",
               displayName: "Employee ID",
               dataType: { type: "string" },
               typeClasses: [],
             },
             fullName: {
-              rid: "ri.ontology.main.ontology.2",
+              rid: "ri.ontology.main.property-type.full-name",
               displayName: "Full Name",
               dataType: { type: "string" },
               typeClasses: [],
             },
             salary: {
-              rid: "ri.ontology.main.ontology.3",
+              rid: "ri.ontology.main.property-type.salary",
               displayName: "Salary",
               dataType: { type: "double" },
               typeClasses: [],
@@ -348,7 +348,7 @@ describe("writeImportedOntology", () => {
           },
           pluralDisplayName: "",
           icon: { type: "blueprint", color: "", name: "" },
-          rid: "ri.ontology.main.ontology.1",
+          rid: "ri.ontology.main.object-type.employee",
         },
         linkTypes: [],
         implementsInterfaces: [],
@@ -385,7 +385,7 @@ describe("writeImportedOntology", () => {
             objectTypeApiName: "com.example.Employee",
           },
         ],
-        rid: "ri.ontology.main.ontology.1",
+        rid: "ri.actions.main.action-type.create-employee",
       },
     },
     actionTypesFullMetadata: {},
@@ -472,7 +472,7 @@ describe("writeImportedOntology", () => {
         sharedPropertyTypes: {
           [sptApiName]: {
             apiName: sptApiName,
-            rid: "ri.ontology.main.shared-property-type.full-name",
+            rid: "ri.ontology.main.shared-property.full-name",
             displayName: "Canonical Full Name",
             description: "Canonical description",
             dataType: {
@@ -525,7 +525,7 @@ describe("writeImportedOntology", () => {
     expect(objectFile).toContain('"com.example.Employee"');
     expect(objectFile).toContain('"employeeId"');
     expect(objectFile).toContain("export const employee");
-    expect(objectFile).toContain("ri.ontology.main.ontology.1");
+    expect(objectFile).toContain("ri.ontology.main.object-type.employee");
   });
 
   it("generates action type files", () => {

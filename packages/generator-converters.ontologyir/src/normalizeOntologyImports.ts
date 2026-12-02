@@ -89,14 +89,10 @@ export function normalizeOntologyImports(
       const [, service, , resourceType] = source.rid.split(".");
       if (
         (service === "ontology"
-          && [
-            "object-type",
-            "action-type",
-            "interface",
-            "interface-type",
-            "shared-property",
-            "shared-property-type",
-          ].includes(resourceType))
+          && ["object-type", "interface", "shared-property"].includes(
+            resourceType,
+          ))
+        || (service === "actions" && resourceType === "action-type")
         || (service === "function-registry" && resourceType === "function")
       ) {
         throw new Error(
