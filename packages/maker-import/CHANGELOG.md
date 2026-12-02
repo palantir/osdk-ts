@@ -1,5 +1,13 @@
 # @osdk/maker-import
 
+## 0.60.0
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/maker@0.95.0
+
 ## 0.59.0
 
 ### Patch Changes

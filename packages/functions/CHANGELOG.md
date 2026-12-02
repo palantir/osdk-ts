@@ -1,5 +1,19 @@
 # @osdk/functions
 
+## 1.32.0
+
+### Minor Changes
+
+- 6abb901: Skip creating an update edit in `createEditBatch` when `update` is called with an empty properties object
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+
 ## 1.31.0
 
 ### Minor Changes

@@ -1,5 +1,7 @@
 # @osdk/api
 
+## 2.96.0
+
 ## 2.95.0
 
 ### Minor Changes

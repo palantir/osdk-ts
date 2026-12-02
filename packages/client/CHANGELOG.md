@@ -1,5 +1,22 @@
 # @osdk/client
 
+## 2.96.0
+
+### Minor Changes
+
+- 696bac6: Reuse the in-flight request when an observable query is refreshed from its loading callback.
+- 730df0d: Fire `onSuccessfulSubscription` only on the initial subscribe response, not on every heartbeat response, and ignore responses for subscriptions cancelled before the response arrived
+- 0bfdfd7: Share consistency keys across handles for the same agent session within a client, so a state read through one handle uses the key returned by a read or event sent through another.
+- 8ae7abf: Move scenario APIs to `@osdk/client`, rename `EXPERIMENTAL_ScenarioClient` to `ScenarioClient`, and rename `getEditedEntities`, `editedEntitiesAsyncIter`, and `EditedEntitiesPage` to `getEditedObjects`, `editedObjectsAsyncIter`, and `EditedObjectsPage`. Keep rebase, conflict methods, and the conflict page type in beta with an `EXPERIMENTAL_DO_NOT_USE_` prefix. Remove `getEditedLinkTypes`; use the `linkTypes` field from `getEditedEntityTypes()` instead.
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/shared.test@2.66.0
+
 ## 2.95.0
 
 ### Minor Changes
