@@ -30,5 +30,8 @@ export async function loadAgentMetadata(
   });
   const { __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata } =
     await import("@osdk/generator-converters");
-  return __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(response, apiName);
+  return __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(
+    response,
+    apiName,
+  );
 }
