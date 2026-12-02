@@ -99,6 +99,7 @@ export interface ObjectTypeDatasourceDefinition_stream {
 
 export interface ObjectTypeDatasourceDefinition_restrictedView {
   type: "restrictedView";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
 }
 
@@ -129,6 +130,7 @@ export type DerivedPropertyAggregation =
 
 export interface ObjectTypeDatasourceDefinition_direct {
   type: "direct";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   objectSecurityPolicy?: ObjectSecurityPolicy;
   propertySecurityGroups?: Array<PropertySecurityGroup>;

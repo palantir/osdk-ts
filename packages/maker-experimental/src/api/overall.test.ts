@@ -487,75 +487,81 @@ describe("Experimental Test Suite", () => {
     });
   });
 
-  describe("Datasource conflict resolution", () => {
-    async function convertPerson(
-      conflictResolution?: ObjectTypeDatasourceConflictResolution,
-    ) {
-      const result = await defineOntologyV2("com.palantir.", () => {
-        defineObject({
-          apiName: "Person",
-          displayName: "Person",
-          pluralDisplayName: "People",
-          titlePropertyApiName: "id",
-          primaryKeyPropertyApiName: "id",
-          editsEnabled: true,
-          properties: {
-            id: { type: "string" },
-            sourceUpdatedAt: { type: "timestamp" },
-            photo: { type: "mediaReference" },
-          },
-          datasources: [{ type: "dataset", conflictResolution }],
+  describe.each([
+    ["dataset", "datasetV2"],
+    ["restrictedView", "restrictedViewV2"],
+    ["direct", "direct"],
+  ] as const)(
+    "%s datasource conflict resolution",
+    (datasourceType, wireType) => {
+      async function convertPerson(
+        conflictResolution?: ObjectTypeDatasourceConflictResolution,
+      ) {
+        const result = await defineOntologyV2("com.palantir.", () => {
+          defineObject({
+            apiName: "Person",
+            displayName: "Person",
+            pluralDisplayName: "People",
+            titlePropertyApiName: "id",
+            primaryKeyPropertyApiName: "id",
+            editsEnabled: true,
+            properties: {
+              id: { type: "string" },
+              sourceUpdatedAt: { type: "timestamp" },
+              photo: { type: "mediaReference" },
+            },
+            datasources: [{ type: datasourceType, conflictResolution }],
+          });
         });
-      });
-      return Object.values(result.ontologyIr.ontology.objectTypes)[0];
-    }
+        return Object.values(result.ontologyIr.ontology.objectTypes)[0];
+      }
 
-    it("references the matching dataset datasource and timestamp property", async () => {
-      const person = await convertPerson({
-        type: "mostRecentValue",
-        timestampPropertyApiName: "sourceUpdatedAt",
-      });
-      const datasource = person.datasources.find(
-        (source) => source.datasource.type === "datasetV2",
-      );
-      const timestamp = Object.values(person.objectType.propertyTypes).find(
-        (property) => property.apiName === "sourceUpdatedAt",
-      );
-      invariant(
-        datasource?.datasource.type === "datasetV2",
-        "Dataset is missing",
-      );
-      invariant(timestamp, "Timestamp property is missing");
-      expect(person.datasources).toHaveLength(2);
-      expect(person.entityMetadata?.editsResolutionStrategies).toEqual({
-        strategies: {
-          [datasource.rid]: {
-            type: "timestampProperty",
-            timestampProperty: { timestampPropertyRid: timestamp.rid },
-          },
-        },
-      });
-      expect(
-        datasource.datasource.datasetV2.propertyMapping[timestamp.rid],
-      ).toEqual({
-        type: "column",
-        column: "sourceUpdatedAt",
-      });
-    });
-
-    it.each([
-      ["omitted", undefined],
-      ["user edits", { type: "userEdits" }],
-    ] as const)(
-      "uses user edits when the strategy is %s",
-      async (_, strategy) => {
-        const person = await convertPerson(strategy);
+      it("references the matching datasource and timestamp property", async () => {
+        const person = await convertPerson({
+          type: "mostRecentValue",
+          timestampPropertyApiName: "sourceUpdatedAt",
+        });
+        const datasource = person.datasources.find(
+          (source) => source.datasource.type === wireType,
+        );
+        const timestamp = Object.values(person.objectType.propertyTypes).find(
+          (property) => property.apiName === "sourceUpdatedAt",
+        );
+        invariant(datasource, "Base datasource is missing");
+        invariant(timestamp, "Timestamp property is missing");
+        expect(person.datasources).toHaveLength(2);
         expect(person.entityMetadata?.editsResolutionStrategies).toEqual({
-          strategies: {},
+          strategies: {
+            [datasource.rid]: {
+              type: "timestampProperty",
+              timestampProperty: { timestampPropertyRid: timestamp.rid },
+            },
+          },
         });
-      },
-    );
-  });
+        expect(datasource.datasource).toMatchObject({
+          type: wireType,
+          [wireType]: {
+            propertyMapping: {
+              [timestamp.rid]: { type: "column", column: "sourceUpdatedAt" },
+            },
+          },
+        });
+      });
+
+      it.each([
+        ["omitted", undefined],
+        ["user edits", { type: "userEdits" }],
+      ] as const)(
+        "uses user edits when the strategy is %s",
+        async (_, strategy) => {
+          const person = await convertPerson(strategy);
+          expect(person.entityMetadata?.editsResolutionStrategies).toEqual({
+            strategies: {},
+          });
+        },
+      );
+    },
+  );
 
   describe("Empty backing Media Sets", () => {
     it("requires opted-in Media Sets to exist before reconciliation", async () => {

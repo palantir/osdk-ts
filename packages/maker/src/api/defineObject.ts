@@ -185,8 +185,8 @@ export function defineObject(
     );
   });
 
-  const baseDatasources = (objectDef.datasources ?? []).filter((ds) =>
-    ["dataset", "stream", "restrictedView"].includes(ds.type),
+  const baseDatasources = (objectDef.datasources ?? []).filter(
+    (ds) => ds.type !== "derived",
   );
   collector.check(
     baseDatasources.length <= 1,
@@ -199,7 +199,8 @@ export function defineObject(
   );
   for (const [index, datasource] of (objectDef.datasources ?? []).entries()) {
     if (
-      datasource.type !== "dataset" ||
+      datasource.type === "derived" ||
+      datasource.type === "stream" ||
       datasource.conflictResolution?.type !== "mostRecentValue"
     )
       continue;
@@ -214,7 +215,7 @@ export function defineObject(
         ),
       {
         code: "validation_error",
-        message: `Object "${objectDef.apiName}" conflictResolution property "${timestampPropertyApiName}" must be a scalar timestamp backed by the dataset datasource.`,
+        message: `Object "${objectDef.apiName}" conflictResolution property "${timestampPropertyApiName}" must be a scalar timestamp backed by this datasource.`,
         path: [
           "datasources",
           index,

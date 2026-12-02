@@ -220,8 +220,8 @@ export function convertObject(
     strategies: {},
   };
   if (
-    baseDatasource?.type === "dataset" &&
-    baseDatasource.conflictResolution?.type === "mostRecentValue"
+    baseDatasource?.type !== "stream" &&
+    baseDatasource?.conflictResolution?.type === "mostRecentValue"
   ) {
     editsResolutionStrategies.strategies[objectDatasource.rid] = {
       type: "timestampProperty",
