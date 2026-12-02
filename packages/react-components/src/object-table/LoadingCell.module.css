@@ -14,6 +14,13 @@
  * limitations under the License.
  */
 
+.osdkLoadingCellWrapper {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: var(--osdk-table-cell-padding);
+}
+
 .osdkLoadingCell {
   height: var(--osdk-table-cell-fontSize);
   border-radius: calc(var(--osdk-surface-border-radius) * 0.5);

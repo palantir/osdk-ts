@@ -100,6 +100,7 @@ async function buildBlueprintCss() {
   const cssFiles = [
     ["core", "blueprint.css"],
     ["select", "blueprint-select.css"],
+    ["table", "table.css"],
   ];
   const contents = await Promise.all(
     cssFiles.map(([packageName, fileName]) => {

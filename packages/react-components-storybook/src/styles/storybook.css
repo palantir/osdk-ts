@@ -179,10 +179,8 @@ body,
 
 /* Row highlight for RowAttributesForStyling story */
 .customTableStyling {
-  tr[data-highlight-row="true"] {
-    --osdk-table-row-bg-default: #f0f8ff;
-    --osdk-table-row-bg-alternate: #e8f4ff;
-    --osdk-table-row-bg-hover: #e0f0ff;
+  [role="gridcell"][data-highlight-row="true"] {
+    background-color: #f0f8ff;
   }
 }
 
@@ -190,10 +188,8 @@ body,
    `data-bp-color-scheme="dark"` attribute that `<OsdkThemeProvider>`
    writes onto the document root. */
 [data-bp-color-scheme="dark"] .customTableStyling {
-  tr[data-highlight-row="true"] {
-    --osdk-table-row-bg-default: #1c2a3a;
-    --osdk-table-row-bg-alternate: #182230;
-    --osdk-table-row-bg-hover: #213548;
+  [role="gridcell"][data-highlight-row="true"] {
+    background-color: #1c2a3a;
   }
 }
 

@@ -33,8 +33,8 @@ components **without** affecting other Blueprint components in your app.
 
 ```css
 :root {
-  /* Override just the OSDK table header */
-  --osdk-table-header-bg: #f5f5f5;
+  /* Override just the OSDK table header menu button */
+  --osdk-table-header-menu-bg: #f5f5f5;
 }
 ```
 
@@ -142,8 +142,8 @@ Create a brand layer that overrides the tokens you care about:
   --osdk-surface-border-radius: 8px;
 
   /* Table-specific overrides */
-  --osdk-table-header-bg: var(--my-brand-surface);
-  --osdk-table-row-bg-hover: var(--my-brand-hover);
+  --osdk-table-header-menu-bg: var(--my-brand-surface);
+  --osdk-table-header-menu-bg-hover: var(--my-brand-hover);
 
   /* Form-specific overrides */
   --osdk-form-section-content-padding-inline: 20px;

@@ -5234,6 +5234,9 @@ importers:
       '@blueprintjs/select':
         specifier: ^6.4.5
         version: 6.4.5(@types/react@18.3.24)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@blueprintjs/table':
+        specifier: ^6.3.5
+        version: 6.3.5(@types/react@18.3.24)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -7534,6 +7537,16 @@ packages:
 
   '@blueprintjs/select@6.4.5':
     resolution: {integrity: sha512-NXt2ELqWyxhKNbsJIT3gjV8qIkAh4V2g57tbdbZ7tSMVO1PdHX4Z5LgkKH+Onrlcbuq4VedlpaI/zp/Voxbrzw==}
+    peerDependencies:
+      '@types/react': ^18.3.24
+      react: 18 || 19
+      react-dom: 18 || 19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@blueprintjs/table@6.3.5':
+    resolution: {integrity: sha512-+kkwzWWXoLCr8hJ5o7WcFZSYkSfiazjosXkPrUFtLsvLlcwUyxw4WxcMO5K1wqKBrVN6Qi0oegbtl+fKq1kWgw==}
     peerDependencies:
       '@types/react': ^18.3.24
       react: 18 || 19
@@ -19822,6 +19835,12 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17 || ^18 || ^19
 
+  react-innertext@1.1.5:
+    resolution: {integrity: sha512-PWAqdqhxhHIv80dT9znP2KvS+hfkbRovFp4zFYHFFlOoQLRiawIic81gKb3U1wEyJZgMwgs3JoLtwryASRWP3Q==}
+    peerDependencies:
+      '@types/react': ^18.3.24
+      react: '>=0.0.0 <=99'
+
   react-is@16.13.1:
     resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
 
@@ -23857,6 +23876,18 @@ snapshots:
       classnames: 2.5.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
+      tslib: 2.6.3
+    optionalDependencies:
+      '@types/react': 18.3.24
+
+  '@blueprintjs/table@6.3.5(@types/react@18.3.24)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@blueprintjs/core': 6.23.3(@types/react@18.3.24)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@blueprintjs/icons': 6.17.0(@types/react@18.3.24)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      classnames: 2.5.1
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+      react-innertext: 1.1.5(@types/react@18.3.24)(react@18.3.1)
       tslib: 2.6.3
     optionalDependencies:
       '@types/react': 18.3.24
@@ -39064,6 +39095,11 @@ snapshots:
 
   react-hook-form@7.71.2(react@18.3.1):
     dependencies:
+      react: 18.3.1
+
+  react-innertext@1.1.5(@types/react@18.3.24)(react@18.3.1):
+    dependencies:
+      '@types/react': 18.3.24
       react: 18.3.1
 
   react-is@16.13.1: {}

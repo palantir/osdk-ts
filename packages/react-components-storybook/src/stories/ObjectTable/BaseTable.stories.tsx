@@ -18,6 +18,7 @@ import type { BaseTableProps } from "@osdk/react-components/object-table";
 import { BaseTable } from "@osdk/react-components/object-table";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type {
+  ColumnDef,
   ColumnPinningState,
   ColumnSizingState,
   SortingState,
@@ -29,6 +30,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 
 import { fauxFoundry } from "../../mocks/fauxFoundry.js";
 
@@ -239,6 +241,93 @@ function MyCustomTable({ data }) {
     });
 
     return <BaseTable {...args} table={table} />;
+  },
+};
+
+export const WithAllHeaderFeatures: Story = {
+  args: {
+    headerMenuFeatureFlags: {
+      showSortingItems: true,
+      showPinningItems: true,
+      showResizeItem: true,
+      showConfigItem: true,
+    },
+  },
+  render: (args) => {
+    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
+      left: [],
+      right: [],
+    });
+    const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
+      {},
+    );
+    const [columnOrder, setColumnOrder] = useState<string[]>([]);
+    const table = useReactTable({
+      data: mockData,
+      columns,
+      getCoreRowModel: getCoreRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      state: {
+        sorting,
+        columnPinning,
+        columnSizing,
+        columnVisibility,
+        columnOrder,
+      },
+      onSortingChange: setSorting,
+      onColumnPinningChange: setColumnPinning,
+      onColumnSizingChange: setColumnSizing,
+      onColumnVisibilityChange: setColumnVisibility,
+      onColumnOrderChange: setColumnOrder,
+      columnResizeMode: "onChange",
+      columnResizeDirection: "ltr",
+    });
+
+    return (
+      <div style={{ height: "400px" }}>
+        <BaseTable {...args} table={table} />
+      </div>
+    );
+  },
+};
+
+export const WithGroupedColumns: Story = {
+  render: (args) => {
+    const groupedColumns: ColumnDef<Person>[] = [
+      {
+        header: "Identity",
+        columns: [
+          { accessorKey: "name", header: "Name" },
+          { accessorKey: "email", header: "Email" },
+        ],
+      },
+      {
+        header: "Work",
+        columns: [
+          { accessorKey: "department", header: "Department" },
+          { accessorKey: "startDate", header: "Start Date" },
+        ],
+      },
+    ];
+    const table = useReactTable({
+      data: mockData,
+      columns: groupedColumns,
+      getCoreRowModel: getCoreRowModel(),
+    });
+
+    return (
+      <div style={{ height: "400px" }}>
+        <BaseTable {...args} table={table} />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("John Smith")).toBeVisible();
+    await expect(canvas.getAllByRole("gridcell").length).toBeGreaterThan(0);
+    await expect(canvasElement.querySelector("table")).toBeNull();
   },
 };
 
@@ -545,6 +634,15 @@ return <BaseTable table={table} isLoading={true} />;
       </div>
     );
   },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector(".bp6-table-container"),
+    ).not.toBeNull();
+    await expect(canvasElement.querySelector("table")).toBeNull();
+    await expect(
+      canvasElement.querySelectorAll(".bp6-skeleton").length,
+    ).toBeGreaterThan(0);
+  },
 };
 
 export const EmptyState: Story = {
@@ -577,6 +675,10 @@ return <BaseTable table={table} />;
       </div>
     );
   },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No Data")).toBeVisible();
+    await expect(canvasElement.querySelector("table")).toBeNull();
+  },
 };
 
 export const ErrorState: Story = {
@@ -602,5 +704,11 @@ export const ErrorState: Story = {
         <BaseTable {...args} table={table} />
       </div>
     );
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText("Error Loading Data: Example error"),
+    ).toBeVisible();
+    await expect(canvasElement.querySelector("table")).toBeNull();
   },
 };

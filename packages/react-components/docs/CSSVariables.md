@@ -1334,114 +1334,56 @@ The switch component also supports additional override tokens via CSS fallback v
 
 ### Table
 
-Styling for table components including headers, rows, and cells.
+Blueprint supplies the ObjectTable grid's default headers, cells, loading skeletons, and resize handles. These OSDK variables style its surrounding controls and the public `LoadingCell` helper.
 
-#### Base Border Properties
+#### Edit Footer Border
 
-| Variable                    | Default Value                              | Description                      |
-| --------------------------- | ------------------------------------------ | -------------------------------- |
-| `--osdk-table-border-color` | `var(--osdk-surface-border-color-default)` | Base color for all table borders |
-| `--osdk-table-border-width` | `var(--osdk-surface-border-width)`         | Base width for all table borders |
+| Variable                    | Default Value                                                         | Description        |
+| --------------------------- | --------------------------------------------------------------------- | ------------------ |
+| `--osdk-table-border-color` | `var(--osdk-surface-border-color-default)`                            | Border color       |
+| `--osdk-table-border-width` | `var(--osdk-surface-border-width)`                                    | Border width       |
+| `--osdk-table-border`       | `var(--osdk-table-border-width) solid var(--osdk-table-border-color)` | Edit footer border |
 
-#### Semantic Border Variables
+#### Public LoadingCell Helper
 
-| Variable                            | Default Value                                                         | Description                           |
-| ----------------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
-| `--osdk-table-border`               | `var(--osdk-table-border-width) solid var(--osdk-table-border-color)` | Base table border (outermost edges)   |
-| `--osdk-table-header-divider`       | `var(--osdk-table-border)`                                            | Vertical divider between header cells |
-| `--osdk-table-cell-divider`         | `var(--osdk-table-border-width) solid transparent`                    | Vertical divider between row cells    |
-| `--osdk-table-row-divider`          | `var(--osdk-table-border)`                                            | Horizontal divider between rows       |
-| `--osdk-table-pinned-column-border` | `var(--osdk-table-border)`                                            | Border for pinned columns             |
-
-#### Header Styling
-
-| Variable                         | Default Value                            | Description                   |
-| -------------------------------- | ---------------------------------------- | ----------------------------- |
-| `--osdk-table-header-height`     | `50px`                                   | Table header row height       |
-| `--osdk-table-header-bg`         | `var(--osdk-background-secondary)`       | Table header background color |
-| `--osdk-table-header-fontWeight` | `var(--osdk-typography-weight-bold)`     | Header text weight            |
-| `--osdk-table-header-fontSize`   | `var(--osdk-typography-size-body-small)` | Header text size              |
-| `--osdk-table-header-color`      | `var(--osdk-typography-color-muted)`     | Header text color             |
-
-#### Row Backgrounds
-
-| Variable                        | Default Value                                                                             | Description                           |
-| ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
-| `--osdk-table-row-bg-default`   | `var(--osdk-background-primary)`                                                          | Default row background                |
-| `--osdk-table-row-bg-alternate` | `var(--osdk-background-tertiary)`                                                         | Alternate row background for striping |
-| `--osdk-table-row-bg-hover`     | `color-mix(in srgb, var(--osdk-intent-primary-rest) 10%, var(--osdk-background-primary))` | Row hover background                  |
-| `--osdk-table-row-bg-active`    | `color-mix(in srgb, var(--osdk-intent-primary-rest) 10%, var(--osdk-background-primary))` | Active/selected row background        |
-
-#### Row Border Colors (Hover/Active States)
-
-| Variable                               | Default Value                     | Description                    |
-| -------------------------------------- | --------------------------------- | ------------------------------ |
-| `--osdk-table-row-border-color-hover`  | `var(--osdk-intent-primary-rest)` | Border color for hovered rows  |
-| `--osdk-table-row-border-color-active` | `var(--osdk-intent-primary-rest)` | Border color for selected rows |
-
-#### Cell Styling
-
-| Variable                     | Default Value                               | Description                                                                                                                                                  |
-| ---------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--osdk-table-cell-padding`  | `0 calc(var(--osdk-surface-spacing) * 2)`   | Cell padding                                                                                                                                                 |
-| `--osdk-table-cell-fontSize` | `var(--osdk-typography-size-body-medium)`   | Cell text size                                                                                                                                               |
-| `--osdk-table-cell-color`    | `var(--osdk-typography-color-default-rest)` | Cell text color                                                                                                                                              |
-| `--osdk-table-cell-bg`       | `inherit`                                   | Background color of the entire `<td>` cell, including the cell padding. Pair with `--osdk-table-cell-input-bg` to also color the inner editable input field. |
-
-#### Editable Cell Styling
-
-| Variable                                | Default Value                                                                    | Description                                                                                                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--osdk-table-cell-editable-border`     | `var(--osdk-surface-border-width) solid var(--osdk-surface-border-color-strong)` | Border for editable cells in edit mode                                                                                                                                        |
-| `--osdk-table-cell-edited-border`       | `var(--osdk-surface-border-width) solid var(--osdk-intent-primary-rest)`         | Border for edited cells with pending changes                                                                                                                                  |
-| `--osdk-table-cell-edited-border-error` | `var(--osdk-surface-border-width) solid var(--osdk-intent-danger-rest)`          | Border for cells with validation errors                                                                                                                                       |
-| `--osdk-table-cell-input-bg`            | `var(--osdk-background-primary)`                                                 | Background of the input field inside an editable cell. Sits inside the cell padding, so `--osdk-table-cell-bg` (or any cell-level background) stays visible around the input. |
-
-#### Edit Container
-
-| Variable                                 | Default Value                                                                 | Description                                |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| `--osdk-table-edit-container-padding`    | `calc(var(--osdk-surface-spacing) * 2) calc(var(--osdk-surface-spacing) * 4)` | Padding for the edit controls container    |
-| `--osdk-table-edit-container-min-height` | `calc(var(--osdk-surface-spacing) * 12)`                                      | Minimum height for edit controls container |
+| Variable                           | Default Value                             | Description                    |
+| ---------------------------------- | ----------------------------------------- | ------------------------------ |
+| `--osdk-table-cell-padding`        | `0 calc(var(--osdk-surface-spacing) * 2)` | Cell padding                   |
+| `--osdk-table-cell-fontSize`       | `var(--osdk-typography-size-body-medium)` | Skeleton height                |
+| `--osdk-table-skeleton-color-from` | `var(--osdk-background-skeleton-from)`    | Skeleton animation start color |
+| `--osdk-table-skeleton-color-to`   | `var(--osdk-background-skeleton-to)`      | Skeleton animation end color   |
 
 #### Header Menu
 
-Styling for the column header dropdown menu.
+| Variable                                | Default Value                                                                     | Description            |
+| --------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
+| `--osdk-table-header-menu-padding`      | `calc(var(--osdk-surface-spacing) * 0.25)`                                        | Menu button padding    |
+| `--osdk-table-header-menu-bg`           | `transparent`                                                                     | Menu button background |
+| `--osdk-table-header-menu-border`       | `var(--osdk-surface-border-width) solid var(--osdk-surface-border-color-default)` | Menu button border     |
+| `--osdk-table-header-menu-color`        | `var(--osdk-typography-color-muted)`                                              | Menu icon color        |
+| `--osdk-table-header-menu-color-active` | `var(--osdk-typography-color-default-rest)`                                       | Active icon color      |
+| `--osdk-table-header-menu-icon-color`   | `var(--osdk-table-header-menu-color)`                                             | Chevron color          |
+| `--osdk-table-header-menu-bg-hover`     | `var(--osdk-surface-background-color-default-hover)`                              | Hover background       |
+| `--osdk-table-header-menu-bg-active`    | `var(--osdk-surface-background-color-default-active)`                             | Active background      |
 
-| Variable                                | Default Value                                                                     | Description                   |
-| --------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
-| `--osdk-table-header-menu-padding`      | `calc(var(--osdk-surface-spacing) * 0.25)`                                        | Menu button padding           |
-| `--osdk-table-header-menu-bg`           | `transparent`                                                                     | Menu button background        |
-| `--osdk-table-header-menu-border`       | `var(--osdk-surface-border-width) solid var(--osdk-surface-border-color-default)` | Menu button border            |
-| `--osdk-table-header-menu-color`        | `var(--osdk-typography-color-muted)`                                              | Menu icon color               |
-| `--osdk-table-header-menu-color-active` | `var(--osdk-typography-color-default-rest)`                                       | Menu icon active color        |
-| `--osdk-table-header-menu-icon-color`   | `var(--osdk-table-header-menu-color)`                                             | Menu icon color (chevron)     |
-| `--osdk-table-header-menu-bg-hover`     | `var(--osdk-surface-background-color-default-hover)`                              | Menu button hover background  |
-| `--osdk-table-header-menu-bg-active`    | `var(--osdk-surface-background-color-default-active)`                             | Menu button active background |
+#### Inline Editing
 
-#### Resizer
-
-Styling for column resize handles.
-
-| Variable                            | Default Value                        | Description                |
-| ----------------------------------- | ------------------------------------ | -------------------------- |
-| `--osdk-table-resizer-color-hover`  | `var(--osdk-custom-color-primary-1)` | Resize handle hover color  |
-| `--osdk-table-resizer-color-active` | `var(--osdk-intent-primary-rest)`    | Resize handle active color |
-
-#### Skeleton Loading
-
-| Variable                           | Default Value                          | Description                    |
-| ---------------------------------- | -------------------------------------- | ------------------------------ |
-| `--osdk-table-skeleton-color-from` | `var(--osdk-background-skeleton-from)` | Skeleton animation start color |
-| `--osdk-table-skeleton-color-to`   | `var(--osdk-background-skeleton-to)`   | Skeleton animation end color   |
+| Variable                                 | Default Value                                                                    | Description                |
+| ---------------------------------------- | -------------------------------------------------------------------------------- | -------------------------- |
+| `--osdk-table-cell-editable-border`      | `var(--osdk-surface-border-width) solid var(--osdk-surface-border-color-strong)` | Editable cell border       |
+| `--osdk-table-cell-edited-border`        | `var(--osdk-surface-border-width) solid var(--osdk-intent-primary-rest)`         | Pending edit border        |
+| `--osdk-table-cell-edited-border-error`  | `var(--osdk-surface-border-width) solid var(--osdk-intent-danger-rest)`          | Validation error border    |
+| `--osdk-table-cell-input-bg`             | `var(--osdk-background-primary)`                                                 | Editable input background  |
+| `--osdk-table-edit-container-padding`    | `calc(var(--osdk-surface-spacing) * 2) calc(var(--osdk-surface-spacing) * 4)`    | Edit footer padding        |
+| `--osdk-table-edit-container-min-height` | `calc(var(--osdk-surface-spacing) * 12)`                                         | Edit footer minimum height |
 
 #### Column Config Dialog
 
-| Variable                                        | Default Value                      | Description                             |
-| ----------------------------------------------- | ---------------------------------- | --------------------------------------- |
-| `--osdk-table-column-config-dialog-min-width`   | `800px`                            | Minimum width for column config dialog  |
-| `--osdk-table-column-config-dialog-min-height`  | `400px`                            | Minimum height for column config dialog |
-| `--osdk-table-column-config-visible-columns-bg` | `var(--osdk-background-secondary)` | Background for visible columns section  |
+| Variable                                        | Default Value                      | Description                |
+| ----------------------------------------------- | ---------------------------------- | -------------------------- |
+| `--osdk-table-column-config-dialog-min-width`   | `800px`                            | Dialog minimum width       |
+| `--osdk-table-column-config-dialog-min-height`  | `400px`                            | Dialog minimum height      |
+| `--osdk-table-column-config-visible-columns-bg` | `var(--osdk-background-secondary)` | Visible columns background |
 
 ### Time Picker
 
@@ -1583,8 +1525,7 @@ To create a custom theme, override the tokens at the appropriate level. You can 
 @layer custom.theme {
   :root {
     /* Change table styling */
-    --osdk-table-header-bg: #f0f0f0;
-    --osdk-table-row-bg-default: white;
+    --osdk-table-header-menu-bg: #f0f0f0;
     --osdk-table-border-color: #e0e0e0;
 
     /* Customize editable table styling */
@@ -1659,7 +1600,7 @@ To customize dark-mode tokens beyond the defaults, declare your overrides in a h
 @layer user.theme {
   [data-bp-color-scheme="dark"] {
     --osdk-background-primary: #0a0a0a;
-    --osdk-table-row-bg-alternate: #161616;
+    --osdk-table-header-menu-bg: #161616;
   }
 }
 ```

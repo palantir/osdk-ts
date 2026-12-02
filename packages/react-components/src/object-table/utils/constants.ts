@@ -16,17 +16,11 @@
 
 export const SELECTION_COLUMN_ID = "__selection__";
 
-export const DEFAULT_COLUMN_WIDTH = 80;
-
 export const DEFAULT_ROW_HEIGHT = 40;
 
 export const DEFAULT_LOADING_COLUMN_WIDTH = 120;
 
 export const MIN_LOADING_ROWS = 5;
-
-export const SCROLL_FETCH_THRESHOLD = 100;
-
-export const VIRTUALIZER_OVERSCAN = 5;
 
 export const DEFAULT_PAGE_SIZE = 50;
 

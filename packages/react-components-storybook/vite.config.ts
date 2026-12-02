@@ -24,6 +24,7 @@ export default defineConfig({
     // Keep date-fns v2 (react-components) and v4 (faux) separate during resolution.
     exclude: ["date-fns"],
     include: [
+      "@blueprintjs/table",
       "react",
       "react-dom",
       "react-dom/client",
