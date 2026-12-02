@@ -46,7 +46,7 @@ import type {
 type ParameterRid = string;
 import { createHash } from "crypto";
 
-import type { OntologyDefinition, ResourceLocator } from "@osdk/maker";
+import type { OntologyDefinition } from "@osdk/maker";
 import invariant from "tiny-invariant";
 
 import { toBlockShapeId } from "../cli/marketplaceSerialization/CodeBlockSpec.js";
@@ -180,7 +180,7 @@ export interface OntologyRidGenerator {
     branchId: string,
   ): DatasetDatasourceLocator;
   generateStreamLocator(
-    reference: ResourceLocator,
+    streamName: string,
     columnNames: Set<string>,
   ): StreamLocator;
   generateRestrictedViewLocator(
@@ -559,14 +559,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   private readonly objectTypeIds: BiMap<ReadableId, string>;
   private readonly randomnessUuid?: string;
 
-  constructor(
-    importedTypes: OntologyDefinition,
-    randomnessUuid?: string,
-    private readonly streamApiNamesById: ReadonlyMap<
-      string,
-      string
-    > = new Map(),
-  ) {
+  constructor(importedTypes: OntologyDefinition, randomnessUuid?: string) {
     this.objectTypeRids = BiMapImpl.create();
 
     Object.entries(importedTypes.OBJECT_TYPE)
@@ -1066,18 +1059,10 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   }
 
   generateStreamLocator(
-    reference: ResourceLocator,
+    streamName: string,
     columnNames: Set<string>,
   ): StreamLocator {
-    const apiName =
-      reference.type === "apiName"
-        ? reference.apiName
-        : this.streamApiNamesById.get(reference.id);
-    invariant(
-      apiName !== undefined,
-      "Stream reference must be resolved before conversion",
-    );
-    const readableId = ReadableIdGenerator.getForStream(apiName);
+    const readableId = ReadableIdGenerator.getForStream(streamName);
     const streamLocatorRid = `ri.ontology-metadata.temp.stream.${this.hashString(readableId)}`;
     const branchId = "main";
 
@@ -1097,7 +1082,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     // Register column shapes
     columnNames.forEach((name) => {
       this.columnShapes.put(
-        ReadableIdGenerator.getForStreamColumn(apiName, name),
+        ReadableIdGenerator.getForStreamColumn(streamName, name),
         {
           datasource: marketplaceLocator,
           name,

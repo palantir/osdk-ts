@@ -157,7 +157,6 @@ export async function defineOntologyV2(
   const ridGenerator = new OntologyRidGeneratorImpl(
     importedTypes,
     randomnessKey,
-    new Map(streams.map((stream) => [stream.id, stream.apiName])),
   );
   const ontologyIr = convertOntologyDefinition(
     ontologyDefinition,
@@ -218,14 +217,11 @@ export async function defineOntologyV2(
   for (const stream of streams) {
     const mappings = [
       {
-        input: ReadableIdGenerator.getForStream(stream.apiName),
+        input: ReadableIdGenerator.getForStream(stream.id),
         output: ReadableIdGenerator.getForStreamOutput(stream.id),
       },
       ...stream.schema.fields.map((field) => ({
-        input: ReadableIdGenerator.getForStreamColumn(
-          stream.apiName,
-          field.name,
-        ),
+        input: ReadableIdGenerator.getForStreamColumn(stream.id, field.name),
         output: ReadableIdGenerator.getForStreamColumnOutput(
           stream.id,
           field.name,

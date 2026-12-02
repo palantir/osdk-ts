@@ -161,40 +161,92 @@ describe("managed streams", () => {
     },
   );
 
-  it.each(["declaration", "carried snapshot", "implicit input"])(
+  it.each(["declaration", "carried snapshot"])(
     "rejects API names that collide with a %s",
     (source) => {
-      if (source === "implicit input") {
-        defineObject(object({ datasources: [{ type: "stream" }] }));
-      } else {
-        const snapshot = defineStream({
-          id: "first",
-          apiName: "com.example.Plan",
-        });
-        if (source === "carried snapshot")
-          initializeOntologyState("com.example.");
-        defineStreamBackedObject(snapshot);
-      }
+      const snapshot = defineStream({ id: "first", apiName: "shared" });
+      if (source === "carried snapshot")
+        initializeOntologyState("com.example.");
+      defineStreamBackedObject(snapshot);
       defineStream({
-        id: "com.example.Plan",
+        id: "second",
+        apiName: "shared",
         schema: { fields: [streamField("id")] },
       });
       expect(resolve).toThrowError(
         expect.objectContaining({
           issues: [
+            expect.objectContaining({ code: "duplicate_stream_api_name" }),
+          ],
+        }),
+      );
+    },
+  );
+
+  it("does not use API-name metadata to identify installation inputs", () => {
+    defineObject(object({ datasources: [{ type: "stream" }] }));
+    defineStreamBackedObject(
+      defineStream({ id: "updates", apiName: "com.example.Plan" }),
+      { apiName: "Other" },
+    );
+    expect(resolve()).toMatchObject([
+      { id: "updates", apiName: "com.example.Plan" },
+    ]);
+  });
+
+  it.each([false, true])(
+    "rejects output resource/column collisions, including unbound streams (reverse: %s)",
+    (reverse) => {
+      const ids = ["orders", "column-orders-id"];
+      if (reverse) ids.reverse();
+      for (const [index, id] of ids.entries()) {
+        defineStream({
+          id,
+          apiName: `metadata${index}`,
+          schema: { fields: [streamField("id")] },
+        });
+      }
+      expect(resolve).toThrowError(
+        expect.objectContaining({
+          issues: [
             expect.objectContaining({
-              code: "duplicate_stream_api_name",
-              path: [
-                "streams",
-                source === "carried snapshot" ? "first" : "com.example.Plan",
-                "apiName",
-              ],
+              code: "duplicate_stream_readable_id",
+              message: expect.stringContaining(
+                "produced-stream-column-orders-id",
+              ),
             }),
           ],
         }),
       );
     },
   );
+
+  it.each(["com.example.Plan", "column-com.example.Plan-id"])(
+    "rejects managed input %s that collides with an implicit stream input",
+    (id) => {
+      defineObject(object({ datasources: [{ type: "stream" }] }));
+      defineStreamBackedObject(defineStream({ id }), { apiName: "Other" });
+      expect(resolve).toThrowError(
+        expect.objectContaining({
+          issues: expect.arrayContaining([
+            expect.objectContaining({
+              code: "duplicate_stream_readable_id",
+              message: expect.stringContaining(`stream-datasource-${id}`),
+            }),
+          ]),
+        }),
+      );
+    },
+  );
+
+  it("does not conflate input and output readable-ID namespaces", () => {
+    defineObject(object({ datasources: [{ type: "stream" }] }));
+    defineStream({
+      id: "column-com.example.Plan-id",
+      schema: { fields: [streamField("id")] },
+    });
+    expect(resolve()).toHaveLength(1);
+  });
 
   it("rejects a carried snapshot that conflicts with the current build's declaration", () => {
     const previous = defineStream({ id: "updates", partitionsCount: 2 });

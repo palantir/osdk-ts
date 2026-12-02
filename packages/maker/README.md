@@ -591,8 +591,6 @@ import { defineObject, defineStream } from "@osdk/maker";
 const updates = defineStream({
   // The stable stream ID, do not change.
   id: "event-updates",
-  // Optional input name; defaults to id.
-  apiName: "eventUpdates",
   streamType: "HIGH_THROUGHPUT",
   partitionsCount: 4,
   compressed: true,
@@ -626,7 +624,9 @@ defineObject({
 });
 ```
 
-Stream output shapes use the stable `id`; input shapes use `apiName`, which defaults to `id`. Stream API names must be unique within the package, including implicit stream inputs named after their object type. Changing `apiName` changes the input contract without changing the resource's output identity.
+Managed stream input and output shapes use the stable `id`. The optional `apiName` defaults to `id` and must be unique among declared streams, but changing it does not change resource identity, readable IDs, or input mappings. Implicit installation inputs remain named after their object type.
+
+Stream and column readable IDs must not collide. For example, stream `column-orders-id` conflicts with column `id` of stream `orders`. Maker rejects these collisions before packaging; choose a different stable stream ID.
 
 Passing the snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Explicit stream references currently support only package-local IDs. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
 

@@ -257,7 +257,7 @@ export const legacyBadge = defineObject({
 | `type` | Options | Description |
 | --- | --- | --- |
 | `"dataset"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A dataset backs the properties. |
-| `"stream"` | `retentionPeriod?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. |
+| `"stream"` | `stream?`, `propertyMapping?`, `retentionPeriod?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. See [Managed streams](#managed-streams) to declare the backing stream. |
 | `"restrictedView"` | | A restricted view backs the properties. |
 | `"direct"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A direct source backs the properties. |
 | `"derived"` | `linkDefinition`, `propertyMapping` | Properties computed from linked objects. See [Derived properties](#derived-properties). |
@@ -278,6 +278,49 @@ export const badgeScan = defineObject({
   datasources: [{ type: "stream", retentionPeriod: "P90D" }],
 });
 ```
+
+### Managed streams
+
+Use `defineStream` from `@osdk/maker` to declare a stream and pass its snapshot to a stream datasource. With `@osdk/maker-experimental`, Maker writes resolved definitions to `build/maker-resource-definitions.json`; the Foundry CLI generates and packages the stream blocks.
+
+```ts title=".ontology/ontology.mts"
+import { defineObject, defineStream } from "@osdk/maker";
+
+const employeeUpdates = defineStream({
+  id: "employee-updates",
+  streamType: "HIGH_THROUGHPUT",
+  partitionsCount: 4,
+});
+
+export const employee = defineObject({
+  apiName: "Employee",
+  displayName: "Employee",
+  pluralDisplayName: "Employees",
+  primaryKeyPropertyApiName: "employeeId",
+  titlePropertyApiName: "employeeId",
+  properties: {
+    employeeId: { type: "string", nullability: { noNulls: true, noEmptyCollections: false } },
+    updatedAt: { type: "timestamp" },
+    note: { type: "string", editOnly: true },
+  },
+  datasources: [{
+    type: "stream",
+    stream: employeeUpdates,
+    propertyMapping: {
+      employeeId: { type: "column", column: "employee_id" },
+      updatedAt: { type: "column", column: "updated_at" },
+    },
+  }],
+});
+```
+
+Keep `id` stable: both input and output readable IDs use it. Optional `apiName` metadata defaults to `id` and must be unique among declared streams; renaming it does not change the stream's identity, shapes, or mappings. Maker rejects IDs whose generated resource or column readable IDs collide, such as stream `column-orders-id` and column `id` of stream `orders`.
+
+Omit `schema.fields` to infer columns from the bound object's non-derived, non-edit-only properties. Columns use property API names unless you supply `propertyMapping`; `nullability.noNulls` determines column nullability. A managed stream can back only one object type. Unbound streams need explicit schema fields.
+
+If you supply `schema.fields`, map every non-derived, non-edit-only property, even when its column has the same name. Decimal fields require precision and scale. Struct mappings use `{ type: "struct", column, fields }`, with `fields` mapping backing field names to `{ apiName: objectStructFieldName }`. Edit-only properties have no column; you can also mark a mapping `{ type: "editOnly" }` explicitly.
+
+Passing a snapshot carries its declaration across ontology builds. Use `stream: { type: "id", id: "employee-updates" }` to reference a stream declared elsewhere in the same build, including a forward declaration. Omitting `stream` preserves the existing installation input named after the object type and does not create a stream. Managed streams cannot use `includeEmptyBackingDatasource`.
 
 ### Property security
 

@@ -22,9 +22,6 @@ packages/*/reports/
 .env.test.local
 .env.production.local
 
-# Groove extension
-.groove*
-
 # direnv
 .envrc
 

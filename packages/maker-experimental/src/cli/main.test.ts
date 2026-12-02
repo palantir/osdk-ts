@@ -239,25 +239,25 @@ describe("main resource-definition handoff", () => {
       expect(blocks.map((block) => block.block_type)).toEqual(["ONTOLOGY"]);
       const [ontology] = blocks;
       expect(ontology.inputs).toHaveProperty(
-        [`stream-datasource-${apiName}`, "type"],
+        [`stream-datasource-${configuration.id}`, "type"],
         "tabularDatasource",
       );
       for (const column of ["id", "updatedAt", "deleted"]) {
         expect(ontology.inputs).toHaveProperty(
-          [`stream-datasource-column-${apiName}-${column}`, "type"],
+          [`stream-datasource-column-${configuration.id}-${column}`, "type"],
           "datasourceColumn",
         );
       }
       expect(ontology.inputs).not.toHaveProperty([
-        `stream-datasource-column-${apiName}-unused`,
+        `stream-datasource-column-${configuration.id}-unused`,
       ]);
       expect(ontology.input_mapping_entries).toEqual([
         {
-          input: `stream-datasource-${apiName}`,
+          input: `stream-datasource-${configuration.id}`,
           output: "produced-stream-plan-updates",
         },
         ...["id", "updatedAt", "deleted"].map((column) => ({
-          input: `stream-datasource-column-${apiName}-${column}`,
+          input: `stream-datasource-column-${configuration.id}-${column}`,
           output: `produced-stream-column-plan-updates-${column}`,
         })),
       ]);

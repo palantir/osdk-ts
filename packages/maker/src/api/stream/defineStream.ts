@@ -47,7 +47,9 @@ export interface StreamDefinition extends Omit<
    * The stable stream ID. Changing this will result in a new Stream being created.
    */
   id: string;
-  /** The stream input name. Defaults to id. */
+  /**
+   * Optional API name.
+   */
   apiName?: string;
   /**
    * If the schema fields are omitted, the fields are derived automatically when used to back an object type.
@@ -155,16 +157,13 @@ export function resolveStreams(
 
   const declarations = new Map(streamsRegister);
   const bindings = new Map<string, ObjectType[]>();
-  const inputNames = new Set<string>();
+  const apiNames = new Set<string>();
   for (const object of objects) {
     for (const datasource of object.datasources ?? []) {
       if (datasource.type !== "stream") continue;
       const stream = datasource.stream;
       // Without an explicit reference, the existing stream datasource is an installation input.
-      if (stream === undefined) {
-        inputNames.add(object.apiName);
-        continue;
-      }
+      if (stream === undefined) continue;
 
       const locator = getResourceLocator(stream);
       if (locator.type !== "id") continue;
@@ -198,12 +197,12 @@ export function resolveStreams(
   }
   const resolved: ResolvedStreamDefinition[] = [];
   for (const [id, definition] of declarations) {
-    check(!inputNames.has(definition.apiName), {
+    check(!apiNames.has(definition.apiName), {
       code: "duplicate_stream_api_name",
-      message: `Stream input name "${definition.apiName}" is already used`,
+      message: `Stream API name "${definition.apiName}" is already used`,
       path: ["streams", id, "apiName"],
     });
-    inputNames.add(definition.apiName);
+    apiNames.add(definition.apiName);
     const consumers = bindings.get(id) ?? [];
     check(consumers.length <= 1, {
       code: "shared_stream",
@@ -231,8 +230,76 @@ export function resolveStreams(
     validateStreamColumns(id, fields, inferred ?? [], collector);
     resolved.push({ ...definition, schema });
   }
+  validateStreamReadableIds(resolved, objects, collector);
   collector.throwIfAnyIssues();
   return resolved;
+}
+
+function validateStreamReadableIds(
+  streams: ResolvedStreamDefinition[],
+  objects: ObjectType[],
+  collector: MakerValidationIssueCollector,
+): void {
+  const readableIds = new Map<string, string>();
+  const register = (
+    prefix: "stream-datasource" | "produced-stream",
+    id: string,
+    columns: Iterable<string>,
+    path: MakerValidationIssue["path"],
+  ): void => {
+    // These prefixes are shared with Marketplace packaging and the CLI. A stream ID
+    // starting with "column-" can otherwise alias another stream's column shape.
+    for (const readableId of [
+      `${prefix}-${id}`,
+      ...Array.from(
+        new Set(columns),
+        (column) => `${prefix}-column-${id}-${column}`,
+      ),
+    ]) {
+      const previous = readableIds.get(readableId);
+      collector.check(previous === undefined, {
+        code: "duplicate_stream_readable_id",
+        message: `Stream "${id}" and stream "${previous}" generate the same readable ID "${readableId}"`,
+        path,
+        suggestion: "Choose a different stable stream ID.",
+      });
+      readableIds.set(readableId, id);
+    }
+  };
+
+  for (const stream of streams) {
+    register(
+      "produced-stream",
+      stream.id,
+      stream.schema.fields.map((field) => field.name),
+      ["streams", stream.id, "id"],
+    );
+  }
+  for (const object of objects) {
+    const derived = new Set(
+      object.datasources?.flatMap((datasource) =>
+        datasource.type === "derived"
+          ? Object.keys(datasource.propertyMapping)
+          : [],
+      ),
+    );
+    for (const [index, datasource] of (object.datasources ?? []).entries()) {
+      if (datasource.type !== "stream") continue;
+      const locator =
+        datasource.stream && getResourceLocator(datasource.stream);
+      const columns = (object.properties ?? []).flatMap((property) => {
+        if (derived.has(property.apiName)) return [];
+        const mapping = getStreamPropertyMapping(property, datasource);
+        return mapping.type === "editOnly" ? [] : [mapping.column];
+      });
+      register(
+        "stream-datasource",
+        locator?.type === "id" ? locator.id : object.apiName,
+        columns,
+        ["objects", object.apiName, "datasources", index],
+      );
+    }
+  }
 }
 
 /**

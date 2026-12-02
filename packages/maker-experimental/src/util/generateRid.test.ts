@@ -32,18 +32,14 @@ const emptyOntology: OntologyDefinition = {
 };
 
 describe("OntologyRidGeneratorImpl.generateStreamLocator", () => {
-  it("resolves local IDs to API names when registering stream and column inputs", () => {
-    const generator = new OntologyRidGeneratorImpl(
-      emptyOntology,
-      undefined,
-      new Map([["stable-id", "updates"]]),
-    );
+  it("uses stable IDs when registering managed stream and column inputs", () => {
+    const generator = new OntologyRidGeneratorImpl(emptyOntology);
     const locator = generator.generateStreamLocator(
-      { type: "id", id: "stable-id" },
+      "stable-id",
       new Set(["id"]),
     );
-    const readableId = ReadableIdGenerator.getForStream("updates");
-    expect(readableId).toBe("stream-datasource-updates");
+    const readableId = ReadableIdGenerator.getForStream("stable-id");
+    expect(readableId).toBe("stream-datasource-stable-id");
     expect(locator.streamLocatorRid).toBe(
       `ri.ontology-metadata.temp.stream.${generator.hashString(readableId)}`,
     );
@@ -54,14 +50,8 @@ describe("OntologyRidGeneratorImpl.generateStreamLocator", () => {
     expect(
       generator
         .getColumnShapes()
-        .get(ReadableIdGenerator.getForStreamColumn("updates", "id")),
+        .get(ReadableIdGenerator.getForStreamColumn("stable-id", "id")),
     ).toMatchObject({ name: "id" });
-    expect(
-      generator.generateStreamLocator(
-        { type: "apiName", apiName: "updates" },
-        new Set(["id"]),
-      ),
-    ).toEqual(locator);
   });
 });
 

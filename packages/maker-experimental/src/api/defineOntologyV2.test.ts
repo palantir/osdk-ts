@@ -124,39 +124,80 @@ describe("defineOntologyV2 stream inputs", () => {
     ]);
   });
 
-  it("resolves forward ID references and preserves outputs across API-name changes", async () => {
-    for (const apiName of ["original", "renamed"]) {
-      const result = await defineOntologyV2(
-        "com.example.",
-        () => {
-          defineObject({
-            ...definition,
-            datasources: [
-              { type: "stream", stream: { type: "id", id: "stable-id" } },
-            ],
-          });
-          defineStream({ id: "stable-id", apiName });
-        },
-        undefined,
-        undefined,
-        undefined,
-        "stable-key",
-      );
-      const mappings = result.shapes.inputMappings;
-      expect(mappings).toEqual([
-        {
-          input: `stream-datasource-${apiName}`,
-          output: "produced-stream-stable-id",
-        },
-        ...["id", "updatedAt"].map((column) => ({
-          input: `stream-datasource-column-${apiName}-${column}`,
-          output: `produced-stream-column-stable-id-${column}`,
-        })),
-      ]);
-      for (const { input } of mappings) {
-        expect(result.shapes.inputShapes.has(input)).toBe(true);
+  it.each(["snapshot", "id"] as const)(
+    "preserves all shapes and RIDs across API-name changes (%s)",
+    async (reference) => {
+      let previous: Awaited<ReturnType<typeof defineOntologyV2>> | undefined;
+      for (const apiName of ["original", "renamed"]) {
+        const result = await defineOntologyV2(
+          "com.example.",
+          () => {
+            const stream =
+              reference === "snapshot"
+                ? defineStream({ id: "stable-id", apiName })
+                : { type: "id" as const, id: "stable-id" };
+            defineObject({
+              ...definition,
+              datasources: [{ type: "stream", stream }],
+            });
+            if (reference === "id") defineStream({ id: "stable-id", apiName });
+          },
+          undefined,
+          undefined,
+          undefined,
+          "stable-key",
+        );
+        const mappings = result.shapes.inputMappings;
+        expect(mappings).toEqual([
+          {
+            input: "stream-datasource-stable-id",
+            output: "produced-stream-stable-id",
+          },
+          ...["id", "updatedAt"].map((column) => ({
+            input: `stream-datasource-column-stable-id-${column}`,
+            output: `produced-stream-column-stable-id-${column}`,
+          })),
+        ]);
+        for (const { input } of mappings) {
+          expect(result.shapes.inputShapes.has(input)).toBe(true);
+        }
+        if (previous) {
+          expect(result.shapes).toEqual(previous.shapes);
+          expect(result.ontologyIr).toEqual(previous.ontologyIr);
+          expect(result.blockDataAddOn).toEqual(previous.blockDataAddOn);
+        }
+        previous = result;
       }
-    }
+    },
+  );
+
+  it("rejects ambiguous readable IDs before packaging stream shapes", async () => {
+    await expect(
+      defineOntologyV2("com.example.", () => {
+        defineObject({
+          ...definition,
+          datasources: [
+            { type: "stream", stream: defineStream({ id: "orders" }) },
+          ],
+        });
+        defineObject({
+          ...definition,
+          apiName: "Other",
+          datasources: [
+            {
+              type: "stream",
+              stream: defineStream({ id: "column-orders-id" }),
+            },
+          ],
+        });
+      }),
+    ).rejects.toMatchObject({
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "duplicate_stream_readable_id",
+        }),
+      ]),
+    });
   });
 
   it.each(["CLOUD", "EDGE"] as const)(
@@ -284,9 +325,9 @@ describe("defineOntologyV2 stream inputs", () => {
       expect(
         await generateDirectDatasourceBlockResult(object, buildDir),
       ).toBeUndefined();
-      const reference = result.streams[0].apiName;
+      const reference = result.streams[0].id;
       const resourceInput = ReadableIdGenerator.getForStream(reference);
-      expect(resourceInput).toBe("stream-datasource-eventUpdates");
+      expect(resourceInput).toBe("stream-datasource-updates");
       expect(result.shapes.inputShapes.get(resourceInput)?.type).toBe(
         "tabularDatasource",
       );
@@ -302,9 +343,7 @@ describe("defineOntologyV2 stream inputs", () => {
           reference,
           field.name,
         );
-        expect(input).toBe(
-          `stream-datasource-column-eventUpdates-${field.name}`,
-        );
+        expect(input).toBe(`stream-datasource-column-updates-${field.name}`);
         expect(result.shapes.inputMappings).toContainEqual({
           input,
           output: `produced-stream-column-updates-${field.name}`,
