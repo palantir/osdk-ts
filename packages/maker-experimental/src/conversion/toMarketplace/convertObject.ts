@@ -57,6 +57,10 @@ import {
 } from "./convertDatasourceDefinition.js";
 import { convertObjectPropertyType } from "./convertObjectPropertyType.js";
 
+type EditsResolutionStrategies = NonNullable<
+  MarketplaceObjectTypeEntityMetadata["editsResolutionStrategies"]
+>;
+
 /**
  * Maps the selected side of a concrete link type to its wire representation.
  * The side identifies where traversal of the implemented interface link begins.
@@ -212,6 +216,23 @@ export function convertObject(
     mandatoryInputGroup,
     baseDatasource?.markingConstraints,
   );
+  const editsResolutionStrategies: EditsResolutionStrategies = {
+    strategies: {},
+  };
+  if (
+    baseDatasource?.type !== "stream" &&
+    baseDatasource?.conflictResolution?.type === "mostRecentValue"
+  ) {
+    editsResolutionStrategies.strategies[objectDatasource.rid] = {
+      type: "timestampProperty",
+      timestampProperty: {
+        timestampPropertyRid: ridGenerator.generatePropertyRid(
+          baseDatasource.conflictResolution.timestampPropertyApiName,
+          objectType.apiName,
+        ),
+      },
+    };
+  }
 
   const implementations = objectType.implementsInterfaces ?? [];
 
@@ -392,7 +413,11 @@ export function convertObject(
           ],
         }
       : {}),
-    entityMetadata: buildEntityMetadata(objectType, ridGenerator),
+    entityMetadata: buildEntityMetadata(
+      objectType,
+      ridGenerator,
+      editsResolutionStrategies,
+    ),
     propertySecurityGroupPackagingVersion: { type: "v2", v2: {} },
     schemaMigrations: undefined,
     writebackDatasets: [],
@@ -706,6 +731,7 @@ function buildAggregation(
 function buildEntityMetadata(
   objectType: ObjectType,
   ridGenerator: OntologyRidGenerator,
+  editsResolutionStrategies: EditsResolutionStrategies,
 ): MarketplaceObjectTypeEntityMetadata {
   const metadata = {
     arePatchesEnabled: objectType.editsEnabled ?? false,
@@ -720,7 +746,7 @@ function buildEntityMetadata(
         },
       },
     },
-    editsResolutionStrategies: { strategies: {} },
+    editsResolutionStrategies,
     targetStorageBackend: { type: "objectStorageV2", objectStorageV2: {} },
     editsHistory: convertEditsHistory(
       ridGenerator,

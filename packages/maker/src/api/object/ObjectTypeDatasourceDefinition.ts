@@ -32,10 +32,18 @@ export type ObjectTypeDatasourceDefinition =
 
 export interface ObjectTypeDatasourceDefinition_dataset {
   type: "dataset";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   objectSecurityPolicy?: ObjectSecurityPolicy;
   propertySecurityGroups?: Array<PropertySecurityGroup>;
 }
+
+export type ObjectTypeDatasourceConflictResolution =
+  | { type: "userEdits" }
+  | {
+      type: "mostRecentValue";
+      timestampPropertyApiName: ObjectTypeFieldApiName;
+    };
 
 /**
  * Settings for the marking-value constraints on a datasource, not read-access
@@ -91,6 +99,7 @@ export interface ObjectTypeDatasourceDefinition_stream {
 
 export interface ObjectTypeDatasourceDefinition_restrictedView {
   type: "restrictedView";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
 }
 
@@ -121,6 +130,7 @@ export type DerivedPropertyAggregation =
 
 export interface ObjectTypeDatasourceDefinition_direct {
   type: "direct";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   objectSecurityPolicy?: ObjectSecurityPolicy;
   propertySecurityGroups?: Array<PropertySecurityGroup>;
