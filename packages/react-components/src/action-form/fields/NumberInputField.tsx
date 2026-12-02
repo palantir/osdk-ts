@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import { ChevronDown, ChevronUp } from "@blueprintjs/icons";
 import React, { useCallback, useState } from "react";
 
+import { Input } from "../../base-components/input/Input.js";
 import type { NumberInputFieldProps } from "../FormFieldApi.js";
 
 import styles from "./NumberInputField.module.css";

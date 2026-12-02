@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
 import React from "react";
 
+import { Input } from "../../base-components/input/Input.js";
 import type { TextInputFieldProps } from "../FormFieldApi.js";
 
 import styles from "./BaseInput.module.css";

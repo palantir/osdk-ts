@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +33,32 @@ const USERS: User[] = [
 
 describe("Select", () => {
   afterEach(cleanup);
+
+  it("opens and selects an option with the keyboard", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Select.Root<string> defaultValue={null} onValueChange={onValueChange}>
+        <Select.Trigger />
+        <Select.Portal>
+          <Select.Positioner>
+            <Select.Popup>
+              <Select.Item value="Alice">Alice</Select.Item>
+              <Select.Item value="Bob">Bob</Select.Item>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Portal>
+      </Select.Root>,
+    );
+
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+    const firstOption = await screen.findByRole("option", { name: "Alice" });
+    fireEvent.keyDown(firstOption, { key: "ArrowDown" });
+    const secondOption = screen.getByRole("option", { name: "Bob" });
+    expect(document.activeElement).toBe(secondOption);
+    fireEvent.keyDown(secondOption, { key: "Enter" });
+    expect(onValueChange).toHaveBeenCalledWith("Bob");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
 
   describe("object values with isItemEqualToValue", () => {
     it("selects an item using structural equality via isItemEqualToValue", () => {

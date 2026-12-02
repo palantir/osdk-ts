@@ -15,36 +15,37 @@
  */
 
 import {
-  Switch as BaseUISwitch,
-  type SwitchRootProps,
-  type SwitchThumbProps,
-} from "@base-ui/react/switch";
+  Switch as BlueprintSwitch,
+  type SwitchProps as BlueprintSwitchProps,
+} from "@blueprintjs/core";
 import classnames from "classnames";
-import React from "react";
+import React, { useCallback } from "react";
 
 import styles from "./Switch.module.css";
 
-interface SwitchProps extends Omit<SwitchRootProps, "className"> {
-  className?: string;
-  thumbProps?: Omit<SwitchThumbProps, "className"> & {
-    className?: string;
-  };
+interface SwitchProps extends Omit<BlueprintSwitchProps, "onChange"> {
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export function Switch({
   className,
-  thumbProps,
+  onCheckedChange,
   ...rest
 }: SwitchProps): React.ReactElement {
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      onCheckedChange?.(event.currentTarget.checked);
+    },
+    [onCheckedChange],
+  );
+
   return (
-    <BaseUISwitch.Root
-      className={classnames(styles.osdkSwitchRoot, className)}
+    <BlueprintSwitch
       {...rest}
-    >
-      <BaseUISwitch.Thumb
-        {...thumbProps}
-        className={classnames(styles.osdkSwitchThumb, thumbProps?.className)}
-      />
-    </BaseUISwitch.Root>
+      className={classnames(styles.osdkSwitchRoot, className)}
+      onChange={handleChange}
+      role="switch"
+      tagName="span"
+    />
   );
 }

@@ -128,7 +128,11 @@ function MultiSelectInputInner({
       <>
         {selectedItems.map((value) => {
           return (
-            <Combobox.Chip key={value} aria-label={getOptionLabelText(value)}>
+            <Combobox.Chip
+              key={value}
+              value={value}
+              aria-label={getOptionLabelText(value)}
+            >
               <OptionLabel value={value} renderValue={renderValue} />
               <Combobox.ChipRemove />
             </Combobox.Chip>
@@ -182,11 +186,17 @@ function MultiSelectInputInner({
               renderItem={renderItem}
             />
           ) : (
-            <MultiSelectDropdownLayout
-              renderChips={renderChips}
-              renderItem={renderItem}
-              collisionBoundary={collisionBoundary}
-            />
+            <MultiSelectDropdownLayout renderChips={renderChips} />
+          )}
+          {layout !== "inline" && (
+            <Combobox.Portal>
+              <Combobox.Positioner collisionBoundary={collisionBoundary}>
+                <Combobox.Popup>
+                  <Combobox.Empty>No matching options</Combobox.Empty>
+                  <Combobox.List>{renderItem}</Combobox.List>
+                </Combobox.Popup>
+              </Combobox.Positioner>
+            </Combobox.Portal>
           )}
         </Combobox.Root>
       )}

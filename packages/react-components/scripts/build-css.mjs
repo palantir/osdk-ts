@@ -96,9 +96,26 @@ async function buildTokenCss() {
   return result.css;
 }
 
+async function buildBlueprintCss() {
+  const cssPath = path.join(
+    __dirname,
+    "..",
+    "node_modules",
+    "@blueprintjs",
+    "core",
+    "lib",
+    "css",
+    "blueprint.css",
+  );
+  const content = await fs.readFile(cssPath, "utf-8");
+  return content.replace(/^@charset "UTF-8";\s*/u, "");
+}
+
 async function processCssModules() {
-  // Build token CSS from src/tokens.css (resolves all @import chains)
-  const tokenCss = await buildTokenCss();
+  const [tokenCss, blueprintCss] = await Promise.all([
+    buildTokenCss(),
+    buildBlueprintCss(),
+  ]);
 
   // Process component CSS modules
   const cssFiles = await findCssModules(buildDir);
@@ -133,7 +150,11 @@ export default styles;
   // Write combined styles.css with CSS layers
   const combinedCss = `/* @osdk/react-components - Combined styles with design tokens */
 
-@layer osdk.tokens, osdk.components;
+@layer osdk.blueprint, osdk.tokens, osdk.components;
+
+@layer osdk.blueprint {
+${blueprintCss}
+}
 
 @layer osdk.tokens {
 ${tokenCss}

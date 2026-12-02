@@ -160,7 +160,7 @@
   align-items: center;
 }
 
-.categoryTrigger[data-panel-open] .caretIcon {
+.categoryTrigger[aria-expanded="true"] .caretIcon {
   transform: rotate(180deg);
 }
 

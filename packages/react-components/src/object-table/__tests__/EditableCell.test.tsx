@@ -291,11 +291,7 @@ describe("EditableCell", () => {
         expect(screen.getByRole("option", { name: "false" })).toBeDefined();
       });
 
-      // base-ui Select ignores clicks on items that aren't the highlighted
-      // (activeIndex) item. With mouse, real users hover first; in jsdom
-      // we synthesize that with fireEvent.mouseMove to update activeIndex.
       const falseOption = screen.getByRole("option", { name: "false" });
-      fireEvent.mouseMove(falseOption);
       fireEvent.click(falseOption);
 
       await waitFor(() => {

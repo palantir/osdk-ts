@@ -15,39 +15,214 @@
  */
 
 import {
-  Select as BaseUISelect,
-  type SelectItemProps,
-  type SelectPopupProps,
-  type SelectPositionerProps,
-  type SelectRootProps,
-  type SelectTriggerProps,
-  type SelectValueProps,
-} from "@base-ui/react/select";
+  Button,
+  Menu,
+  MenuItem,
+  PopoverNext,
+  type ButtonProps,
+} from "@blueprintjs/core";
 import { CaretDown } from "@blueprintjs/icons";
 import classnames from "classnames";
-import React from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+
+import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
+import type { PortalContainer } from "../../shared/PortalDismissLayer.js";
+import { moveOptionFocus } from "../optionNavigation.js";
 
 import styles from "./Select.module.css";
 
-export interface SelectProps<
-  Value,
-  Multiple extends boolean = false,
-> extends Omit<SelectRootProps<Value, Multiple>, "className"> {}
+type SelectSelection<Value, Multiple extends boolean> = Multiple extends true
+  ? Value[]
+  : Value | null;
+
+export interface SelectProps<Value, Multiple extends boolean = false> {
+  children: React.ReactNode;
+  value?: SelectSelection<Value, Multiple>;
+  defaultValue?: SelectSelection<Value, Multiple>;
+  onValueChange?: (value: SelectSelection<Value, Multiple>) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  isItemEqualToValue?: (item: Value, value: Value) => boolean;
+  itemToStringLabel?: (item: Value) => string;
+  multiple?: Multiple;
+  modal?: boolean | "trap-focus";
+  disabled?: boolean;
+}
+
+interface SelectContextValue {
+  value: unknown;
+  multiple: boolean;
+  disabled: boolean;
+  isOpen: boolean;
+  popupId: string;
+  setOpen: (open: boolean) => void;
+  labelFor: (item: unknown) => string;
+  isSelected: (item: unknown) => boolean;
+  selectItem: (item: unknown) => void;
+}
+
+const SelectContext = createContext<SelectContextValue | null>(null);
+const SELECT_MIDDLEWARE = { offset: { mainAxis: 4 } };
+
+function useSelect(): SelectContextValue {
+  const context = useContext(SelectContext);
+  if (context == null) {
+    throw new Error("Select components must be inside Select.Root");
+  }
+  return context;
+}
 
 function SelectRoot<Value, Multiple extends boolean = false>({
   children,
-  ...rest
+  value,
+  defaultValue,
+  onValueChange,
+  open,
+  onOpenChange,
+  isItemEqualToValue,
+  itemToStringLabel,
+  multiple = false as Multiple,
+  modal,
+  disabled = false,
 }: SelectProps<Value, Multiple>): React.ReactElement {
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const popupId = useId();
+  const currentValue = value === undefined ? internalValue : value;
+  const isOpen = open === undefined ? internalOpen : open;
+
+  const setOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (open === undefined) {
+        setInternalOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange, open],
+  );
+  const emitValueChange = useCallback(
+    (nextValue: SelectSelection<Value, Multiple>) => {
+      if (value === undefined) {
+        setInternalValue(nextValue);
+      }
+      onValueChange?.(nextValue);
+    },
+    [onValueChange, value],
+  );
+  const isEqual = useCallback(
+    (item: unknown, selected: unknown) => {
+      return isItemEqualToValue == null
+        ? Object.is(item, selected)
+        : isItemEqualToValue(item as Value, selected as Value);
+    },
+    [isItemEqualToValue],
+  );
+  const labelFor = useCallback(
+    (item: unknown) => {
+      return itemToStringLabel == null
+        ? String(item)
+        : itemToStringLabel(item as Value);
+    },
+    [itemToStringLabel],
+  );
+  const isSelected = useCallback(
+    (item: unknown) => {
+      if (multiple) {
+        return (
+          Array.isArray(currentValue) &&
+          currentValue.some((selected) => isEqual(item, selected))
+        );
+      }
+      return currentValue != null && isEqual(item, currentValue);
+    },
+    [currentValue, isEqual, multiple],
+  );
+  const selectItem = useCallback(
+    (item: unknown) => {
+      if (multiple) {
+        const selected = Array.isArray(currentValue) ? currentValue : [];
+        const next = selected.some((value) => isEqual(item, value))
+          ? selected.filter((value) => !isEqual(item, value))
+          : [...selected, item];
+        emitValueChange(next as SelectSelection<Value, Multiple>);
+      } else {
+        emitValueChange(item as SelectSelection<Value, Multiple>);
+        setOpen(false);
+      }
+    },
+    [currentValue, emitValueChange, isEqual, multiple, setOpen],
+  );
+  const context = useMemo<SelectContextValue>(
+    () => ({
+      value: currentValue,
+      multiple,
+      disabled,
+      isOpen,
+      popupId,
+      setOpen,
+      labelFor,
+      isSelected,
+      selectItem,
+    }),
+    [
+      currentValue,
+      multiple,
+      disabled,
+      isOpen,
+      popupId,
+      setOpen,
+      labelFor,
+      isSelected,
+      selectItem,
+    ],
+  );
+
+  const nodes = React.Children.toArray(children);
+  const trigger = nodes.find(
+    (node) => React.isValidElement(node) && node.type === SelectTrigger,
+  );
+  const portal = nodes.find(
+    (node) => React.isValidElement(node) && node.type === SelectPortal,
+  ) as React.ReactElement<SelectPortalProps> | undefined;
+  const portalRef = (
+    portal as
+      | (React.ReactElement & { ref?: React.Ref<HTMLDivElement> })
+      | undefined
+  )?.ref;
+  const resolvedPortal = useBlueprintPortalContainer(portal?.props.container);
+
   return (
-    <BaseUISelect.Root<Value, Multiple> {...rest}>{children}</BaseUISelect.Root>
+    <SelectContext.Provider value={context}>
+      <PopoverNext
+        content={<>{isOpen ? portal : <span />}</>}
+        isOpen={isOpen && resolvedPortal.ready}
+        onInteraction={setOpen}
+        disabled={disabled}
+        enforceFocus={modal === "trap-focus"}
+        autoFocus={true}
+        shouldReturnFocusOnClose={true}
+        portalContainer={resolvedPortal.portalContainer}
+        popoverRef={portalRef}
+        popoverClassName={styles.osdkSelectPositioner}
+        placement="bottom-start"
+        middleware={SELECT_MIDDLEWARE}
+        matchTargetWidth={true}
+        transitionDuration={0}
+      >
+        {trigger}
+      </PopoverNext>
+    </SelectContext.Provider>
   );
 }
 
-interface SelectTriggerComponentProps extends Omit<
-  SelectTriggerProps,
-  "className"
-> {
-  className?: string;
+interface SelectTriggerProps extends ButtonProps {
   placeholder?: string;
 }
 
@@ -55,126 +230,173 @@ function SelectTrigger({
   className,
   placeholder,
   children,
+  onKeyDown,
   ...rest
-}: SelectTriggerComponentProps): React.ReactElement {
+}: SelectTriggerProps): React.ReactElement {
+  const { disabled, isOpen, value, setOpen, popupId } = useSelect();
   return (
-    <BaseUISelect.Trigger
-      className={classnames(styles.osdkSelectTrigger, className)}
+    <Button
       {...rest}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.key === "Escape" && isOpen) {
+          setOpen(false);
+        } else if (event.key === "ArrowDown" && !disabled) {
+          setOpen(true);
+        }
+      }}
+      disabled={disabled || rest.disabled}
+      className={classnames(styles.osdkSelectTrigger, className)}
+      aria-expanded={isOpen}
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-controls={popupId}
+      data-popup-open={isOpen || undefined}
     >
       {children ?? (
         <>
           <div className={styles.osdkSelectValueContainer}>
-            <BaseUISelect.Value className={styles.osdkSelectValue} />
-            {placeholder != null && (
+            <SelectValue />
+            {value == null && placeholder != null && (
               <span className={styles.osdkSelectPlaceholder}>
                 {placeholder}
               </span>
             )}
           </div>
-          <BaseUISelect.Icon className={styles.osdkSelectIcon}>
+          <span className={styles.osdkSelectIcon}>
             <CaretDown />
-          </BaseUISelect.Icon>
+          </span>
         </>
       )}
-    </BaseUISelect.Trigger>
+    </Button>
   );
 }
 
-function SelectValue(
-  props: Omit<SelectValueProps, "className"> & { className?: string },
-): React.ReactElement {
-  const { className, ...rest } = props;
+interface SelectValueProps<Value> {
+  className?: string;
+  children?: React.ReactNode | ((value: Value) => React.ReactNode);
+}
+
+function SelectValue<Value>({
+  className,
+  children,
+}: SelectValueProps<Value>): React.ReactElement {
+  const { value, multiple, labelFor } = useSelect();
+  const label =
+    value == null
+      ? null
+      : typeof children === "function"
+        ? children(value as Value)
+        : (children ??
+          (multiple && Array.isArray(value)
+            ? value.map(labelFor).join(", ")
+            : labelFor(value)));
   return (
-    <BaseUISelect.Value
+    <span
       className={classnames(styles.osdkSelectValue, className)}
+      data-placeholder={value == null || undefined}
+    >
+      {label}
+    </span>
+  );
+}
+
+interface SelectPortalProps {
+  children: React.ReactNode;
+  container?: PortalContainer;
+  ref?: React.Ref<HTMLDivElement>;
+}
+
+const SelectPortal = React.forwardRef<
+  HTMLDivElement,
+  Omit<SelectPortalProps, "ref">
+>(function SelectPortal({ children }, _ref) {
+  return <>{children}</>;
+});
+
+function SelectPositioner({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
+  return <>{children}</>;
+}
+
+function SelectPopup({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}): React.ReactElement {
+  const { popupId } = useSelect();
+  return (
+    <Menu
+      id={popupId}
+      role="listbox"
+      className={classnames(styles.osdkSelectPopup, className)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          moveOptionFocus(
+            event.currentTarget,
+            event.target,
+            event.key === "ArrowDown" ? 1 : -1,
+          );
+        }
+      }}
+    >
+      {children}
+    </Menu>
+  );
+}
+
+interface SelectItemProps<Value> {
+  value: Value;
+  label?: string;
+  children: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
+}
+
+function SelectItem<Value>({
+  value,
+  children,
+  className,
+  disabled,
+  ...rest
+}: SelectItemProps<Value>): React.ReactElement {
+  const {
+    disabled: rootDisabled,
+    multiple,
+    isSelected,
+    selectItem,
+  } = useSelect();
+  const selected = isSelected(value);
+  const handleClick = useCallback(() => selectItem(value), [selectItem, value]);
+  return (
+    <MenuItem
       {...rest}
+      roleStructure="none"
+      role="option"
+      aria-selected={selected}
+      selected={selected}
+      shouldDismissPopover={!multiple}
+      disabled={disabled || rootDisabled}
+      className={classnames(styles.osdkSelectItem, className)}
+      data-selected={selected || undefined}
+      onClick={handleClick}
+      text={children}
     />
   );
 }
 
-interface SelectPositionerComponentProps extends Omit<
-  SelectPositionerProps,
-  "className"
-> {
-  className?: string;
-}
-
-function SelectPositioner({
-  className,
-  children,
-  ...rest
-}: SelectPositionerComponentProps): React.ReactElement {
-  return (
-    <BaseUISelect.Positioner
-      className={classnames(styles.osdkSelectPositioner, className)}
-      sideOffset={4}
-      /* Disable Base UI's default behavior of aligning the selected item in
-         the popup with the trigger. This causes layout jumps when the popup
-         opens because the list scrolls to center the selected item. A static
-         dropdown position below the trigger is more predictable. */
-      alignItemWithTrigger={false}
-      {...rest}
-    >
-      {children}
-    </BaseUISelect.Positioner>
-  );
-}
-
-interface SelectPopupComponentProps extends Omit<
-  SelectPopupProps,
-  "className"
-> {
-  className?: string;
-}
-
-function SelectPopup({
-  className,
-  children,
-  ...rest
-}: SelectPopupComponentProps): React.ReactElement {
-  return (
-    <BaseUISelect.Popup
-      className={classnames(styles.osdkSelectPopup, className)}
-      {...rest}
-    >
-      {children}
-    </BaseUISelect.Popup>
-  );
-}
-
-interface SelectItemComponentProps extends Omit<SelectItemProps, "className"> {
-  className?: string;
-}
-
-function SelectItem({
-  className,
-  children,
-  ...rest
-}: SelectItemComponentProps): React.ReactElement {
-  return (
-    <BaseUISelect.Item
-      className={classnames(styles.osdkSelectItem, className)}
-      {...rest}
-    >
-      <BaseUISelect.ItemText>{children}</BaseUISelect.ItemText>
-    </BaseUISelect.Item>
-  );
-}
-
-export const Select: {
-  Root: typeof SelectRoot;
-  Trigger: typeof SelectTrigger;
-  Value: typeof SelectValue;
-  Portal: typeof BaseUISelect.Portal;
-  Positioner: typeof SelectPositioner;
-  Popup: typeof SelectPopup;
-  Item: typeof SelectItem;
-} = {
+export const Select = {
   Root: SelectRoot,
   Trigger: SelectTrigger,
   Value: SelectValue,
-  Portal: BaseUISelect.Portal,
+  Portal: SelectPortal,
   Positioner: SelectPositioner,
   Popup: SelectPopup,
   Item: SelectItem,

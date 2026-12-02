@@ -485,8 +485,29 @@ describe("DropdownField", () => {
       fireEvent.click(screen.getByRole("option", { name: "Alice" }));
 
       await vi.waitFor(() => {
-        expect(onChange).toHaveBeenCalledWith(["Alice"], expect.anything());
+        expect(onChange).toHaveBeenCalledWith(["Alice"]);
       });
+    });
+
+    it("opens search and selects an option with the keyboard", async () => {
+      const onChange = vi.fn();
+      render(
+        <DropdownField
+          value={null}
+          items={STRING_ITEMS}
+          onChange={onChange}
+          isSearchable={true}
+        />,
+      );
+
+      fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+      const searchInput = await screen.findByPlaceholderText("Search…");
+      fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+      const firstOption = screen.getByRole("option", { name: "Alice" });
+      expect(document.activeElement).toBe(firstOption);
+      fireEvent.keyDown(firstOption, { key: "Enter" });
+      expect(onChange).toHaveBeenCalledWith("Alice");
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("shows 'No results' when search matches nothing", async () => {

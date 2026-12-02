@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
-import { Popover } from "@base-ui/react/popover";
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
+import { Radio, RadioGroup } from "@blueprintjs/core";
 import { CaretDown } from "@blueprintjs/icons";
-import React, { memo, useCallback, useId } from "react";
+import React, { memo, useCallback } from "react";
 
+import { Input } from "../../../base-components/input/Input.js";
+import { Popover } from "../../../base-components/popover/Popover.js";
 import { Select } from "../../../base-components/select/Select.js";
 import type { RelativeDateBound } from "../../FilterListItemApi.js";
 import { formatRelativeBound } from "../../utils/resolveRelativeDate.js";
@@ -62,7 +61,6 @@ function RelativeDateBoundInputInner({
   onChange,
   placeholder,
 }: RelativeDateBoundInputProps): React.ReactElement {
-  const labelId = useId();
   const mode: "custom" | "indefinitely" =
     value != null ? "custom" : "indefinitely";
 
@@ -71,8 +69,8 @@ function RelativeDateBoundInputInner({
   const displayText = value != null ? formatRelativeBound(value) : undefined;
 
   const handleModeChange = useCallback(
-    (nextMode: unknown) => {
-      if (nextMode === "indefinitely") {
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (event.currentTarget.value === "indefinitely") {
         onChange(null);
       } else {
         // Intentional: switching from Indefinitely to Custom resets to
@@ -136,19 +134,17 @@ function RelativeDateBoundInputInner({
           <Popover.Popup className={styles.popover}>
             <RadioGroup
               className={styles.radioGroup}
-              value={mode}
-              onValueChange={handleModeChange}
-              aria-labelledby={labelId}
+              selectedValue={mode}
+              onChange={handleModeChange}
+              aria-label={placeholder}
             >
               {/* Custom relative bound */}
               <div className={styles.radioItem}>
-                <Radio.Root
+                <Radio
                   value="custom"
                   className={styles.radioRoot}
                   aria-label={`${placeholder} custom`}
-                >
-                  <Radio.Indicator className={styles.radioIndicator} />
-                </Radio.Root>
+                />
                 <div className={styles.customRow}>
                   <Input
                     type="number"
@@ -222,14 +218,11 @@ function RelativeDateBoundInputInner({
 
               {/* Indefinitely */}
               <div className={styles.radioItem}>
-                <Radio.Root
+                <Radio
                   value="indefinitely"
                   className={styles.radioRoot}
-                  aria-label="Indefinitely"
-                >
-                  <Radio.Indicator className={styles.radioIndicator} />
-                </Radio.Root>
-                <span className={styles.radioLabel}>Indefinitely</span>
+                  label="Indefinitely"
+                />
               </div>
             </RadioGroup>
           </Popover.Popup>

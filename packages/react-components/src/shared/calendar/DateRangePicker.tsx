@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
-import { Popover } from "@base-ui/react/popover";
 import classnames from "classnames";
-import React, { useCallback, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { DateRange as RdpDateRange } from "react-day-picker";
 
+import { Input } from "../../base-components/input/Input.js";
+import { Popover } from "../../base-components/popover/Popover.js";
 import {
   formatDateForInput,
   formatDatetimeForInput,
@@ -114,7 +114,7 @@ export interface DateRangePickerProps {
    * inside the calendar and renders a transparent dismiss layer over the
    * page. Pass `false` when nesting this picker inside another popover so
    * the inner dismiss layer doesn't intercept clicks intended for the
-   * outer popover and base-ui's default outside-click handles dismissal
+   * outer popover and Blueprint's outside-click handles dismissal
    * instead.
    */
   modal?: "trap-focus" | false;
@@ -161,6 +161,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
     const popoverRef = useRef<HTMLDivElement>(null);
 
     const [isOpen, setIsOpen] = useState(false);
+    const restoreFocusAfterCloseRef = useRef(false);
     // When focus returns to an input after Tab exits the popover boundary, the
     // next input focus should not reopen the calendar before native Tab can
     // continue to the following form field.
@@ -312,22 +313,31 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
 
     const closePopoverForBoundaryExit = useCallback(() => {
       skipReopenRef.current = true;
+      restoreFocusAfterCloseRef.current = true;
       setIsOpen(false);
       stopStartEditing();
       stopEndEditing();
       getActiveInputRef().current?.focus();
     }, [getActiveInputRef, stopStartEditing, stopEndEditing]);
 
+    useEffect(() => {
+      if (!isOpen && restoreFocusAfterCloseRef.current) {
+        restoreFocusAfterCloseRef.current = false;
+        skipReopenRef.current = true;
+        getActiveInputRef().current?.focus();
+      }
+    }, [getActiveInputRef, isOpen]);
+
     const handleStartPointerDown = useCallback(() => {
       // Opening from pointer-down keeps mouse interactions in sync with focus
-      // editing before Base UI's later click trigger handler runs.
+      // editing before the later click handler runs.
       startInputRef.current?.focus();
       handleStartFocus();
     }, [handleStartFocus]);
 
     const handleEndPointerDown = useCallback(() => {
       // Opening from pointer-down keeps mouse interactions in sync with focus
-      // editing before Base UI's later click trigger handler runs.
+      // editing before the later click handler runs.
       endInputRef.current?.focus();
       handleEndFocus();
     }, [handleEndFocus]);
@@ -421,7 +431,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
       [commitEndAndStopEditing, closePopover, isOpen],
     );
 
-    // Called by base-ui when the popover opens or closes (e.g. click outside, Escape).
+    // Called when the popover opens or closes via outside click or Escape.
     const handleOpenChange = useCallback(
       (nextOpen: boolean) => {
         if (nextOpen) {
@@ -556,6 +566,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
       <Popover.Root
         open={isPopoverOpen}
         onOpenChange={handleOpenChange}
+        manualTrigger={true}
         modal={modal}
       >
         <div
@@ -642,7 +653,7 @@ export const DateRangePicker: React.NamedExoticComponent<DateRangePickerProps> =
               id={popoverId}
               role="dialog"
               aria-label="date range picker"
-              // Disable base-ui's automatic focus restoration to the trigger on close.
+              // Disable automatic focus restoration to the trigger on close.
               // We manage focus ourselves via closePopover() which blurs the inputs.
               finalFocus={false}
             >

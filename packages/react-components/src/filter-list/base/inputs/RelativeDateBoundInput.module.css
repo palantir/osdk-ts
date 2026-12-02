@@ -171,10 +171,6 @@
 
 .positioner {
   z-index: var(--osdk-datetime-popover-z-index);
-
-  &[data-anchor-hidden] {
-    visibility: hidden;
-  }
 }
 
 .popover {

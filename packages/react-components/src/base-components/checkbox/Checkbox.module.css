@@ -15,78 +15,11 @@
  */
 
 .osdkCheckboxRoot {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: calc(
-    var(--osdk-checkbox-icon-size) + var(--osdk-checkbox-padding) * 2
-  );
-  height: calc(
-    var(--osdk-checkbox-icon-size) + var(--osdk-checkbox-padding) * 2
-  );
-  flex-shrink: 0;
-  padding: var(--osdk-checkbox-padding);
-  cursor: pointer;
-  border-radius: var(--osdk-surface-border-radius);
-  border: var(--osdk-checkbox-border);
-
-  &[data-unchecked] {
-    background-color: var(--osdk-checkbox-bg);
-
-    &:hover {
-      background-color: var(--osdk-checkbox-bg-hover);
-    }
-
-    &:active {
-      background-color: var(--osdk-checkbox-bg-active);
-    }
-  }
-
-  &[data-checked],
-  &[data-indeterminate] {
-    background-color: var(--osdk-checkbox-bg-checked);
-
-    &:hover {
-      background-color: var(--osdk-checkbox-bg-checked-hover);
-    }
-
-    &:active {
-      background-color: var(--osdk-checkbox-bg-checked-active);
-    }
-  }
-
-  &[data-excluding][data-checked] {
-    background-color: var(--osdk-checkbox-bg-checked);
-
-    &:hover {
-      background-color: var(--osdk-checkbox-bg-checked-hover);
-    }
-
-    &:active {
-      background-color: var(--osdk-checkbox-bg-checked-active);
-    }
-  }
-
-  &:focus-visible {
-    outline: var(--osdk-focus-outline);
-    outline-offset: calc(-1 * var(--osdk-focus-visible-outline-offset));
-  }
+  margin: 0;
 }
 
-.osdkCheckboxIndicator {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--osdk-checkbox-checked-foreground);
-  width: var(--osdk-checkbox-icon-size);
-  height: var(--osdk-checkbox-icon-size);
-
-  & svg {
-    width: var(--osdk-checkbox-icon-size);
-    height: var(--osdk-checkbox-icon-size);
-  }
-
-  &[data-unchecked] {
-    display: none;
-  }
+.osdkCheckboxRoot :global(.bp6-control-indicator) {
+  margin: 0;
 }

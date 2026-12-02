@@ -15,171 +15,509 @@
  */
 
 import {
-  Combobox as BaseUICombobox,
-  type ComboboxChipProps,
-  type ComboboxChipRemoveProps,
-  type ComboboxClearProps,
-  type ComboboxIconProps,
-  type ComboboxInputProps,
-  type ComboboxItemIndicatorProps,
-  type ComboboxItemProps,
-  type ComboboxListProps,
-  type ComboboxPopupProps,
-  type ComboboxPositionerProps,
-  type ComboboxTriggerProps,
-} from "@base-ui/react/combobox";
+  Button,
+  Menu,
+  MenuItem,
+  PopoverNext,
+  Tag,
+  type ButtonProps,
+} from "@blueprintjs/core";
 import { CaretDown, Cross, Search, Tick } from "@blueprintjs/icons";
 import classnames from "classnames";
-import React from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+
+import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
+import type { PortalContainer } from "../../shared/PortalDismissLayer.js";
+import { Input, type InputProps } from "../input/Input.js";
+import { moveOptionFocus } from "../optionNavigation.js";
 
 import styles from "./Combobox.module.css";
 
-interface ComboboxTriggerComponentProps extends Omit<
-  ComboboxTriggerProps,
-  "className"
-> {
-  className?: string;
+type ComboboxSelection<Value, Multiple extends boolean> = Multiple extends true
+  ? Value[]
+  : Value | null;
+
+interface ComboboxProps<Value, Multiple extends boolean = false> {
+  children: React.ReactNode;
+  value?: ComboboxSelection<Value, Multiple>;
+  defaultValue?: ComboboxSelection<Value, Multiple>;
+  onValueChange?: (value: ComboboxSelection<Value, Multiple>) => void;
+  multiple?: Multiple;
+  items?: Value[];
+  filter?: ((item: Value, query: string) => boolean) | null;
+  itemToStringLabel?: (item: Value) => string;
+  isItemEqualToValue?: (item: Value, value: Value) => boolean;
+  inputValue?: string;
+  onInputValueChange?: (value: string) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
 }
+
+interface ComboboxContextValue {
+  value: unknown;
+  multiple: boolean;
+  disabled: boolean;
+  query: string;
+  isOpen: boolean;
+  popupId: string;
+  filteredItems: readonly unknown[];
+  labelFor: (item: unknown) => string;
+  isSelected: (item: unknown) => boolean;
+  selectItem: (item: unknown) => void;
+  removeItem: (item: unknown) => void;
+  clear: () => void;
+  setQuery: (query: string) => void;
+  setOpen: (open: boolean) => void;
+}
+
+const ComboboxContext = createContext<ComboboxContextValue | null>(null);
+const ComboboxItemContext = createContext(false);
+const ComboboxChipContext = createContext<unknown>(null);
+const COMBOBOX_MIDDLEWARE = { offset: { mainAxis: 4 } };
+const EMPTY_ITEMS: readonly unknown[] = [];
+
+function useCombobox(): ComboboxContextValue {
+  const context = useContext(ComboboxContext);
+  if (context == null) {
+    throw new Error("Combobox components must be inside Combobox.Root");
+  }
+  return context;
+}
+
+function ComboboxRoot<Value, Multiple extends boolean = false>({
+  children,
+  value,
+  defaultValue,
+  onValueChange,
+  multiple = false as Multiple,
+  items,
+  filter,
+  itemToStringLabel,
+  isItemEqualToValue,
+  inputValue,
+  onInputValueChange,
+  open,
+  onOpenChange,
+  disabled = false,
+}: ComboboxProps<Value, Multiple>): React.ReactElement {
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const [internalQuery, setInternalQuery] = useState("");
+  const [internalOpen, setInternalOpen] = useState(false);
+  const popupId = useId();
+  const currentValue = value === undefined ? internalValue : value;
+  const query = inputValue === undefined ? internalQuery : inputValue;
+  const isOpen = open === undefined ? internalOpen : open;
+
+  const setOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (open === undefined) {
+        setInternalOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange, open],
+  );
+  const setQuery = useCallback(
+    (nextQuery: string) => {
+      if (inputValue === undefined) {
+        setInternalQuery(nextQuery);
+      }
+      onInputValueChange?.(nextQuery);
+    },
+    [inputValue, onInputValueChange],
+  );
+  const emitValueChange = useCallback(
+    (nextValue: ComboboxSelection<Value, Multiple>) => {
+      if (value === undefined) {
+        setInternalValue(nextValue);
+      }
+      onValueChange?.(nextValue);
+    },
+    [onValueChange, value],
+  );
+  const isEqual = useCallback(
+    (item: unknown, selected: unknown) => {
+      return isItemEqualToValue == null
+        ? Object.is(item, selected)
+        : isItemEqualToValue(item as Value, selected as Value);
+    },
+    [isItemEqualToValue],
+  );
+  const labelFor = useCallback(
+    (item: unknown) => {
+      return itemToStringLabel == null
+        ? String(item)
+        : itemToStringLabel(item as Value);
+    },
+    [itemToStringLabel],
+  );
+  const isSelected = useCallback(
+    (item: unknown) => {
+      if (multiple) {
+        return (
+          Array.isArray(currentValue) &&
+          currentValue.some((selected) => isEqual(item, selected))
+        );
+      }
+      return currentValue != null && isEqual(item, currentValue);
+    },
+    [currentValue, isEqual, multiple],
+  );
+  const filteredItems = useMemo(() => {
+    if (items == null) {
+      return EMPTY_ITEMS;
+    }
+    if (query === "" || Object.is(filter, null)) {
+      return items;
+    }
+    return items.filter((item) =>
+      filter == null
+        ? labelFor(item).toLowerCase().includes(query.toLowerCase())
+        : filter(item, query),
+    );
+  }, [items, query, filter, labelFor]);
+  const selectItem = useCallback(
+    (item: unknown) => {
+      if (multiple) {
+        const selected = Array.isArray(currentValue) ? currentValue : [];
+        const next = selected.some((value) => isEqual(item, value))
+          ? selected.filter((value) => !isEqual(item, value))
+          : [...selected, item];
+        emitValueChange(next as ComboboxSelection<Value, Multiple>);
+      } else {
+        emitValueChange(item as ComboboxSelection<Value, Multiple>);
+        setOpen(false);
+      }
+      setQuery("");
+    },
+    [currentValue, emitValueChange, isEqual, multiple, setOpen, setQuery],
+  );
+  const removeItem = useCallback(
+    (item: unknown) => {
+      if (Array.isArray(currentValue)) {
+        emitValueChange(
+          currentValue.filter(
+            (value) => !isEqual(item, value),
+          ) as ComboboxSelection<Value, Multiple>,
+        );
+      }
+    },
+    [currentValue, emitValueChange, isEqual],
+  );
+  const clear = useCallback(() => {
+    emitValueChange(
+      (multiple ? [] : null) as ComboboxSelection<Value, Multiple>,
+    );
+    setQuery("");
+  }, [emitValueChange, multiple, setQuery]);
+  const context = useMemo<ComboboxContextValue>(
+    () => ({
+      value: currentValue,
+      multiple,
+      disabled,
+      query,
+      isOpen,
+      popupId,
+      filteredItems,
+      labelFor,
+      isSelected,
+      selectItem,
+      removeItem,
+      clear,
+      setQuery,
+      setOpen,
+    }),
+    [
+      currentValue,
+      multiple,
+      disabled,
+      query,
+      isOpen,
+      popupId,
+      filteredItems,
+      labelFor,
+      isSelected,
+      selectItem,
+      removeItem,
+      clear,
+      setQuery,
+      setOpen,
+    ],
+  );
+
+  const nodes = React.Children.toArray(children);
+  const portal = nodes.find(
+    (node) => React.isValidElement(node) && node.type === ComboboxPortal,
+  ) as React.ReactElement<ComboboxPortalProps> | undefined;
+  const targetNodes = nodes.filter((node) => node !== portal);
+  const target = targetNodes.length === 1 ? targetNodes[0] : <>{targetNodes}</>;
+  const positioner = React.Children.toArray(portal?.props.children).find(
+    (node) => React.isValidElement(node) && node.type === ComboboxPositioner,
+  ) as React.ReactElement<ComboboxPositionerProps> | undefined;
+  const portalRef = (
+    portal as
+      | (React.ReactElement & { ref?: React.Ref<HTMLDivElement> })
+      | undefined
+  )?.ref;
+  const boundary = positioner?.props.collisionBoundary;
+  const resolvedPortal = useBlueprintPortalContainer(portal?.props.container);
+
+  return (
+    <ComboboxContext.Provider value={context}>
+      {portal == null ? (
+        children
+      ) : (
+        <PopoverNext
+          content={<>{isOpen ? portal : <span />}</>}
+          isOpen={isOpen && resolvedPortal.ready}
+          onInteraction={setOpen}
+          disabled={disabled}
+          autoFocus={true}
+          shouldReturnFocusOnClose={true}
+          portalContainer={resolvedPortal.portalContainer}
+          popoverRef={portalRef}
+          popoverClassName={classnames(
+            styles.osdkComboboxPositioner,
+            positioner?.props.className,
+          )}
+          placement="bottom-start"
+          middleware={COMBOBOX_MIDDLEWARE}
+          boundary={
+            boundary === "clipping-ancestors" ? "clippingAncestors" : boundary
+          }
+          matchTargetWidth={true}
+          targetTagName="div"
+          transitionDuration={0}
+        >
+          {target}
+        </PopoverNext>
+      )}
+    </ComboboxContext.Provider>
+  );
+}
+
+interface ComboboxTriggerProps extends ButtonProps {}
 
 function ComboboxTrigger({
   className,
   children,
+  onKeyDown,
   ...rest
-}: ComboboxTriggerComponentProps): React.ReactElement {
+}: ComboboxTriggerProps): React.ReactElement {
+  const { disabled, value, labelFor, isOpen, setOpen, popupId } = useCombobox();
   return (
-    <BaseUICombobox.Trigger
-      className={classnames(styles.osdkComboboxTrigger, className)}
+    <Button
       {...rest}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.key === "ArrowDown" && !disabled) {
+          setOpen(true);
+        }
+      }}
+      disabled={disabled || rest.disabled}
+      aria-expanded={isOpen}
+      role="combobox"
+      aria-haspopup="dialog"
+      aria-controls={popupId}
+      data-popup-open={isOpen || undefined}
+      className={classnames(styles.osdkComboboxTrigger, className)}
     >
       {children ?? (
         <>
           <div className={styles.osdkComboboxValueContainer}>
-            <BaseUICombobox.Value />
+            {value == null
+              ? null
+              : Array.isArray(value)
+                ? value.map(labelFor).join(", ")
+                : labelFor(value)}
           </div>
           <ComboboxIcon />
         </>
       )}
-    </BaseUICombobox.Trigger>
+    </Button>
   );
-}
-
-interface ComboboxIconComponentProps extends Omit<
-  ComboboxIconProps,
-  "className"
-> {
-  className?: string;
 }
 
 function ComboboxIcon({
   className,
   children,
-  ...rest
-}: ComboboxIconComponentProps): React.ReactElement {
+}: {
+  className?: string;
+  children?: React.ReactNode;
+}): React.ReactElement {
   return (
-    <BaseUICombobox.Icon
-      className={classnames(styles.osdkComboboxIcon, className)}
-      {...rest}
-    >
+    <span className={classnames(styles.osdkComboboxIcon, className)}>
       {children ?? <CaretDown />}
-    </BaseUICombobox.Icon>
+    </span>
   );
 }
 
-interface ComboboxInputComponentProps extends Omit<
-  ComboboxInputProps,
-  "className"
-> {
-  className?: string;
-}
+interface ComboboxInputProps extends Omit<
+  InputProps,
+  "value" | "onValueChange"
+> {}
 
 function ComboboxSearchInput({
   className,
+  onFocus,
+  onKeyDown,
   ...rest
-}: ComboboxInputComponentProps): React.ReactElement {
+}: ComboboxInputProps): React.ReactElement {
+  const { query, setQuery, setOpen, disabled } = useCombobox();
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<HTMLInputElement>) => {
+      onFocus?.(event);
+      setOpen(true);
+    },
+    [onFocus, setOpen],
+  );
   return (
     <div className={classnames(styles.osdkComboboxInputWrapper, className)}>
       <Search className={styles.osdkComboboxSearchIcon} />
-      <BaseUICombobox.Input className={styles.osdkComboboxInput} {...rest} />
+      <Input
+        {...rest}
+        value={query}
+        onValueChange={setQuery}
+        onFocus={handleFocus}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            const popup =
+              event.currentTarget.closest<HTMLElement>('[role="dialog"]');
+            if (popup != null) {
+              event.preventDefault();
+              moveOptionFocus(
+                popup,
+                event.target,
+                event.key === "ArrowDown" ? 1 : -1,
+              );
+            }
+          }
+        }}
+        disabled={disabled || rest.disabled}
+        className={styles.osdkComboboxInput}
+      />
     </div>
   );
 }
 
 function ComboboxInput({
   className,
+  onFocus,
   ...rest
-}: ComboboxInputComponentProps): React.ReactElement {
+}: ComboboxInputProps): React.ReactElement {
+  const { query, setQuery, setOpen, disabled } = useCombobox();
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<HTMLInputElement>) => {
+      onFocus?.(event);
+      setOpen(true);
+    },
+    [onFocus, setOpen],
+  );
   return (
-    <BaseUICombobox.Input
-      className={classnames(styles.osdkComboboxInput, className)}
+    <Input
       {...rest}
+      value={query}
+      onValueChange={setQuery}
+      onFocus={handleFocus}
+      disabled={disabled || rest.disabled}
+      className={classnames(styles.osdkComboboxInput, className)}
     />
   );
 }
 
-interface ComboboxPositionerComponentProps extends Omit<
-  ComboboxPositionerProps,
-  "className"
-> {
+interface ComboboxPortalProps {
+  children: React.ReactNode;
+  container?: PortalContainer;
+  ref?: React.Ref<HTMLDivElement>;
+}
+
+const ComboboxPortal = React.forwardRef<
+  HTMLDivElement,
+  Omit<ComboboxPortalProps, "ref">
+>(function ComboboxPortal({ children }, _ref) {
+  return <>{children}</>;
+});
+
+interface ComboboxPositionerProps {
+  children: React.ReactNode;
   className?: string;
+  collisionBoundary?: Element | Element[] | "clipping-ancestors";
 }
 
 function ComboboxPositioner({
-  className,
   children,
-  ...rest
-}: ComboboxPositionerComponentProps): React.ReactElement {
-  return (
-    <BaseUICombobox.Positioner
-      className={classnames(styles.osdkComboboxPositioner, className)}
-      sideOffset={4}
-      {...rest}
-    >
-      {children}
-    </BaseUICombobox.Positioner>
-  );
-}
-
-interface ComboboxPopupComponentProps extends Omit<
-  ComboboxPopupProps,
-  "className"
-> {
-  className?: string;
+}: ComboboxPositionerProps): React.ReactElement {
+  return <>{children}</>;
 }
 
 function ComboboxPopup({
   className,
   children,
   ...rest
-}: ComboboxPopupComponentProps): React.ReactElement {
+}: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
+  const { popupId } = useCombobox();
   return (
-    <BaseUICombobox.Popup
-      className={classnames(styles.osdkComboboxPopup, className)}
+    <div
       {...rest}
+      id={popupId}
+      role="dialog"
+      className={classnames(styles.osdkComboboxPopup, className)}
     >
       {children}
-    </BaseUICombobox.Popup>
+    </div>
   );
 }
 
-interface ComboboxItemComponentProps extends Omit<
-  ComboboxItemProps,
-  "className"
-> {
+interface ComboboxItemProps<Value> {
+  value: Value;
+  children: React.ReactNode;
   className?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
 }
 
-function ComboboxItem({
-  className,
+function ComboboxItem<Value>({
+  value,
   children,
+  className,
+  disabled,
   ...rest
-}: ComboboxItemComponentProps): React.ReactElement {
+}: ComboboxItemProps<Value>): React.ReactElement {
+  const {
+    isSelected,
+    selectItem,
+    multiple,
+    disabled: rootDisabled,
+  } = useCombobox();
+  const selected = isSelected(value);
+  const handleClick = useCallback(() => selectItem(value), [selectItem, value]);
   return (
-    <BaseUICombobox.Item
-      className={classnames(styles.osdkComboboxItem, className)}
+    <MenuItem
       {...rest}
-    >
-      {children}
-    </BaseUICombobox.Item>
+      roleStructure="none"
+      role="option"
+      aria-selected={selected}
+      selected={selected}
+      shouldDismissPopover={!multiple}
+      disabled={disabled || rootDisabled}
+      className={classnames(styles.osdkComboboxItem, className)}
+      data-selected={selected || undefined}
+      onClick={handleClick}
+      text={
+        <ComboboxItemContext.Provider value={selected}>
+          {children}
+        </ComboboxItemContext.Provider>
+      }
+    />
   );
 }
 
@@ -191,84 +529,82 @@ function ComboboxChips({
   className?: string;
 }): React.ReactElement {
   return (
-    <BaseUICombobox.Chips
-      render={(props) => (
-        <div
-          {...props}
-          className={classnames(styles.osdkComboboxInputWrapper, className)}
-        >
-          {props.children}
-        </div>
-      )}
-    >
+    <div className={classnames(styles.osdkComboboxInputWrapper, className)}>
       {children}
-    </BaseUICombobox.Chips>
+    </div>
   );
 }
 
-interface ComboboxChipComponentProps extends Omit<
-  ComboboxChipProps,
-  "className"
-> {
+interface ComboboxChipProps {
+  value: unknown;
+  children: React.ReactNode;
   className?: string;
+  "aria-label"?: string;
 }
 
 function ComboboxChip({
-  className,
+  value,
   children,
+  className,
   ...rest
-}: ComboboxChipComponentProps): React.ReactElement {
+}: ComboboxChipProps): React.ReactElement {
   return (
-    <BaseUICombobox.Chip
-      className={classnames(styles.osdkComboboxChip, className)}
-      {...rest}
-    >
-      {children}
-    </BaseUICombobox.Chip>
+    <ComboboxChipContext.Provider value={value}>
+      <Tag {...rest} className={classnames(styles.osdkComboboxChip, className)}>
+        {children}
+      </Tag>
+    </ComboboxChipContext.Provider>
   );
-}
-
-interface ComboboxChipRemoveComponentProps extends Omit<
-  ComboboxChipRemoveProps,
-  "className"
-> {
-  className?: string;
 }
 
 function ComboboxChipRemove({
   className,
   ...rest
-}: ComboboxChipRemoveComponentProps): React.ReactElement {
+}: ButtonProps): React.ReactElement {
+  const { removeItem } = useCombobox();
+  const value = useContext(ComboboxChipContext);
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      event.stopPropagation();
+      removeItem(value);
+    },
+    [removeItem, value],
+  );
   return (
-    <BaseUICombobox.ChipRemove
-      className={classnames(styles.osdkComboboxChipRemove, className)}
-      aria-label="Remove"
+    <Button
       {...rest}
+      className={classnames(styles.osdkComboboxChipRemove, className)}
+      aria-label={rest["aria-label"] ?? "Remove"}
+      variant="minimal"
+      onClick={handleClick}
     >
       <Cross />
-    </BaseUICombobox.ChipRemove>
+    </Button>
   );
-}
-
-interface ComboboxClearComponentProps extends Omit<
-  ComboboxClearProps,
-  "className"
-> {
-  className?: string;
 }
 
 function ComboboxClear({
   className,
   ...rest
-}: ComboboxClearComponentProps): React.ReactElement {
+}: ButtonProps): React.ReactElement {
+  const { clear } = useCombobox();
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      event.stopPropagation();
+      clear();
+    },
+    [clear],
+  );
   return (
-    <BaseUICombobox.Clear
-      className={classnames(styles.osdkComboboxClear, className)}
-      aria-label="Clear all"
+    <Button
       {...rest}
+      className={classnames(styles.osdkComboboxClear, className)}
+      aria-label={rest["aria-label"] ?? "Clear all"}
+      variant="minimal"
+      onClick={handleClick}
     >
       <Cross />
-    </BaseUICombobox.Clear>
+    </Button>
   );
 }
 
@@ -278,97 +614,119 @@ function ComboboxEmpty({
 }: {
   children: React.ReactNode;
   className?: string;
-}): React.ReactElement {
-  return (
-    <BaseUICombobox.Empty
-      className={classnames(styles.osdkComboboxEmpty, className)}
-    >
+}): React.ReactElement | null {
+  const { filteredItems } = useCombobox();
+  return filteredItems.length === 0 ? (
+    <div className={classnames(styles.osdkComboboxEmpty, className)}>
       {children}
-    </BaseUICombobox.Empty>
-  );
+    </div>
+  ) : null;
 }
 
-interface ComboboxListComponentProps extends Omit<
-  ComboboxListProps,
-  "className"
-> {
+interface ComboboxListProps<Value> {
   className?: string;
+  children: React.ReactNode | ((item: Value) => React.ReactNode);
 }
 
-function ComboboxList({
+function ComboboxList<Value>({
   className,
   children,
-  ...rest
-}: ComboboxListComponentProps): React.ReactElement {
+}: ComboboxListProps<Value>): React.ReactElement {
+  const { filteredItems } = useCombobox();
   return (
-    <BaseUICombobox.List
+    <Menu
+      role="listbox"
       className={classnames(styles.osdkComboboxList, className)}
-      {...rest}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          moveOptionFocus(
+            event.currentTarget,
+            event.target,
+            event.key === "ArrowDown" ? 1 : -1,
+          );
+        }
+      }}
     >
-      {children}
-    </BaseUICombobox.List>
+      {typeof children === "function"
+        ? filteredItems.map((item, index) => (
+            <React.Fragment key={index}>
+              {children(item as Value)}
+            </React.Fragment>
+          ))
+        : children}
+    </Menu>
   );
 }
 
-interface ComboboxItemIndicatorComponentProps extends Omit<
-  ComboboxItemIndicatorProps,
-  "className"
-> {
-  className?: string;
+function ComboboxCollection<Value>({
+  children,
+}: {
+  children: (item: Value) => React.ReactNode;
+}): React.ReactElement {
+  const { filteredItems } = useCombobox();
+  return (
+    <>
+      {filteredItems.map((item, index) => (
+        <React.Fragment key={index}>{children(item as Value)}</React.Fragment>
+      ))}
+    </>
+  );
 }
 
 function ComboboxItemIndicator({
   className,
   children,
-  ...rest
-}: ComboboxItemIndicatorComponentProps): React.ReactElement {
+}: {
+  className?: string;
+  children?: React.ReactNode;
+}): React.ReactElement {
+  const selected = useContext(ComboboxItemContext);
   return (
-    <BaseUICombobox.ItemIndicator
+    <span
       className={classnames(styles.osdkComboboxItemIndicator, className)}
-      keepMounted={true}
-      {...rest}
+      data-selected={selected || undefined}
     >
       {children ?? <Tick size={16} />}
-    </BaseUICombobox.ItemIndicator>
+    </span>
   );
 }
 
-export const Combobox: {
-  Root: typeof BaseUICombobox.Root;
-  Trigger: typeof ComboboxTrigger;
-  Icon: typeof ComboboxIcon;
-  SearchInput: typeof ComboboxSearchInput;
-  Input: typeof ComboboxInput;
-  Portal: typeof BaseUICombobox.Portal;
-  Positioner: typeof ComboboxPositioner;
-  Popup: typeof ComboboxPopup;
-  List: typeof ComboboxList;
-  Item: typeof ComboboxItem;
-  ItemIndicator: typeof ComboboxItemIndicator;
-  Collection: typeof BaseUICombobox.Collection;
-  Chips: typeof ComboboxChips;
-  Chip: typeof ComboboxChip;
-  ChipRemove: typeof ComboboxChipRemove;
-  Clear: typeof ComboboxClear;
-  Empty: typeof ComboboxEmpty;
-  Value: typeof BaseUICombobox.Value;
-} = {
-  Root: BaseUICombobox.Root,
+function ComboboxValue<Value>({
+  children,
+}: {
+  children?: React.ReactNode | ((value: Value) => React.ReactNode);
+}): React.ReactElement {
+  const { value, multiple, labelFor } = useCombobox();
+  const content =
+    value == null
+      ? null
+      : typeof children === "function"
+        ? children(value as Value)
+        : (children ??
+          (multiple && Array.isArray(value)
+            ? value.map(labelFor).join(", ")
+            : labelFor(value)));
+  return <span>{content}</span>;
+}
+
+export const Combobox = {
+  Root: ComboboxRoot,
   Trigger: ComboboxTrigger,
   Icon: ComboboxIcon,
   SearchInput: ComboboxSearchInput,
   Input: ComboboxInput,
-  Portal: BaseUICombobox.Portal,
+  Portal: ComboboxPortal,
   Positioner: ComboboxPositioner,
   Popup: ComboboxPopup,
   List: ComboboxList,
   Item: ComboboxItem,
   ItemIndicator: ComboboxItemIndicator,
-  Collection: BaseUICombobox.Collection,
+  Collection: ComboboxCollection,
   Chips: ComboboxChips,
   Chip: ComboboxChip,
   ChipRemove: ComboboxChipRemove,
   Clear: ComboboxClear,
   Empty: ComboboxEmpty,
-  Value: BaseUICombobox.Value,
+  Value: ComboboxValue,
 };

@@ -60,7 +60,7 @@
     outline: none;
   }
 
-  &[data-disabled] {
+  &:disabled {
     cursor: not-allowed;
     opacity: var(--osdk-disabled-opacity);
   }
@@ -149,21 +149,14 @@
 
 .osdkSelectPositioner {
   z-index: var(--osdk-select-z-index);
-  /* Base UI may focus the popup/positioner so it can own select keyboard
-     navigation. Keep the visual focus affordance on the active option instead
-     of drawing a browser-default ring around this non-interactive wrapper. */
   outline: none;
-
-  &[data-anchor-hidden] {
-    visibility: hidden;
-  }
 }
 
 .osdkSelectPopup {
   display: flex;
   flex-direction: column;
-  min-width: var(--anchor-width);
-  max-height: min(var(--osdk-select-popup-max-height), var(--available-height));
+  min-width: 100%;
+  max-height: min(var(--osdk-select-popup-max-height), calc(100vh - 16px));
   overflow-y: auto;
   padding: calc(var(--osdk-select-spacing) * 1.5);
   border-radius: var(--osdk-select-border-radius);
@@ -190,7 +183,8 @@
   transition: background-color var(--osdk-select-transition-duration)
     var(--osdk-select-transition-ease);
 
-  &[data-highlighted] {
+  &:not([aria-disabled="true"]):hover,
+  &:focus-visible {
     background-color: var(--osdk-select-item-bg-highlighted);
     outline: none;
   }
@@ -200,7 +194,7 @@
     color: var(--osdk-select-item-color-selected);
   }
 
-  &[data-disabled] {
+  &[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: var(--osdk-disabled-opacity);
   }

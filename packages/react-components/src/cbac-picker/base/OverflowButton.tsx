@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Popover } from "@base-ui/react/popover";
+import { Button } from "@blueprintjs/core";
 import classnames from "classnames";
 import React from "react";
 
+import { Popover } from "../../base-components/popover/Popover.js";
 import type { MarkingSelectionState } from "../types.js";
 import { OverflowItem } from "./OverflowItem.js";
 

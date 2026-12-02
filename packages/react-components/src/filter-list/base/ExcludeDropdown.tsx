@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { Menu } from "@base-ui/react/menu";
-import React, { memo, useCallback } from "react";
+import { Button, Menu, MenuItem, PopoverNext } from "@blueprintjs/core";
+import React, { memo, useCallback, useMemo } from "react";
 
 import { CheckIcon, ChevronDownIcon, ExcludeIcon } from "./FilterIcons.js";
 import { useFilterListBoundary } from "./FilterListBoundaryContext.js";
@@ -26,6 +26,8 @@ interface ExcludeDropdownProps {
   isExcluding: boolean;
   onToggleExclude: () => void;
 }
+
+const MENU_MIDDLEWARE = { offset: { mainAxis: 4 } };
 
 function ExcludeDropdownInner({
   isExcluding,
@@ -46,10 +48,49 @@ function ExcludeDropdownInner({
     }
   }, [isExcluding, onToggleExclude]);
 
+  const content = useMemo(
+    () => (
+      <Menu className={styles.popup}>
+        <MenuItem
+          className={styles.menuItem}
+          onClick={handleSelectKeeping}
+          text={
+            <>
+              <span className={styles.menuItemCheck}>
+                {!isExcluding && <CheckIcon />}
+              </span>
+              Keeping
+            </>
+          }
+        />
+        <MenuItem
+          className={styles.menuItem}
+          onClick={handleSelectExcluding}
+          text={
+            <>
+              <span className={styles.menuItemCheck}>
+                {isExcluding && <CheckIcon />}
+              </span>
+              Excluding
+            </>
+          }
+        />
+      </Menu>
+    ),
+    [handleSelectKeeping, handleSelectExcluding, isExcluding],
+  );
+
   return (
     <div className={styles.excludeDropdownContainer}>
-      <Menu.Root>
-        <Menu.Trigger
+      <PopoverNext
+        content={content}
+        popoverClassName={styles.positioner}
+        boundary={collisionBoundary}
+        middleware={MENU_MIDDLEWARE}
+        placement="bottom-start"
+        transitionDuration={0}
+      >
+        <Button
           className={styles.trigger}
           aria-label={label}
           data-excluding={isExcluding || undefined}
@@ -57,36 +98,8 @@ function ExcludeDropdownInner({
           {isExcluding && <ExcludeIcon />}
           <span className={styles.triggerLabel}>{label}</span>
           <ChevronDownIcon />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner
-            className={styles.positioner}
-            sideOffset={4}
-            collisionBoundary={collisionBoundary}
-          >
-            <Menu.Popup className={styles.popup}>
-              <Menu.Item
-                className={styles.menuItem}
-                onClick={handleSelectKeeping}
-              >
-                <span className={styles.menuItemCheck}>
-                  {!isExcluding && <CheckIcon />}
-                </span>
-                Keeping
-              </Menu.Item>
-              <Menu.Item
-                className={styles.menuItem}
-                onClick={handleSelectExcluding}
-              >
-                <span className={styles.menuItemCheck}>
-                  {isExcluding && <CheckIcon />}
-                </span>
-                Excluding
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+        </Button>
+      </PopoverNext>
     </div>
   );
 }

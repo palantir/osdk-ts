@@ -61,7 +61,7 @@
     outline: none;
   }
 
-  &[data-disabled] {
+  &:disabled {
     cursor: not-allowed;
     opacity: var(--osdk-disabled-opacity);
   }
@@ -188,27 +188,14 @@
 
 .osdkComboboxPositioner {
   z-index: var(--osdk-combobox-z-index);
-  /* Base UI may focus popup containers so they can own roving keyboard
-     navigation. Keep visible focus on the trigger/input or highlighted option
-     instead of drawing a browser-default ring around this wrapper. */
   outline: none;
-
-  /* Hide the popup when its anchor scrolls out of view (e.g. inside a
-     scrollable sidebar). @base-ui/react sets this attribute automatically
-     via floating-ui's hide middleware. */
-  &[data-anchor-hidden] {
-    visibility: hidden;
-  }
 }
 
 .osdkComboboxPopup {
   display: flex;
   flex-direction: column;
-  min-width: var(--anchor-width);
-  max-height: min(
-    var(--osdk-combobox-popup-max-height),
-    var(--available-height)
-  );
+  min-width: 100%;
+  max-height: min(var(--osdk-combobox-popup-max-height), calc(100vh - 16px));
   overflow-y: auto;
   padding: calc(var(--osdk-combobox-spacing) * 1.5);
   border-radius: var(--osdk-combobox-border-radius);
@@ -257,8 +244,8 @@
   transition: background-color var(--osdk-combobox-transition-duration)
     var(--osdk-combobox-transition-ease);
 
-  &[data-highlighted],
-  &:not([data-disabled]):hover {
+  &:not([aria-disabled="true"]):hover,
+  &:focus-visible {
     background-color: var(--osdk-combobox-item-bg-highlighted);
     outline: none;
   }
@@ -268,7 +255,7 @@
     color: var(--osdk-combobox-item-color-selected);
   }
 
-  &[data-disabled] {
+  &[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: var(--osdk-disabled-opacity);
   }
@@ -374,9 +361,6 @@
   flex-direction: column;
   overflow-y: auto;
 
-  /* Base UI moves focus into the list when the popup opens for keyboard
-     navigation. Highlighted options provide the visible affordance, so do not
-     draw a browser/default focus ring around the whole popup list. */
   &:focus {
     outline: none;
   }

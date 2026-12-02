@@ -82,8 +82,7 @@ export const DropdownField: <V, Multiple extends boolean = false>(
   onBlur?: () => void;
 }): React.ReactElement {
   // Ensure always controlled from first render: multi-select needs [],
-  // single-select needs null. Passing undefined switches Base UI from
-  // uncontrolled to controlled and triggers a warning.
+  // single-select needs null. This keeps the adapters controlled from mount.
   const normalizedValue = (value ??
     (isMultiple ? EMPTY_ARRAY : null)) as typeof value;
 
@@ -188,9 +187,9 @@ const SelectDropdown = typedReactMemo(function SelectDropdownFn<
 
   return (
     <div>
-      <Select.Root
-        value={value}
-        onValueChange={onChange}
+      <Select.Root<V>
+        value={value as V | null}
+        onValueChange={onChange as ((value: V | null) => void) | undefined}
         open={isOpen}
         onOpenChange={handleOpenChange}
         isItemEqualToValue={isItemEqual}
@@ -367,9 +366,13 @@ const ComboboxDropdown = typedReactMemo(function ComboboxDropdownFn<
 
   return (
     <div>
-      <Combobox.Root
-        value={value}
-        onValueChange={handleValueChange}
+      <Combobox.Root<V, Multiple>
+        value={value as Multiple extends true ? V[] : V | null}
+        onValueChange={
+          handleValueChange as (
+            value: Multiple extends true ? V[] : V | null,
+          ) => void
+        }
         open={isOpen}
         onOpenChange={handleOpenChange}
         multiple={isMultiple}

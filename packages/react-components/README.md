@@ -110,16 +110,6 @@ To add your own brand overrides on top:
 @import "./user-brand.css" layer(user.brand);
 ```
 
-#### Portal isolation (required)
-
-Add `isolation: isolate` to your app's root element. This is required for Base UI portals. See https://base-ui.com/react/overview/quick-start#portals
-
-```css
-#root {
-  isolation: isolate;
-}
-```
-
 ## Components
 
 > **Note:** This package is under active development. Not all components listed below are available yet.

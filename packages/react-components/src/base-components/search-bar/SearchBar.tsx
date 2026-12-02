@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
 import { Search } from "@blueprintjs/icons";
 import classNames from "classnames";
 import React from "react";
+
+import { Input } from "../input/Input.js";
 
 import styles from "./SearchBar.module.css";
 

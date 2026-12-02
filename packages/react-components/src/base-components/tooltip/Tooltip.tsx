@@ -14,148 +14,147 @@
  * limitations under the License.
  */
 
-import {
-  Tooltip as BaseUITooltip,
-  type TooltipPopupProps,
-  type TooltipPositionerProps,
-  type TooltipProviderProps,
-  type TooltipRootProps,
-  type TooltipTriggerProps,
-} from "@base-ui/react/tooltip";
+import { Tooltip as BlueprintTooltip } from "@blueprintjs/core";
 import classnames from "classnames";
 import React from "react";
 
 import styles from "./Tooltip.module.css";
 
-export interface TooltipProps extends Omit<TooltipRootProps, "className"> {}
-
-function TooltipRoot({ children, ...rest }: TooltipProps): React.ReactElement {
-  return <BaseUITooltip.Root {...rest}>{children}</BaseUITooltip.Root>;
+export interface TooltipProps {
+  children: React.ReactNode;
+  disabled?: boolean;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-interface TooltipProviderComponentProps extends Omit<
-  TooltipProviderProps,
-  "className"
-> {
+interface TooltipTriggerProps extends React.HTMLAttributes<HTMLSpanElement> {
+  render?: React.ReactElement<{
+    className?: string;
+    children?: React.ReactNode;
+  }>;
+  delay?: number;
+}
+
+interface TooltipPositionerProps {
+  children: React.ReactNode;
+  side?: "top" | "right" | "bottom" | "left";
+  sideOffset?: number;
   className?: string;
+}
+
+const TOOLTIP_TRIGGER_DELAY_MS = 200;
+
+function TooltipRoot({
+  children,
+  disabled,
+  defaultOpen,
+  open,
+  onOpenChange,
+}: TooltipProps): React.ReactElement {
+  const elements = React.Children.toArray(children);
+  const trigger = elements.find(
+    (child) => React.isValidElement(child) && child.type === TooltipTrigger,
+  ) as React.ReactElement<TooltipTriggerProps> | undefined;
+  const portal = elements.find(
+    (child) => React.isValidElement(child) && child.type === TooltipPortal,
+  ) as React.ReactElement<{ children: React.ReactNode }> | undefined;
+  const positioner = React.Children.toArray(portal?.props.children).find(
+    (child) => React.isValidElement(child) && child.type === TooltipPositioner,
+  ) as React.ReactElement<TooltipPositionerProps> | undefined;
+
+  return (
+    <BlueprintTooltip
+      content={<>{portal}</>}
+      disabled={disabled}
+      defaultIsOpen={defaultOpen}
+      isOpen={open}
+      onInteraction={onOpenChange}
+      hoverOpenDelay={trigger?.props.delay ?? TOOLTIP_TRIGGER_DELAY_MS}
+      placement={positioner?.props.side ?? "top"}
+      modifiers={{
+        offset: { options: { offset: [0, positioner?.props.sideOffset ?? 4] } },
+      }}
+    >
+      {trigger}
+    </BlueprintTooltip>
+  );
 }
 
 function TooltipProvider({
   children,
-  ...rest
-}: TooltipProviderComponentProps): React.ReactElement {
-  return <BaseUITooltip.Provider {...rest}>{children}</BaseUITooltip.Provider>;
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
+  return <>{children}</>;
 }
-
-interface TooltipTriggerComponentProps extends Omit<
-  TooltipTriggerProps,
-  "className"
-> {
-  className?: string;
-}
-
-// Base UI defaults to 600ms which feels too slow
-const TOOLTIP_TRIGGER_DELAY_MS = 200;
 
 function TooltipTrigger({
   className,
   children,
-  delay = TOOLTIP_TRIGGER_DELAY_MS,
+  render,
+  delay: _delay,
   ...rest
-}: TooltipTriggerComponentProps): React.ReactElement {
+}: TooltipTriggerProps): React.ReactElement {
+  if (render != null) {
+    return React.cloneElement(
+      render,
+      {
+        ...rest,
+        className: classnames(
+          styles.osdkTooltipTrigger,
+          render.props.className,
+          className,
+        ),
+      },
+      children ?? render.props.children,
+    );
+  }
   return (
-    <BaseUITooltip.Trigger
-      className={classnames(styles.osdkTooltipTrigger, className)}
-      delay={delay}
+    <span
       {...rest}
+      className={classnames(styles.osdkTooltipTrigger, className)}
     >
       {children}
-    </BaseUITooltip.Trigger>
+    </span>
   );
 }
 
-interface TooltipPositionerComponentProps extends Omit<
-  TooltipPositionerProps,
-  "className"
-> {
-  className?: string;
+function TooltipPortal({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
+  return <>{children}</>;
 }
 
 function TooltipPositioner({
-  className,
   children,
-  sideOffset = 4,
-  ...rest
-}: TooltipPositionerComponentProps): React.ReactElement {
-  return (
-    <BaseUITooltip.Positioner
-      className={classnames(styles.osdkTooltipPositioner, className)}
-      sideOffset={sideOffset}
-      {...rest}
-    >
-      {children}
-    </BaseUITooltip.Positioner>
-  );
-}
-
-interface TooltipPopupComponentProps extends Omit<
-  TooltipPopupProps,
-  "className"
-> {
-  className?: string;
+}: TooltipPositionerProps): React.ReactElement {
+  return <>{children}</>;
 }
 
 function TooltipPopup({
   className,
   children,
   ...rest
-}: TooltipPopupComponentProps): React.ReactElement {
+}: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
   return (
-    <BaseUITooltip.Popup
-      className={classnames(styles.osdkTooltipPopup, className)}
-      {...rest}
-    >
+    <div {...rest} className={classnames(styles.osdkTooltipPopup, className)}>
       {children}
-    </BaseUITooltip.Popup>
+    </div>
   );
 }
 
 export function TooltipArrow(): React.ReactElement {
-  return (
-    <BaseUITooltip.Arrow className={styles.osdkTooltipArrow}>
-      <ArrowSvg />
-    </BaseUITooltip.Arrow>
-  );
+  return <></>;
 }
 
-function ArrowSvg(props: React.ComponentProps<"svg">) {
-  return (
-    <svg width="20" height="10" viewBox="0 0 20 10" fill="none" {...props}>
-      <path
-        d="M9.66437 2.60207L4.80758 6.97318C4.07308 7.63423 3.11989 8 2.13172 8H0V10H20V8H18.5349C17.5468 8 16.5936 7.63423 15.8591 6.97318L11.0023 2.60207C10.622 2.2598 10.0447 2.25979 9.66437 2.60207Z"
-        className={styles.tooltipArrowFill}
-      />
-      <path
-        d="M8.99542 1.85876C9.75604 1.17425 10.9106 1.17422 11.6713 1.85878L16.5281 6.22989C17.0789 6.72568 17.7938 7.00001 18.5349 7.00001L15.89 7L11.0023 2.60207C10.622 2.2598 10.0447 2.2598 9.66436 2.60207L4.77734 7L2.13171 7.00001C2.87284 7.00001 3.58774 6.72568 4.13861 6.22989L8.99542 1.85876Z"
-        className={styles.tooltipArrowOuterStroke}
-      />
-    </svg>
-  );
-}
-
-export const Tooltip: {
-  Root: typeof TooltipRoot;
-  Provider: typeof TooltipProvider;
-  Trigger: typeof TooltipTrigger;
-  Portal: typeof BaseUITooltip.Portal;
-  Positioner: typeof TooltipPositioner;
-  Popup: typeof TooltipPopup;
-  Arrow: typeof TooltipArrow;
-} = {
+export const Tooltip = {
   Root: TooltipRoot,
   Provider: TooltipProvider,
   Trigger: TooltipTrigger,
-  Portal: BaseUITooltip.Portal,
+  Portal: TooltipPortal,
   Positioner: TooltipPositioner,
   Popup: TooltipPopup,
   Arrow: TooltipArrow,

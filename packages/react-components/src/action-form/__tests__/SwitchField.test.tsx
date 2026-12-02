@@ -34,6 +34,6 @@ describe("SwitchField", () => {
     );
 
     const toggle = screen.getByRole("switch", { name: "Enabled" });
-    expect(toggle.getAttribute("aria-disabled")).toBe("true");
+    expect((toggle as HTMLInputElement).disabled).toBe(true);
   });
 });

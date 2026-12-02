@@ -31,10 +31,7 @@
     --osdk-surface-background-color-default-hover
   );
 
-  /* Popup: cap long dropdowns so they scroll inside the popup instead
-     of growing to fill the available viewport/dialog height. The component
-     still respects Base UI's `--available-height`, so short viewports can use
-     a smaller cap when there is less room around the trigger. */
+  /* Cap long dropdowns so they scroll inside the popup. */
   --osdk-select-popup-max-height: 320px;
   --osdk-select-popup-bg: var(--osdk-surface-background-color-default-rest);
   --osdk-select-popup-shadow: var(--osdk-surface-shadow-2);

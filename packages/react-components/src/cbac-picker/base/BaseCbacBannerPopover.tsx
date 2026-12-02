@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { Popover } from "@base-ui/react/popover";
 import { CaretDown, CaretUp, WarningSign } from "@blueprintjs/icons";
 import classnames from "classnames";
 import React from "react";
 
 import { ActionButton } from "../../base-components/action-button/ActionButton.js";
+import { Popover } from "../../base-components/popover/Popover.js";
 import { SkeletonBar } from "../../base-components/skeleton/SkeletonBar.js";
 import {
   type AppliedMarkingGroup,

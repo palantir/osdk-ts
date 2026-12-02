@@ -14,13 +14,16 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
+import {
+  Button,
+  type ButtonProps as BlueprintButtonProps,
+} from "@blueprintjs/core";
 import classNames from "classnames";
 import React from "react";
 
 import styles from "./ActionButton.module.css";
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends Omit<BlueprintButtonProps, "variant"> {
   variant?: "primary" | "secondary";
   appearance?: "default" | "minimal";
 }
@@ -37,6 +40,8 @@ export const ActionButton: React.MemoExoticComponent<
     return (
       <Button
         ref={ref}
+        intent={variant === "primary" ? "primary" : "none"}
+        variant={appearance === "minimal" ? "minimal" : "solid"}
         className={classNames(
           styles.button,
           variant === "primary" ? styles.primaryButton : styles.secondaryButton,

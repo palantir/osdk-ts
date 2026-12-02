@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Dialog as BaseUIDialog } from "@base-ui/react/dialog";
-import { Cross } from "@blueprintjs/icons";
+import { Dialog as BlueprintDialog } from "@blueprintjs/core";
 import classnames from "classnames";
-import React from "react";
+import React, { useCallback } from "react";
 
+import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
 import { usePortalContainer } from "../../shared/PortalContainerContext.js";
 
 import styles from "./Dialog.module.css";
@@ -43,31 +43,24 @@ export function Dialog({
   disablePointerDismissal,
 }: DialogProps): React.ReactElement {
   const portalContainer = usePortalContainer();
+  const resolvedPortal = useBlueprintPortalContainer(portalContainer);
+  const handleClose = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   return (
-    <BaseUIDialog.Root
-      open={isOpen}
-      onOpenChange={onOpenChange}
-      disablePointerDismissal={disablePointerDismissal}
+    <BlueprintDialog
+      isOpen={isOpen && resolvedPortal.ready}
+      onClose={handleClose}
+      canOutsideClickClose={!disablePointerDismissal}
+      portalContainer={resolvedPortal.portalContainer}
+      backdropClassName={styles.backdrop}
+      className={classnames(styles.popup, className)}
+      title={title}
+      transitionDuration={0}
     >
-      <BaseUIDialog.Portal container={portalContainer}>
-        <BaseUIDialog.Backdrop className={styles.backdrop} />
-        <BaseUIDialog.Popup className={classnames(styles.popup, className)}>
-          <div className={styles.header}>
-            <BaseUIDialog.Title className={styles.title}>
-              {title}
-            </BaseUIDialog.Title>
-            <BaseUIDialog.Close
-              className={styles.closeButton}
-              aria-label="Close dialog"
-            >
-              <Cross className={styles.closeIcon} />
-            </BaseUIDialog.Close>
-          </div>
-          <div className={styles.body}>{children}</div>
-          {footer != null && <div className={styles.footer}>{footer}</div>}
-        </BaseUIDialog.Popup>
-      </BaseUIDialog.Portal>
-    </BaseUIDialog.Root>
+      <div className={styles.body}>{children}</div>
+      {footer != null && <div className={styles.footer}>{footer}</div>}
+    </BlueprintDialog>
   );
 }

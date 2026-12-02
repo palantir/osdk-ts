@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Collapsible } from "@base-ui/react/collapsible";
+import { Button, Collapse } from "@blueprintjs/core";
 import { CaretDown, Cog, SmallInfoSign } from "@blueprintjs/icons";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { ColumnOrderState, VisibilityState } from "@tanstack/react-table";
@@ -283,6 +283,8 @@ function AvailableColumnsList({
   onSelectAll,
   filteredColumns,
 }: AvailableColumnsListProps): React.ReactElement {
+  const [isOpen, setIsOpen] = useState(true);
+  const handleToggle = useCallback(() => setIsOpen((open) => !open), []);
   const selectedCount = visibleColumns.length;
   const totalCount = filteredColumns.length;
   const allFilteredSelected = filteredColumns.every((col) =>
@@ -308,7 +310,7 @@ function AvailableColumnsList({
         aria-label="Search available columns"
         className={styles.searchContainer}
       />
-      <Collapsible.Root defaultOpen={true} className={styles.propertiesList}>
+      <div className={styles.propertiesList}>
         <div className={styles.categoryHeader}>
           <label className={styles.selectAllLabel}>
             <Checkbox
@@ -319,14 +321,19 @@ function AvailableColumnsList({
             />
             All Columns
           </label>
-          <Collapsible.Trigger className={styles.categoryTrigger}>
+          <Button
+            className={styles.categoryTrigger}
+            aria-expanded={isOpen}
+            onClick={handleToggle}
+            variant="minimal"
+          >
             <span className={styles.categoryCount}>
               {selectedCount}/{totalCount}
             </span>
             <CaretDown className={styles.caretIcon} />
-          </Collapsible.Trigger>
+          </Button>
         </div>
-        <Collapsible.Panel className={styles.propertyList}>
+        <Collapse isOpen={isOpen} className={styles.propertyList}>
           {filteredColumns.length === 0 ? (
             <div className={styles.emptyState}>No matching columns found</div>
           ) : (
@@ -339,8 +346,8 @@ function AvailableColumnsList({
               />
             ))
           )}
-        </Collapsible.Panel>
-      </Collapsible.Root>
+        </Collapse>
+      </div>
     </div>
   );
 }
