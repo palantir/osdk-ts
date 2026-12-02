@@ -44,10 +44,10 @@ interface TableHeaderProps<TData extends RowData> {
   onColumnHeaderClick?: (columnId: string) => void;
 }
 
-const getHeaderName = <TData,>(
+export const getHeaderName = <TData,>(
   column: Column<TData, unknown>,
   allHeaders: Header<TData, unknown>[],
-) => {
+): string => {
   const { id, columnDef } = column;
   const header = allHeaders.find((header) => header.id === id);
   const headerDef = columnDef.header;

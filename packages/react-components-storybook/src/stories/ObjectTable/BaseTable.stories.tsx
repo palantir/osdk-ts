@@ -242,6 +242,56 @@ function MyCustomTable({ data }) {
   },
 };
 
+export const BlueprintGrid: Story = {
+  args: {
+    experimentalBlueprintTable: true,
+    headerMenuFeatureFlags: {
+      showSortingItems: true,
+      showPinningItems: true,
+      showResizeItem: true,
+      showConfigItem: true,
+    },
+  },
+  render: (args) => {
+    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
+      left: [],
+      right: [],
+    });
+    const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
+      {},
+    );
+    const [columnOrder, setColumnOrder] = useState<string[]>([]);
+    const table = useReactTable({
+      data: mockData,
+      columns,
+      getCoreRowModel: getCoreRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      state: {
+        sorting,
+        columnPinning,
+        columnSizing,
+        columnVisibility,
+        columnOrder,
+      },
+      onSortingChange: setSorting,
+      onColumnPinningChange: setColumnPinning,
+      onColumnSizingChange: setColumnSizing,
+      onColumnVisibilityChange: setColumnVisibility,
+      onColumnOrderChange: setColumnOrder,
+      columnResizeMode: "onChange",
+      columnResizeDirection: "ltr",
+    });
+
+    return (
+      <div style={{ height: "400px" }}>
+        <BaseTable {...args} table={table} />
+      </div>
+    );
+  },
+};
+
 export const WithSorting: Story = {
   args: {
     headerMenuFeatureFlags: {

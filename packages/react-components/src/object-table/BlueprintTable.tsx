@@ -1,0 +1,403 @@
+/*
+ * Copyright 2026 Palantir Technologies, Inc. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import {
+  Cell as BlueprintCell,
+  Column as BlueprintColumn,
+  ColumnHeaderCell,
+  Regions,
+  RenderMode,
+  Table as BlueprintGrid,
+} from "@blueprintjs/table";
+import {
+  flexRender,
+  type Cell as TanStackCell,
+  type Header,
+  type Row,
+  type RowData,
+  type SortingState,
+  type Table,
+  type VisibilityState,
+} from "@tanstack/react-table";
+import React, { useCallback, useRef, useState } from "react";
+
+import { CellContextMenu } from "./CellContextMenu.js";
+import { type ColumnConfig, ColumnConfigDialog } from "./ColumnConfigDialog.js";
+import { MultiColumnSortDialog } from "./MultiColumnSortDialog.js";
+import { getHeaderName } from "./TableHeader.js";
+import { TableHeaderContent } from "./TableHeaderContent.js";
+import {
+  type HeaderMenuFeatureFlags,
+  TableHeaderWithPopover,
+} from "./TableHeaderWithPopover.js";
+import { DEFAULT_ROW_HEIGHT, SELECTION_COLUMN_ID } from "./utils/constants.js";
+import { shouldShowEditableCell } from "./utils/shouldShowEditableCell.js";
+import type { ColumnOption } from "./utils/types.js";
+
+import styles from "./BlueprintTable.module.css";
+
+interface BlueprintTableProps<TData extends RowData> {
+  table: Table<TData>;
+  rows: Array<Row<TData>>;
+  headers: Array<Header<TData, unknown>>;
+  rowHeight?: number;
+  isLoadingMore: boolean;
+  onRowClick?: (row: TData) => void;
+  onColumnHeaderClick?: (columnId: string) => void;
+  renderCellContextMenu?: (
+    row: TData,
+    cell: TanStackCell<TData, unknown>,
+  ) => React.ReactNode;
+  headerMenuFeatureFlags?: HeaderMenuFeatureFlags;
+  focusedRowId: string | null;
+  setFocusedRowId: (id: string | null) => void;
+  isInEditMode?: boolean;
+  onLoadMore: () => Promise<void>;
+}
+
+interface BlueprintBodyCellProps<TData extends RowData> {
+  cell: TanStackCell<TData, unknown>;
+  onRowClick?: (row: TData) => void;
+  renderCellContextMenu?: BlueprintTableProps<TData>["renderCellContextMenu"];
+  setFocusedRowId: (id: string | null) => void;
+  isInEditMode?: boolean;
+}
+
+function BlueprintBodyCell<TData extends RowData>({
+  cell,
+  onRowClick,
+  renderCellContextMenu,
+  setFocusedRowId,
+  isInEditMode,
+}: BlueprintBodyCellProps<TData>): React.ReactElement {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [contextMenuPosition, setContextMenuPosition] = useState<{
+    left: number;
+    top: number;
+    width: number;
+  } | null>(null);
+  const isSelectionColumn = cell.column.id === SELECTION_COLUMN_ID;
+  const isEditable = shouldShowEditableCell(
+    cell.column.columnDef.meta?.editable,
+    cell.row.original,
+    cell.getContext().table.options.meta?.onCellEdit,
+    cell.getContext().table.options.meta?.isInEditMode,
+  );
+
+  const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isSelectionColumn || renderCellContextMenu == null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = contentRef.current?.getBoundingClientRect();
+    if (rect != null) {
+      setContextMenuPosition({
+        left: rect.left,
+        top: rect.bottom,
+        width: rect.width,
+      });
+    }
+  };
+
+  return (
+    <>
+      <div
+        ref={contentRef}
+        className={styles.osdkBlueprintCellContent}
+        data-editable={isEditable ? "true" : undefined}
+        role="gridcell"
+        tabIndex={0}
+        onClickCapture={() => setFocusedRowId(cell.row.id)}
+        onClick={() => {
+          if (!isInEditMode) {
+            onRowClick?.(cell.row.original);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            (event.key === "Enter" || event.key === " ")
+          ) {
+            event.preventDefault();
+            setFocusedRowId(cell.row.id);
+            if (!isInEditMode) {
+              onRowClick?.(cell.row.original);
+            }
+          }
+        }}
+        onContextMenu={handleContextMenu}
+      >
+        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+      </div>
+      {contextMenuPosition != null && renderCellContextMenu != null && (
+        <CellContextMenu
+          cell={cell}
+          position={contextMenuPosition}
+          onClose={() => setContextMenuPosition(null)}
+          renderContent={renderCellContextMenu}
+        />
+      )}
+    </>
+  );
+}
+
+interface HeaderRendererOptions<TData extends RowData> {
+  table: Table<TData>;
+  header: Header<TData, unknown>;
+  headers: Array<Header<TData, unknown>>;
+  columnOptions: ColumnOption[];
+  headerMenuFeatureFlags?: HeaderMenuFeatureFlags;
+  onColumnHeaderClick?: (columnId: string) => void;
+  onOpenColumnConfig: () => void;
+  onOpenMultiSort: () => void;
+}
+
+function createHeaderRenderer<TData extends RowData>({
+  table,
+  header,
+  headers,
+  columnOptions,
+  headerMenuFeatureFlags,
+  onColumnHeaderClick,
+  onOpenColumnConfig,
+  onOpenMultiSort,
+}: HeaderRendererOptions<TData>) {
+  return () => (
+    <ColumnHeaderCell
+      className={
+        header.column.getCanResize()
+          ? undefined
+          : styles.osdkBlueprintNonResizableHeader
+      }
+      name={getHeaderName(header.column, headers)}
+      nameRenderer={() => (
+        <div className={styles.osdkBlueprintHeaderContent}>
+          {header.id === SELECTION_COLUMN_ID ? (
+            <TableHeaderContent header={header} />
+          ) : (
+            <TableHeaderWithPopover
+              table={table}
+              header={header}
+              isColumnPinned={header.column.getIsPinned()}
+              columnOptions={columnOptions}
+              featureFlags={headerMenuFeatureFlags}
+              onOpenColumnConfig={onOpenColumnConfig}
+              onOpenMultiSort={onOpenMultiSort}
+              onColumnHeaderClick={onColumnHeaderClick}
+            />
+          )}
+        </div>
+      )}
+    />
+  );
+}
+
+interface CellRendererOptions<TData extends RowData> {
+  rows: Array<Row<TData>>;
+  columnIndex: number;
+  onRowClick?: (row: TData) => void;
+  renderCellContextMenu?: BlueprintTableProps<TData>["renderCellContextMenu"];
+  focusedRowId: string | null;
+  setFocusedRowId: (id: string | null) => void;
+  isInEditMode?: boolean;
+}
+
+function createCellRenderer<TData extends RowData>({
+  rows,
+  columnIndex,
+  onRowClick,
+  renderCellContextMenu,
+  focusedRowId,
+  setFocusedRowId,
+  isInEditMode,
+}: CellRendererOptions<TData>) {
+  return (rowIndex: number) => {
+    const cell = rows[rowIndex]?.getVisibleCells()[columnIndex];
+    return cell == null ? (
+      <BlueprintCell loading={true} />
+    ) : (
+      <BlueprintCell
+        interactive={true}
+        className={
+          focusedRowId === cell.row.id
+            ? styles.osdkBlueprintFocusedCell
+            : undefined
+        }
+      >
+        <BlueprintBodyCell
+          cell={cell}
+          onRowClick={onRowClick}
+          renderCellContextMenu={renderCellContextMenu}
+          setFocusedRowId={setFocusedRowId}
+          isInEditMode={isInEditMode}
+        />
+      </BlueprintCell>
+    );
+  };
+}
+
+export function BlueprintTable<TData extends RowData>({
+  table,
+  rows,
+  headers,
+  rowHeight = DEFAULT_ROW_HEIGHT,
+  isLoadingMore,
+  onRowClick,
+  onColumnHeaderClick,
+  renderCellContextMenu,
+  headerMenuFeatureFlags,
+  focusedRowId,
+  setFocusedRowId,
+  isInEditMode,
+  onLoadMore,
+}: BlueprintTableProps<TData>): React.ReactElement {
+  const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [multiSortDialogOpen, setMultiSortDialogOpen] = useState(false);
+  const columnOptions: ColumnOption[] = table
+    .getAllColumns()
+    .filter((column) => column.id !== SELECTION_COLUMN_ID)
+    .map((column) => ({
+      id: column.id,
+      name: getHeaderName(column, headers),
+      canSort: column.getCanSort(),
+      dataType: column.columnDef.meta?.dataType,
+    }));
+  const selectedRegions = rows.flatMap((row, index) =>
+    row.getIsSelected() ? [Regions.row(index)] : [],
+  );
+
+  const handleColumnWidthChanged = useCallback(
+    (index: number, width: number) => {
+      const column = headers[index]?.column;
+      if (column?.getCanResize()) {
+        table.setColumnSizing((current) => ({
+          ...current,
+          [column.id]: width,
+        }));
+      }
+    },
+    [headers, table],
+  );
+
+  const handleVisibleCellsChange = useCallback(
+    ({ rowIndexEnd }: { rowIndexEnd: number }) => {
+      if (rows.length > 0 && rowIndexEnd >= rows.length - 1) {
+        void onLoadMore();
+      }
+    },
+    [onLoadMore, rows.length],
+  );
+
+  const handleApplyColumnConfig = useCallback(
+    (updates: ColumnConfig[]) => {
+      const newVisibilityState: VisibilityState = {};
+      for (const update of updates) {
+        newVisibilityState[update.columnId] = update.isVisible;
+      }
+      table.setColumnOrder(updates.map((column) => column.columnId));
+      table.setColumnVisibility(newVisibilityState);
+    },
+    [table],
+  );
+
+  const handleApplyMultiSort = useCallback(
+    (sortColumns: SortingState) => {
+      setMultiSortDialogOpen(false);
+      table.setSorting(sortColumns);
+    },
+    [table],
+  );
+
+  return (
+    <>
+      <BlueprintGrid
+        className={styles.osdkBlueprintTable}
+        numRows={rows.length + Number(isLoadingMore)}
+        defaultRowHeight={rowHeight}
+        columnWidths={headers.map((header) => header.getSize())}
+        numFrozenColumns={
+          headers.filter((header) => header.column.getIsPinned() === "left")
+            .length
+        }
+        enableRowHeader={false}
+        enableRowResizing={false}
+        enableColumnResizing={headerMenuFeatureFlags?.showResizeItem !== false}
+        enableColumnReordering={false}
+        selectionModes={[]}
+        selectedRegions={selectedRegions}
+        forceRerenderOnSelectionChange={true}
+        renderMode={isInEditMode ? RenderMode.NONE : RenderMode.BATCH_ON_UPDATE}
+        onColumnWidthChanged={handleColumnWidthChanged}
+        onVisibleCellsChange={handleVisibleCellsChange}
+        cellRendererDependencies={[
+          rows,
+          table.getState(),
+          focusedRowId,
+          isInEditMode,
+          onRowClick,
+          renderCellContextMenu,
+        ]}
+      >
+        {headers.map((header, columnIndex) => (
+          <BlueprintColumn
+            key={header.id}
+            id={header.id}
+            name={getHeaderName(header.column, headers)}
+            columnHeaderCellRenderer={createHeaderRenderer({
+              table,
+              header,
+              headers,
+              columnOptions,
+              headerMenuFeatureFlags,
+              onColumnHeaderClick,
+              onOpenColumnConfig: () => setConfigDialogOpen(true),
+              onOpenMultiSort: () => setMultiSortDialogOpen(true),
+            })}
+            cellRenderer={createCellRenderer({
+              rows,
+              columnIndex,
+              onRowClick,
+              renderCellContextMenu,
+              focusedRowId,
+              setFocusedRowId,
+              isInEditMode,
+            })}
+          />
+        ))}
+      </BlueprintGrid>
+      {columnOptions.length > 0 && (
+        <ColumnConfigDialog
+          isOpen={configDialogOpen}
+          onClose={() => setConfigDialogOpen(false)}
+          columnOptions={columnOptions}
+          currentVisibility={table.getState().columnVisibility}
+          currentColumnOrder={table.getState().columnOrder}
+          onApply={handleApplyColumnConfig}
+        />
+      )}
+      {columnOptions.some((column) => column.canSort) && (
+        <MultiColumnSortDialog
+          isOpen={multiSortDialogOpen}
+          onClose={() => setMultiSortDialogOpen(false)}
+          columnOptions={columnOptions}
+          currentSorting={table.getState().sorting}
+          onApply={handleApplyMultiSort}
+        />
+      )}
+    </>
+  );
+}

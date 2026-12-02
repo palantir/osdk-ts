@@ -42,6 +42,10 @@
   min-width: 100%;
 }
 
+.osdkBlueprintTableContainer {
+  overflow: hidden;
+}
+
 .osdkTableNonIdealState {
   padding: calc(var(--osdk-surface-spacing) * 5);
 }

@@ -731,6 +731,13 @@ export interface ObjectTableProps<
   rowHeight?: number;
 
   /**
+   * Tries Blueprint's grid renderer for populated tables. Right-pinned columns,
+   * grouped headers, and custom row attributes keep the HTML renderer.
+   * This option is experimental while those features are evaluated.
+   */
+  experimentalBlueprintTable?: boolean;
+
+  /**
    * Render override for the empty state. Called when the table has no
    * rows and no error. When omitted, a default "No Data" indicator is
    * rendered.
