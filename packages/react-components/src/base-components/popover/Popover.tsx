@@ -38,7 +38,7 @@ interface PopoverRootProps {
   manualTrigger?: boolean;
 }
 
-interface PopoverTriggerProps extends BlueprintButtonProps {
+interface PopoverTriggerProps extends Omit<BlueprintButtonProps, "ref"> {
   render?: React.ReactElement<{
     className?: string;
     children?: React.ReactNode;
@@ -189,56 +189,53 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
 
 const PopoverTrigger: React.ForwardRefExoticComponent<
   PopoverTriggerProps & React.RefAttributes<HTMLElement>
-> = React.forwardRef<HTMLElement, PopoverTriggerProps>(
-  function PopoverTrigger(
-    {
-      render,
-      nativeButton: _nativeButton,
-      openOnHover: _openOnHover,
-      className,
-      children,
-      ...rest
-    },
-    ref,
-  ) {
-    if (render != null) {
-      return React.cloneElement(
-        render,
-        {
-          ...rest,
-          ref: (element: HTMLElement | null) => {
-            assignRef(ref, element);
-            assignRef(
-              (render as React.ReactElement & { ref?: React.Ref<HTMLElement> })
-                .ref,
-              element,
-            );
-          },
-          className: classnames(render.props.className, className),
-        },
-        children ?? render.props.children,
-      );
-    }
-    return (
-      <Button
-        {...rest}
-        className={className}
-        ref={ref as React.Ref<HTMLButtonElement>}
-      >
-        {children}
-      </Button>
-    );
+> = React.forwardRef<HTMLElement, PopoverTriggerProps>(function PopoverTrigger(
+  {
+    render,
+    nativeButton: _nativeButton,
+    openOnHover: _openOnHover,
+    className,
+    children,
+    ...rest
   },
-);
+  ref,
+) {
+  if (render != null) {
+    return React.cloneElement(
+      render,
+      {
+        ...rest,
+        ref: (element: HTMLElement | null) => {
+          assignRef(ref, element);
+          assignRef(
+            (render as React.ReactElement & { ref?: React.Ref<HTMLElement> })
+              .ref,
+            element,
+          );
+        },
+        className: classnames(render.props.className, className),
+      },
+      children ?? render.props.children,
+    );
+  }
+  return (
+    <Button
+      {...rest}
+      className={className}
+      ref={ref as React.Ref<HTMLButtonElement>}
+    >
+      {children}
+    </Button>
+  );
+});
 
 const PopoverPortal: React.ForwardRefExoticComponent<
   Omit<PopoverPortalProps, "ref"> & React.RefAttributes<HTMLDivElement>
-> = React.forwardRef<
-  HTMLDivElement,
-  Omit<PopoverPortalProps, "ref">
->(function PopoverPortal({ children }, _ref) {
-  return <>{children}</>;
-});
+> = React.forwardRef<HTMLDivElement, Omit<PopoverPortalProps, "ref">>(
+  function PopoverPortal({ children }, _ref) {
+    return <>{children}</>;
+  },
+);
 
 function PopoverPositioner({
   children,
@@ -248,15 +245,16 @@ function PopoverPositioner({
 
 const PopoverPopup: React.ForwardRefExoticComponent<
   PopoverPopupProps & React.RefAttributes<HTMLDivElement>
-> = React.forwardRef<HTMLDivElement, PopoverPopupProps>(
-  function PopoverPopup({ finalFocus: _finalFocus, children, ...rest }, ref) {
-    return (
-      <div {...rest} ref={ref}>
-        {children}
-      </div>
-    );
-  },
-);
+> = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function PopoverPopup(
+  { finalFocus: _finalFocus, children, ...rest },
+  ref,
+) {
+  return (
+    <div {...rest} ref={ref}>
+      {children}
+    </div>
+  );
+});
 
 export const Popover: {
   Root: typeof PopoverRoot;

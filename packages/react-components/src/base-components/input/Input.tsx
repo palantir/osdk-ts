@@ -22,15 +22,16 @@ export interface InputProps extends Omit<InputGroupProps, "inputRef"> {}
 
 export const Input: React.ForwardRefExoticComponent<
   InputProps & React.RefAttributes<HTMLInputElement>
-> = React.forwardRef<HTMLInputElement, InputProps>(
-  function Input({ className, inputClassName, ...rest }, ref) {
-    return (
-      <InputGroup
-        {...rest}
-        className={className}
-        inputClassName={classnames(className, inputClassName)}
-        inputRef={ref}
-      />
-    );
-  },
-);
+> = React.forwardRef<HTMLInputElement, InputProps>(function Input(
+  { className, inputClassName, ...rest },
+  ref,
+) {
+  return (
+    <InputGroup
+      {...rest}
+      className={className}
+      inputClassName={classnames(className, inputClassName)}
+      inputRef={ref}
+    />
+  );
+});
