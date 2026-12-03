@@ -1322,9 +1322,9 @@ defineInterface({
 
 The replacement accepts the following mappings:
 
-| Field                          | Description                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `propertyMappings`             | Maps property API names. A struct property maps to `{ property, structFieldMappings }`            |
+| Field                          | Description                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `propertyMappings`             | Maps property API names. A struct property maps to `{ property, structFieldMappings }`  |
 | `linkTypeConstraintMappings`   | Maps link type constraint API names                                                     |
 | `actionTypeConstraintMappings` | Maps action type constraint API names to `{ actionTypeConstraint, parameterMappings? }` |
 
