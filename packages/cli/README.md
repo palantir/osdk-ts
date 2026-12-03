@@ -101,6 +101,17 @@ If `git-describe` is used for `--autoVersion`, the CLI will try to infer the ver
 
 If `package-json` is used for `--autoVersion`, the CLI will try to infer the version by looking at the `version` field of the nearest `package.json` file. The current working directory will be traversed up to the root directory and the first `package.json` file, if found, will be used.
 
+#### Site response headers
+
+To configure site response headers, use [`@osdk/vite-plugin-site`](../vite-plugin-site/README.md) to generate `.palantir/headers.config.json` during the build. When using this plugin, build before deploying:
+
+```sh
+npm run build
+npx @osdk/cli site deploy
+```
+
+Deployment uploads the generated file from the build directory.
+
 ### `version` subcommand
 
 The version subcommand allows users to manage their site versions.
