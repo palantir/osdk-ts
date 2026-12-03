@@ -167,17 +167,7 @@ export type {
   MinimalDirectedObjectLinkInstance,
 } from "./objectSet/ObjectSetLinks.js";
 export type { ObjectSetSubscription } from "./objectSet/ObjectSetListener.js";
-export type {
-  ActionArrayDataType,
-  ActionDataTypeDefinition,
-  ActionMapDataType,
-  ActionMapKeyDataTypes,
-  ActionPrimitiveDataType,
-  ActionPrimitiveDataTypes,
-  ActionSetDataType,
-  ActionStructDataType,
-  BaseActionDataTypeDefinition,
-} from "./ontology/ActionDataTypeDefinition.js";
+export type { ActionDataTypeDefinition } from "./ontology/ActionDataTypeDefinition.js";
 export type {
   ActionDefinition,
   ActionMetadata,

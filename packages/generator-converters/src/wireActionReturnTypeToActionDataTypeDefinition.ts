@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 
-import type {
-  ActionDataTypeDefinition,
-  ActionMapKeyDataTypes,
-} from "@osdk/api";
+import type { ActionDataTypeDefinition } from "@osdk/api";
 import type { QueryDataType } from "@osdk/foundry.ontologies";
+
+type ActionMapKeyDataTypes = Extract<
+  ActionDataTypeDefinition,
+  { type: "map" }
+>["keyType"]["type"];
 
 /**
  * Converts an action's wire return type to its SDK definition. Returns
