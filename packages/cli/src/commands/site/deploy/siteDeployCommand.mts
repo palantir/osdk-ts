@@ -19,7 +19,10 @@ import path from "node:path";
 import { Readable } from "node:stream";
 
 import { ExitProcessError } from "@osdk/cli.common";
-import type { AutoVersionConfig } from "@osdk/foundry-config-json";
+import type {
+  AutoVersionConfig,
+  SiteHeadersConfig,
+} from "@osdk/foundry-config-json";
 import { autoVersion, AutoVersionError } from "@osdk/foundry-config-json";
 import archiver from "archiver";
 import { consola } from "consola";
@@ -33,12 +36,14 @@ import type { ThirdPartyAppRid } from "../../../net/ThirdPartyAppRid.js";
 import { maybeUpdateJemmaCustomMetadata } from "../../../util/maybeUpdateJemmaCustomMetadata.js";
 import { loadToken } from "../../../util/token.js";
 import type { SiteDeployArgs } from "./SiteDeployArgs.js";
+import { warnOnSiteHeadersFileMismatch } from "./warnOnSiteHeadersFileMismatch.js";
 
 interface SiteDeployInternalArgs extends Omit<
   SiteDeployArgs,
   "version" | "autoVersion" | "gitTagPrefix"
 > {
   selectedVersion: string | AutoVersionConfig;
+  headers?: SiteHeadersConfig;
 }
 
 export default async function siteDeployCommand({
@@ -51,6 +56,7 @@ export default async function siteDeployCommand({
   directory,
   token,
   tokenFile,
+  headers,
 }: SiteDeployInternalArgs): Promise<void> {
   const loadedToken = await loadToken(token, tokenFile);
   const tokenProvider = () => loadedToken;
@@ -72,6 +78,8 @@ export default async function siteDeployCommand({
       "Specified path exists but is not a directory",
     );
   }
+
+  await warnOnSiteHeadersFileMismatch(directory, headers);
 
   consola.start("Zipping site files");
   const archive = archiver("zip").directory(directory, false);
