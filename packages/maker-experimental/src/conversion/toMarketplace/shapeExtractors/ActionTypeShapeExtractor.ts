@@ -761,6 +761,10 @@ export class ActionTypeShapeExtractor {
           type: "function",
           function: functionShape,
         });
+        inputShapeMetadata.set(
+          readableFunctionId,
+          FUNCTION_INPUT_SHAPE_METADATA,
+        );
         if (discoveredFunction.externalMetadata) {
           // Imported functions remain in Foundry; the bundle does not publish them.
           inputPresets.set(readableFunctionId, {
@@ -790,10 +794,6 @@ export class ActionTypeShapeExtractor {
             input: readableFunctionId,
             output: ReadableIdGenerator.getForFunction(functionApiName),
           });
-          inputShapeMetadata.set(
-            readableFunctionId,
-            FUNCTION_INPUT_SHAPE_METADATA,
-          );
         }
       }
     }

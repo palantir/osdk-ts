@@ -872,7 +872,7 @@ describe("ActionTypeShapeExtractor", () => {
       });
     });
 
-    it("does not add reconcile metadata for an imported function", () => {
+    it("requires an imported function to exist before reconcile", () => {
       const result = extractWith(
         createDiscoveredFunction({ functionRid, functionVersion }),
       );
@@ -880,7 +880,11 @@ describe("ActionTypeShapeExtractor", () => {
       expect(result.inputShapes.get(consumedFunctionId)?.type).toBe("function");
       expect(result.inputPresets?.has(consumedFunctionId)).toBe(true);
       expect(result.inputMappings).toEqual([]);
-      expect(result.inputShapeMetadata.size).toBe(0);
+      expect(result.inputShapeMetadata.get(consumedFunctionId)).toEqual({
+        isOptional: false,
+        isAccessedInReconcile: true,
+        reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
+      });
     });
   });
 });
