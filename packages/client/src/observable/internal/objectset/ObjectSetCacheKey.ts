@@ -43,7 +43,22 @@ type OperationKeyPart =
   | undefined
   | Canonical<object>;
 
-export function getObjectSetOperationKeyParts(operations: ObjectSetOperations) {
+type ObjectSetOperationKeyParts = readonly [
+  ObjectSetOperations["where"],
+  ObjectSetOperations["withProperties"],
+  ObjectSetOperations["union"],
+  ObjectSetOperations["intersect"],
+  ObjectSetOperations["subtract"],
+  ObjectSetOperations["pivotTo"],
+  ObjectSetOperations["orderBy"],
+  ObjectSetOperations["select"],
+  ObjectSetOperations["pageSize"],
+  ObjectSetOperations["loadPropertySecurity"],
+];
+
+export function getObjectSetOperationKeyParts(
+  operations: ObjectSetOperations,
+): ObjectSetOperationKeyParts {
   return [
     operations.where,
     operations.withProperties,
@@ -62,8 +77,5 @@ export interface ObjectSetCacheKey extends CacheKey<
   "objectSet",
   ObjectSetStorageData,
   ObjectSetQuery,
-  [
-    baseObjectSetWire: string,
-    ...Partial<ReturnType<typeof getObjectSetOperationKeyParts>>,
-  ]
+  [baseObjectSetWire: string, ...Partial<ObjectSetOperationKeyParts>]
 > {}
