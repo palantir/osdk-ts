@@ -98,6 +98,7 @@ The CLI computes the version, zips `./dist`, uploads it, makes it live, and prin
 | `site.directory` | `string` | Yes | The directory to upload, relative to where you run the CLI. |
 | `site.autoVersion` | `object` | No | How to compute versions. `{ "type": "git-describe", "tagPrefix"?: string }` or `{ "type": "package-json" }`. |
 | `site.uploadOnly` | `boolean` | No | Upload new versions without making them live. Defaults to `false`. |
+| `site.headers` | `object` | No | Response headers to serve with your site files. Requires `@osdk/vite-plugin-site`. See [Set cache headers](#set-cache-headers). |
 
 The file must not contain other top-level fields. A `widgetSet` block, used by [widget sets](../widgets/publish.mdx), cannot share a file with `site`. Command-line flags and `OSDK_*` environment variables override the file; see [Configuration](./cli.mdx#configuration).
 
@@ -149,6 +150,81 @@ npx @osdk/cli@latest site version set 1.3.0
 ```
 
 Use the same flow when Foundry reports that a version is still being scanned for vulnerabilities: upload with `--uploadOnly`, wait for the scan, then set the version live with the CLI or from **Website hosting** in Developer Console.
+
+## Set cache headers
+
+Control how browsers and proxies cache your site files by setting `Cache-Control` per path. Configure the rules in `site.headers`, and `@osdk/vite-plugin-site` writes them to `.palantir/headers.config.json` in your build output, which the CLI uploads with the rest of the site.
+
+<Steps>
+<Step>
+
+### Install the plugin
+
+```npm
+npm install -D @osdk/vite-plugin-site
+```
+
+```ts title="vite.config.ts"
+import foundrySitePlugin from "@osdk/vite-plugin-site";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [foundrySitePlugin()],
+});
+```
+
+</Step>
+<Step>
+
+### Add rules to `foundry.config.json`
+
+```json title="foundry.config.json"
+{
+  "foundryUrl": "https://example.palantirfoundry.com",
+  "site": {
+    "application": "ri.third-party-applications.main.application.1c66b352-4e00-40d2-995d-061c9d533ace",
+    "directory": "./dist",
+    "headers": {
+      "Cache-Control": [
+        { "path": "/index.html", "value": "no-cache" },
+        { "path": "/assets/**", "value": "max-age=86400, immutable" }
+      ]
+    }
+  }
+}
+```
+
+</Step>
+<Step>
+
+### Build and deploy
+
+```sh
+npm run build
+npx @osdk/cli@latest site deploy
+```
+
+The plugin only runs during `vite build`, so rebuild whenever you change `site.headers`.
+
+</Step>
+</Steps>
+
+Each `Cache-Control` rule has two fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | `string` | An absolute path pattern, such as `/index.html`, `/assets/**`, or `/assets/*.min.js`. |
+| `value` | `string` | The `Cache-Control` header value, such as `no-cache` or `max-age=31536000, immutable`. |
+
+A `path` is made of nonempty segments separated by `/`. Each segment is a literal name or `**`, which matches any number of segments. The last segment can also be `*`, which matches any file name, or `*.<suffix>`, which matches file names ending in that suffix. The suffix can contain dots, as in `*.min.js`. Literal names and suffixes are case-sensitive and are compared against the file path without URL decoding.
+
+You can define between 1 and 100 rules. The build fails if `foundry.config.json` does not match this schema. Foundry checks the path patterns when you deploy and rejects the version with `The site headers configuration is invalid` if one is not valid.
+
+The plugin looks for `foundry.config.json` starting at Vite's project root and writes the file under Vite's `build.outDir`, so keep `site.directory` pointing at the same directory. Before uploading, `osdk site deploy` warns when:
+
+- `site.headers` is set but `.palantir/headers.config.json` is missing from the upload directory. The plugin is not installed, the site was not built, or `site.directory` does not match `build.outDir`.
+- `.palantir/headers.config.json` is present but `site.headers` is not set. The file is probably left over from an earlier build, and it is uploaded anyway.
+- The file does not match `site.headers`. Rebuild to regenerate it.
 
 ## Roll back
 
