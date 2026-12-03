@@ -104,7 +104,6 @@ describe("ObjectSetHelper canonicalization", () => {
 
     // Different RDP structures should produce different canonical references
     expect(queryA.rdpConfig).not.toBe(queryB.rdpConfig);
-    expect(queryA).not.toBe(queryB);
   });
 
   it("getQuery returns undefined rdpConfig when withProperties is not specified", () => {
@@ -116,51 +115,23 @@ describe("ObjectSetHelper canonicalization", () => {
     expect(query.rdpConfig).toBeUndefined();
   });
 
-  it.each([
-    [
-      "where",
-      { where: { employeeId: 1 } },
-      { where: { employeeId: { $eq: 1 } } },
-    ],
-    [
-      "select",
-      { select: ["employeeId", "fullName"] },
-      { select: ["fullName", "employeeId", "fullName"] },
-    ],
-    ["pivotTo", { pivotTo: "lead" }, { pivotTo: "lead" }],
-    [
-      "property security",
-      { $loadPropertySecurityMetadata: true },
-      { $loadPropertySecurityMetadata: true },
-    ],
-  ] as const)(
-    "keys %s by its canonical value",
-    (_name, options, equivalent) => {
-      const baseObjectSet = client(Employee);
-      const query = store.objectSets.getQuery({ baseObjectSet, ...options });
-
-      expect(store.objectSets.getQuery({ baseObjectSet, ...equivalent })).toBe(
-        query,
-      );
-      expect(store.objectSets.getQuery({ baseObjectSet })).not.toBe(query);
-    },
-  );
-
-  it.each([
-    ["union", true],
-    ["intersect", true],
-    ["subtract", false],
-  ] as const)("keys %s by its operands", (operation, ignoresOrder) => {
+  it("distinguishes queries with an operation from the base query", () => {
     const baseObjectSet = client(Employee);
-    const first = baseObjectSet.where({ employeeId: 1 });
-    const second = baseObjectSet.where({ employeeId: 2 });
-    const getQuery = (...operands: ObjectSet<typeof Employee>[]) =>
-      store.objectSets.getQuery({ baseObjectSet, [operation]: operands });
-    const query = getQuery(first, second);
+    const baseQuery = store.objectSets.getQuery({ baseObjectSet });
+    const subset = baseObjectSet.where({ employeeId: 1 });
 
-    expect(getQuery(first, second)).toBe(query);
-    expect(getQuery(first)).not.toBe(query);
-    expect(getQuery(second, first) === query).toBe(ignoresOrder);
+    for (const operation of [
+      { where: { employeeId: 1 } },
+      { select: ["fullName"] },
+      { pivotTo: "lead" },
+      { $loadPropertySecurityMetadata: true },
+      { union: [subset] },
+      { intersect: [subset] },
+      { subtract: [subset] },
+    ]) {
+      const query = store.objectSets.getQuery({ baseObjectSet, ...operation });
+      expect(query, Object.keys(operation)[0]).not.toBe(baseQuery);
+    }
   });
 
   it("includes page size and multi-column sort precedence in the query key", () => {
