@@ -1273,7 +1273,7 @@ over one at a time, so consumers must support both interfaces during the grace p
 **Declare it.** Name the replacement interface and map this interface's schema onto it. Pass the object
 returned by `defineInterface`, or the API name of an interface declared as an input to this project.
 Every property, link type constraint, and action type constraint that the replacement requires must be
-the target of a mapping, and each mapped pair must have compatible types.
+the target of a mapping, and each mapped pair must be compatible.
 
 ```typescript
 // Release N: `Order` announces that `PurchaseOrder` replaces it.
@@ -1323,8 +1323,8 @@ The replacement accepts the following mappings:
 | Field                          | Description                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `propertyMappings`             | Maps property API names. A struct property maps to `{ property, structFieldMappings }`            |
-| `linkTypeConstraintMappings`   | Optional. Maps link type constraint API names                                                     |
-| `actionTypeConstraintMappings` | Optional. Maps action type constraint API names to `{ actionTypeConstraint, parameterMappings? }` |
+| `linkTypeConstraintMappings`   | Maps link type constraint API names                                                     |
+| `actionTypeConstraintMappings` | Maps action type constraint API names to `{ actionTypeConstraint, parameterMappings? }` |
 
 Struct fields and action type constraint parameters follow the same rule: every field or parameter the
 replacement requires must be a target. Each target may be mapped from at most one source.
