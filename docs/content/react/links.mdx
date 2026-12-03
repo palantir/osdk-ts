@@ -156,6 +156,8 @@ export function TeamOffices({ team }: { team: Employee.OsdkInstance[] }) {
 }
 ```
 
+Sources that load the same link with the same options at the same time share one bulk request. This includes separate `useLinks` calls, such as one per table row. A source with more links than `pageSize` loads its links in its own request, so `fetchMore` still pages through them.
+
 ## Control refetching
 
 Two `useLinks` calls with the same source and options share one request if the second starts within `dedupeIntervalMs` (2 seconds by default). Raise it to refetch less often on remount, or set it to `Infinity` to refetch only when the cache is invalidated, for example by an action:

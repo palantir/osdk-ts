@@ -129,6 +129,23 @@ describe("useLinks enabled option", () => {
     expect(options.dedupeInterval).toBe(5000);
   });
 
+  it("should bulk load links across source objects", () => {
+    const wrapper = createWrapper();
+
+    renderHook(
+      () =>
+        useLinks(
+          [mockObject, { ...mockObject, $primaryKey: "obj-456" }],
+          "relatedObjects",
+        ),
+      { wrapper },
+    );
+
+    expect(mockObserveLinks).toHaveBeenCalledTimes(1);
+    const options = mockObserveLinks.mock.calls[0][2];
+    expect(options.bulkLoad).toBe(true);
+  });
+
   it("should default linkedObjectsBySourcePrimaryKey to empty map before payload", () => {
     const wrapper = createWrapper();
 
