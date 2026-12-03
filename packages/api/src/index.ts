@@ -271,6 +271,7 @@ export type { QueryParam, QueryResult } from "./queries/Queries.js";
 export { TimeseriesDurationMapping } from "./timeseries/timeseries.js";
 export type {
   GeotimeSeriesProperty,
+  GeotimeSeriesReference,
   TimeSeriesPoint,
   TimeSeriesProperty,
   TimeSeriesQuery,

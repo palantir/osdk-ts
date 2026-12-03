@@ -21,6 +21,7 @@ import type {
   ActionTypeV2,
   ApplyActionRequestV2,
   AttachmentRid,
+  ObjectSet,
   ParameterId,
 } from "@osdk/foundry.ontologies";
 
@@ -36,21 +37,22 @@ type TH_ActionParameterType_Primitive<X extends ActionParameterType> =
       ? { scenarioRid: string }
       : X extends { type: "timeSeriesReference" }
         ? TH_TimeSeriesReference
-        : ActionParam.PrimitiveType<
-            Exclude<
-              X["type"],
-              | "object"
-              | "array"
-              | "objectSet"
-              | "interfaceObject"
-              | "geotimeSeriesReference"
-              | "interfaceObjectSet"
-              | "attachment"
-              | "vector"
-              | "scenarioReference"
-              | "timeSeriesReference"
-            >
-          >;
+        : X extends { type: "interfaceObjectSet" }
+          ? string | ObjectSet
+          : ActionParam.PrimitiveType<
+              Exclude<
+                X["type"],
+                | "object"
+                | "array"
+                | "objectSet"
+                | "interfaceObject"
+                | "interfaceObjectSet"
+                | "attachment"
+                | "vector"
+                | "scenarioReference"
+                | "timeSeriesReference"
+              >
+            >;
 
 type TH_ActionParameterType<X extends ActionParameterType> = X extends {
   type: "array";
