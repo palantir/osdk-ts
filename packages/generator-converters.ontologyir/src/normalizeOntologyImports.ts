@@ -58,6 +58,7 @@ export function normalizeOntologyImports(
     queryTypes: {},
     valueTypes: {},
   };
+  // Prevent different RIDs from overwriting the same API name within each kind.
   const identities = new Map<string, string>();
 
   function register(
@@ -129,6 +130,8 @@ export function normalizeOntologyImports(
           register(cached.type, source.rid, cached.sharedPropertyType)
         ] = cached.sharedPropertyType;
         break;
+      default:
+        cached satisfies never;
     }
   }
 

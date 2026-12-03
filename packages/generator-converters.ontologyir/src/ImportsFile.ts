@@ -31,6 +31,7 @@ export interface ImportsFile {
         entityType: OntologyImportMetadata["type"];
         apiName: string;
       };
+    // As-code metadata come from package exports
     metadata?: OntologyImportMetadata;
     alias?: string;
     verbs?: readonly string[];
