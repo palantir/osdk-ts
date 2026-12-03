@@ -214,6 +214,7 @@ export function useLinks<
             dedupeInterval: otherOptions.dedupeIntervalMs ?? 2_000,
             $includeAllBaseObjectProperties,
             resolveToObjectType,
+            bulkLoad: true,
             ...(canonOptions.$select ? { select: canonOptions.$select } : {}),
           },
           observer,
