@@ -21,9 +21,10 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Client } from "../../../Client.js";
 import { createClient } from "../../../createClient.js";
+import { hydrateObjectSetFromRid } from "../../../public-utils/hydrateObjectSetFromRid.js";
 import { Store } from "../Store.js";
 
-describe("ObjectSetHelper RDP canonicalization", () => {
+describe("ObjectSetHelper canonicalization", () => {
   let client: Client;
   let store: Store;
 
@@ -78,6 +79,7 @@ describe("ObjectSetHelper RDP canonicalization", () => {
     // The canonical RDP reference should be identical
     expect(query1.rdpConfig).toBe(query2.rdpConfig);
     expect(query1.rdpConfig).toBeDefined();
+    expect(query1).toBe(query2);
   });
 
   it("getQuery returns distinct rdpConfig references for different withProperties", () => {
@@ -102,14 +104,92 @@ describe("ObjectSetHelper RDP canonicalization", () => {
 
     // Different RDP structures should produce different canonical references
     expect(queryA.rdpConfig).not.toBe(queryB.rdpConfig);
+    expect(queryA).not.toBe(queryB);
   });
 
-  it("getQuery returns undefined rdpConfig when withProperties is not specified", () => {
+  it.each([
+    [
+      "where",
+      { where: { employeeId: 1 } },
+      { where: { employeeId: { $eq: 1 } } },
+    ],
+    [
+      "select",
+      { select: ["employeeId", "fullName"] },
+      { select: ["fullName", "employeeId", "fullName"] },
+    ],
+    ["pivotTo", { pivotTo: "lead" }, { pivotTo: "lead" }],
+    [
+      "property security",
+      { $loadPropertySecurityMetadata: true },
+      { $loadPropertySecurityMetadata: true },
+    ],
+  ] as const)(
+    "keys %s by its canonical value",
+    (_name, options, equivalent) => {
+      const baseObjectSet = client(Employee);
+      const query = store.objectSets.getQuery({ baseObjectSet, ...options });
+
+      expect(store.objectSets.getQuery({ baseObjectSet, ...equivalent })).toBe(
+        query,
+      );
+      expect(store.objectSets.getQuery({ baseObjectSet })).not.toBe(query);
+    },
+  );
+
+  it.each([
+    ["union", true],
+    ["intersect", true],
+    ["subtract", false],
+  ] as const)("keys %s by its operands", (operation, ignoresOrder) => {
+    const baseObjectSet = client(Employee);
+    const first = baseObjectSet.where({ employeeId: 1 });
+    const second = baseObjectSet.where({ employeeId: 2 });
+    const getQuery = (...operands: ObjectSet<typeof Employee>[]) =>
+      store.objectSets.getQuery({ baseObjectSet, [operation]: operands });
+    const query = getQuery(first, second);
+
+    expect(getQuery(first, second)).toBe(query);
+    expect(getQuery(first)).not.toBe(query);
+    expect(getQuery(second, first) === query).toBe(ignoresOrder);
+  });
+
+  it("includes page size and multi-column sort precedence in the query key", () => {
+    const options = {
+      baseObjectSet: client(Employee),
+      pageSize: 10,
+      orderBy: { fullName: "asc", employeeId: "asc" },
+    } as const;
+    const query = store.objectSets.getQuery(options);
+
+    expect(
+      store.objectSets.getQuery({
+        ...options,
+        orderBy: { ...options.orderBy },
+      }),
+    ).toBe(query);
+    expect(store.objectSets.getQuery({ ...options, pageSize: 20 })).not.toBe(
+      query,
+    );
+    expect(
+      store.objectSets.getQuery({
+        ...options,
+        orderBy: { employeeId: "asc", fullName: "asc" },
+      }),
+    ).not.toBe(query);
+  });
+
+  it("reuses the query for separately hydrated instances of the same RID", () => {
+    const rid = "ri.object-set.main.object-set.1";
     const query = store.objectSets.getQuery({
-      baseObjectSet: client(Employee) as ObjectSet<any>,
-      mode: "offline",
+      baseObjectSet: hydrateObjectSetFromRid(client, Employee, rid),
     });
 
     expect(query.rdpConfig).toBeUndefined();
+    expect(
+      store.objectSets.getQuery({
+        baseObjectSet: hydrateObjectSetFromRid(client, Employee, rid),
+      }),
+    ).toBe(query);
   });
 });

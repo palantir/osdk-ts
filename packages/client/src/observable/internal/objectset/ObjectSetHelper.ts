@@ -20,7 +20,6 @@ import type { ObjectSetPayload } from "../../ObjectSetPayload.js";
 import type { Observer } from "../../ObservableClient/common.js";
 import { AbstractHelper } from "../AbstractHelper.js";
 import type { CacheKeys } from "../CacheKeys.js";
-import type { Canonical } from "../Canonical.js";
 import type { KnownCacheKey } from "../KnownCacheKey.js";
 import type { ObjectSetArrayCanonicalizer } from "../ObjectSetArrayCanonicalizer.js";
 import type { OrderByCanonicalizer } from "../OrderByCanonicalizer.js";
@@ -29,9 +28,10 @@ import type { RdpCanonicalizer } from "../RdpCanonicalizer.js";
 import type { SelectCanonicalizer } from "../SelectCanonicalizer.js";
 import type { Store } from "../Store.js";
 import type { WhereClauseCanonicalizer } from "../WhereClauseCanonicalizer.js";
-import type {
-  ObjectSetCacheKey,
-  ObjectSetOperations,
+import {
+  getObjectSetOperationKeyParts,
+  type ObjectSetCacheKey,
+  type ObjectSetOperations,
 } from "./ObjectSetCacheKey.js";
 import { ObjectSetQuery } from "./ObjectSetQuery.js";
 import type { ObjectSetQueryOptions } from "./ObjectSetQueryOptions.js";
@@ -107,7 +107,7 @@ export class ObjectSetHelper extends AbstractHelper<
     const objectSetCacheKey = this.cacheKeys.get<ObjectSetCacheKey>(
       "objectSet",
       baseObjectSetWire,
-      operations,
+      ...getObjectSetOperationKeyParts(operations),
     );
 
     return this.store.queries.get(objectSetCacheKey, () => {
@@ -124,7 +124,7 @@ export class ObjectSetHelper extends AbstractHelper<
 
   private buildCanonicalizedOperations(
     options: ObjectSetQueryOptions,
-  ): Canonical<ObjectSetOperations> {
+  ): ObjectSetOperations {
     const operations: ObjectSetOperations = {};
 
     if (options.where) {
@@ -179,6 +179,6 @@ export class ObjectSetHelper extends AbstractHelper<
       operations.loadPropertySecurity = true;
     }
 
-    return operations as Canonical<ObjectSetOperations>;
+    return operations;
   }
 }

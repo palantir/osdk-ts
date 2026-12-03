@@ -18,16 +18,17 @@ import type { CollectionStorageData } from "../base-list/BaseCollectionQuery.js"
 import type { CacheKey } from "../CacheKey.js";
 import type { Canonical } from "../Canonical.js";
 import type { Rdp } from "../RdpCanonicalizer.js";
+import type { SimpleWhereClause } from "../SimpleWhereClause.js";
 import type { ObjectSetQuery } from "./ObjectSetQuery.js";
 
 export interface ObjectSetStorageData extends CollectionStorageData {}
 
 export interface ObjectSetOperations {
-  where?: Canonical<any>;
+  where?: Canonical<SimpleWhereClause>;
   withProperties?: Canonical<Rdp>;
-  union?: string[];
-  intersect?: string[];
-  subtract?: string[];
+  union?: Canonical<string[]>;
+  intersect?: Canonical<string[]>;
+  subtract?: Canonical<string[]>;
   pivotTo?: string;
   orderBy?: Canonical<Record<string, "asc" | "desc" | undefined>>;
   select?: Canonical<readonly string[]>;
@@ -35,9 +36,34 @@ export interface ObjectSetOperations {
   loadPropertySecurity?: true;
 }
 
+type OperationKeyPart =
+  | string
+  | number
+  | boolean
+  | undefined
+  | Canonical<object>;
+
+export function getObjectSetOperationKeyParts(operations: ObjectSetOperations) {
+  return [
+    operations.where,
+    operations.withProperties,
+    operations.union,
+    operations.intersect,
+    operations.subtract,
+    operations.pivotTo,
+    operations.orderBy,
+    operations.select,
+    operations.pageSize,
+    operations.loadPropertySecurity,
+  ] as const satisfies readonly OperationKeyPart[];
+}
+
 export interface ObjectSetCacheKey extends CacheKey<
   "objectSet",
   ObjectSetStorageData,
   ObjectSetQuery,
-  [baseObjectSetWire: string, operations: Canonical<ObjectSetOperations>]
+  [
+    baseObjectSetWire: string,
+    ...Partial<ReturnType<typeof getObjectSetOperationKeyParts>>,
+  ]
 > {}
