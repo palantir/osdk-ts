@@ -768,4 +768,123 @@ describe("ActionTypeShapeExtractor", () => {
       }
     });
   });
+
+  describe("function-backed actions", () => {
+    const functionRid = "ri.function-registry.main.function.updateThing";
+    const functionVersion = "1.0.0";
+    const consumedFunctionId = "consumed-function-updateThing" as ReadableId;
+
+    function createFunctionBackedAction(): ActionTypeBlockDataV2 {
+      return {
+        actionType: {
+          metadata: {
+            rid: "ri.ontology.main.action-type.update-thing" as ActionTypeRid,
+            apiName: "update-thing",
+            displayMetadata: {
+              displayName: "Update thing",
+              description: "",
+              visibility: "NORMAL",
+              icon: {
+                type: "blueprint",
+                blueprint: { locator: "edit", color: "#2D72D2" },
+              },
+            },
+            status: { type: "active", active: {} },
+            parameters: {},
+          },
+          actionTypeLogic: {
+            logic: {
+              rules: [
+                {
+                  type: "functionRule",
+                  functionRule: {
+                    functionRid,
+                    functionVersion,
+                    functionInputValues: {},
+                  },
+                },
+              ],
+            },
+          },
+        } as any,
+        parameterIds: {},
+      };
+    }
+
+    function createDiscoveredFunction(
+      externalMetadata?: IDiscoveredFunction["externalMetadata"],
+    ): IDiscoveredFunction {
+      return {
+        locator: {
+          type: "typescript",
+          typescript: { functionName: "updateThing" },
+        },
+        inputs: [],
+        output: { type: "void" },
+        customTypes: {},
+        ontologyProvenance: {
+          editedObjects: {},
+          editedLinks: {},
+          editedInterfaces: {},
+        },
+        externalMetadata,
+      } as IDiscoveredFunction;
+    }
+
+    function extractWith(discoveredFunction: IDiscoveredFunction) {
+      const ridGenerator = createMockRidGenerator({
+        getActionTypeRids: () =>
+          new MockBiMap<ReadableId, ActionTypeRid>([
+            [
+              "action-type-update-thing" as ReadableId,
+              "ri.ontology.main.action-type.update-thing" as ActionTypeRid,
+            ],
+          ]),
+      });
+      const knownIdentifiers = {
+        functions: {},
+        objectTypeIds: {},
+        interfaceTypes: {},
+      } as unknown as KnownMarketplaceIdentifiers;
+
+      return new ActionTypeShapeExtractor().extract(
+        createFunctionBackedAction(),
+        ridGenerator,
+        knownIdentifiers,
+        { discoveredFunctions: [discoveredFunction] },
+      );
+    }
+
+    it("requires an in-product function to exist before reconcile", () => {
+      const result = extractWith(createDiscoveredFunction());
+
+      expect(result.inputShapes.get(consumedFunctionId)?.type).toBe("function");
+      expect(result.inputMappings).toEqual([
+        {
+          input: consumedFunctionId,
+          output: "function-updateThing" as ReadableId,
+        },
+      ]);
+      expect(result.inputShapeMetadata.get(consumedFunctionId)).toEqual({
+        isOptional: false,
+        isAccessedInReconcile: true,
+        reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
+      });
+    });
+
+    it("requires an imported function to exist before reconcile", () => {
+      const result = extractWith(
+        createDiscoveredFunction({ functionRid, functionVersion }),
+      );
+
+      expect(result.inputShapes.get(consumedFunctionId)?.type).toBe("function");
+      expect(result.inputPresets?.has(consumedFunctionId)).toBe(true);
+      expect(result.inputMappings).toEqual([]);
+      expect(result.inputShapeMetadata.get(consumedFunctionId)).toEqual({
+        isOptional: false,
+        isAccessedInReconcile: true,
+        reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
+      });
+    });
+  });
 });

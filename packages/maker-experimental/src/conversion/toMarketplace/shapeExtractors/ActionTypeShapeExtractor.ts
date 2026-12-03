@@ -28,6 +28,7 @@ import type {
   FunctionInputType,
   InputPreset,
   InputShape,
+  InputShapeMetadata,
   LocalizedTitleAndDescription,
   OutputShape,
 } from "@osdk/client.unstable/api";
@@ -42,6 +43,17 @@ import {
   type ReadableId,
   ReadableIdGenerator,
 } from "../../../util/generateRid.js";
+
+/**
+ * Reconcile the functions block before the action types that reference its functions, so a failed function
+ * install leaves action types on the function versions they already reference instead of on versions that were
+ * never registered.
+ */
+const FUNCTION_INPUT_SHAPE_METADATA: InputShapeMetadata = {
+  isOptional: false,
+  isAccessedInReconcile: true,
+  reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
+};
 
 /**
  * Helper to create LocalizedTitleAndDescription with empty localizations
@@ -704,6 +716,7 @@ export class ActionTypeShapeExtractor {
 
     const allInputShapes = new Map<ReadableId, InputShape>();
     const inputPresets = new Map<ReadableId, InputPreset>();
+    const inputShapeMetadata = new Map<ReadableId, InputShapeMetadata>();
     const allInputMappings: InputMappingEntry[] = [];
     const functionRule = actionType.actionType.actionTypeLogic.logic.rules.find(
       (r) => r.type === "functionRule",
@@ -748,6 +761,10 @@ export class ActionTypeShapeExtractor {
           type: "function",
           function: functionShape,
         });
+        inputShapeMetadata.set(
+          readableFunctionId,
+          FUNCTION_INPUT_SHAPE_METADATA,
+        );
         if (discoveredFunction.externalMetadata) {
           // Imported functions remain in Foundry; the bundle does not publish them.
           inputPresets.set(readableFunctionId, {
@@ -785,7 +802,7 @@ export class ActionTypeShapeExtractor {
       inputShapes: allInputShapes,
       inputPresets,
       outputShapes: allOutputShapes,
-      inputShapeMetadata: new Map(),
+      inputShapeMetadata,
       inputMappings: allInputMappings,
     };
   }
