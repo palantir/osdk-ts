@@ -17,21 +17,27 @@ npm install --save-dev @osdk/maker-import @osdk/maker
 
 ## Get the ontology metadata
 
-`maker-import` reads an `OntologyFullMetadata` JSON file, the response of the Foundry endpoint `GET /api/v2/ontologies/{ontology}/fullMetadata`. Two ways to get it:
+`maker-import` accepts a SuperRepo product's root-level `imports.json`, or legacy `OntologyFullMetadata` JSON.
+
+For `imports.json`, refresh external object, action, interface, and shared property imports to cache their metadata. Import as-code package exports from TypeScript.
+
+To obtain legacy metadata:
 
 - **From the OSDK CLI.** `osdk unstable typescript generate` with `--foundryUrl`, `--clientId`, and `--ontologyWritePath ontology-full-metadata.json` signs you in, fetches the metadata, and writes it to that path while it generates an SDK.
-- **From the API.** Call the endpoint with a token that can read the ontology, and save the response.
+- **From the API.** Call `GET /api/v2/ontologies/{ontology}/fullMetadata` with a token that can read the ontology, and save the response.
 
 ## Generate the modules
 
 ```sh
-npx maker-import -i ontology-full-metadata.json -o .ontology/imports
+npx maker-import -i imports.json -o .ontology/imports
 ```
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-i`, `--input` | `string` | | Required. The `OntologyFullMetadata` JSON file. |
+| `-i`, `--input` | `string` | | Required. `imports.json` or legacy ontology metadata. |
 | `-o`, `--output` | `string` | `./generated-imports` | The output directory. |
+
+Maker-experimental and the preview SDK generator accept either format through `--import-json`. Foundry CLI supplies input presets for `imports.json`.
 
 The output has one module per type and an `index.ts` that re-exports them all:
 

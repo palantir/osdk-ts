@@ -24,8 +24,12 @@ import type {
   ValueTypeBlockData,
   ValueTypeReference,
 } from "@osdk/client.unstable";
+import type { QueryTypeV2 } from "@osdk/foundry.ontologies";
 import { generateClientSdkVersionTwoPointZero } from "@osdk/generator";
-import { OntologyBlockDataToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
+import {
+  normalizeOntologyImports,
+  OntologyBlockDataToFullMetadataConverter,
+} from "@osdk/generator-converters.ontologyir";
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { convertIrLogicRuleToActionLogicRule } from "./ActionLogicRuleConverter.js";
@@ -294,6 +298,75 @@ function getActionBlockData(): OntologyBlockDataV2 {
   return blockData;
 }
 
+it("generates the same query SDK from legacy and product imports", async () => {
+  const blockData = getBlockData("2.0.0");
+  const query = {
+    ontologyRid: "ri.ontology.main.ontology.external",
+    rid: "ri.function-registry.main.function.find-items",
+    apiName: "findItems",
+    version: "1.2.3",
+    parameters: {
+      limit: { required: false, dataType: { type: "integer" } },
+    },
+    output: {
+      type: "array",
+      subType: {
+        type: "object",
+        objectApiName: "Item",
+        objectTypeApiName: "Item",
+      },
+    },
+    typeReferences: {},
+  } satisfies QueryTypeV2 & { ontologyRid: string };
+  const inputs = [
+    {
+      ...OntologyBlockDataToFullMetadataConverter.getFullMetadataFromBlockData(
+        blockData,
+      ),
+      queryTypes: { [query.apiName]: query },
+    },
+    {
+      schemaVersion: 1,
+      importedEntities: [{
+        source: { type: "external", rid: query.rid },
+        metadata: {
+          type: "queryType",
+          queryType: query,
+          functionSpec: { rid: query.rid, version: query.version },
+        },
+      }],
+    },
+  ] satisfies Parameters<typeof normalizeOntologyImports>[0][];
+  const queryModules: Array<string | undefined> = [];
+  for (const input of inputs) {
+    const importedTypes = normalizeOntologyImports(input).metadata;
+    const metadata = PreviewOntologyIrConverter
+      .getPreviewFullMetadataFromBlockData(blockData, importedTypes);
+    expect(metadata.queryTypes).toEqual({ [query.apiName]: query });
+
+    const writeFile = vi.fn<(file: string, content: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    await generateClientSdkVersionTwoPointZero(
+      { ...metadata, agents: {}, actionTypes: {} },
+      "test",
+      {
+        readdir: () => Promise.resolve([]),
+        mkdir: () => Promise.resolve(),
+        writeFile,
+      },
+      "/virtual-sdk",
+      "module",
+    );
+    const queryModule = writeFile.mock.calls.find(([file]) =>
+      file === path.join("/virtual-sdk", "ontology", "queries", "findItems.ts")
+    )?.[1];
+    expect(queryModule).toContain("export const findItems");
+    expect(queryModule).toContain("version: '1.2.3'");
+    queryModules.push(queryModule);
+  }
+  expect(queryModules[0]).toBe(queryModules[1]);
+});
+
 describe("preview action metadata", () => {
   it.each(["local", "imported"])(
     "preserves action metadata and logic rules referencing %s entities",
@@ -352,23 +425,31 @@ describe("preview action metadata", () => {
     },
   );
 
-  it.each([true, false])(
-    "preserves imported full action metadata and prefers local definitions (local action: %s)",
-    hasLocalAction => {
+  it.each([
+    { format: "legacy", hasLocalAction: true },
+    { format: "legacy", hasLocalAction: false },
+    { format: "imports", hasLocalAction: true },
+    { format: "imports", hasLocalAction: false },
+  ])(
+    "preserves imported full action metadata and prefers local definitions ($format, local action: $hasLocalAction)",
+    ({ format, hasLocalAction }) => {
       const blockData = hasLocalAction
         ? getActionBlockData()
         : getBlockData("2.0.0");
-      const importedTypes = OntologyBlockDataToFullMetadataConverter
+      let importedTypes = OntologyBlockDataToFullMetadataConverter
         .getFullMetadataFromBlockData(getActionBlockData());
-      importedTypes.actionTypes.createItem.rid = "imported-action-rid";
+      importedTypes.actionTypes.createItem.rid =
+        "ri.actions.main.action-type.imported-create-item";
       importedTypes.actionTypes.createItem.description = "Imported action";
       importedTypes.actionTypes.importedOnly = {
         ...importedTypes.actionTypes.createItem,
         apiName: "importedOnly",
+        rid: "ri.actions.main.action-type.imported-only",
       };
       importedTypes.actionTypes.withoutFullMetadata = {
         ...importedTypes.actionTypes.createItem,
         apiName: "withoutFullMetadata",
+        rid: "ri.actions.main.action-type.without-full-metadata",
       };
       importedTypes.actionTypesFullMetadata = {
         createItem: {
@@ -387,6 +468,20 @@ describe("preview action metadata", () => {
           fullLogicRules: [],
         },
       };
+      if (format === "imports") {
+        const ontologyRid = importedTypes.ontology.rid;
+        importedTypes = normalizeOntologyImports({
+          schemaVersion: 1,
+          importedEntities: Object.values(importedTypes.actionTypesFullMetadata)
+            .map((actionType) => ({
+              source: { type: "external", rid: actionType.actionType.rid },
+              metadata: {
+                type: "actionType",
+                actionType: { ...actionType, ontologyRid },
+              },
+            })),
+        }).metadata;
+      }
       const importedBefore = structuredClone(importedTypes);
 
       const metadata = PreviewOntologyIrConverter
