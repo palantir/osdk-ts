@@ -8767,7 +8767,7 @@ packages:
 
   '@expo/bunyan@4.0.1':
     resolution: {integrity: sha512-+Lla7nYSiHZirgK+U/uYzsLv/X+HaJienbD5AKX1UQZHYfWaP+9uuQluRB4GrEVWF0GZ7vEVp/jzaOT9k/SQlg==}
-    engines: {node: '>=0.10.0'}
+    engines: {'0': node >=0.10.0}
 
   '@expo/cli@0.22.26':
     resolution: {integrity: sha512-I689wc8Fn/AX7aUGiwrh3HnssiORMJtR2fpksX+JIe8Cj/EDleblYMSwRPd0025wrwOV9UN1KM/RuEt/QjCS3Q==}
@@ -31057,6 +31057,26 @@ snapshots:
       - vite
     optional: true
 
+  '@vitest/browser@3.2.4(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(playwright@1.64.1)(vite@7.3.8(@types/node@26.1.1)(jiti@2.7.0)(less@4.5.1)(lightningcss@1.33.0)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))(vitest@3.2.4)':
+    dependencies:
+      '@testing-library/dom': 10.4.0
+      '@testing-library/user-event': 14.6.1(@testing-library/dom@10.4.0)
+      '@vitest/mocker': 3.2.4(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(vite@7.3.8(@types/node@26.1.1)(jiti@2.7.0)(less@4.5.1)(lightningcss@1.33.0)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      '@vitest/utils': 3.2.4
+      magic-string: 0.30.21
+      sirv: 3.0.2
+      tinyrainbow: 2.0.0
+      vitest: 3.2.4(@types/debug@4.1.12)(@types/node@26.1.1)(@vitest/browser@3.2.4)(happy-dom@20.8.9)(jiti@2.7.0)(jsdom@20.0.3(canvas@2.11.2))(less@4.5.1)(lightningcss@1.33.0)(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1)
+      ws: 8.23.1
+    optionalDependencies:
+      playwright: 1.64.1
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+    optional: true
+
   '@vitest/browser@3.2.4(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(playwright@1.64.1)(vite@8.0.8(@types/node@26.1.1)(esbuild@0.25.9)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))(vitest@3.2.4)':
     dependencies:
       '@testing-library/dom': 10.4.0
@@ -42345,7 +42365,7 @@ snapshots:
     optionalDependencies:
       '@types/debug': 4.1.12
       '@types/node': 26.1.1
-      '@vitest/browser': 3.2.4(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(playwright@1.64.1)(vite@8.0.8(@types/node@26.1.1)(esbuild@0.25.9)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))(vitest@3.2.4)
+      '@vitest/browser': 3.2.4(msw@2.11.1(@types/node@26.1.1)(typescript@5.5.4))(playwright@1.64.1)(vite@7.3.8(@types/node@26.1.1)(jiti@2.7.0)(less@4.5.1)(lightningcss@1.33.0)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))(vitest@3.2.4)
       happy-dom: 20.8.9
       jsdom: 20.0.3(canvas@2.11.2)
     transitivePeerDependencies:

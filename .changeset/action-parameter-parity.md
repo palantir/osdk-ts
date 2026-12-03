@@ -3,13 +3,15 @@
 "@osdk/client": minor
 "@osdk/generator": minor
 "@osdk/generator-converters": minor
-"@osdk/generator-converters.ontologyir": minor
+"@osdk/generator-converters.ontologyir": patch
 "@osdk/foundry-sdk-generator": minor
 "@osdk/generator-converters.preview": patch
 "@osdk/maker-experimental": patch
 "@osdk/maker-import": patch
+"@osdk/react-sdk-docs": patch
 "@osdk/seed-compiler": patch
 "@osdk/seed-helpers": patch
+"@osdk/typescript-sdk-docs": patch
 "@osdk/faux": patch
 "@osdk/vite-plugin-oac": patch
 ---

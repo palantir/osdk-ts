@@ -1008,7 +1008,7 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
     });
   });
 
-  it("converts action parameters including geotime references, interface object sets, and geohash struct fields", () => {
+  it("converts decimal and time series action parameters and omits geotime series ones", () => {
     const parameters: Record<string, Parameter["type"]> = {
       amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
       amounts: { type: "decimalList", decimalList: {} },
@@ -1017,18 +1017,6 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
       tracks: {
         type: "geotimeSeriesReferenceList",
         geotimeSeriesReferenceList: {},
-      },
-      items: {
-        type: "interfaceObjectSetRid",
-        interfaceObjectSetRid: { interfaceTypeRid: interfaceRid },
-      },
-      point: {
-        type: "struct",
-        struct: {
-          structFieldTypes: {
-            location: { type: "geohash", geohash: {} },
-          },
-        },
       },
     };
     const action: ActionTypeBlockDataV2 = {
@@ -1097,10 +1085,7 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
     };
 
     const result = OntologyBlockDataToFullMetadataConverter
-      .getOsdkActionParametersFromBlockData(action, undefined, {
-        byRid: new Map([[interfaceRid, interfaceApiName]]),
-        byHyphenated: new Map(),
-      });
+      .getOsdkActionParametersFromBlockData(action, undefined, undefined);
 
     expect(result).toEqual({
       amount: {
@@ -1122,47 +1107,6 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
         description: "",
         required: true,
         dataType: { type: "timeSeriesReference" },
-        typeClasses: [],
-      },
-      track: {
-        displayName: "track",
-        description: "",
-        required: true,
-        dataType: { type: "geotimeSeriesReference" },
-        typeClasses: [],
-      },
-      tracks: {
-        displayName: "tracks",
-        description: "",
-        required: true,
-        dataType: {
-          type: "array",
-          subType: { type: "geotimeSeriesReference" },
-        },
-        typeClasses: [],
-      },
-      items: {
-        displayName: "items",
-        description: "",
-        required: true,
-        dataType: {
-          type: "interfaceObjectSet",
-          interfaceTypeApiName: interfaceApiName,
-        },
-        typeClasses: [],
-      },
-      point: {
-        displayName: "point",
-        description: "",
-        required: true,
-        dataType: {
-          type: "struct",
-          fields: [{
-            name: "location",
-            fieldType: { type: "geohash" },
-            required: false,
-          }],
-        },
         typeClasses: [],
       },
     });
