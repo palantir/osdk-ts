@@ -577,6 +577,24 @@ const returnsName: ActionDefinition<ReturnsNameSignatures> = {
   apiName: "returnsName",
 };
 
+// Generated actions without parameters take `{}`.
+interface ReturnsCountSignatures {
+  applyAction<OP extends ApplyActionOptions>(
+    args: {},
+    options?: OP,
+  ): Promise<ActionReturnTypeForOptions<OP, number>>;
+
+  batchApplyAction<OP extends ApplyBatchActionOptions>(
+    args: ReadonlyArray<{}>,
+    options?: OP,
+  ): Promise<ActionReturnTypeForOptions<OP>>;
+}
+
+const returnsCount: ActionDefinition<ReturnsCountSignatures> = {
+  type: "action",
+  apiName: "returnsCount",
+};
+
 describe("ObservableClient action return values", () => {
   let observableClient: ObservableClient;
 
@@ -639,5 +657,13 @@ describe("ObservableClient action return values", () => {
     expectTypeOf(
       applyBatch,
     ).returns.resolves.toEqualTypeOf<ActionEditResponse>();
+  });
+
+  it("types the return value of an action without parameters", () => {
+    const apply = () => observableClient.applyAction(returnsCount, {});
+
+    expectTypeOf(apply).returns.resolves.toEqualTypeOf<
+      ActionEditResponse<number>
+    >();
   });
 });

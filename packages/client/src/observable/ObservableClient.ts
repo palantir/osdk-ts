@@ -556,11 +556,6 @@ export interface ObservableClient extends ObserveLinks {
   applyAction: {
     <Q extends ActionDefinition<any>>(
       action: Q,
-      args: Array<Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0]>,
-      opts?: ObservableClient.ApplyActionOptions,
-    ): Promise<ActionEditResponse>;
-    <Q extends ActionDefinition<any>>(
-      action: Q,
       args: Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0],
       opts?: ObservableClient.ApplyActionOptions,
     ): Promise<ObservableClient.ApplyActionResult<Q>>;
