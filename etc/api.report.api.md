@@ -9,6 +9,15 @@ import type { Point } from 'geojson';
 import type { Polygon } from 'geojson';
 import type { SingleKeyObject } from 'type-fest';
 
+// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionArrayDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionSetDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionMapDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionStructDataType" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type ActionDataTypeDefinition = ActionPrimitiveDataType | ActionArrayDataType | ActionSetDataType | ActionMapDataType | ActionStructDataType;
+
 // @public (undocumented)
 export interface ActionDefinition<T_signatures = never> {
     	// Warning: (ae-forgotten-export) The symbol "ActionCompileTimeMetadata" needs to be exported by the entry point index.d.ts
@@ -30,7 +39,7 @@ export interface ActionDefinition<T_signatures = never> {
 // Warning: (ae-forgotten-export) The symbol "ActionResults" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type ActionEditResponse = ActionResults;
+export type ActionEditResponse<ReturnValue = never> = ActionResults<ReturnValue>;
 
 // @public (undocumented)
 export interface ActionMetadata {
@@ -47,6 +56,8 @@ export interface ActionMetadata {
         	}>>;
     	// (undocumented)
     parameters: Record<any, ActionMetadata.Parameter<any>>;
+    	// (undocumented)
+    returnType?: ActionDataTypeDefinition;
     	// (undocumented)
     rid: string;
     	// Warning: (ae-forgotten-export) The symbol "ReleaseStatus" needs to be exported by the entry point index.d.ts
@@ -161,11 +172,27 @@ export namespace ActionParam {
 }
 
 // @public (undocumented)
-export type ActionReturnTypeForOptions<Op extends ApplyActionOptions | ApplyBatchActionOptions> = Op extends {
+export namespace ActionResult {
+    	// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataTypes" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    export type PrimitiveType<T extends ActionPrimitiveDataTypes> = DataValueWireToClient[T];
+}
+
+// @public (undocumented)
+export type ActionReturnTypeForOptions<
+	Op extends ApplyActionOptions | ApplyBatchActionOptions,
+	ReturnValue = never
+> = Op extends {
     	$validateOnly: true
 } ? ActionValidationResponse : Op extends {
     	$returnEdits: true
-} ? ActionEditResponse : undefined;
+} ? ActionEditResponse<ReturnValue> : [ReturnValue] extends [never] ? undefined : ActionReturnValue<ReturnValue>;
+
+// @public
+export type ActionReturnValue<ReturnValue> = {
+    	returnValue: ReturnValue
+};
 
 // Warning: (ae-forgotten-export) The symbol "ValidateActionResponseV2" needs to be exported by the entry point index.d.ts
 //
@@ -317,7 +344,7 @@ export interface Attachment {
 
 // @public (undocumented)
 export interface AttachmentMetadata {
-	// (undocumented)
+    	// (undocumented)
     filename: string;
     	// (undocumented)
     mediaType: string;
