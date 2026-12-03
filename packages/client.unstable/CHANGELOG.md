@@ -1,5 +1,7 @@
 # @osdk/client.unstable
 
+## 2.97.0
+
 ## 2.96.0
 
 ### Minor Changes

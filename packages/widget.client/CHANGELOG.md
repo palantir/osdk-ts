@@ -1,5 +1,11 @@
 # @osdk/widget.client
 
+## 3.97.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
 ## 3.96.0
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @osdk/client
 
+## 2.97.0
+
+### Minor Changes
+
+- 07d9262: Require ws 8.23.0 or newer to fix CVE-2026-140009.
+- dbdad58: Restore the `withScenario` export from `@osdk/client/experimental` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/client.unstable@2.97.0
+- @osdk/generator-converters@2.97.0
+
 ## 2.96.0
 
 ### Minor Changes

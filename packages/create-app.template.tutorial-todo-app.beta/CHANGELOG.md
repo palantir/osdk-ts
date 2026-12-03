@@ -1,5 +1,7 @@
 # @osdk/create-app.template.tutorial-todo-app.beta
 
+## 2.97.0
+
 ## 2.96.0
 
 ## 2.95.0
