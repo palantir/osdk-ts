@@ -3847,7 +3847,7 @@ describe(OntologyIrToFullMetadataConverter, () => {
     });
   });
 
-  it("converts decimal and time series action parameters and omits geotime series ones", () => {
+  it("converts decimal, time series, geotime series, and interface object set action parameters", () => {
     const parameters: Record<string, OntologyIrParameter["type"]> = {
       amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
       amounts: { type: "decimalList", decimalList: {} },
@@ -3856,6 +3856,12 @@ describe(OntologyIrToFullMetadataConverter, () => {
       tracks: {
         type: "geotimeSeriesReferenceList",
         geotimeSeriesReferenceList: {},
+      },
+      items: {
+        type: "interfaceObjectSetRid",
+        interfaceObjectSetRid: {
+          interfaceTypeRid: "com.palantir.ontology.actionItem",
+        },
       },
     };
     const action: OntologyIrActionTypeBlockDataV2 = {
@@ -3934,6 +3940,33 @@ describe(OntologyIrToFullMetadataConverter, () => {
         description: "",
         required: true,
         dataType: { type: "timeSeriesReference" },
+        typeClasses: [],
+      },
+      track: {
+        displayName: "track",
+        description: "",
+        required: true,
+        dataType: { type: "geotimeSeriesReference" },
+        typeClasses: [],
+      },
+      tracks: {
+        displayName: "tracks",
+        description: "",
+        required: true,
+        dataType: {
+          type: "array",
+          subType: { type: "geotimeSeriesReference" },
+        },
+        typeClasses: [],
+      },
+      items: {
+        displayName: "items",
+        description: "",
+        required: true,
+        dataType: {
+          type: "interfaceObjectSet",
+          interfaceTypeApiName: "com.palantir.ontology.actionItem",
+        },
         typeClasses: [],
       },
     });
