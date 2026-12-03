@@ -2105,8 +2105,8 @@ importers:
         specifier: workspace:*
         version: link:../widget.api
       ajv:
-        specifier: 8.13.0
-        version: 8.13.0
+        specifier: ^8.17.1
+        version: 8.18.0
       archiver:
         specifier: 7.0.1
         version: 7.0.1
