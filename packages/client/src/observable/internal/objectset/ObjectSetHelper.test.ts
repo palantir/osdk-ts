@@ -107,6 +107,15 @@ describe("ObjectSetHelper canonicalization", () => {
     expect(queryA).not.toBe(queryB);
   });
 
+  it("getQuery returns undefined rdpConfig when withProperties is not specified", () => {
+    const query = store.objectSets.getQuery({
+      baseObjectSet: client(Employee) as ObjectSet<any>,
+      mode: "offline",
+    });
+
+    expect(query.rdpConfig).toBeUndefined();
+  });
+
   it.each([
     [
       "where",
@@ -185,7 +194,6 @@ describe("ObjectSetHelper canonicalization", () => {
       baseObjectSet: hydrateObjectSetFromRid(client, Employee, rid),
     });
 
-    expect(query.rdpConfig).toBeUndefined();
     expect(
       store.objectSets.getQuery({
         baseObjectSet: hydrateObjectSetFromRid(client, Employee, rid),
