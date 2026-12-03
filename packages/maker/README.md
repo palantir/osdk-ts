@@ -1265,10 +1265,12 @@ the transition but leave the constraint at `requireImplementation: false` (maker
 
 ##### `replace`
 
-Moves every object type implementing this interface onto a replacement interface over the grace period,
-so that no object type implements this interface once the grace period elapses. Use it when an interface
-is redefined under new API names, for example after moving it to another project. Object types move
-over one at a time, so consumers must support both interfaces during the grace period.
+Moves every object type implementing this interface onto a replacement interface. During the grace
+period, object type owners switch their implementations to the replacement themselves; once it elapses,
+any object type still implementing this interface is switched automatically using the mappings below.
+Use it when an interface is redefined under new API names, for example after moving it to another
+project. Object types switch over one at a time, so consumers must support both interfaces during the
+grace period.
 
 **Declare it.** Name the replacement interface and map this interface's schema onto it. Pass the object
 returned by `defineInterface`, or the API name of an interface declared as an input to this project.
