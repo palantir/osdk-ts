@@ -22,7 +22,6 @@ import {
 import { additionalContext, type Client } from "../Client.js";
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { buildScenarioClient, type ScenarioClient } from "./ScenarioClient.js";
-import { withScenarioPreview } from "./withScenarioPreview.js";
 
 /**
  * Mint a fresh ontology scenario and return a client scoped to it.
@@ -68,7 +67,7 @@ export async function createScenario(
   }
 
   const response = await OntologyScenarios.createScenario(
-    withScenarioPreview(ctx),
+    ctx,
     await ctx.ontologyRid,
     request,
   );
