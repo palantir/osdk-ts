@@ -97,6 +97,7 @@ function simpleOntology<I extends InterfaceType>(
       description: `${apiName} ontology desc`,
       displayName: `${apiName} ontology dn`,
       rid: `${apiName} ontology rid`,
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     },
     queryTypes: {},
     sharedPropertyTypes,

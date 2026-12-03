@@ -173,6 +173,7 @@ export class OntologyBlockDataToFullMetadataConverter {
       actionTypesFullMetadata: importedTypes?.actionTypesFullMetadata ?? {},
       ontology: {
         apiName: "ontology",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         rid: `ri.ontology.main.ontology.00000`,
         displayName: "ontology",
         description: "",
@@ -746,11 +747,15 @@ export class OntologyBlockDataToFullMetadataConverter {
             subType: { type: "geoshape" },
           };
           break;
-        // OSDK has no geotime series action parameter type. The Ontology API
-        // omits these parameters too, so the action stays usable without them.
         case "geotimeSeriesReference":
+          dataType = { type: "geotimeSeriesReference" };
+          break;
         case "geotimeSeriesReferenceList":
-          continue;
+          dataType = {
+            type: "array",
+            subType: { type: "geotimeSeriesReference" },
+          };
+          break;
         case "integer":
           dataType = { type: "integer" };
           break;
@@ -812,6 +817,15 @@ export class OntologyBlockDataToFullMetadataConverter {
           };
           break;
         }
+        case "interfaceObjectSetRid":
+          dataType = {
+            type: "interfaceObjectSet",
+            interfaceTypeApiName: resolveBlockDataApiName(
+              irParameter.type.interfaceObjectSetRid.interfaceTypeRid,
+              interfaceTypeLookup,
+            ),
+          };
+          break;
         case "objectReference": {
           const t = irParameter.type.objectReference;
           dataType = {

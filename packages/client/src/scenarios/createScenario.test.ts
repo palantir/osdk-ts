@@ -22,7 +22,7 @@ import type {
 import type { MockedFunction } from "vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "../Client.js";
+import { additionalContext, type Client } from "../Client.js";
 import { createClient, createClientWithTransaction } from "../createClient.js";
 import {
   mockFetchResponse,
@@ -53,7 +53,10 @@ describe("createScenario", () => {
     };
     mockFetchResponse(fetchFunction, createResponse);
 
+    const originalFetch = client[additionalContext].fetch;
     const scenario = await createScenario(client);
+    expect(client[additionalContext].fetch).toBe(originalFetch);
+    expect(scenario[additionalContext].fetch).toBe(originalFetch);
 
     expect(fetchFunction).toHaveBeenCalledTimes(1);
     const createUrl = new URL(
@@ -61,6 +64,10 @@ describe("createScenario", () => {
       "https://mock.com",
     );
     expect(createUrl.pathname).toMatch(/\/scenarios\/create$/u);
+    expect(createUrl.searchParams.get("preview")).toBe("true");
+    expect(
+      new Headers(fetchFunction.mock.calls[0][1]?.headers).get("Authorization"),
+    ).toBe("Bearer Token");
 
     expect(scenario.getScenarioReference()).toBe(newScenarioRid);
 

@@ -64,7 +64,7 @@ export namespace ActionMetadata {
     	// (undocumented)
     export namespace DataType {
         		// (undocumented)
-        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "timeSeriesReference" | "objectType" | "geoshape" | "geohash";
+        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "timeSeriesReference" | "geotimeSeriesReference" | "objectType" | "geoshape" | "geohash";
         		// (undocumented)
         export interface Interface<T_Target extends InterfaceDefinition = never> {
             			// (undocumented)
@@ -75,6 +75,15 @@ export namespace ActionMetadata {
             type: "interface";
             		}
         		// (undocumented)
+        export interface InterfaceObjectSet<T_Target extends InterfaceDefinition = never> {
+            // (undocumented)
+            __OsdkTargetType?: T_Target;
+            // (undocumented)
+            objectSet: T_Target["apiName"];
+            // (undocumented)
+            type: "interfaceObjectSet";
+            }
+        // (undocumented)
         export interface Object<T_Target extends ObjectTypeDefinition = never> {
             			// (undocumented)
             __OsdkTargetType?: T_Target;
@@ -116,7 +125,7 @@ export namespace ActionMetadata {
         		// (undocumented)
         nullable?: boolean;
         		// (undocumented)
-        type: DataType.BaseActionParameterTypes | DataType.Object<any> | DataType.ObjectSet<any> | DataType.Interface<any> | DataType.Struct<any>;
+        type: DataType.BaseActionParameterTypes | DataType.Object<any> | DataType.ObjectSet<any> | DataType.InterfaceObjectSet<any> | DataType.Interface<any> | DataType.Struct<any>;
         	}
 }
 
@@ -134,7 +143,7 @@ export namespace ActionParam {
     // (undocumented)
     export type NullValueType = typeof NULL_VALUE;
     	// (undocumented)
-    export type ObjectSetType<T extends ObjectTypeDefinition> = ObjectSet<T>;
+    export type ObjectSetType<T extends ObjectOrInterfaceDefinition> = ObjectSet<T>;
     	// Warning: (ae-forgotten-export) The symbol "OsdkObjectPrimaryKeyType" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -486,6 +495,8 @@ export interface DataValueClientToWire {
     	// (undocumented)
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
+    geotimeSeriesReference: GeotimeSeriesReference;
+    // (undocumented)
     integer: number;
     	// (undocumented)
     long: string | number;
@@ -550,6 +561,8 @@ export interface DataValueWireToClient {
     	// (undocumented)
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
+    geotimeSeriesReference: GeotimeSeriesReference;
+    // (undocumented)
     integer: number;
     	// (undocumented)
     long: string;
@@ -988,6 +1001,14 @@ export interface GeotimeSeriesProperty<T extends GeoJSON.Point> {
     	readonly getAllValues: (query?: TimeSeriesQuery) => Promise<Array<TimeSeriesPoint<T>>>;
     	readonly getLatestValue: () => Promise<TimeSeriesPoint<T> | undefined>;
     	readonly lastFetchedValue: TimeSeriesPoint<T> | undefined;
+}
+
+// @public
+export interface GeotimeSeriesReference {
+    // (undocumented)
+    geotimeSeriesId: string;
+    // (undocumented)
+    geotimeSeriesIntegrationRid: string;
 }
 
 // @public (undocumented)

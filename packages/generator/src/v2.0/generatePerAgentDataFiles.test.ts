@@ -204,6 +204,7 @@ describe(generatePerAgentDataFiles, () => {
       }],
       argumentDefinitions: [{
         name: "escaped\"argument",
+        requirement: { type: "required" },
         dataType: {
           type: "discriminatedUnion",
           discriminatorKey: "escaped\"key",

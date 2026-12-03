@@ -90,6 +90,7 @@ function actionPropertyToSdkPropertyDefinition(
     case "objectType":
     case "geohash":
     case "geoshape":
+    case "geotimeSeriesReference":
       return parameterType.type;
     case "date":
       return "datetime";
@@ -103,6 +104,11 @@ function actionPropertyToSdkPropertyDefinition(
       return {
         type: "interface",
         interface: parameterType.interfaceTypeApiName,
+      };
+    case "interfaceObjectSet":
+      return {
+        type: "interfaceObjectSet",
+        objectSet: parameterType.interfaceTypeApiName,
       };
     case "scenarioReference":
       return "scenarioReference";

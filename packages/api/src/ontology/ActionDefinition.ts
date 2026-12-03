@@ -47,6 +47,7 @@ export namespace ActionMetadata {
       | DataType.BaseActionParameterTypes
       | DataType.Object<any>
       | DataType.ObjectSet<any>
+      | DataType.InterfaceObjectSet<any>
       | DataType.Interface<any>
       | DataType.Struct<any>;
     description?: string;
@@ -70,6 +71,7 @@ export namespace ActionMetadata {
       | "mediaReference"
       | "scenarioReference"
       | "timeSeriesReference"
+      | "geotimeSeriesReference"
       | "objectType"
       | "geoshape"
       | "geohash";
@@ -98,6 +100,14 @@ export namespace ActionMetadata {
     export interface ObjectSet<T_Target extends ObjectTypeDefinition = never> {
       __OsdkTargetType?: T_Target;
       type: "objectSet";
+      objectSet: T_Target["apiName"];
+    }
+
+    export interface InterfaceObjectSet<
+      T_Target extends InterfaceDefinition = never,
+    > {
+      __OsdkTargetType?: T_Target;
+      type: "interfaceObjectSet";
       objectSet: T_Target["apiName"];
     }
 

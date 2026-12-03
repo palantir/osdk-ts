@@ -105,6 +105,13 @@ export async function generatePerActionDataFiles(
                     return `ActionMetadata.DataType.Interface<${
                       obj.getImportedDefinitionIdentifier(true)
                     }>`;
+                  } else if (type.type === "interfaceObjectSet") {
+                    const obj = enhancedOntology.requireInterfaceType(
+                      type.objectSet,
+                    );
+                    return `ActionMetadata.DataType.InterfaceObjectSet<${
+                      obj.getImportedDefinitionIdentifier(true)
+                    }>`;
                   } else if (type.type === "struct") {
                     return `ActionMetadata.DataType.Struct<${
                       JSON.stringify(type.struct)
@@ -139,6 +146,11 @@ export async function generatePerActionDataFiles(
         } else if (input.type === "interface") {
           return `ActionParam.InterfaceType<${
             enhancedOntology.requireInterfaceType(input.interface)
+              .getImportedDefinitionIdentifier(true)
+          }>`;
+        } else if (input.type === "interfaceObjectSet") {
+          return `ActionParam.ObjectSetType<${
+            enhancedOntology.requireInterfaceType(input.objectSet)
               .getImportedDefinitionIdentifier(true)
           }>`;
         } else if (input.type === "struct") {
@@ -272,7 +284,10 @@ export async function generatePerActionDataFiles(
             );
           }
         }
-        if (p.dataType.type === "interfaceObject") {
+        if (
+          p.dataType.type === "interfaceObject"
+          || p.dataType.type === "interfaceObjectSet"
+        ) {
           if (p.dataType.interfaceTypeApiName) {
             referencedObjectDefs.add(
               enhancedOntology.requireInterfaceType(
@@ -303,6 +318,7 @@ export async function generatePerActionDataFiles(
           }
           if (
             p.dataType.subType.type === "interfaceObject"
+            || p.dataType.subType.type === "interfaceObjectSet"
           ) {
             if (p.dataType.subType.interfaceTypeApiName) {
               referencedObjectDefs.add(

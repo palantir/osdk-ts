@@ -3735,6 +3735,7 @@ describe(OntologyIrToFullMetadataConverter, () => {
         },
         "ontology": {
           "apiName": "ontology",
+          "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
           "description": "",
           "displayName": "ontology",
           "rid": "ri.00000",
@@ -3846,7 +3847,7 @@ describe(OntologyIrToFullMetadataConverter, () => {
     });
   });
 
-  it("converts decimal and time series action parameters and omits geotime series ones", () => {
+  it("converts decimal, time series, geotime series, and interface object set action parameters", () => {
     const parameters: Record<string, OntologyIrParameter["type"]> = {
       amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
       amounts: { type: "decimalList", decimalList: {} },
@@ -3855,6 +3856,12 @@ describe(OntologyIrToFullMetadataConverter, () => {
       tracks: {
         type: "geotimeSeriesReferenceList",
         geotimeSeriesReferenceList: {},
+      },
+      items: {
+        type: "interfaceObjectSetRid",
+        interfaceObjectSetRid: {
+          interfaceTypeRid: "com.palantir.ontology.actionItem",
+        },
       },
     };
     const action: OntologyIrActionTypeBlockDataV2 = {
@@ -3933,6 +3940,33 @@ describe(OntologyIrToFullMetadataConverter, () => {
         description: "",
         required: true,
         dataType: { type: "timeSeriesReference" },
+        typeClasses: [],
+      },
+      track: {
+        displayName: "track",
+        description: "",
+        required: true,
+        dataType: { type: "geotimeSeriesReference" },
+        typeClasses: [],
+      },
+      tracks: {
+        displayName: "tracks",
+        description: "",
+        required: true,
+        dataType: {
+          type: "array",
+          subType: { type: "geotimeSeriesReference" },
+        },
+        typeClasses: [],
+      },
+      items: {
+        displayName: "items",
+        description: "",
+        required: true,
+        dataType: {
+          type: "interfaceObjectSet",
+          interfaceTypeApiName: "com.palantir.ontology.actionItem",
+        },
         typeClasses: [],
       },
     });
@@ -4450,6 +4484,7 @@ export default function localFunction(): string { return importedFunction(depend
     }], {
       ontology: {
         apiName: "example",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         displayName: "Example",
         description: "",
         rid: "ri.ontology.main.ontology.0",

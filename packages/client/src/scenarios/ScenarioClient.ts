@@ -27,6 +27,7 @@ import { OntologyScenarios } from "@osdk/foundry.ontologies";
 import { additionalContext, type Client } from "../Client.js";
 import { createClientFromContext } from "../createClient.js";
 import type { ClientCacheKey, MinimalClient } from "../MinimalClientContext.js";
+import { withScenarioPreview } from "./withScenarioPreview.js";
 
 /**
  * The set of many-to-many link types modified within a scenario for one source object type. Returned as part of
@@ -273,10 +274,9 @@ export function buildScenarioClient(
   async function getEditedEntityTypes(): Promise<ScenarioEditedEntityTypes> {
     const ontologyRid = await innerCtx.ontologyRid;
     const response = await OntologyScenarios.listScenarioEditedEntityTypes(
-      innerCtx,
+      withScenarioPreview(innerCtx),
       ontologyRid,
       scenarioRid,
-      { preview: true },
     );
     return {
       objectTypes: response.objectTypes,
@@ -290,14 +290,13 @@ export function buildScenarioClient(
   ): Promise<EditedObjectsPage<Q>> {
     const ontologyRid = await innerCtx.ontologyRid;
     const response = await OntologyScenarios.listScenarioEditedObjects(
-      innerCtx,
+      withScenarioPreview(innerCtx),
       ontologyRid,
       scenarioRid,
       objectType.apiName,
       {
         pageSize: options?.pageSize,
         pageToken: options?.pageToken,
-        preview: true,
       },
     );
     const data: ObjectIdentifiers<Q>[] = response.data.map((entry) => {
@@ -344,7 +343,7 @@ export function buildScenarioClient(
   ): Promise<EditedLinksPage<Q, LINK_TYPE_API_NAME>> {
     const ontologyRid = await innerCtx.ontologyRid;
     const response = await OntologyScenarios.listScenarioEditedLinks(
-      innerCtx,
+      withScenarioPreview(innerCtx),
       ontologyRid,
       scenarioRid,
       sourceObjectType.apiName,
@@ -352,7 +351,6 @@ export function buildScenarioClient(
       {
         pageSize: options?.pageSize,
         pageToken: options?.pageToken,
-        preview: true,
       },
     );
 

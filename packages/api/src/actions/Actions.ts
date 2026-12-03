@@ -17,6 +17,7 @@
 import type { DataValueClientToWire } from "../mapping/DataValueMapping.js";
 import type { ObjectSet } from "../objectSet/ObjectSet.js";
 import type { InterfaceDefinition } from "../ontology/InterfaceDefinition.js";
+import type { ObjectOrInterfaceDefinition } from "../ontology/ObjectOrInterface.js";
 import type {
   CompileTimeMetadata,
   ObjectTypeDefinition,
@@ -58,7 +59,8 @@ export namespace ActionParam {
   /**
    * Helper type to convert action definition parameter object sets to typescript types
    */
-  export type ObjectSetType<T extends ObjectTypeDefinition> = ObjectSet<T>;
+  export type ObjectSetType<T extends ObjectOrInterfaceDefinition> =
+    ObjectSet<T>;
 
   /**
    * Helper type to convert action definition parameter interface types to typescript types
