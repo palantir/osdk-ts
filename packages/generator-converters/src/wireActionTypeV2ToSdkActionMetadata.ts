@@ -23,6 +23,7 @@ import type {
 
 import { GeneratorError } from "./GeneratorError.js";
 import { getModifiedEntityTypes } from "./getEditedEntities.js";
+import { wireActionReturnTypeToActionDataTypeDefinition } from "./wireActionReturnTypeToActionDataTypeDefinition.js";
 import {
   ensureStringEnumSupportedOrUndefined,
   supportedReleaseStatus,
@@ -33,6 +34,7 @@ export function wireActionTypeV2ToSdkActionMetadata(
   unsanitizedApiName?: string,
 ): ActionMetadata {
   const modifiedEntityTypes = getModifiedEntityTypes(input);
+  const returnType = wireActionReturnType(input);
   return {
     type: "action",
     apiName: input.apiName,
@@ -56,7 +58,26 @@ export function wireActionTypeV2ToSdkActionMetadata(
       input.status,
       supportedReleaseStatus,
     ),
+    ...(returnType != null ? { returnType } : {}),
   };
+}
+
+function wireActionReturnType(
+  input: ActionTypeV2,
+): ActionMetadata["returnType"] {
+  if (input.returnType == null) {
+    return undefined;
+  }
+  const returnType = wireActionReturnTypeToActionDataTypeDefinition(
+    input.returnType,
+  );
+  if (returnType == null) {
+    throw new GeneratorError("Unsupported action return type", {
+      actionApiName: input.apiName,
+      returnType: JSON.stringify(input.returnType),
+    });
+  }
+  return returnType;
 }
 
 function wireActionParameterV2ToSdkParameterDefinition(

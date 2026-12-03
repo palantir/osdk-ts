@@ -33,11 +33,12 @@ import { OntologyMetadataResolver } from "./ontologyMetadataResolver.js";
 describe("Load Ontologies Metadata", () => {
   let ontologyMetadataResolver: OntologyMetadataResolver;
   let apiServer: SetupServerApi;
+  let fauxFoundry: LegacyFauxFoundry;
 
   beforeAll(async () => {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
 
-    ({ apiServer } = testSetup);
+    ({ apiServer, fauxFoundry } = testSetup);
     ontologyMetadataResolver = new OntologyMetadataResolver(
       await testSetup.auth(),
       testSetup.fauxFoundry.baseUrl,
@@ -339,6 +340,68 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.objectTypes)).toHaveLength(0);
     expect(Object.keys(fullMetadata.actionTypes)).toHaveLength(0);
     expect(Object.keys(fullMetadata.queryTypes)).toHaveLength(0);
+  });
+
+  it("Fails on actions with unsupported return types", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsAttachment",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsAttachment",
+      status: "ACTIVE",
+      operations: [],
+      returnType: { type: "attachment" },
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsAttachment"],
+        },
+      );
+
+    if (ontologyDefinitions.isOk()) {
+      throw new Error();
+    }
+    expect(errorDetails(ontologyDefinitions.error)).toEqual([
+      {
+        message:
+          "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+        params: undefined,
+        unsafeParams: {
+          actionApiName: "returnsAttachment",
+          actionReturnType: "{\"type\":\"attachment\"}",
+        },
+      },
+    ]);
+  });
+
+  it("Loads actions without a return type", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsNothing",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsNothing",
+      status: "ACTIVE",
+      operations: [],
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsNothing"],
+        },
+      );
+
+    if (ontologyDefinitions.isErr()) {
+      console.error(ontologyDefinitions.error);
+      throw new Error();
+    }
+    const { actionTypes } = ontologyDefinitions.value.requestedMetadata;
+    expect(Object.keys(actionTypes)).toEqual(["returnsNothing"]);
+    expect(actionTypes.returnsNothing).not.toHaveProperty("returnType");
   });
 
   it("Loads object, action, interface types without link types", async () => {
@@ -670,6 +733,9 @@ describe("Load Ontologies Metadata", () => {
                   "type": "string",
                 },
                 "name": "city",
+                "requirement": {
+                  "type": "required",
+                },
               },
             ],
             "contextItemDefinitions": [
