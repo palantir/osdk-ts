@@ -1,5 +1,20 @@
 # @osdk/maker-experimental
 
+## 0.93.0
+
+### Minor Changes
+
+- 4e25f2a: Reconcile the functions block before action types that use its functions
+- 73a4248: Add conflict resolution strategy to defineObject
+
+### Patch Changes
+
+- Updated dependencies [73a4248]
+  - @osdk/maker@0.96.0
+  - @osdk/api@2.97.0
+  - @osdk/client.unstable@2.97.0
+  - @osdk/generator-converters.ontologyir@2.97.0
+
 ## 0.92.0
 
 ### Minor Changes
