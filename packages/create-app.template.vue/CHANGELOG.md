@@ -1,5 +1,7 @@
 # @osdk/create-app.template.vue
 
+## 2.98.0
+
 ## 2.97.0
 
 ## 2.96.0

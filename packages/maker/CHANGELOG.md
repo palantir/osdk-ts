@@ -1,5 +1,20 @@
 # @osdk/maker
 
+## 0.97.0
+
+### Minor Changes
+
+- 595b8ee: Describe the new replace and addRequiredActionTypeConstraint interface type schema migrations in the docs.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/typescript-sdk-docs@0.29.0
+
 ## 0.96.0
 
 ### Minor Changes
