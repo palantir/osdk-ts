@@ -1,5 +1,11 @@
 # @osdk/react-components-storybook
 
+## 0.77.0
+
+### Patch Changes
+
+- @osdk/faux@0.71.0
+
 ## 0.76.0
 
 ### Patch Changes

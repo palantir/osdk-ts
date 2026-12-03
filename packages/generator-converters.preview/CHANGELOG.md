@@ -1,5 +1,15 @@
 # @osdk/generator-converters.preview
 
+## 0.68.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+- Updated dependencies [097e7d5]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/foundry-sdk-generator@2.96.0
+
 ## 0.67.0
 
 ### Patch Changes

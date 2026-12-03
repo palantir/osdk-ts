@@ -1,5 +1,12 @@
 # @osdk/shared.test
 
+## 2.66.0
+
+### Patch Changes
+
+- @osdk/api@2.96.0
+- @osdk/generator-converters@2.96.0
+
 ## 2.65.0
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @osdk/vite-plugin-status-reporter
 
+## 0.9.0
+
+### Minor Changes
+
+- 7f1db5c: Report the `FOUNDRY_COMPONENT_ID` environment variable as `componentId` in status events. `foundry start` sets it to each APP's `id` in foundry.yml, so the status server can tell a product's APPs apart.
+
+### Patch Changes
+
+- @osdk/vite-plugin-superrepo@0.12.0
+
 ## 0.8.0
 
 ### Patch Changes

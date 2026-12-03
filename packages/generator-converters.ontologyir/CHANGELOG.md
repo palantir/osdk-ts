@@ -1,5 +1,22 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.97.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- fe6f8e1: Convert `decimal`, `decimalList` and `timeSeriesReference` action parameters instead of throwing, and omit geotime series action parameters like the Ontology API does
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+
 ## 2.95.0
 
 ### Patch Changes

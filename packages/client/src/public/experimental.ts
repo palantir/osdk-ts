@@ -33,3 +33,4 @@ export {
 
 export { createClientWithTransaction } from "../createClient.js";
 export { createClientFromWriteableClient } from "../createClientFromWriteableClient.js";
+export { withScenario } from "../scenarios/withScenario.js";
