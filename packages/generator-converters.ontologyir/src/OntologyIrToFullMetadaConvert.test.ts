@@ -3735,6 +3735,7 @@ describe(OntologyIrToFullMetadataConverter, () => {
         },
         "ontology": {
           "apiName": "ontology",
+          "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
           "description": "",
           "displayName": "ontology",
           "rid": "ri.00000",
@@ -4450,6 +4451,7 @@ export default function localFunction(): string { return importedFunction(depend
     }], {
       ontology: {
         apiName: "example",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         displayName: "Example",
         description: "",
         rid: "ri.ontology.main.ontology.0",

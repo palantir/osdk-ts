@@ -28,7 +28,13 @@ export const weatherAgentVersion: AgentDefinitionVersion = {
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
-  argumentDefinitions: [{ name: "city", dataType: { type: "string" } }],
+  argumentDefinitions: [
+    {
+      name: "city",
+      dataType: { type: "string" },
+      requirement: { type: "required" },
+    },
+  ],
   eventDefinitions: [
     {
       eventType: "LookupWeather",
@@ -99,7 +105,10 @@ export const objectArgumentsAgentVersion: AgentDefinitionVersion = {
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
-  argumentDefinitions: [employeeField, employeesField],
+  argumentDefinitions: [
+    { ...employeeField, requirement: { type: "required" } },
+    { ...employeesField, requirement: { type: "required" } },
+  ],
   eventDefinitions: [
     { eventType: "SelectEmployees", payloadType: employeesField.dataType },
   ],
@@ -124,6 +133,7 @@ export const optionalArgumentsAgentVersion: AgentDefinitionVersion = {
     {
       name: "city",
       dataType: { type: "nullable", wrappedType: { type: "string" } },
+      requirement: { type: "required" },
     },
   ],
 };
@@ -137,13 +147,19 @@ export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
   agentStateType: { type: "struct", fields: [] },
   contextItemDefinitions: [],
   argumentDefinitions: [
-    { name: "requiredText", dataType: { type: "string" } },
+    {
+      name: "requiredText",
+      dataType: { type: "string" },
+      requirement: { type: "required" },
+    },
     {
       name: "optionalText",
       dataType: { type: "nullable", wrappedType: { type: "string" } },
+      requirement: { type: "required" },
     },
     {
       name: "nested",
+      requirement: { type: "required" },
       dataType: {
         type: "struct",
         fields: [
@@ -172,6 +188,7 @@ export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
     },
     {
       name: "selection",
+      requirement: { type: "required" },
       dataType: {
         type: "discriminatedUnion",
         discriminatorKey: "kind",
@@ -187,7 +204,11 @@ export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
         ],
       },
     },
-    { name: "future", dataType: { type: "futureType" } as unknown as DataType },
+    {
+      name: "future",
+      dataType: { type: "futureType" } as unknown as DataType,
+      requirement: { type: "required" },
+    },
   ],
 };
 

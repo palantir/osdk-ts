@@ -233,6 +233,8 @@ function validateActionParameterType(
       return;
     }
 
+    case "geotimeSeriesReference":
+    case "interfaceObjectSet":
     case "vector": {
       ret.result = "INVALID";
       ret.parameters[paramKey] = {

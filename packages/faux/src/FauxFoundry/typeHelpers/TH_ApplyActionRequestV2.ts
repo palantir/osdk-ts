@@ -43,6 +43,8 @@ type TH_ActionParameterType_Primitive<X extends ActionParameterType> =
               | "array"
               | "objectSet"
               | "interfaceObject"
+              | "geotimeSeriesReference"
+              | "interfaceObjectSet"
               | "attachment"
               | "vector"
               | "scenarioReference"

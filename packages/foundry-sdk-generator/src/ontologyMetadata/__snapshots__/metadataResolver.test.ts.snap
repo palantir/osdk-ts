@@ -600,6 +600,7 @@ exports[`Load Ontologies Metadata > Loads action types with media refs, interfac
     },
     "ontology": {
       "apiName": "default-ontology",
+      "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
       "description": "The default ontology",
       "displayName": "Ontology",
       "rid": "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
@@ -995,6 +996,7 @@ exports[`Load Ontologies Metadata > Loads object and action types using only spe
     },
     "ontology": {
       "apiName": "default-ontology",
+      "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
       "description": "The default ontology",
       "displayName": "Ontology",
       "rid": "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
@@ -1455,6 +1457,7 @@ exports[`Load Ontologies Metadata > Loads object, action, interface types withou
     },
     "ontology": {
       "apiName": "default-ontology",
+      "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
       "description": "The default ontology",
       "displayName": "Ontology",
       "rid": "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",

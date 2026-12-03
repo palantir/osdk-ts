@@ -173,6 +173,7 @@ export class OntologyBlockDataToFullMetadataConverter {
       actionTypesFullMetadata: importedTypes?.actionTypesFullMetadata ?? {},
       ontology: {
         apiName: "ontology",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         rid: `ri.ontology.main.ontology.00000`,
         displayName: "ontology",
         description: "",

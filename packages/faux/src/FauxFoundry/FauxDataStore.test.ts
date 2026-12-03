@@ -63,6 +63,7 @@ describe(FauxDataStore, () => {
       attachmentsStore = new FauxAttachmentStore();
       fauxOntology = new FauxOntology({
         apiName: "foo",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         description: "foo",
         displayName: "foo",
         rid: "ri.foo",

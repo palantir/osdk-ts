@@ -108,6 +108,13 @@ export function wireActionReturnTypeToActionDataTypeDefinition(
     }
 
     case "attachment":
+    case "binary":
+    case "marking":
+    case "user":
+    case "group":
+    case "principal":
+    case "vector":
+    case "range":
     case "geoshape":
     case "interfaceObject":
     case "interfaceObjectSet":

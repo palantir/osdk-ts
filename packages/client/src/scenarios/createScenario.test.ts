@@ -61,6 +61,7 @@ describe("createScenario", () => {
       "https://mock.com",
     );
     expect(createUrl.pathname).toMatch(/\/scenarios\/create$/u);
+    expect(createUrl.searchParams.has("preview")).toBe(false);
 
     expect(scenario.getScenarioReference()).toBe(newScenarioRid);
 

@@ -136,6 +136,7 @@ describe("Load Ontologies Metadata", () => {
           "objectTypes": {},
           "ontology": {
             "apiName": "default-ontology",
+            "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
             "description": "The default ontology",
             "displayName": "Ontology",
             "rid": "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
@@ -607,6 +608,9 @@ describe("Load Ontologies Metadata", () => {
                   "type": "string",
                 },
                 "name": "city",
+                "requirement": {
+                  "type": "required",
+                },
               },
             ],
             "contextItemDefinitions": [

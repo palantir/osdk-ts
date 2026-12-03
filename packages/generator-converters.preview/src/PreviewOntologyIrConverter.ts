@@ -73,6 +73,7 @@ export class PreviewOntologyIrConverter {
       actionTypes,
       actionTypesFullMetadata: actionTypes,
       ontology: {
+        ...baseMetadata.ontology,
         apiName: "ontology",
         rid: "ri.ontology.main.ontology.0",
         displayName: "ontology",

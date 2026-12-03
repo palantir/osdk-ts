@@ -127,6 +127,7 @@ function legacyMetadata(): Ontologies.OntologyFullMetadata {
   return {
     ontology: {
       rid: ONTOLOGY_RID,
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
       apiName: "external",
       displayName: "External",
       description: "",
