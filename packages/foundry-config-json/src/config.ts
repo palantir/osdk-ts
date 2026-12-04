@@ -46,11 +46,16 @@ export interface SiteHeadersConfig {
 
 export interface CacheControlRule {
   /**
-   * Absolute path pattern with one or more nonempty slash-separated segments.
-   * Each segment is a literal name (no `*`) or `**`. The last segment may also
-   * be `*` or `*.<suffix>`, where the nonempty literal suffix may contain dots
-   * (for example, `*.min.js`). Literal names and suffixes are matched
-   * case-sensitively against the stored file path without URL decoding.
+   * Absolute path pattern with one or more nonempty segments separated by `/`.
+   *
+   * Each segment must be one of:
+   * - A literal name containing no `*`.
+   * - `**`.
+   * - `*` or `*.<suffix>` (final segment only). The suffix must be a nonempty
+   * literal and may contain dots, as in `*.min.js`.
+   *
+   * Literal names and suffixes are matched case-sensitively against the stored
+   * file path without URL decoding.
    */
   path: string;
   /** Cache-Control header value. */
