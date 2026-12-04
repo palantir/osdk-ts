@@ -414,6 +414,7 @@ function convertFunctionBackedAction(
         parameterOrdering,
         actionParameters,
         actionSections,
+        discoveredFunction.ontologyProvenance,
       ),
     },
     parameterIds: {},
@@ -782,7 +783,16 @@ function buildActionMetadata(
   parameterOrdering: string[],
   actionParameters: Record<ParameterId, Parameter>,
   actionSections: Record<SectionId, Section>,
+  provenance?: IDiscoveredFunction["ontologyProvenance"],
 ): MarketplaceActionTypeMetadata {
+  function affectedTypes(
+    declared: string[] = [],
+    discovered?: object,
+  ): string[] {
+    return discovered
+      ? [...new Set([...declared, ...Object.keys(discovered)])]
+      : declared;
+  }
   const displayMetadata = {
     configuration: {
       defaultLayout: action.defaultFormat ?? "FORM",
@@ -849,26 +859,19 @@ function buildActionMetadata(
             [action.status]: {},
           }
         : action.status,
-    entities: action.entities
-      ? {
-          // affectedInterfaceTypes may hold either API names (interface-link
-          // actions) or already-resolved RIDs (function-backed actions)
-          affectedInterfaceTypes: action.entities.affectedInterfaceTypes.map(
-            (apiNameOrRid) =>
-              resolveInterfaceTypeRid(apiNameOrRid, ridGenerator),
-          ),
-          affectedLinkTypes: action.entities.affectedLinkTypes,
-          affectedObjectTypes: action.entities.affectedObjectTypes.map(
-            (apiName) => ridGenerator.generateObjectTypeId(apiName),
-          ),
-          typeGroups: action.entities.typeGroups,
-        }
-      : {
-          affectedInterfaceTypes: [],
-          affectedLinkTypes: [],
-          affectedObjectTypes: [],
-          typeGroups: [],
-        },
+    entities: {
+      // Interface-link actions supply API names; function discovery may supply resolved RIDs.
+      affectedInterfaceTypes: affectedTypes(
+        action.entities?.affectedInterfaceTypes,
+        provenance?.editedInterfaces,
+      ).map((name) => resolveInterfaceTypeRid(name, ridGenerator)),
+      affectedObjectTypes: affectedTypes(
+        action.entities?.affectedObjectTypes,
+        provenance?.editedObjects,
+      ).map((name) => ridGenerator.generateObjectTypeId(name)),
+      affectedLinkTypes: action.entities?.affectedLinkTypes ?? [],
+      typeGroups: action.entities?.typeGroups ?? [],
+    },
   };
   return metadata as MarketplaceActionTypeMetadata;
 }

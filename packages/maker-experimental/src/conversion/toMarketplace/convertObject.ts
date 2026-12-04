@@ -753,6 +753,20 @@ function buildEntityMetadata(
       objectType.apiName,
       objectType.editsHistoryConfig,
     ),
+    ...(objectType.actionLogRequired === undefined
+      ? {}
+      : {
+          actionLogRequirednessMetadata: {
+            actionLogRequirednessSetting: objectType.actionLogRequired
+              ? {
+                  type: "actionLogRequiredForObjectType",
+                  actionLogRequiredForObjectType: {},
+                }
+              : { type: "actionLogNotRequired", actionLogNotRequired: {} },
+            // OMS assigns the installation timestamp. Keep the packaged value deterministic.
+            lastUpdated: "1970-01-01T00:00:00.000Z",
+          } satisfies MarketplaceObjectTypeEntityMetadata["actionLogRequirednessMetadata"],
+        }),
     ...(objectType.interfaceActionsEnabled === undefined
       ? {}
       : {

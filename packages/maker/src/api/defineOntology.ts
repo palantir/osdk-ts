@@ -135,7 +135,11 @@ export async function defineOntology(
   }
   const context = { ontology: ontologyDefinition, importedTypes };
   validateOntology(context);
-  await beforeWrite?.(context);
+  validateLegacyActionLogSettings();
+  if (beforeWrite) {
+    await beforeWrite(context);
+    validateLegacyActionLogSettings();
+  }
   if (outputDir) {
     writeStaticObjects(outputDir);
   }
@@ -428,7 +432,20 @@ export function cleanAndValidateLinkTypeId(apiName: string): string {
 }
 
 export function dumpOntologyFullMetadata(): OntologyIr {
+  validateLegacyActionLogSettings();
   return convertOntologyDefinition(ontologyDefinition);
+}
+
+function validateLegacyActionLogSettings(): void {
+  const { ACTION_TYPE: actions, OBJECT_TYPE: objects } = ontologyDefinition;
+  const entity =
+    Object.values(actions).find((a) => a.actionLog) ??
+    Object.values(objects).find((o) => o.actionLogRequired !== undefined);
+  if (entity) {
+    throw new Error(
+      `${entity.apiName} configures native action logging. Package with @osdk/maker-experimental.`,
+    );
+  }
 }
 
 export function dumpValueTypeWireType(): OntologyIrValueTypeBlockData {

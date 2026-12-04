@@ -29,6 +29,7 @@ import type {
   ResolvedBlockSetInputShape,
 } from "@osdk/client.unstable/api";
 import type {
+  ActionLogConfig,
   ActionType,
   InterfaceType,
   ObjectTypeDatasourceMarkingConstraints,
@@ -37,6 +38,7 @@ import type {
 } from "@osdk/maker";
 import {
   addDependency,
+  defineAction,
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
@@ -125,6 +127,135 @@ async function withFunctionsIr<T>(
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
 }
+
+describe("native action logs", () => {
+  const person = {
+    apiName: "TaggedObject",
+    displayName: "Person",
+    pluralDisplayName: "People",
+    primaryKeyPropertyApiName: "id",
+    titlePropertyApiName: "id",
+    properties: { id: { type: "string" } },
+    editsEnabled: true,
+  } as const;
+  const update = { functionApiName: "updateTags" };
+  const idInput = {
+    name: "id",
+    dataType: { type: "string", string: {} },
+  } as const;
+  function packageActions(define: () => void) {
+    return withFunctionsIr([idInput], (file) =>
+      defineOntologyV2("com.palantir.", define, undefined, undefined, file),
+    );
+  }
+
+  it("packages one log shared by a rule and a discovered function", async () => {
+    const { ontologyIr, shapes } = await packageActions(() => {
+      const edited = defineObject({ ...person, actionLogRequired: true });
+      const audit = defineObject({
+        ...person,
+        apiName: "Audit",
+        properties: {
+          ...person.properties,
+          personId: { type: "string" },
+          people: { type: "string", array: true },
+        },
+      });
+      const link = defineLink({
+        apiName: "person-audits",
+        one: { object: edited, metadata: { apiName: "person" } },
+        toMany: { object: audit, metadata: { apiName: "audits" } },
+        manyForeignKeyProperty: "personId",
+      });
+      const actionLog = {
+        objectTypeApiName: audit.apiName,
+        propertyValues: {
+          id: { type: "actionRid", actionRid: {} },
+          people: { type: "editedObjects", editedObjects: edited.apiName },
+          personId: { type: "parameterValue", parameterValue: "id" },
+        },
+        reasonCodes: ["personId"],
+        editedObjectRelations: { [edited.apiName]: link.apiName },
+      } satisfies ActionLogConfig;
+      defineCreateObjectAction({ objectType: edited, actionLog });
+      defineFunctionBackedAction({ ...update, actionLog });
+    });
+    const { actionTypes, objectTypes, knownIdentifiers } = ontologyIr.ontology;
+    const auditId = "com-palantir-audit";
+    const personId = "com-palantir-taggedobject";
+    const audit = Object.values(objectTypes).find(
+      (o) => o.objectType.id === auditId,
+    );
+    const actions = Object.values(actionTypes).map((a) => a.actionType);
+    expect(actions).toHaveLength(2);
+    expect(
+      new Set(audit?.objectType.traits.actionLogMetadata?.actionTypeRids),
+    ).toEqual(new Set(actions.map((a) => a.metadata.rid)));
+    const { objectTypeIds, linkTypeIds } = knownIdentifiers;
+    const linkId = "person-audits";
+    for (const { metadata, actionTypeLogic } of actions) {
+      expect(actionTypeLogic.logic.actionLogRule).toMatchObject({
+        enabled: true,
+        actionLogObjectTypeId: auditId,
+        propertyValues: {
+          people: { type: "editedObjects", editedObjects: personId },
+          personId: { type: "parameterValue", parameterValue: "id" },
+        },
+        reasonCodes: ["personId"],
+        editedObjectRelations: { [personId]: linkId },
+      });
+      const shape = shapes.outputShapes.get(
+        ReadableIdGenerator.getForActionType(metadata.apiName),
+      );
+      expect(shape).toMatchObject({
+        action: {
+          actionLogRule: {
+            actionLogObjectTypeId: objectTypeIds[auditId],
+            propertyValues: {},
+            editedObjectRelations: {
+              [objectTypeIds[personId]]: linkTypeIds[linkId],
+            },
+          },
+        },
+      });
+    }
+  });
+
+  it.each(["rule", "function"])(
+    "rejects an unlogged raw %s action",
+    async (kind) => {
+      const result = packageActions(() => {
+        const objectType = defineObject({ ...person, actionLogRequired: true });
+        const action =
+          kind === "rule"
+            ? defineCreateObjectAction({ objectType })
+            : defineFunctionBackedAction(update);
+        defineAction({ ...action, apiName: "raw", entities: undefined });
+      });
+      await expect(result).rejects.toThrow(
+        'Action "com.palantir.raw" edits object type "com.palantir.TaggedObject"',
+      );
+    },
+  );
+
+  it.each([
+    [true, "actionLogRequiredForObjectType"],
+    [false, "actionLogNotRequired"],
+    [undefined, undefined],
+  ] as const)(
+    "packages actionLogRequired %s",
+    async (actionLogRequired, expected) => {
+      const { ontologyIr } = await defineOntologyV2("com.palantir.", () => {
+        defineObject({ ...person, actionLogRequired });
+      });
+      const [object] = Object.values(ontologyIr.ontology.objectTypes);
+      expect(
+        object.entityMetadata?.actionLogRequirednessMetadata
+          ?.actionLogRequirednessSetting.type,
+      ).toBe(expected);
+    },
+  );
+});
 
 describe("Experimental Test Suite", () => {
   beforeEach(async () => {

@@ -36,7 +36,7 @@ export type { ActionParameterType } from "./api/action/ActionParameterType.js";
 export { isActionParameterTypePrimitive } from "./api/action/ActionParameterType.js";
 export type { ActionSection } from "./api/action/ActionSection.js";
 export type { ActionStatus } from "./api/action/ActionStatus.js";
-export type { ActionType } from "./api/action/ActionType.js";
+export type { ActionLogConfig, ActionType } from "./api/action/ActionType.js";
 export type { ConditionDefinition } from "./api/action/ConditionDefinition.js";
 export type { DefaultFormat } from "./api/action/DefaultFormat.js";
 export type {

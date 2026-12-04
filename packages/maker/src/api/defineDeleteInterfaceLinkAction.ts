@@ -24,7 +24,7 @@ import type { ActionLevelValidationDefinition } from "./action/ActionLevelValida
 import type { ActionParameter } from "./action/ActionParameter.js";
 import type { ActionSection } from "./action/ActionSection.js";
 import type { ActionStatus } from "./action/ActionStatus.js";
-import { type ActionType } from "./action/ActionType.js";
+import type { ActionLogConfig, ActionType } from "./action/ActionType.js";
 import type { DefaultFormat } from "./action/DefaultFormat.js";
 import type { SubmissionMetadata } from "./action/SubmissionMetadata.js";
 import type { TableConfiguration } from "./action/TableConfiguration.js";
@@ -48,6 +48,7 @@ type DeleteInterfaceLinkActionBaseDefinition = {
   description?: string;
   status?: ActionStatus;
   isolationSettings?: ActionTypeIsolationSettings;
+  actionLog?: ActionLogConfig;
   sourceParameter?: {
     id?: string;
     displayName?: string;
@@ -219,6 +220,7 @@ export function defineDeleteInterfaceLinkAction(
     ...(def.isolationSettings !== undefined && {
       isolationSettings: def.isolationSettings,
     }),
+    ...(def.actionLog !== undefined && { actionLog: def.actionLog }),
     ...(def.icon && { icon: def.icon }),
   });
 }

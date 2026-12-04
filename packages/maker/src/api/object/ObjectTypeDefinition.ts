@@ -39,6 +39,11 @@ export type ObjectTypeDefinition = {
   editsEnabled?: boolean;
   editsHistoryConfig?: EditsHistoryConfig;
   /**
+   * Whether actions editing this object type require a native action log in Marketplace V2.
+   * When omitted, upgrades preserve the installed setting.
+   */
+  actionLogRequired?: boolean;
+  /**
    * Whether actions with interface logic rules may edit objects of this type.
    * When omitted, the package leaves the setting unset and the ontology's default applies.
    */

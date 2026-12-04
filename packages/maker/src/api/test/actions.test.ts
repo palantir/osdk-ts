@@ -80,6 +80,22 @@ describe("Action Types", () => {
   beforeEach(async () => {
     await defineOntology("com.palantir.", () => {}, undefined);
   });
+  it("rejects action logs when packaging legacy IR", async () => {
+    const actionLog = {
+      objectTypeApiName: "com.palantir.Audit",
+      propertyValues: {},
+    };
+    const register = () => {
+      defineAction({ ...actionDefinition(), actionLog });
+    };
+    await expect(
+      defineOntology("com.palantir.", register, undefined),
+    ).rejects.toThrow(/native action logging.*maker-experimental/u);
+    expect(dumpOntologyFullMetadata).toThrow(
+      /native action logging.*maker-experimental/u,
+    );
+  });
+
   it("collects action and metadata failures without replacing an existing action", () => {
     const existing = defineAction(actionDefinition());
     const definition: ActionTypeDefinition = {
