@@ -29,7 +29,6 @@ import type {
   ResolvedBlockSetInputShape,
 } from "@osdk/client.unstable/api";
 import type {
-  ActionLogConfig,
   ActionType,
   InterfaceType,
   ObjectTypeDatasourceMarkingConstraints,
@@ -57,6 +56,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
+import type { ActionLogDefinition } from "./defineActionLog.js";
+import {
+  defineActionLog,
+  defineActionLogRequirement,
+} from "./defineActionLog.js";
 import { defineFunctionBackedAction } from "./defineFunctionBackedAction.js";
 import type { FunctionsIr } from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
@@ -151,7 +155,8 @@ describe("native action logs", () => {
 
   it("packages one log shared by a rule and a discovered function", async () => {
     const { ontologyIr, shapes } = await packageActions(() => {
-      const edited = defineObject({ ...person, actionLogRequired: true });
+      const edited = defineObject(person);
+      defineActionLogRequirement({ objectType: edited, required: true });
       const audit = defineObject({
         ...person,
         apiName: "Audit",
@@ -168,7 +173,7 @@ describe("native action logs", () => {
         manyForeignKeyProperty: "personId",
       });
       const actionLog = {
-        objectTypeApiName: audit.apiName,
+        logObjectTypeApiName: audit.apiName,
         propertyValues: {
           id: { type: "actionRid", actionRid: {} },
           people: { type: "editedObjects", editedObjects: edited.apiName },
@@ -176,9 +181,13 @@ describe("native action logs", () => {
         },
         reasonCodes: ["personId"],
         editedObjectRelations: { [edited.apiName]: link.apiName },
-      } satisfies ActionLogConfig;
-      defineCreateObjectAction({ objectType: edited, actionLog });
-      defineFunctionBackedAction({ ...update, actionLog });
+      } satisfies Omit<ActionLogDefinition, "actionType">;
+      for (const actionType of [
+        defineCreateObjectAction({ objectType: edited }),
+        defineFunctionBackedAction(update),
+      ]) {
+        defineActionLog({ ...actionLog, actionType });
+      }
     });
     const { actionTypes, objectTypes, knownIdentifiers } = ontologyIr.ontology;
     const auditId = "com-palantir-audit";
@@ -225,7 +234,8 @@ describe("native action logs", () => {
     "rejects an unlogged raw %s action",
     async (kind) => {
       const result = packageActions(() => {
-        const objectType = defineObject({ ...person, actionLogRequired: true });
+        const objectType = defineObject(person);
+        defineActionLogRequirement({ objectType, required: true });
         const action =
           kind === "rule"
             ? defineCreateObjectAction({ objectType })
@@ -238,15 +248,32 @@ describe("native action logs", () => {
     },
   );
 
+  it("rejects a second action log on the same action", async () => {
+    const result = defineOntologyV2("com.palantir.", () => {
+      const objectType = defineObject(person);
+      const actionLog = {
+        actionType: defineCreateObjectAction({ objectType }),
+        logObjectTypeApiName: objectType.apiName,
+        propertyValues: {},
+      };
+      defineActionLog(actionLog);
+      defineActionLog(actionLog);
+    });
+    await expect(result).rejects.toThrow("already has an action log");
+  });
+
   it.each([
     [true, "actionLogRequiredForObjectType"],
     [false, "actionLogNotRequired"],
     [undefined, undefined],
   ] as const)(
-    "packages actionLogRequired %s",
-    async (actionLogRequired, expected) => {
+    "packages action log requirement %s",
+    async (required, expected) => {
       const { ontologyIr } = await defineOntologyV2("com.palantir.", () => {
-        defineObject({ ...person, actionLogRequired });
+        const objectType = defineObject(person);
+        if (required !== undefined) {
+          defineActionLogRequirement({ objectType, required });
+        }
       });
       const [object] = Object.values(ontologyIr.ontology.objectTypes);
       expect(

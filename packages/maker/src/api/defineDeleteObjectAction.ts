@@ -62,7 +62,6 @@ export function defineDeleteObjectAction(
     ...(def.isolationSettings !== undefined && {
       isolationSettings: def.isolationSettings,
     }),
-    ...(def.actionLog !== undefined && { actionLog: def.actionLog }),
     ...(def.icon && { icon: def.icon }),
   });
 }

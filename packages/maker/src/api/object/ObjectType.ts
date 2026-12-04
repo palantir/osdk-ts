@@ -66,7 +66,6 @@ export interface ObjectTypeInner extends Omit<
   visibility: Visibility;
   editsEnabled: boolean;
   editsHistoryConfig?: EditsHistoryConfig;
-  actionLogRequired?: boolean;
   interfaceActionsEnabled?: boolean;
   status?: ObjectTypeStatus;
   aliases?: Array<string>;

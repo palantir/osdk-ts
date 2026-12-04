@@ -303,30 +303,31 @@ The parameter IDs of the chosen object are exported as constants:
 | `icon` | `{ locator: BlueprintIcon; color: string }` | | The action's icon. |
 | `permission` | `"roles" \| "publicProject" \| { type: "ontologyPackage"; ontologyPackageRid: string }` | | The permission model for the action. |
 
-`defineDeleteObjectAction` reads only `objectType`, `apiName`, `displayName`, `description`, `status`, `actionLevelValidation`, `actionLog`, `isolationSettings`, `icon`, `permission`, and `parameterConfiguration.objectToDeleteParameter`.
+`defineDeleteObjectAction` reads only `objectType`, `apiName`, `displayName`, `description`, `status`, `actionLevelValidation`, `isolationSettings`, `icon`, `permission`, and `parameterConfiguration.objectToDeleteParameter`.
 
 ### Record a native action log
 
-Set `actionLogRequired: true` on the object type whose edits you want to audit. In a Marketplace package, give each action that edits it an `actionLog`. Set the requirement to `false` to turn it off explicitly. Omitting it leaves the installation's object-type setting alone.
+Only `@osdk/maker-experimental` packages native action logs. Call `defineActionLogRequirement` with `required: true` on the object type whose edits you want to audit, then call `defineActionLog` for each action that edits it. Pass `required: false` to turn the requirement off explicitly. Without a requirement, upgrades leave the installation's object-type setting alone.
 
 Define an editable log object type in the same product. Map its property API names to the values that each submission records. For example, this action writes the action RID to the string primary key of `employeeAudit`, records the timestamp and actor, and stores the edited employee's key in `employeeIds`.
 
 ```ts title=".ontology/ontology.mts"
 import { defineCreateObjectAction } from "@osdk/maker";
+import { defineActionLog, defineActionLogRequirement } from "@osdk/maker-experimental";
 
-defineCreateObjectAction({
-  objectType: employee,
-  actionLog: {
-    objectTypeApiName: employeeAudit.apiName,
-    propertyValues: {
-      id: { type: "actionRid", actionRid: {} },
-      actionType: { type: "actionTypeRid", actionTypeRid: {} },
-      version: { type: "actionTypeVersion", actionTypeVersion: {} },
-      submittedAt: { type: "actionTimestamp", actionTimestamp: {} },
-      submittedBy: { type: "actionUser", actionUser: {} },
-      summary: { type: "summary", summary: [{ type: "message", message: "Created employee" }] },
-      employeeIds: { type: "editedObjects", editedObjects: employee.apiName },
-    },
+defineActionLogRequirement({ objectType: employee, required: true });
+
+defineActionLog({
+  actionType: defineCreateObjectAction({ objectType: employee }),
+  logObjectTypeApiName: employeeAudit.apiName,
+  propertyValues: {
+    id: { type: "actionRid", actionRid: {} },
+    actionType: { type: "actionTypeRid", actionTypeRid: {} },
+    version: { type: "actionTypeVersion", actionTypeVersion: {} },
+    submittedAt: { type: "actionTimestamp", actionTimestamp: {} },
+    submittedBy: { type: "actionUser", actionUser: {} },
+    summary: { type: "summary", summary: [{ type: "message", message: "Created employee" }] },
+    employeeIds: { type: "editedObjects", editedObjects: employee.apiName },
   },
 });
 ```

@@ -21,36 +21,35 @@ import type {
   OntologyBlockDataV2,
   Parameter,
 } from "@osdk/client.unstable";
-import type { ActionLogConfig, OntologyDefinition } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
   createValidationIssueCollector,
 } from "@osdk/maker";
 
+import type { ActionLogDefinition } from "../../api/defineActionLog.js";
+import {
+  getActionLogRequirements,
+  getActionLogs,
+} from "../../api/defineActionLog.js";
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 
 export function configureActionLogs(
-  ontology: OntologyDefinition,
   local: OntologyBlockDataV2,
-  imported: OntologyDefinition,
   ridGenerator: OntologyRidGenerator,
 ): void {
   const objectsRequiringLogs = new Map<string, string>();
-  for (const object of Object.values({
-    ...imported.OBJECT_TYPE,
-    ...ontology.OBJECT_TYPE,
-  })) {
-    if (object.actionLogRequired) {
+  for (const [apiName, required] of getActionLogRequirements()) {
+    if (required) {
       objectsRequiringLogs.set(
-        ridGenerator.generateObjectTypeId(object.apiName),
-        object.apiName,
+        ridGenerator.generateObjectTypeId(apiName),
+        apiName,
       );
     }
   }
   const collector = createValidationIssueCollector();
   for (const { actionType } of Object.values(local.actionTypes)) {
     const { metadata } = actionType;
-    const config = ontology.ACTION_TYPE[metadata.apiName].actionLog;
+    const config = getActionLogs().get(metadata.apiName);
     if (config !== undefined) {
       applyActionLog(actionType, config, local, ridGenerator);
       continue;
@@ -67,7 +66,7 @@ export function configureActionLogs(
       if (objectApiName !== undefined) {
         collector.check(
           false,
-          `Action "${metadata.apiName}" edits object type "${objectApiName}", which requires a native action log. Configure actionLog on the action.`,
+          `Action "${metadata.apiName}" edits object type "${objectApiName}", which requires a native action log. Call defineActionLog for the action.`,
         );
       }
     }
@@ -110,17 +109,17 @@ function getEditedObjectTypeId(
 
 function applyActionLog(
   action: ActionTypeBlockDataV2["actionType"],
-  config: ActionLogConfig,
+  config: ActionLogDefinition,
   local: OntologyBlockDataV2,
   ridGenerator: OntologyRidGenerator,
 ): void {
   const logObject =
     local.objectTypes[
-      ridGenerator.generateRidForObjectType(config.objectTypeApiName)
+      ridGenerator.generateRidForObjectType(config.logObjectTypeApiName)
     ]?.objectType;
   if (logObject === undefined) {
     throw new Error(
-      `Action '${action.metadata.apiName}' requires log object type '${config.objectTypeApiName}' to be defined in the same ontology block`,
+      `Action '${action.metadata.apiName}' requires log object type '${config.logObjectTypeApiName}' to be defined in the same ontology block`,
     );
   }
   const context = `Action "${action.metadata.apiName}", log object "${logObject.apiName}"`;
@@ -134,7 +133,7 @@ function applyActionLog(
   function propertyId(apiName: string): string {
     const property =
       logObject.propertyTypes[
-        ridGenerator.generatePropertyRid(apiName, config.objectTypeApiName)
+        ridGenerator.generatePropertyRid(apiName, config.logObjectTypeApiName)
       ];
     if (property === undefined) {
       throw new Error(`${context}: unknown log property "${apiName}"`);

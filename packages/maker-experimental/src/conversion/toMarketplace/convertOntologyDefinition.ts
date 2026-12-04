@@ -57,7 +57,7 @@ export function convertOntologyDefinition(
     ridGenerator,
   );
 
-  configureActionLogs(ontology, mainOntology, importedTypes, ridGenerator);
+  configureActionLogs(mainOntology, ridGenerator);
 
   validateRequiredActionParameters(ontology, [
     ...Object.values(importedOntology.actionTypes),

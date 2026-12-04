@@ -39,7 +39,7 @@ import {
 } from "./action/ActionParameterType.js";
 import type { ActionSection } from "./action/ActionSection.js";
 import type { ActionStatus } from "./action/ActionStatus.js";
-import type { ActionLogConfig, ActionType } from "./action/ActionType.js";
+import { type ActionType } from "./action/ActionType.js";
 import type { ActionValidationRule } from "./action/ActionValidationRule.js";
 import type { ConditionDefinition } from "./action/ConditionDefinition.js";
 import type { DefaultFormat } from "./action/DefaultFormat.js";
@@ -109,7 +109,6 @@ export type ActionTypeUserDefinition = {
   description?: string;
   status?: ActionStatus;
   isolationSettings?: ActionTypeIsolationSettings;
-  actionLog?: ActionLogConfig;
   parameterConfiguration?: Record<string, ActionParameterConfiguration>;
   nonParameterMappings?: Record<string, MappingValue>;
   actionLevelValidation?: ActionLevelValidationDefinition;
@@ -134,7 +133,6 @@ export type InterfaceActionTypeUserDefinition = {
   description?: string;
   status?: ActionStatus;
   isolationSettings?: ActionTypeIsolationSettings;
-  actionLog?: ActionLogConfig;
   parameterConfiguration?: Record<string, ActionParameterConfiguration>;
   nonParameterMappings?: Record<string, MappingValue>;
   actionLevelValidation?: ActionLevelValidationDefinition;

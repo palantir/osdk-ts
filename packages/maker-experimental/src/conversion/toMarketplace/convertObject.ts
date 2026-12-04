@@ -48,6 +48,7 @@ import {
 } from "@osdk/maker";
 import invariant from "tiny-invariant";
 
+import { getActionLogRequirements } from "../../api/defineActionLog.js";
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { getMediaSetMarkings } from "../../util/mediaSetMarkings.js";
 import { buildDatasource } from "./convertActionHelpers.js";
@@ -733,6 +734,7 @@ function buildEntityMetadata(
   ridGenerator: OntologyRidGenerator,
   editsResolutionStrategies: EditsResolutionStrategies,
 ): MarketplaceObjectTypeEntityMetadata {
+  const actionLogRequired = getActionLogRequirements().get(objectType.apiName);
   const metadata = {
     arePatchesEnabled: objectType.editsEnabled ?? false,
     aliases: objectType.aliases ?? [],
@@ -753,11 +755,11 @@ function buildEntityMetadata(
       objectType.apiName,
       objectType.editsHistoryConfig,
     ),
-    ...(objectType.actionLogRequired === undefined
+    ...(actionLogRequired === undefined
       ? {}
       : {
           actionLogRequirednessMetadata: {
-            actionLogRequirednessSetting: objectType.actionLogRequired
+            actionLogRequirednessSetting: actionLogRequired
               ? {
                   type: "actionLogRequiredForObjectType",
                   actionLogRequiredForObjectType: {},

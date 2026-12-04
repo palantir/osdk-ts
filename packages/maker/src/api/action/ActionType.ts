@@ -15,7 +15,6 @@
  */
 
 import type {
-  ActionLogValue,
   ActionTypeApiName,
   ActionTypeIsolationSettings,
   DisplayMetadataConfigurationDefaultLayout,
@@ -38,36 +37,6 @@ import type { ActionSection } from "./ActionSection.js";
 import type { ActionStatus } from "./ActionStatus.js";
 import type { SubmissionMetadata } from "./SubmissionMetadata.js";
 
-export interface ActionLogConfig {
-  /** API name of the log object type in this ontology. */
-  objectTypeApiName: string;
-  /** Maps log property API names to submission values. An editedObjects value is the edited type's API name. */
-  propertyValues: Record<
-    string,
-    Extract<
-      ActionLogValue,
-      {
-        type:
-          | "actionRid"
-          | "actionTypeRid"
-          | "actionTypeVersion"
-          | "actionTimestamp"
-          | "actionUser"
-          | "isReverted"
-          | "revertUser"
-          | "revertTimestamp"
-          | "scenarioRid"
-          | "summary"
-          | "parameterValue"
-          | "editedObjects";
-      }
-    >
-  >;
-  reasonCodes?: string[];
-  /** Maps edited object type API names to link type API names. */
-  editedObjectRelations?: Record<string, string>;
-}
-
 interface ActionTypeInner {
   apiName: ActionTypeApiName;
   displayName: string;
@@ -75,7 +44,6 @@ interface ActionTypeInner {
   icon: { locator: BlueprintIcon; color: string };
   /** Controls runtime isolation and retries. Omit to use platform defaults. */
   isolationSettings: ActionTypeIsolationSettings;
-  actionLog: ActionLogConfig;
   parameters: Array<ActionParameter>;
   rules: Array<OntologyIrLogicRule>;
   sections: Record<SectionId, ActionSection>;

@@ -18,7 +18,6 @@ import type { OntologyIrLogicRuleValue } from "@osdk/client.unstable";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
 import type {
   ActionLevelValidationDefinition,
-  ActionLogConfig,
   ActionParameter,
   ActionParameterConfiguration,
   ActionSection,
@@ -60,7 +59,6 @@ export type FunctionBackedActionTypeUserDefinition = {
   description?: string;
   status?: ActionStatus;
   isolationSettings?: ActionTypeIsolationSettings;
-  actionLog?: ActionLogConfig;
   parameterConfiguration?: Record<
     string,
     FunctionBackedActionParameterConfiguration
@@ -101,7 +99,6 @@ export function defineFunctionBackedAction(
     ...(def.isolationSettings !== undefined && {
       isolationSettings: def.isolationSettings,
     }),
-    ...(def.actionLog !== undefined && { actionLog: def.actionLog }),
     ...(def.permission !== undefined && { permission: def.permission }),
     rules: [
       {
