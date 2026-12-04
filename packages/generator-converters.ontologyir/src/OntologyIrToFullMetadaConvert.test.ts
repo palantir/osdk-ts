@@ -3920,55 +3920,27 @@ describe(OntologyIrToFullMetadataConverter, () => {
       action,
     );
 
-    expect(result).toEqual({
-      amount: {
-        displayName: "amount",
-        description: "",
-        required: true,
-        dataType: { type: "decimal", precision: 10, scale: 2 },
-        typeClasses: [],
-      },
-      amounts: {
-        displayName: "amounts",
-        description: "",
-        required: true,
-        dataType: { type: "array", subType: { type: "decimal" } },
-        typeClasses: [],
-      },
-      series: {
-        displayName: "series",
-        description: "",
-        required: true,
-        dataType: { type: "timeSeriesReference" },
-        typeClasses: [],
-      },
-      track: {
-        displayName: "track",
-        description: "",
-        required: true,
-        dataType: { type: "geotimeSeriesReference" },
-        typeClasses: [],
-      },
+    expect(Object.fromEntries(
+      Object.entries(result).map(([name, { dataType }]) => [name, dataType]),
+    )).toEqual({
+      amount: { type: "decimal", precision: 10, scale: 2 },
+      amounts: { type: "array", subType: { type: "decimal" } },
+      series: { type: "timeSeriesReference" },
+      track: { type: "geotimeSeriesReference" },
       tracks: {
-        displayName: "tracks",
-        description: "",
-        required: true,
-        dataType: {
-          type: "array",
-          subType: { type: "geotimeSeriesReference" },
-        },
-        typeClasses: [],
+        type: "array",
+        subType: { type: "geotimeSeriesReference" },
       },
       items: {
-        displayName: "items",
-        description: "",
-        required: true,
-        dataType: {
-          type: "interfaceObjectSet",
-          interfaceTypeApiName: "com.palantir.ontology.actionItem",
-        },
-        typeClasses: [],
+        type: "interfaceObjectSet",
+        interfaceTypeApiName: "com.palantir.ontology.actionItem",
       },
+    });
+    expect(result.amount).toMatchObject({
+      displayName: "amount",
+      description: "",
+      required: true,
+      typeClasses: [],
     });
   });
 

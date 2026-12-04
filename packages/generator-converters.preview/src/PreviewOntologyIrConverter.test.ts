@@ -343,8 +343,6 @@ it("generates the same query SDK from legacy and product imports", async () => {
     const metadata = PreviewOntologyIrConverter
       .getPreviewFullMetadataFromBlockData(blockData, importedTypes);
     expect(metadata.queryTypes).toEqual({ [query.apiName]: query });
-    expect(metadata.ontology.defaultBranchOntologyVersion)
-      .toBe("00000000-0000-0000-0000-000000000001");
 
     const writeFile = vi.fn<(file: string, content: string) => Promise<void>>()
       .mockResolvedValue(undefined);

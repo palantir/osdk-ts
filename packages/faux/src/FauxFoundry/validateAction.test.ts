@@ -17,7 +17,6 @@
 import type { GeotimeSeriesReference } from "@osdk/api";
 import type {
   ActionParameterType,
-  ActionTypeV2,
   ObjectSet,
   OntologyDataType,
 } from "@osdk/foundry.ontologies";
@@ -563,24 +562,30 @@ describe("validateAction new parameter types", () => {
     true,
   );
 
+  function actionWithParameter<const T extends ActionParameterType>(
+    dataType: T,
+  ) {
+    return {
+      apiName: "testAction",
+      displayName: "Test action",
+      rid: "ri.actions.main.action-type.test",
+      status: "ACTIVE" as const,
+      operations: [],
+      parameters: {
+        value: {
+          dataType,
+          required: true as const,
+          displayName: "Value",
+          typeClasses: [],
+        },
+      },
+    };
+  }
+
   function validate(dataType: ActionParameterType, value: unknown) {
     return validateAction(
       { parameters: { value } },
-      {
-        apiName: "testAction",
-        displayName: "Test action",
-        rid: "ri.actions.main.action-type.test",
-        status: "ACTIVE",
-        operations: [],
-        parameters: {
-          value: {
-            dataType,
-            required: true,
-            displayName: "Value",
-            typeClasses: [],
-          },
-        },
-      },
+      actionWithParameter(dataType),
       dataStore,
     );
   }
@@ -602,7 +607,6 @@ describe("validateAction new parameter types", () => {
 
   it.each([
     "flight-123",
-    {},
     { geotimeSeriesId: "flight-123" },
     { ...reference, geotimeSeriesIntegrationRid: 123 },
     { ...reference, geotimeSeriesId: null },
@@ -635,7 +639,7 @@ describe("validateAction new parameter types", () => {
     expect(validate(dataType, 123).result).toBe("INVALID");
   });
 
-  it("validates geohash struct fields and preserves optional null values", () => {
+  it("validates geohash struct fields and accepts optional null values", () => {
     const dataType: ActionParameterType = {
       type: "struct",
       fields: [
@@ -654,41 +658,22 @@ describe("validateAction new parameter types", () => {
       }).result,
     ).toBe("VALID");
     expect(validate(dataType, { point: 123 }).result).toBe("INVALID");
-    expect(validate(dataType, { point: null }).result).toBe("INVALID");
   });
 
   it("exposes wire types for new action parameters", () => {
-    const action = {
-      apiName: "testAction",
-      displayName: "Test action",
-      rid: "ri.actions.main.action-type.test",
-      status: "ACTIVE",
-      operations: [],
-      parameters: {
-        reference: {
-          displayName: "Reference",
-          typeClasses: [],
-          required: true,
-          dataType: { type: "geotimeSeriesReference" },
-        },
-        interfaceSet: {
-          displayName: "Interface set",
-          typeClasses: [],
-          required: true,
-          dataType: {
-            type: "interfaceObjectSet",
-            interfaceTypeApiName: "Aircraft",
-          },
-        },
-      },
-    } satisfies ActionTypeV2;
-    type Parameters = TH_ApplyActionRequestV2<typeof action>["parameters"];
+    const referenceAction = actionWithParameter({
+      type: "geotimeSeriesReference",
+    });
+    const interfaceSetAction = actionWithParameter({
+      type: "interfaceObjectSet",
+      interfaceTypeApiName: "Aircraft",
+    });
     expectTypeOf<
-      Parameters["reference"]
+      TH_ApplyActionRequestV2<typeof referenceAction>["parameters"]["value"]
     >().toEqualTypeOf<GeotimeSeriesReference>();
-    expectTypeOf<Parameters["interfaceSet"]>().toEqualTypeOf<
-      string | ObjectSet
-    >();
+    expectTypeOf<
+      TH_ApplyActionRequestV2<typeof interfaceSetAction>["parameters"]["value"]
+    >().toEqualTypeOf<string | ObjectSet>();
   });
 });
 

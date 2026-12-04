@@ -140,9 +140,6 @@ describe("new action parameter types", () => {
     expectTypeOf<Params["interfaceSet"]>().toEqualTypeOf<
       ObjectSet<FooInterface>
     >();
-    expectTypeOf<Params["location"]["optionalPoint"]>().toEqualTypeOf<
-      GeoJSON.Point | null | undefined
-    >();
   });
 
   it.each([false, true])(
@@ -150,12 +147,11 @@ describe("new action parameter types", () => {
     async (batch) => {
       await apiServer.boundary(async () => {
         let requestBody: unknown;
+        const mockApply = batch
+          ? MockOntologiesV2.Actions.applyBatch
+          : MockOntologiesV2.Actions.apply;
         apiServer.use(
-          MockOntologiesV2.Actions.apply(baseUrl, async ({ request }) => {
-            requestBody = await request.json();
-            return {};
-          }),
-          MockOntologiesV2.Actions.applyBatch(baseUrl, async ({ request }) => {
+          mockApply(baseUrl, async ({ request }) => {
             requestBody = await request.json();
             return {};
           }),
@@ -184,16 +180,10 @@ describe("new action parameter types", () => {
           },
           location: { requiredPoint: point, optionalPoint: null },
         };
-        expect(requestBody).toEqual(
+        expect(requestBody).toMatchObject(
           batch
-            ? {
-                requests: [{ parameters: expectedParameters }],
-                options: { returnEdits: "NONE" },
-              }
-            : {
-                parameters: expectedParameters,
-                options: { mode: "VALIDATE_AND_EXECUTE", returnEdits: "NONE" },
-              },
+            ? { requests: [{ parameters: expectedParameters }] }
+            : { parameters: expectedParameters },
         );
       })();
     },

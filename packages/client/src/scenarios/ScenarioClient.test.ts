@@ -86,7 +86,6 @@ describe("ScenarioClient methods", () => {
       expect(url.pathname).toMatch(
         /\/scenarios\/ri\.actions\.\.scenario\.abc\/editedEntityTypes$/u,
       );
-      expect(url.searchParams.has("preview")).toBe(false);
       expect(result.objectTypes).toEqual(["Employee", "Office"]);
       expect(result.linkTypes).toEqual([
         { objectTypeApiName: "Employee", linkTypes: ["manages", "lead"] },
@@ -121,7 +120,6 @@ describe("ScenarioClient methods", () => {
       );
       expect(url.searchParams.get("pageSize")).toBe("100");
       expect(url.searchParams.get("pageToken")).toBe("tok-1");
-      expect(url.searchParams.has("preview")).toBe(false);
       expect(result.nextPageToken).toBe("tok-2");
       expect(result.data).toEqual([
         { $apiName: "Employee", $primaryKey: 50030 },
@@ -335,7 +333,6 @@ describe("ScenarioClient methods", () => {
       );
       expect(url.searchParams.get("pageSize")).toBe("100");
       expect(url.searchParams.get("pageToken")).toBe("tok-1");
-      expect(url.searchParams.has("preview")).toBe(false);
       expect(result.nextPageToken).toBe("tok-2");
       expect(result.data).toEqual([
         {

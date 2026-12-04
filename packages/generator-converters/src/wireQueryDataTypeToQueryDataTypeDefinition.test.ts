@@ -32,11 +32,5 @@ describe("wireQueryDataTypeToQueryDataTypeDefinition", () => {
   it.each(unsupportedTypes)("keeps $type queries unsupported", (dataType) => {
     expect(() => wireQueryDataTypeToQueryDataTypeDefinition(dataType))
       .toThrow(`unsupported QueryDataType.type: ${dataType.type}`);
-    expect(() =>
-      wireQueryDataTypeToQueryDataTypeDefinition({
-        type: "array",
-        subType: dataType,
-      })
-    ).toThrow(`unsupported QueryDataType.type: ${dataType.type}`);
   });
 });

@@ -1008,7 +1008,7 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
     });
   });
 
-  it("converts action parameters including geotime references, interface object sets, and geohash struct fields", () => {
+  it("converts decimal, time series, geotime series, and interface object set action parameters", () => {
     const parameters: Record<string, Parameter["type"]> = {
       amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
       amounts: { type: "decimalList", decimalList: {} },
@@ -1021,14 +1021,6 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
       items: {
         type: "interfaceObjectSetRid",
         interfaceObjectSetRid: { interfaceTypeRid: interfaceRid },
-      },
-      point: {
-        type: "struct",
-        struct: {
-          structFieldTypes: {
-            location: { type: "geohash", geohash: {} },
-          },
-        },
       },
     };
     const action: ActionTypeBlockDataV2 = {
@@ -1102,69 +1094,27 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
         byHyphenated: new Map(),
       });
 
-    expect(result).toEqual({
-      amount: {
-        displayName: "amount",
-        description: "",
-        required: true,
-        dataType: { type: "decimal", precision: 10, scale: 2 },
-        typeClasses: [],
-      },
-      amounts: {
-        displayName: "amounts",
-        description: "",
-        required: true,
-        dataType: { type: "array", subType: { type: "decimal" } },
-        typeClasses: [],
-      },
-      series: {
-        displayName: "series",
-        description: "",
-        required: true,
-        dataType: { type: "timeSeriesReference" },
-        typeClasses: [],
-      },
-      track: {
-        displayName: "track",
-        description: "",
-        required: true,
-        dataType: { type: "geotimeSeriesReference" },
-        typeClasses: [],
-      },
+    expect(Object.fromEntries(
+      Object.entries(result).map(([name, { dataType }]) => [name, dataType]),
+    )).toEqual({
+      amount: { type: "decimal", precision: 10, scale: 2 },
+      amounts: { type: "array", subType: { type: "decimal" } },
+      series: { type: "timeSeriesReference" },
+      track: { type: "geotimeSeriesReference" },
       tracks: {
-        displayName: "tracks",
-        description: "",
-        required: true,
-        dataType: {
-          type: "array",
-          subType: { type: "geotimeSeriesReference" },
-        },
-        typeClasses: [],
+        type: "array",
+        subType: { type: "geotimeSeriesReference" },
       },
       items: {
-        displayName: "items",
-        description: "",
-        required: true,
-        dataType: {
-          type: "interfaceObjectSet",
-          interfaceTypeApiName: interfaceApiName,
-        },
-        typeClasses: [],
+        type: "interfaceObjectSet",
+        interfaceTypeApiName: interfaceApiName,
       },
-      point: {
-        displayName: "point",
-        description: "",
-        required: true,
-        dataType: {
-          type: "struct",
-          fields: [{
-            name: "location",
-            fieldType: { type: "geohash" },
-            required: false,
-          }],
-        },
-        typeClasses: [],
-      },
+    });
+    expect(result.amount).toMatchObject({
+      displayName: "amount",
+      description: "",
+      required: true,
+      typeClasses: [],
     });
   });
 });

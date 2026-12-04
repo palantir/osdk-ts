@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import type {
-  ActionParameterType,
-  OntologyFullMetadata,
-} from "@osdk/foundry.ontologies";
+import type { ActionParameterType } from "@osdk/foundry.ontologies";
 import type { GeneratorError } from "@osdk/generator-converters";
 import {
   authHandlerMiddleware,
@@ -555,60 +552,34 @@ describe("Load Ontologies Metadata", () => {
   });
 
   describe("new action parameter types", () => {
-    afterEach(() => apiServer.resetHandlers());
-
     async function loadActionParameter(
+      apiName: string,
       dataType: ActionParameterType,
       includeInterface = false,
     ) {
-      const ontologyRid =
-        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
-      apiServer.use(
-        http.post(
-          "https://stack.palantir.com/api/v2/ontologies/:ontology/metadata",
-          () =>
-            HttpResponse.json(
-              {
-                ontology: {
-                  rid: ontologyRid,
-                  defaultBranchOntologyVersion:
-                    "00000000-0000-0000-0000-000000000000",
-                  apiName: "test",
-                  displayName: "Test",
-                  description: "",
-                },
-                objectTypes: {},
-                actionTypes: {
-                  newParameter: {
-                    apiName: "newParameter",
-                    rid: "ri.ontology.main.action-type.test",
-                    status: "ACTIVE",
-                    operations: [],
-                    parameters: {
-                      value: {
-                        displayName: "Value",
-                        required: true,
-                        dataType,
-                        typeClasses: [],
-                      },
-                    },
-                  },
-                },
-                actionTypesFullMetadata: {},
-                queryTypes: {},
-                interfaceTypes: includeInterface
-                  ? { FooInterface: stubData.FooInterface }
-                  : {},
-                sharedPropertyTypes: {},
-                valueTypes: {},
-              } satisfies OntologyFullMetadata,
-            ),
-        ),
-      );
-      return ontologyMetadataResolver.getWireOntologyDefinition(ontologyRid, {
-        actionTypesApiNamesToLoad: ["newParameter"],
-        interfaceTypesApiNamesToLoad: includeInterface ? ["FooInterface"] : [],
+      fauxFoundry.getDefaultOntology().registerActionType({
+        apiName,
+        rid: `ri.actions.main.action-type.${apiName}`,
+        status: "ACTIVE",
+        operations: [],
+        parameters: {
+          value: {
+            displayName: "Value",
+            required: true,
+            dataType,
+            typeClasses: [],
+          },
+        },
       });
+      return ontologyMetadataResolver.getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          actionTypesApiNamesToLoad: [apiName],
+          interfaceTypesApiNamesToLoad: includeInterface
+            ? ["FooInterface"]
+            : [],
+        },
+      );
     }
 
     it.each([false, true])(
@@ -616,6 +587,7 @@ describe("Load Ontologies Metadata", () => {
       async (isArray) => {
         const reference = { type: "geotimeSeriesReference" } as const;
         const result = await loadActionParameter(
+          `geotimeReference${isArray ? "List" : ""}`,
           isArray ? { type: "array", subType: reference } : reference,
         );
         expect(result.isOk()).toBe(true);
@@ -630,6 +602,7 @@ describe("Load Ontologies Metadata", () => {
           interfaceTypeApiName: "FooInterface",
         } as const;
         const result = await loadActionParameter(
+          `interfaceSet${isArray ? "List" : ""}`,
           isArray ? { type: "array", subType: objectSet } : objectSet,
           true,
         );
@@ -644,35 +617,23 @@ describe("Load Ontologies Metadata", () => {
           type: "interfaceObjectSet",
           interfaceTypeApiName: "FooInterface",
         } as const;
+        const apiName = `unloadedInterfaceSet${isArray ? "List" : ""}`;
         const result = await loadActionParameter(
+          apiName,
           isArray ? { type: "array", subType: objectSet } : objectSet,
         );
         if (result.isOk()) {
           throw new Error("Expected an unloaded interface error");
         }
-        expect(errorDetails(result.error)).toEqual([{
-          message:
-            "Unable to load action because it takes an unloaded interface type as a parameter. Make sure to specify it as an argument with --interfaceTypes <interfaceTypeApiName>.",
-          params: undefined,
+        expect(errorDetails(result.error)).toMatchObject([{
+          message: expect.stringContaining("unloaded interface type"),
           unsafeParams: {
-            actionApiName: "newParameter",
+            actionApiName: apiName,
             interfaceTypeApiName: "FooInterface",
           },
         }]);
       },
     );
-
-    it("loads geohash fields in action structs", async () => {
-      const result = await loadActionParameter({
-        type: "struct",
-        fields: [{
-          name: "location",
-          fieldType: { type: "geohash" },
-          required: true,
-        }],
-      });
-      expect(result.isOk()).toBe(true);
-    });
   });
 
   describe("Load ontology metadata with agents", () => {

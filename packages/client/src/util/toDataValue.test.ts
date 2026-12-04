@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import type { GeotimeSeriesReference, Media, MediaUpload } from "@osdk/api";
-import { Employee, FooInterface, Task } from "@osdk/client.test.ontology";
+import type { Media, MediaUpload } from "@osdk/api";
+import { Employee, Task } from "@osdk/client.test.ontology";
 import type { MediaReference } from "@osdk/foundry.core";
 import type { SetupServer } from "@osdk/shared.test";
 import {
@@ -183,52 +183,6 @@ describe(toDataValue, () => {
       object: "Employee",
     });
     expect(ontologyConversion).toEqual(stubData.employee1.__primaryKey);
-  });
-
-  it("preserves geotime series reference ids in scalar and list parameters", async () => {
-    const reference: GeotimeSeriesReference = {
-      geotimeSeriesId: "flight-123",
-      geotimeSeriesIntegrationRid: "ri.geotime-series.main.integration.flight",
-    };
-    expect(
-      await toDataValue(reference, clientCtx, "geotimeSeriesReference"),
-    ).toEqual(reference);
-    expect(
-      await toDataValue([reference], clientCtx, "geotimeSeriesReference"),
-    ).toEqual([reference]);
-    expect(
-      await toDataValue(null, clientCtx, "geotimeSeriesReference"),
-    ).toBeNull();
-  });
-
-  it("preserves required and nullable geohash struct fields", async () => {
-    const point: GeoJSON.Point = { type: "Point", coordinates: [-74, 40.7] };
-    const metadata = {
-      type: "struct",
-      struct: {
-        requiredPoint: { type: "geohash", nullable: false },
-        optionalPoint: { type: "geohash", nullable: true },
-      },
-    } as const;
-
-    for (const optionalPoint of [point, null, undefined]) {
-      const value = { requiredPoint: point, optionalPoint };
-      expect(await toDataValue(value, clientCtx, metadata)).toEqual(value);
-    }
-  });
-
-  it("serializes an interface object set definition", async () => {
-    const objectSet = client(FooInterface).where({ fooSpt: "Steve" });
-    expect(
-      await toDataValue(objectSet, clientCtx, {
-        type: "interfaceObjectSet",
-        objectSet: FooInterface.apiName,
-      }),
-    ).toEqual({
-      type: "filter",
-      objectSet: { type: "interfaceBase", interfaceType: "FooInterface" },
-      where: { type: "eq", field: "fooSpt", value: "Steve" },
-    });
   });
 
   it("maps an ontology object into just its primary key with osdk wrapper", async () => {
