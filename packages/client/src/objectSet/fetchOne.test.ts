@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { isOk } from "@osdk/api";
-import { Employee } from "@osdk/client.test.ontology";
+import { Employee, Office } from "@osdk/client.test.ontology";
 import {
   LegacyFauxFoundry,
   startNodeApiServer,
@@ -34,9 +33,12 @@ describe("fetchOne by primary key", () => {
   });
 
   /**
-   * Records, in order, each loadObjects request sent (with its filter field) and each object metadata response
+   * Records, in order, each loadObjects request sent (with its filter field) and each Employee metadata response
    * received. Metadata responses are held until `releaseMetadata` is called. A test that waits for `firstLoadSent`
    * before releasing the metadata times out if the load waits for the metadata.
+   *
+   * A load that filters on a field other than `employeeId` stands for a stale primary key api name that matches
+   * another object: the server answers it with employee2.
    */
   function createRecordingClient() {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
@@ -47,10 +49,19 @@ describe("fetchOne by primary key", () => {
     const fetchFn = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       const url = String(input);
       if (url.includes("objectSets/loadObjects")) {
-        const field = JSON.parse(String(init?.body)).objectSet.where.field;
+        const body = JSON.parse(String(init?.body));
+        const field = body.objectSet.where.field;
         events.push(`load sent, filter on ${field}`);
         firstLoadSent.resolve();
-        return globalThis.fetch(input, init);
+        if (field === "employeeId") {
+          return globalThis.fetch(input, init);
+        }
+        body.objectSet.where = {
+          type: "eq",
+          field: "employeeId",
+          value: stubData.employee2.employeeId,
+        };
+        return globalThis.fetch(input, { ...init, body: JSON.stringify(body) });
       }
       const response = await globalThis.fetch(input, init);
       if (url.includes("objectTypes/Employee/fullMetadata")) {
@@ -70,6 +81,7 @@ describe("fetchOne by primary key", () => {
     return {
       client,
       clientArgs,
+      fauxFoundry: testSetup.fauxFoundry,
       events,
       firstLoadSent: firstLoadSent.promise,
       releaseMetadata: () => metadataReleased.resolve(),
@@ -128,12 +140,17 @@ describe("fetchOne by primary key", () => {
     await firstLoadSent;
     releaseMetadata();
 
-    expect((await employee).$primaryKey).toBe(stubData.employee1.employeeId);
+    const loaded = await employee;
     expect(events).toEqual([
       "load sent, filter on fullName",
       "metadata received",
       "load sent, filter on employeeId",
     ]);
+    expect(loaded).toEqual(
+      await client(Employee).fetchOne(stubData.employee1.employeeId, {
+        $select: ["fullName"],
+      }),
+    );
   });
 
   it("returns the result loaded by the live primary key when the definition names a different one - fetchOneWithErrors", async () => {
@@ -152,14 +169,16 @@ describe("fetchOne by primary key", () => {
     releaseMetadata();
 
     const settled = await result;
-    expect(isOk(settled) && settled.value.$primaryKey).toBe(
-      stubData.employee1.employeeId,
-    );
     expect(events).toEqual([
       "load sent, filter on fullName",
       "metadata received",
       "load sent, filter on employeeId",
     ]);
+    expect(settled).toEqual(
+      await client(Employee).fetchOneWithErrors(stubData.employee1.employeeId, {
+        $select: ["fullName"],
+      }),
+    );
   });
 
   it("loads by the live primary key on later calls after the definition named a different one", async () => {
@@ -209,5 +228,60 @@ describe("fetchOne by primary key", () => {
       "metadata received",
       "load sent, filter on employeeId",
     ]);
+  });
+
+  it("waits for the target metadata when the object set resolves to another object type", async () => {
+    const { client, events, fauxFoundry, releaseMetadata } =
+      createRecordingClient();
+    releaseMetadata();
+    fauxFoundry
+      .getDefaultDataStore()
+      .registerLink(
+        stubData.employee1,
+        "officeLink",
+        stubData.nycOffice,
+        "occupants",
+      );
+
+    const employee = await client(Office)
+      .where({ officeId: stubData.nycOffice.officeId })
+      .pivotTo("occupants")
+      .fetchOne(stubData.employee1.employeeId, { $select: ["fullName"] });
+
+    expect(employee.$primaryKey).toBe(stubData.employee1.employeeId);
+    expect(events).toEqual([
+      "metadata received",
+      "load sent, filter on employeeId",
+    ]);
+  });
+
+  it("rejects with the metadata error when the metadata request fails", async () => {
+    const { clientArgs, firstLoadSent } = createRecordingClient();
+    const [baseUrl, ontologyRid, auth, options, recordingFetch] = clientArgs;
+    const metadataError = {
+      errorCode: "NOT_FOUND",
+      errorName: "ObjectTypeNotFound",
+      errorInstanceId: "metadata-error",
+      parameters: {},
+    };
+    const client = createClient(
+      baseUrl,
+      ontologyRid,
+      auth,
+      options,
+      async (input, init) => {
+        if (!String(input).includes("objectTypes/Employee/fullMetadata")) {
+          return recordingFetch(input, init);
+        }
+        await firstLoadSent;
+        return Response.json(metadataError, { status: 404 });
+      },
+    );
+
+    await expect(
+      client(Employee).fetchOne(stubData.employee1.employeeId, {
+        $select: ["fullName"],
+      }),
+    ).rejects.toMatchObject({ errorName: metadataError.errorName });
   });
 });
