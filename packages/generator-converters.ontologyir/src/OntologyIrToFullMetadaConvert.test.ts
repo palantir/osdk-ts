@@ -3847,7 +3847,7 @@ describe(OntologyIrToFullMetadataConverter, () => {
     });
   });
 
-  it("converts decimal and time series action parameters and omits geotime series ones", () => {
+  it("converts decimal, time series, geotime series, and interface object set action parameters", () => {
     const parameters: Record<string, OntologyIrParameter["type"]> = {
       amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
       amounts: { type: "decimalList", decimalList: {} },
@@ -3856,6 +3856,12 @@ describe(OntologyIrToFullMetadataConverter, () => {
       tracks: {
         type: "geotimeSeriesReferenceList",
         geotimeSeriesReferenceList: {},
+      },
+      items: {
+        type: "interfaceObjectSetRid",
+        interfaceObjectSetRid: {
+          interfaceTypeRid: "com.palantir.ontology.actionItem",
+        },
       },
     };
     const action: OntologyIrActionTypeBlockDataV2 = {
@@ -3914,28 +3920,27 @@ describe(OntologyIrToFullMetadataConverter, () => {
       action,
     );
 
-    expect(result).toEqual({
-      amount: {
-        displayName: "amount",
-        description: "",
-        required: true,
-        dataType: { type: "decimal", precision: 10, scale: 2 },
-        typeClasses: [],
+    expect(Object.fromEntries(
+      Object.entries(result).map(([name, { dataType }]) => [name, dataType]),
+    )).toEqual({
+      amount: { type: "decimal", precision: 10, scale: 2 },
+      amounts: { type: "array", subType: { type: "decimal" } },
+      series: { type: "timeSeriesReference" },
+      track: { type: "geotimeSeriesReference" },
+      tracks: {
+        type: "array",
+        subType: { type: "geotimeSeriesReference" },
       },
-      amounts: {
-        displayName: "amounts",
-        description: "",
-        required: true,
-        dataType: { type: "array", subType: { type: "decimal" } },
-        typeClasses: [],
+      items: {
+        type: "interfaceObjectSet",
+        interfaceTypeApiName: "com.palantir.ontology.actionItem",
       },
-      series: {
-        displayName: "series",
-        description: "",
-        required: true,
-        dataType: { type: "timeSeriesReference" },
-        typeClasses: [],
-      },
+    });
+    expect(result.amount).toMatchObject({
+      displayName: "amount",
+      description: "",
+      required: true,
+      typeClasses: [],
     });
   });
 

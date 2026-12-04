@@ -1262,8 +1262,14 @@ export class OntologyIrToFullMetadataConverter {
           };
           break;
         case "geotimeSeriesReference":
+          dataType = { type: "geotimeSeriesReference" };
+          break;
         case "geotimeSeriesReferenceList":
-          continue;
+          dataType = {
+            type: "array",
+            subType: { type: "geotimeSeriesReference" },
+          };
+          break;
         case "integer":
           dataType = { type: "integer" };
           break;
@@ -1319,6 +1325,13 @@ export class OntologyIrToFullMetadataConverter {
           };
           break;
         }
+        case "interfaceObjectSetRid":
+          dataType = {
+            type: "interfaceObjectSet",
+            interfaceTypeApiName:
+              irParameter.type.interfaceObjectSetRid.interfaceTypeRid,
+          };
+          break;
         case "objectReference": {
           const t = irParameter.type.objectReference;
           dataType = {
