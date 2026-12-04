@@ -1,5 +1,11 @@
 # @osdk/maker-experimental
 
+## 0.95.0
+
+### Minor Changes
+
+- 3ced2e7: Resolve imported interface references in function-backed action parameters and function shapes before snapshotting known identifiers.
+
 ## 0.94.0
 
 ### Minor Changes
