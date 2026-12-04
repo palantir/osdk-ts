@@ -123,20 +123,6 @@ describe("CbacPicker", () => {
     });
   });
 
-  it("requests markings and categories with the given pageSize", () => {
-    render(<CbacPicker onChange={vi.fn()} pageSize={2} />);
-    expect(useMarkingCategories).toHaveBeenLastCalledWith({
-      includeDeleted: undefined,
-      markingType: "CBAC",
-      pageSize: 2,
-    });
-    expect(useMarkings).toHaveBeenLastCalledWith({
-      includeDeleted: undefined,
-      markingType: "CBAC",
-      pageSize: 2,
-    });
-  });
-
   it("does not change the selection when readOnly", () => {
     const onChange = vi.fn();
     render(<CbacPicker onChange={onChange} readOnly />);

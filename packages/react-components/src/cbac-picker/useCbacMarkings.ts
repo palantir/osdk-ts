@@ -25,11 +25,6 @@ import {
 
 export interface UseCbacMarkingsOptions {
   includeDeleted?: boolean;
-  /**
-   * Results per request.
-   * @default 100
-   */
-  pageSize?: number;
 }
 
 export interface UseCbacMarkingsResult extends UseFetchPagesResult {
@@ -44,12 +39,11 @@ export interface UseCbacMarkingsResult extends UseFetchPagesResult {
  */
 export function useCbacMarkings({
   includeDeleted,
-  pageSize = CBAC_PAGE_SIZE,
 }: UseCbacMarkingsOptions = {}): UseCbacMarkingsResult {
   const query = useMarkings({
     includeDeleted,
     markingType: "CBAC",
-    pageSize,
+    pageSize: CBAC_PAGE_SIZE,
   });
   const pages = useFetchPages(
     { ...query, data: query.markings },

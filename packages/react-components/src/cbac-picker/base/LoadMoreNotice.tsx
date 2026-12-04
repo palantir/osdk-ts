@@ -36,10 +36,11 @@ export function LoadMoreNotice({
   onLoadMore,
   className,
 }: LoadMoreNoticeProps): React.ReactElement {
-  const subject = describeMore(hasMoreMarkings, hasMoreCategories);
   return (
     <div className={classnames(styles.loadMoreNotice, className)}>
-      <span className={styles.message}>Not all {subject} are loaded.</span>
+      <span className={styles.message}>
+        {getLoadMoreMessage(hasMoreMarkings, hasMoreCategories)}
+      </span>
       <ActionButton
         variant="primary"
         appearance="minimal"
@@ -54,12 +55,14 @@ export function LoadMoreNotice({
   );
 }
 
-function describeMore(
+function getLoadMoreMessage(
   hasMoreMarkings: boolean,
   hasMoreCategories: boolean,
 ): string {
   if (hasMoreMarkings && hasMoreCategories) {
-    return "markings and categories";
+    return "Not all markings and categories are loaded.";
   }
-  return hasMoreCategories ? "categories" : "markings";
+  return hasMoreCategories
+    ? "Not all categories are loaded."
+    : "Not all markings are loaded.";
 }

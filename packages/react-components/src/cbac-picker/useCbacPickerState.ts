@@ -38,11 +38,6 @@ const EMPTY_GROUPS: string[][] = [];
 
 export interface UseCbacPickerStateOptions {
   includeDeleted?: boolean;
-  /**
-   * Markings and categories per request.
-   * @default 100
-   */
-  pageSize?: number;
 }
 
 export interface UseCbacPickerStateResult {

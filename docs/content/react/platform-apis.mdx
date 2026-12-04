@@ -162,7 +162,7 @@ export function MarkingList() {
 | Hook | Option | Default | Returns |
 | --- | --- | --- | --- |
 | `useMarkings` | `includeDeleted` | `true` | `markings`: `Marking[]`, each with `id`, `categoryId`, `name`, `description`, and `deleted`. |
-| `useMarkingCategories` | `includeDeleted` | `true` | `categories`: `MarkingCategory[]`, each with `id`, `name`, `description`, and `deleted`. `markings` comes back empty from `list`, so join on `marking.categoryId` instead. |
+| `useMarkingCategories` | `includeDeleted` | `true` | `categories`: `MarkingCategory[]`, each with `id`, `name`, `description`, and `deleted`. |
 | Both | `markingType` | All types | Only markings or categories of this type, such as `"CBAC"`. |
 | Both | `pageSize` | Server default | Results per page. The server maximum is 100. |
 

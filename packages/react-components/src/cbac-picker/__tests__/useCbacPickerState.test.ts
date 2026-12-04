@@ -67,37 +67,6 @@ interface HookConfig {
   refetch?: Partial<Record<Slot, () => void>>;
 }
 
-function setHooks(config: HookConfig = {}): void {
-  vi.mocked(useMarkingCategories).mockReturnValue({
-    categories: config.categories,
-    isLoading: config.loading?.categories ?? false,
-    error: config.errors?.categories,
-    refetch: config.refetch?.categories ?? vi.fn(),
-    hasMore: false,
-    fetchMore: undefined,
-  } as unknown as ReturnType<typeof useMarkingCategories>);
-  vi.mocked(useMarkings).mockReturnValue({
-    markings: config.markings,
-    isLoading: config.loading?.markings ?? false,
-    error: config.errors?.markings,
-    refetch: config.refetch?.markings ?? vi.fn(),
-    hasMore: false,
-    fetchMore: undefined,
-  } as unknown as ReturnType<typeof useMarkings>);
-  vi.mocked(useCbacBanner).mockReturnValue({
-    banner: config.banner,
-    isLoading: config.loading?.banner ?? false,
-    error: config.errors?.banner,
-    refetch: config.refetch?.banner ?? vi.fn(),
-  } as unknown as ReturnType<typeof useCbacBanner>);
-  vi.mocked(useCbacMarkingRestrictions).mockReturnValue({
-    restrictions: config.restrictions,
-    isLoading: config.loading?.restrictions ?? false,
-    error: config.errors?.restrictions,
-    refetch: config.refetch?.restrictions ?? vi.fn(),
-  } as unknown as ReturnType<typeof useCbacMarkingRestrictions>);
-}
-
 type FullMarking = NonNullable<
   ReturnType<typeof useMarkings>["markings"]
 >[number];
@@ -107,116 +76,7 @@ type FullCategory = NonNullable<
 
 const CREATED_TIME = "2026-01-01T00:00:00Z";
 
-function fullCategory(id: string, name: string): FullCategory {
-  return {
-    id,
-    name,
-    description: "",
-    categoryType: "CONJUNCTIVE",
-    markingType: "CBAC",
-    markings: [],
-    deleted: false,
-    createdTime: CREATED_TIME,
-  };
-}
-
-function fullMarking(
-  id: string,
-  categoryId: string,
-  name: string,
-): FullMarking {
-  return { id, categoryId, name, deleted: false, createdTime: CREATED_TIME };
-}
-
 let pendingPages: Array<() => void> = [];
-
-async function resolveNextPage(): Promise<void> {
-  await act(async () => {
-    pendingPages.shift()?.();
-    await Promise.resolve();
-  });
-}
-
-async function resolvePages(count: number): Promise<void> {
-  for (let i = 0; i < count; i++) {
-    await resolveNextPage();
-  }
-}
-
-/** Builds `count` full pages of 100 markings each in category `c1`. */
-function buildMarkingPages(count: number): FullMarking[][] {
-  return Array.from({ length: count }, (_page, page) =>
-    Array.from({ length: 100 }, (_item, i) =>
-      fullMarking(`m-${page}-${i}`, "c1", `Marking ${page}-${i}`),
-    ),
-  );
-}
-
-/** Builds `count` full pages of 100 categories each. */
-function buildCategoryPages(count: number): FullCategory[][] {
-  return Array.from({ length: count }, (_page, page) =>
-    Array.from({ length: 100 }, (_item, i) =>
-      fullCategory(`c-${page}-${i}`, `Category ${page}-${i}`),
-    ),
-  );
-}
-
-/**
- * Serves one page per `fetchMore`, held until `resolveNextPage` is called.
- * The page at `failingPageIndex` fails once, then succeeds on retry.
- */
-function useFakePagedList<T>(
-  pages: ReadonlyArray<readonly T[]>,
-  failingPageIndex?: number,
-) {
-  const [loadedPages, setLoadedPages] = React.useState(1);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [error, setError] = React.useState<Error | undefined>();
-  const [hasFailed, setHasFailed] = React.useState(false);
-  const hasMore = loadedPages < pages.length;
-  const fetchMore = (): Promise<void> => {
-    setIsLoading(true);
-    return new Promise((resolve) => {
-      pendingPages.push(() => {
-        setIsLoading(false);
-        if (loadedPages === failingPageIndex && !hasFailed) {
-          setHasFailed(true);
-          setError(new Error(`page ${loadedPages + 1} failed`));
-        } else {
-          setError(undefined);
-          setLoadedPages(loadedPages + 1);
-        }
-        resolve();
-      });
-    });
-  };
-  return {
-    data: pages.slice(0, loadedPages).flat(),
-    isLoading,
-    error,
-    hasMore,
-    fetchMore: hasMore ? fetchMore : undefined,
-    refetch: vi.fn(),
-  };
-}
-
-function setPagedLists(
-  categoryPages: ReadonlyArray<readonly FullCategory[]>,
-  markingPages: ReadonlyArray<readonly FullMarking[]>,
-  failingMarkingPageIndex?: number,
-): void {
-  vi.mocked(useMarkingCategories).mockImplementation(() => {
-    const { data, ...rest } = useFakePagedList(categoryPages);
-    return { categories: data, ...rest };
-  });
-  vi.mocked(useMarkings).mockImplementation(() => {
-    const { data, ...rest } = useFakePagedList(
-      markingPages,
-      failingMarkingPageIndex,
-    );
-    return { markings: data, ...rest };
-  });
-}
 
 const CATEGORIES = [
   {
@@ -548,3 +408,143 @@ describe("useCbacPickerState", () => {
     });
   });
 });
+
+function setHooks(config: HookConfig = {}): void {
+  vi.mocked(useMarkingCategories).mockReturnValue({
+    categories: config.categories,
+    isLoading: config.loading?.categories ?? false,
+    error: config.errors?.categories,
+    refetch: config.refetch?.categories ?? vi.fn(),
+    hasMore: false,
+    fetchMore: undefined,
+  } as unknown as ReturnType<typeof useMarkingCategories>);
+  vi.mocked(useMarkings).mockReturnValue({
+    markings: config.markings,
+    isLoading: config.loading?.markings ?? false,
+    error: config.errors?.markings,
+    refetch: config.refetch?.markings ?? vi.fn(),
+    hasMore: false,
+    fetchMore: undefined,
+  } as unknown as ReturnType<typeof useMarkings>);
+  vi.mocked(useCbacBanner).mockReturnValue({
+    banner: config.banner,
+    isLoading: config.loading?.banner ?? false,
+    error: config.errors?.banner,
+    refetch: config.refetch?.banner ?? vi.fn(),
+  } as unknown as ReturnType<typeof useCbacBanner>);
+  vi.mocked(useCbacMarkingRestrictions).mockReturnValue({
+    restrictions: config.restrictions,
+    isLoading: config.loading?.restrictions ?? false,
+    error: config.errors?.restrictions,
+    refetch: config.refetch?.restrictions ?? vi.fn(),
+  } as unknown as ReturnType<typeof useCbacMarkingRestrictions>);
+}
+
+function fullCategory(id: string, name: string): FullCategory {
+  return {
+    id,
+    name,
+    description: "",
+    categoryType: "CONJUNCTIVE",
+    markingType: "CBAC",
+    markings: [],
+    deleted: false,
+    createdTime: CREATED_TIME,
+  };
+}
+
+function fullMarking(
+  id: string,
+  categoryId: string,
+  name: string,
+): FullMarking {
+  return { id, categoryId, name, deleted: false, createdTime: CREATED_TIME };
+}
+
+async function resolveNextPage(): Promise<void> {
+  await act(async () => {
+    pendingPages.shift()?.();
+    await Promise.resolve();
+  });
+}
+
+async function resolvePages(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) {
+    await resolveNextPage();
+  }
+}
+
+/** Builds `count` full pages of 100 markings each in category `c1`. */
+function buildMarkingPages(count: number): FullMarking[][] {
+  return Array.from({ length: count }, (_page, page) =>
+    Array.from({ length: 100 }, (_item, i) =>
+      fullMarking(`m-${page}-${i}`, "c1", `Marking ${page}-${i}`),
+    ),
+  );
+}
+
+/** Builds `count` full pages of 100 categories each. */
+function buildCategoryPages(count: number): FullCategory[][] {
+  return Array.from({ length: count }, (_page, page) =>
+    Array.from({ length: 100 }, (_item, i) =>
+      fullCategory(`c-${page}-${i}`, `Category ${page}-${i}`),
+    ),
+  );
+}
+
+/**
+ * Serves one page per `fetchMore`, held until `resolveNextPage` is called.
+ * The page at `failingPageIndex` fails once, then succeeds on retry.
+ */
+function useFakePagedList<T>(
+  pages: ReadonlyArray<readonly T[]>,
+  failingPageIndex?: number,
+) {
+  const [loadedPages, setLoadedPages] = React.useState(1);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [error, setError] = React.useState<Error | undefined>();
+  const [hasFailed, setHasFailed] = React.useState(false);
+  const hasMore = loadedPages < pages.length;
+  const fetchMore = (): Promise<void> => {
+    setIsLoading(true);
+    return new Promise((resolve) => {
+      pendingPages.push(() => {
+        setIsLoading(false);
+        if (loadedPages === failingPageIndex && !hasFailed) {
+          setHasFailed(true);
+          setError(new Error(`page ${loadedPages + 1} failed`));
+        } else {
+          setError(undefined);
+          setLoadedPages(loadedPages + 1);
+        }
+        resolve();
+      });
+    });
+  };
+  return {
+    data: pages.slice(0, loadedPages).flat(),
+    isLoading,
+    error,
+    hasMore,
+    fetchMore: hasMore ? fetchMore : undefined,
+    refetch: vi.fn(),
+  };
+}
+
+function setPagedLists(
+  categoryPages: ReadonlyArray<readonly FullCategory[]>,
+  markingPages: ReadonlyArray<readonly FullMarking[]>,
+  failingMarkingPageIndex?: number,
+): void {
+  vi.mocked(useMarkingCategories).mockImplementation(() => {
+    const { data, ...rest } = useFakePagedList(categoryPages);
+    return { categories: data, ...rest };
+  });
+  vi.mocked(useMarkings).mockImplementation(() => {
+    const { data, ...rest } = useFakePagedList(
+      markingPages,
+      failingMarkingPageIndex,
+    );
+    return { markings: data, ...rest };
+  });
+}
