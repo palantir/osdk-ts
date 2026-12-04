@@ -42,6 +42,7 @@ parseable
 peopleapp
 postbuild
 pypi
+Requiredness
 retryable
 revals
 rsort
@@ -64,6 +65,7 @@ uncapitalize
 unevaluable
 ungroup
 unioned
+unlogged
 unresolve
 Unsubscribable
 upgrader

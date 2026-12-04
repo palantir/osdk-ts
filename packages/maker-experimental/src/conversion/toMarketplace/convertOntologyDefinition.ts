@@ -26,6 +26,7 @@ import invariant from "tiny-invariant";
 import type { FunctionsIr } from "../../api/defineOntologyV2.js";
 import type { OntologyIrV2 } from "../../api/OntologyIrV2.js";
 import { OntologyRidGeneratorImpl } from "../../util/generateRid.js";
+import { configureActionLogs } from "./convertActionLog.js";
 import { validateInterfaceEditsValidationsPackageable } from "./convertInterfaceEditsValidation.js";
 import { flattenInterface } from "./convertObject.js";
 import { convertOntologyDefinitionToWireBlockData } from "./convertOntologyDefinitionToWireBlockData.js";
@@ -55,6 +56,8 @@ export function convertOntologyDefinition(
     importedTypes,
     ridGenerator,
   );
+
+  configureActionLogs(mainOntology, ridGenerator);
 
   validateRequiredActionParameters(ontology, [
     ...Object.values(importedOntology.actionTypes),

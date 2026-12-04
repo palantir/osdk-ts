@@ -48,6 +48,7 @@ import {
 } from "@osdk/maker";
 import invariant from "tiny-invariant";
 
+import { getActionLogRequirements } from "../../api/defineActionLog.js";
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { getMediaSetMarkings } from "../../util/mediaSetMarkings.js";
 import { buildDatasource } from "./convertActionHelpers.js";
@@ -733,6 +734,7 @@ function buildEntityMetadata(
   ridGenerator: OntologyRidGenerator,
   editsResolutionStrategies: EditsResolutionStrategies,
 ): MarketplaceObjectTypeEntityMetadata {
+  const actionLogRequired = getActionLogRequirements().get(objectType.apiName);
   const metadata = {
     arePatchesEnabled: objectType.editsEnabled ?? false,
     aliases: objectType.aliases ?? [],
@@ -753,6 +755,20 @@ function buildEntityMetadata(
       objectType.apiName,
       objectType.editsHistoryConfig,
     ),
+    ...(actionLogRequired === undefined
+      ? {}
+      : {
+          actionLogRequirednessMetadata: {
+            actionLogRequirednessSetting: actionLogRequired
+              ? {
+                  type: "actionLogRequiredForObjectType",
+                  actionLogRequiredForObjectType: {},
+                }
+              : { type: "actionLogNotRequired", actionLogNotRequired: {} },
+            // OMS assigns the installation timestamp. Keep the packaged value deterministic.
+            lastUpdated: "1970-01-01T00:00:00.000Z",
+          } satisfies MarketplaceObjectTypeEntityMetadata["actionLogRequirednessMetadata"],
+        }),
     ...(objectType.interfaceActionsEnabled === undefined
       ? {}
       : {

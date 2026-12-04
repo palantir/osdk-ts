@@ -673,6 +673,22 @@ export class ActionTypeShapeExtractor {
         },
       ),
     };
+    const logRule = actionType.actionType.actionTypeLogic.logic.actionLogRule;
+    if (logRule?.enabled) {
+      const { objectTypeIds, linkTypeIds } = knownIdentifiers;
+      actionOutputShape.actionLogRule = {
+        actionLogObjectTypeId: objectTypeIds[logRule.actionLogObjectTypeId],
+        propertyValues: {},
+        editedObjectRelations: Object.fromEntries(
+          Object.entries(logRule.editedObjectRelations).map(
+            ([objectId, linkId]) => [
+              objectTypeIds[objectId],
+              linkTypeIds[linkId],
+            ],
+          ),
+        ),
+      };
+    }
 
     const baseParameterTypeConverter = new BaseParameterTypeConverter(
       knownIdentifiers.objectTypeIds,
