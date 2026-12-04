@@ -79,6 +79,15 @@ export interface LockedInterfaceSchema {
    * fully-qualified api name. Absent when it declares none.
    */
   actionTypeConstraints?: Record<string, LockedActionTypeConstraint>;
+  /**
+   * The link type constraints the interface declares directly (i.e. non-inherited), keyed by
+   * fully-qualified api name. Absent when it declares none.
+   */
+  links?: Record<string, LockedLinkTypeConstraint>;
+}
+
+export interface LockedLinkTypeConstraint {
+  required: boolean;
 }
 
 export interface LockedActionTypeConstraint {
@@ -178,6 +187,12 @@ export function actionTypeConstraintsOf(
   schema: LockedInterfaceSchema,
 ): Record<string, LockedActionTypeConstraint> {
   return schema.actionTypeConstraints ?? {};
+}
+
+export function linkTypeConstraintsOf(
+  schema: LockedInterfaceSchema,
+): Record<string, LockedLinkTypeConstraint> {
+  return schema.links ?? {};
 }
 
 export function parametersOf(

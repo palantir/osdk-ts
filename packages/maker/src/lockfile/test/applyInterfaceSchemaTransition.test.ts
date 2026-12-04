@@ -70,6 +70,14 @@ describe("applyTransition", () => {
     expect(previousSchema.properties.lastName.required).toBe(false);
   });
 
+  it("preserves the link type constraints the schema records", () => {
+    const links = { "com.example.manager": { required: false } };
+    expect(
+      applyTransition(requireLastName, { ...previousSchema, links }, "strict")
+        ?.schema,
+    ).toStrictEqual({ ...sourceSchema({ required: true }), links });
+  });
+
   it("rejects an unrecognized instruction type", () => {
     const bogus = {
       ...requireLastName,

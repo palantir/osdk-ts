@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { TypeClass } from "../../api/common/TypeClass.js";
 import { defineInterface } from "../../api/defineInterface.js";
 import { defineInterfaceActionTypeConstraint } from "../../api/defineInterfaceActionTypeConstraint.js";
+import { defineInterfaceLinkConstraint } from "../../api/defineInterfaceLinkConstraint.js";
 import {
   defineOntology,
   getImportedTypes,
@@ -693,6 +694,67 @@ describe("action type constraints", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("link type constraints", () => {
+  function link(
+    from: InterfaceType,
+    apiName: string,
+    required: boolean | undefined,
+  ): void {
+    defineInterfaceLinkConstraint({ apiName, from, toOne: from, required });
+  }
+
+  it("records whether each directly-declared constraint is required, by api name", () => {
+    const person = defineInterface({
+      apiName: "Person",
+      schemaMigrations: { transitions: [] },
+    });
+    link(person, "manager", false);
+    link(person, "employer", true);
+    link(person, "buddy", undefined);
+
+    const { links } = lockedSchema();
+    expect(links).toEqual({
+      // `required` defaults to true
+      "com.palantir.buddy": { required: true },
+      "com.palantir.employer": { required: true },
+      "com.palantir.manager": { required: false },
+    });
+    // NB: should be sorted for lockfile stability
+    expect(Object.keys(links ?? {})).toStrictEqual([
+      "com.palantir.buddy",
+      "com.palantir.employer",
+      "com.palantir.manager",
+    ]);
+  });
+
+  it("does not record the constraints an extended interface declares", () => {
+    const named = defineInterface({
+      apiName: "Named",
+      schemaMigrations: { transitions: [] },
+    });
+    link(named, "alias", true);
+    defineInterface({
+      apiName: "Person",
+      extends: [named],
+      schemaMigrations: { transitions: [] },
+    });
+
+    expect(Object.keys(lockedSchema())).toEqual([
+      "properties",
+      "extendsInterfaces",
+    ]);
+  });
+
+  it("omits links for an interface that declares none", () => {
+    defineInterface({
+      apiName: "Person",
+      schemaMigrations: { transitions: [] },
+    });
+
+    expect(Object.keys(lockedSchema())).toEqual(["properties"]);
   });
 });
 
