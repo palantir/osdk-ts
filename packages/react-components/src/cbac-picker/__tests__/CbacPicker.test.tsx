@@ -59,12 +59,16 @@ beforeEach(() => {
     isLoading: false,
     error: undefined,
     refetch: vi.fn(),
+    hasMore: false,
+    fetchMore: undefined,
   } as unknown as ReturnType<typeof useMarkingCategories>);
   vi.mocked(useMarkings).mockReturnValue({
     markings: MARKINGS,
     isLoading: false,
     error: undefined,
     refetch: vi.fn(),
+    hasMore: false,
+    fetchMore: undefined,
   } as unknown as ReturnType<typeof useMarkings>);
   vi.mocked(useCbacBanner).mockReturnValue({
     banner: BANNER,
@@ -96,10 +100,12 @@ describe("CbacPicker", () => {
     expect(useMarkingCategories).toHaveBeenLastCalledWith({
       includeDeleted: undefined,
       markingType: "CBAC",
+      pageSize: 100,
     });
     expect(useMarkings).toHaveBeenLastCalledWith({
       includeDeleted: undefined,
       markingType: "CBAC",
+      pageSize: 100,
     });
   });
 
@@ -108,10 +114,12 @@ describe("CbacPicker", () => {
     expect(useMarkingCategories).toHaveBeenLastCalledWith({
       includeDeleted: false,
       markingType: "CBAC",
+      pageSize: 100,
     });
     expect(useMarkings).toHaveBeenLastCalledWith({
       includeDeleted: false,
       markingType: "CBAC",
+      pageSize: 100,
     });
   });
 

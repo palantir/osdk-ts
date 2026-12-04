@@ -27,6 +27,7 @@ import { formatCbacError } from "../utils/errorMessages.js";
 import { BaseCbacBanner } from "./BaseCbacBanner.js";
 import { CategoryMarkingGroup } from "./CategoryMarkingGroup.js";
 import { InfoBanner } from "./InfoBanner.js";
+import { LoadMoreNotice } from "./LoadMoreNotice.js";
 import { ValidationWarning } from "./ValidationWarning.js";
 
 import styles from "./BaseCbacPicker.module.css";
@@ -44,6 +45,26 @@ export interface BaseCbacPickerProps {
   isLoading?: boolean;
   error?: Error;
   validationCallouts?: React.ReactNode;
+  /**
+   * Whether the server has more markings than the ones shown. When true and
+   * `onLoadMore` is set, the picker shows a button to load more.
+   * @default false
+   */
+  hasMoreMarkings?: boolean;
+  /**
+   * Whether the server has more categories than the ones shown. When true and
+   * `onLoadMore` is set, the picker shows a button to load more.
+   * @default false
+   */
+  hasMoreCategories?: boolean;
+  /**
+   * Whether more markings or categories are being loaded. Disables the
+   * load-more button.
+   * @default false
+   */
+  isLoadingMore?: boolean;
+  /** Called when the user asks to load more markings or categories. */
+  onLoadMore?: () => void;
   className?: string;
 }
 
@@ -60,10 +81,15 @@ export function BaseCbacPicker({
   isLoading,
   error,
   validationCallouts,
+  hasMoreMarkings = false,
+  hasMoreCategories = false,
+  isLoadingMore = false,
+  onLoadMore,
   className,
 }: BaseCbacPickerProps): React.ReactElement {
   const errorMessage = error != null ? formatCbacError(error) : undefined;
   const showInitialLoading = isLoading === true && categories.length === 0;
+  const showLoadMore = (hasMoreMarkings || hasMoreCategories) && error == null;
   const showValidationWarning =
     isValid === false &&
     requiredMarkingGroups != null &&
@@ -106,6 +132,14 @@ export function BaseCbacPicker({
             />
           ))}
         </div>
+      )}
+      {showLoadMore && onLoadMore != null && (
+        <LoadMoreNotice
+          hasMoreMarkings={hasMoreMarkings}
+          hasMoreCategories={hasMoreCategories}
+          isLoading={isLoadingMore}
+          onLoadMore={onLoadMore}
+        />
       )}
       {validationCallouts}
       {showValidationWarning && (

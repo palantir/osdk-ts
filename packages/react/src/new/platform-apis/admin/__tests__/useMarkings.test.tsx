@@ -15,8 +15,9 @@
  */
 
 import { createClient } from "@osdk/client";
+import type { Marking } from "@osdk/foundry.admin";
 import { Markings } from "@osdk/foundry.admin";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +44,21 @@ function Wrapper({ children }: React.PropsWithChildren) {
     </TestOsdkProvider>
   );
 }
+
+const FIRST: Marking = {
+  id: "m1",
+  categoryId: "c1",
+  name: "Alpha",
+  deleted: false,
+  createdTime: "2026-01-01T00:00:00Z",
+};
+const SECOND: Marking = {
+  id: "m2",
+  categoryId: "c1",
+  name: "Beta",
+  deleted: false,
+  createdTime: "2026-01-01T00:00:00Z",
+};
 
 describe("useMarkings", () => {
   beforeEach(() => {
@@ -76,4 +92,43 @@ describe("useMarkings", () => {
       });
     },
   );
+  it("returns only the first page to callers that do not page", async () => {
+    vi.mocked(Markings.list).mockResolvedValue({
+      data: [FIRST],
+      nextPageToken: "t1",
+    });
+    const { result } = renderHook(() => useMarkings(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.markings).toEqual([FIRST]));
+    expect(Markings.list).toHaveBeenCalledOnce();
+    expect(result.current.hasMore).toBe(true);
+  });
+
+  it("sends pageSize and the next pageToken, appending each page", async () => {
+    vi.mocked(Markings.list)
+      .mockResolvedValueOnce({ data: [FIRST], nextPageToken: "t1" })
+      .mockResolvedValueOnce({ data: [SECOND] });
+    const { result } = renderHook(() => useMarkings({ pageSize: 1 }), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.markings).toEqual([FIRST]));
+    expect(Markings.list).toHaveBeenLastCalledWith(client, {
+      includeDeleted: true,
+      pageSize: 1,
+    });
+
+    await act(async () => {
+      await result.current.fetchMore?.();
+    });
+
+    expect(Markings.list).toHaveBeenLastCalledWith(client, {
+      includeDeleted: true,
+      pageSize: 1,
+      pageToken: "t1",
+    });
+    expect(result.current.markings).toEqual([FIRST, SECOND]);
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.fetchMore).toBeUndefined();
+  });
 });

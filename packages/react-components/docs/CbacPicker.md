@@ -128,24 +128,30 @@ Fetches banner data for the given marking IDs and renders the resolved classific
 
 Most users should use `CbacPicker` or `CbacPickerDialog` above — they handle all data fetching automatically.
 
+`CbacPicker` and `CbacPickerDialog` load the first 5 pages of markings and categories, 100 per page. When the server has more, the picker shows a button that loads the next 5 pages.
+
 The base components below are for advanced use cases where you need to supply your own marking data (e.g., you already have the data from a different source, or you're building a custom integration). They accept primitive props and have no OSDK dependency.
 
 ### BaseCbacPicker
 
-| Prop                    | Type                                  | Required | Default | Description                                       |
-| ----------------------- | ------------------------------------- | -------- | ------- | ------------------------------------------------- |
-| `categories`            | `CategoryMarkingGroup[]`              | Yes      | -       | Marking categories with their markings            |
-| `markingStates`         | `Map<string, MarkingSelectionState>`  | Yes      | -       | State for each marking (SELECTED, IMPLIED, etc.)  |
-| `banner`                | `CbacBannerData`                      | No       | -       | Banner data (classification string, colors)       |
-| `onMarkingToggle`       | `(markingId: string) => void`         | Yes      | -       | Called when a marking button is clicked           |
-| `onDismissBanner`       | `() => void`                          | No       | -       | Called when the banner dismiss button is clicked  |
-| `showInfoBanner`        | `boolean`                             | No       | -       | Show the "implied markings" info banner           |
-| `requiredMarkingGroups` | `ReadonlyArray<RequiredMarkingGroup>` | No       | -       | Groups of markings that must be selected together |
-| `isValid`               | `boolean`                             | No       | -       | Whether the current selection is valid            |
-| `readOnly`              | `boolean`                             | No       | -       | Disable marking interactions                      |
-| `isLoading`             | `boolean`                             | No       | -       | Show loading skeleton                             |
-| `error`                 | `Error`                               | No       | -       | Show error message                                |
-| `className`             | `string`                              | No       | -       | CSS class for the container                       |
+| Prop                    | Type                                  | Required | Default | Description                                                              |
+| ----------------------- | ------------------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
+| `categories`            | `CategoryMarkingGroup[]`              | Yes      | -       | Marking categories with their markings                                   |
+| `markingStates`         | `Map<string, MarkingSelectionState>`  | Yes      | -       | State for each marking (SELECTED, IMPLIED, etc.)                         |
+| `banner`                | `CbacBannerData`                      | No       | -       | Banner data (classification string, colors)                              |
+| `onMarkingToggle`       | `(markingId: string) => void`         | Yes      | -       | Called when a marking button is clicked                                  |
+| `onDismissBanner`       | `() => void`                          | No       | -       | Called when the banner dismiss button is clicked                         |
+| `showInfoBanner`        | `boolean`                             | No       | -       | Show the "implied markings" info banner                                  |
+| `requiredMarkingGroups` | `ReadonlyArray<RequiredMarkingGroup>` | No       | -       | Groups of markings that must be selected together                        |
+| `isValid`               | `boolean`                             | No       | -       | Whether the current selection is valid                                   |
+| `readOnly`              | `boolean`                             | No       | -       | Disable marking interactions                                             |
+| `isLoading`             | `boolean`                             | No       | -       | Show loading skeleton                                                    |
+| `error`                 | `Error`                               | No       | -       | Show error message                                                       |
+| `hasMoreMarkings`       | `boolean`                             | No       | `false` | Server has more markings; shows the load-more button with `onLoadMore`   |
+| `hasMoreCategories`     | `boolean`                             | No       | `false` | Server has more categories; shows the load-more button with `onLoadMore` |
+| `isLoadingMore`         | `boolean`                             | No       | `false` | More markings or categories are loading; disables the load-more button   |
+| `onLoadMore`            | `() => void`                          | No       | -       | Called when the load-more button is clicked                              |
+| `className`             | `string`                              | No       | -       | CSS class for the container                                              |
 
 ### BaseCbacBanner
 

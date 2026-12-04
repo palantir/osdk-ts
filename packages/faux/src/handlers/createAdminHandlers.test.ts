@@ -118,4 +118,50 @@ describe("admin marking type filtering", () => {
       },
     );
   });
+
+  describe("paging", () => {
+    it.each([
+      { path: "markings", items: markings },
+      { path: "markingCategories", items: categories },
+    ])("pages $path by pageSize and pageToken", async ({ path, items }) => {
+      const first = await list(path, { pageSize: "1" });
+      expect(first.status).toBe(200);
+      expect(first.body).toEqual({ data: [items[0]], nextPageToken: "1" });
+
+      const second = await list(path, { pageSize: "1", pageToken: "1" });
+      expect(second.status).toBe(200);
+      expect(second.body).toEqual({ data: [items[1]] });
+    });
+
+    it("pages after filtering by markingType", async () => {
+      const { body } = await list("markings", {
+        markingType: "CBAC",
+        pageSize: "1",
+      });
+      expect(body).toEqual({ data: [cbacMarking] });
+    });
+
+    it.each<{ params: Record<string, string> }>([
+      { params: { pageSize: "0" } },
+      { params: { pageSize: "1", pageToken: "abc" } },
+    ])("rejects invalid paging params $params", async ({ params }) => {
+      const { status } = await list("markings", params);
+      expect(status).toBe(400);
+    });
+  });
 });
+
+async function list(
+  path: string,
+  params: Record<string, string>,
+): Promise<{ status: number; body: unknown }> {
+  const url = new URL(`/api/v2/admin/${path}`, BASE_URL);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  const response = await fetch(url, {
+    headers: { authorization: "Bearer myAccessToken" },
+  });
+  const body: unknown = await response.json();
+  return { status: response.status, body };
+}

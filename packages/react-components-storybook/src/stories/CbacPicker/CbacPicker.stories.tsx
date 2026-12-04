@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { FauxFoundry } from "@osdk/faux";
 import {
   BaseCbacBanner,
   BaseCbacPicker,
@@ -24,6 +25,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useMemo, useState } from "react";
 
+import { fauxFoundry } from "../../mocks/fauxFoundry.js";
 import {
   mockBannerGradient,
   mockBannerSecret,
@@ -173,6 +175,45 @@ function InDialogPicker() {
     </div>
   );
 }
+
+// The picker shows the first 500 CBAC markings (5 pages of 100), then a
+// "Load more" button. This story's server has 520.
+const manyMarkingsFoundry = new FauxFoundry(fauxFoundry.baseUrl);
+manyMarkingsFoundry.getAdmin().registerMarkingCategory({
+  id: "cat-compartment",
+  name: "Compartments",
+  description: "",
+  categoryType: "CONJUNCTIVE",
+  markingType: "CBAC",
+  markings: [],
+  createdTime: "2024-01-01T00:00:00Z",
+  deleted: false,
+});
+for (let i = 1; i <= 520; i++) {
+  const number = String(i).padStart(3, "0");
+  manyMarkingsFoundry.getAdmin().registerMarking({
+    id: `m-compartment-${number}`,
+    categoryId: "cat-compartment",
+    name: `COMPARTMENT ${number}`,
+    createdTime: "2024-01-01T00:00:00Z",
+    deleted: false,
+  });
+}
+
+export const ManyMarkings: Story = {
+  render: () => <InteractivePicker />,
+  parameters: {
+    msw: { handlers: manyMarkingsFoundry.handlers },
+    docs: {
+      description: {
+        story: `The server has 520 markings. The picker shows the first 500, then "Load more".`,
+      },
+      source: {
+        code: `<CbacPicker initialMarkingIds={selectedIds} onChange={setSelectedIds} />`,
+      },
+    },
+  },
+};
 
 export const InDialog: Story = {
   render: () => <InDialogPicker />,

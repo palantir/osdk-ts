@@ -37,9 +37,9 @@ export const createAdminHandlers: FauxFoundryHandlersFactory = (
     ({ request }): ListMarkingsResponse => {
       const markingType = new URL(request.url).searchParams.get("markingType");
       const admin = fauxFoundry.getAdmin();
-      const markings = admin.listMarkings();
+      const { data } = admin.listMarkings();
       if (markingType == null) {
-        return markings;
+        return paginate(data, request);
       }
 
       // Marking type is defined on the category, not on individual markings.
@@ -49,11 +49,10 @@ export const createAdminHandlers: FauxFoundryHandlersFactory = (
           .data.filter((category) => category.markingType === markingType)
           .map((category) => category.id),
       );
-      return {
-        data: markings.data.filter((marking) =>
-          categoryIds.has(marking.categoryId),
-        ),
-      };
+      return paginate(
+        data.filter((marking) => categoryIds.has(marking.categoryId)),
+        request,
+      );
     },
   ),
 
@@ -62,12 +61,12 @@ export const createAdminHandlers: FauxFoundryHandlersFactory = (
     ({ request }): ListMarkingCategoriesResponse => {
       const markingType = new URL(request.url).searchParams.get("markingType");
       const { data } = fauxFoundry.getAdmin().listMarkingCategories();
-      return {
-        data:
-          markingType == null
-            ? data
-            : data.filter((category) => category.markingType === markingType),
-      };
+      return paginate(
+        markingType == null
+          ? data
+          : data.filter((category) => category.markingType === markingType),
+        request,
+      );
     },
   ),
 
@@ -135,3 +134,31 @@ export const createAdminHandlers: FauxFoundryHandlersFactory = (
     },
   ),
 ];
+
+/**
+ * Pages `items` by the request's `pageSize` and `pageToken` (an offset).
+ * Without `pageSize`, returns every item in one page.
+ */
+function paginate<T>(
+  items: readonly T[],
+  request: Request,
+): { data: T[]; nextPageToken?: string } {
+  const { searchParams } = new URL(request.url);
+  const pageSizeParam = searchParams.get("pageSize");
+  if (pageSizeParam == null) {
+    return { data: [...items] };
+  }
+  const pageSize = Number.parseInt(pageSizeParam, 10);
+  const offset = Number.parseInt(searchParams.get("pageToken") ?? "0", 10);
+  if (Number.isNaN(pageSize) || pageSize < 1) {
+    throw new OpenApiCallError(400, InvalidArgument("InvalidPageSize"));
+  }
+  if (Number.isNaN(offset) || offset < 0) {
+    throw new OpenApiCallError(400, InvalidArgument("InvalidPageToken"));
+  }
+  const nextOffset = offset + pageSize;
+  return {
+    data: items.slice(offset, nextOffset),
+    nextPageToken: nextOffset < items.length ? String(nextOffset) : undefined,
+  };
+}

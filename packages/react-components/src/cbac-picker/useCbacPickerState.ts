@@ -17,8 +17,6 @@
 import {
   useCbacBanner,
   useCbacMarkingRestrictions,
-  useMarkingCategories,
-  useMarkings,
 } from "@osdk/react/platform-apis";
 import React from "react";
 
@@ -28,6 +26,8 @@ import type {
   MarkingSelectionState,
   RequiredMarkingGroup,
 } from "./types.js";
+import { useCbacCategories } from "./useCbacCategories.js";
+import { useCbacMarkings } from "./useCbacMarkings.js";
 import { EMPTY_ARRAY, resolveRequiredGroups } from "./utils/cbacPickerUtils.js";
 import {
   computeMarkingStates,
@@ -49,6 +49,12 @@ export interface UseCbacPickerStateResult {
   userSatisfiesMarkings: boolean;
   disallowedMarkingIds: readonly string[];
   isLoading: boolean;
+  /** True while markings or categories requested with `loadMore` are loading. */
+  isLoadingMore: boolean;
+  hasMoreMarkings: boolean;
+  hasMoreCategories: boolean;
+  /** Loads more markings and categories, where more exist. */
+  loadMore: () => void;
   error: Error | undefined;
   retry: () => void;
 }
@@ -71,16 +77,22 @@ export function useCbacPickerState(
   const stableSelectedIds = useStableArray(selectedIds);
   const {
     categories: rawCategories,
-    isLoading: categoriesLoading,
     error: categoriesError,
     refetch: refetchCategories,
-  } = useMarkingCategories({ ...options, markingType: "CBAC" });
+    isLoading: categoriesLoading,
+    isLoadingMore: categoriesLoadingMore,
+    hasMore: hasMoreCategories,
+    loadMore: loadMoreCategories,
+  } = useCbacCategories(options);
   const {
     markings: rawMarkings,
-    isLoading: markingsLoading,
     error: markingsError,
     refetch: refetchMarkings,
-  } = useMarkings({ ...options, markingType: "CBAC" });
+    isLoading: markingsLoading,
+    isLoadingMore: markingsLoadingMore,
+    hasMore: hasMoreMarkings,
+    loadMore: loadMoreMarkings,
+  } = useCbacMarkings(options);
   const {
     banner: latestBanner,
     isLoading: bannerLoading,
@@ -128,6 +140,22 @@ export function useCbacPickerState(
     return errors[0];
   }, [categoriesError, markingsError, restrictionsError, bannerError]);
 
+  const isLoadingMore = categoriesLoadingMore || markingsLoadingMore;
+
+  const loadMore = React.useCallback(() => {
+    if (hasMoreCategories) {
+      loadMoreCategories();
+    }
+    if (hasMoreMarkings) {
+      loadMoreMarkings();
+    }
+  }, [
+    hasMoreCategories,
+    loadMoreCategories,
+    hasMoreMarkings,
+    loadMoreMarkings,
+  ]);
+
   const retry = React.useCallback(() => {
     refetchCategories();
     refetchMarkings();
@@ -167,6 +195,10 @@ export function useCbacPickerState(
       userSatisfiesMarkings,
       disallowedMarkingIds,
       isLoading,
+      isLoadingMore,
+      hasMoreMarkings,
+      hasMoreCategories,
+      loadMore,
       error,
       retry,
     }),
@@ -179,6 +211,10 @@ export function useCbacPickerState(
       userSatisfiesMarkings,
       disallowedMarkingIds,
       isLoading,
+      isLoadingMore,
+      hasMoreMarkings,
+      hasMoreCategories,
+      loadMore,
       error,
       retry,
     ],
