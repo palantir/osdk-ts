@@ -20,11 +20,16 @@ import type {
   LockedActionTypeConstraint,
   LockedInstruction,
   LockedInterfaceSchema,
+  LockedLinkTypeConstraint,
   LockedProperty,
   LockedPropertyType,
   LockedTransition,
 } from "./OntologySchemaLockfile.js";
-import { actionTypeConstraintsOf, own } from "./OntologySchemaLockfile.js";
+import {
+  actionTypeConstraintsOf,
+  linkTypeConstraintsOf,
+  own,
+} from "./OntologySchemaLockfile.js";
 
 /**
  * Whether a transition's instructions are being enforced.
@@ -37,6 +42,7 @@ export type ApplyMode = "lenient" | "strict";
 /** A part of an interface's schema that an instruction can assert something about. */
 export type SchemaElement =
   | { kind: "property"; apiName: string }
+  | { kind: "linkTypeConstraint"; apiName: string }
   | { kind: "actionTypeConstraint"; apiName: string };
 
 /** What an instruction does to a property when applied. */
@@ -47,6 +53,12 @@ export type PropertyEdit =
   | { op: "add"; property: LockedProperty }
   /** Retires a property the schema records. */
   | { op: "remove" };
+
+/** What an instruction does to a link type constraint the schema already records. */
+export interface LinkTypeConstraintEdit {
+  op: "patch";
+  required: boolean;
+}
 
 /** What an instruction does to an action type constraint the schema already records. */
 export interface ActionTypeConstraintEdit {
@@ -63,6 +75,12 @@ type ElementTransition =
       strict: PropertyEdit;
     }
   | {
+      kind: "linkTypeConstraint";
+      apiName: string;
+      lenient: LinkTypeConstraintEdit;
+      strict: LinkTypeConstraintEdit;
+    }
+  | {
       kind: "actionTypeConstraint";
       apiName: string;
       lenient: ActionTypeConstraintEdit;
@@ -77,6 +95,15 @@ function editsOf(instruction: LockedInstruction): readonly ElementTransition[] {
         {
           kind: "property",
           apiName: instruction.property,
+          lenient: { op: "patch", required: false },
+          strict: { op: "patch", required: true },
+        },
+      ];
+    case "addRequiredLinkTypeConstraint":
+      return [
+        {
+          kind: "linkTypeConstraint",
+          apiName: instruction.linkTypeConstraint,
           lenient: { op: "patch", required: false },
           strict: { op: "patch", required: true },
         },
@@ -160,6 +187,22 @@ export function applyPropertyEdit(
   }
 }
 
+/** Applies one edit to `links` in place, reporting whether it could apply at all. */
+function applyLinkTypeConstraintEdit(
+  links: Record<string, LockedLinkTypeConstraint>,
+  apiName: string,
+  edit: LinkTypeConstraintEdit,
+): boolean {
+  const existing = own(links, apiName);
+  if (existing === undefined) {
+    return false;
+  }
+
+  const { op: _op, ...attributes } = edit;
+  links[apiName] = { ...existing, ...attributes };
+  return true;
+}
+
 /** Applies one edit to `actionTypeConstraints` in place, reporting whether it could apply at all. */
 function applyActionTypeConstraintEdit(
   actionTypeConstraints: Record<string, LockedActionTypeConstraint>,
@@ -186,8 +229,13 @@ export function applyTransition(
   schema: LockedInterfaceSchema,
   mode: ApplyMode,
 ): AppliedTransition | undefined {
-  const { actionTypeConstraints: _actionTypeConstraints, ...rest } = schema;
+  const {
+    actionTypeConstraints: _actionTypeConstraints,
+    linkTypeConstraints: _linkTypeConstraints,
+    ...rest
+  } = schema;
   const properties = { ...schema.properties };
+  const linkTypeConstraints = { ...linkTypeConstraintsOf(schema) };
   const actionTypeConstraints = { ...actionTypeConstraintsOf(schema) };
   const touched = new Map<string, SchemaElement>();
 
@@ -198,6 +246,17 @@ export function applyTransition(
           if (
             !applyPropertyEdit(
               properties,
+              elementEdit.apiName,
+              elementEdit[mode],
+            )
+          ) {
+            return undefined;
+          }
+          break;
+        case "linkTypeConstraint":
+          if (
+            !applyLinkTypeConstraintEdit(
+              linkTypeConstraints,
               elementEdit.apiName,
               elementEdit[mode],
             )
@@ -234,6 +293,9 @@ export function applyTransition(
       ...rest,
       properties,
       // NB: spread rather than assigned `undefined`, to keep the same shape as a generated schema
+      ...(Object.keys(linkTypeConstraints).length > 0 && {
+        linkTypeConstraints,
+      }),
       ...(Object.keys(actionTypeConstraints).length > 0 && {
         actionTypeConstraints,
       }),
@@ -253,10 +315,16 @@ export function targetsOf(transition: LockedTransition): SchemaElement[] {
 function valueAt(
   schema: LockedInterfaceSchema,
   element: SchemaElement,
-): LockedProperty | LockedActionTypeConstraint | undefined {
+):
+  | LockedProperty
+  | LockedLinkTypeConstraint
+  | LockedActionTypeConstraint
+  | undefined {
   switch (element.kind) {
     case "property":
       return own(schema.properties, element.apiName);
+    case "linkTypeConstraint":
+      return own(linkTypeConstraintsOf(schema), element.apiName);
     case "actionTypeConstraint": {
       // No instruction asserts anything about a constraint's parameters, which are checked on their own
       const constraint = own(actionTypeConstraintsOf(schema), element.apiName);

@@ -442,6 +442,11 @@ function toAuthoredInstruction(
         type: "addRequiredProperty",
         property: authoredKeyOf(instruction.property),
       };
+    case "addRequiredLinkTypeConstraint":
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        linkTypeConstraint: authoredKeyOf(instruction.linkTypeConstraint),
+      };
     case "addRequiredActionTypeConstraint":
       return {
         type: "addRequiredActionTypeConstraint",
@@ -547,6 +552,11 @@ function describeTargetDrift(targets: readonly TargetState[]): string {
 
         return `"${authoredName}" is \`required: ${next.required}\``;
       }
+
+      case "linkTypeConstraint":
+        return target.next === undefined
+          ? `link type constraint "${authoredName}" was removed from the interface`
+          : `"${authoredName}" is \`required: ${target.next.required}\``;
 
       case "actionTypeConstraint":
         return target.next === undefined

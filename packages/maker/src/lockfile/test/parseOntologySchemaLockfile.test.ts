@@ -79,6 +79,7 @@ const EVERY_PARAMETER_CONSTRAINT_FIELD = {
 } satisfies Record<keyof LockedParameterConstraint, true>;
 const EVERY_INSTRUCTION_TYPE = {
   addRequiredProperty: true,
+  addRequiredLinkTypeConstraint: true,
   addRequiredActionTypeConstraint: true,
   replace: true,
 } satisfies Record<LockedInstruction["type"], true>;
@@ -175,8 +176,25 @@ function lockEveryField(): OntologySchemaLockfile {
             },
           ],
         },
+        {
+          id: "requireManager",
+          title: "Require manager",
+          gracePeriod: { type: "afterInstall", days: 30 },
+          instructions: [
+            {
+              type: "addRequiredLinkTypeConstraint",
+              linkTypeConstraint: "manager",
+            },
+          ],
+        },
       ],
     },
+  });
+  defineInterfaceLinkConstraint({
+    apiName: "manager",
+    from: person,
+    toOne: person,
+    required: false,
   });
   defineActionTypeConstraint(person, "sendEmail", ["subject"], {
     isRequiredParameterOnConcreteAction: true,
