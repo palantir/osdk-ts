@@ -54,17 +54,17 @@ export namespace Edits {
     L extends keyof CompileTimeMetadata<S>["links"],
   > = AddLink<S, L> | RemoveLink<S, L>;
 
+  export type Interface<S extends InterfaceDefinition> =
+    | CreateObjectForInterface<S>
+    | UpdateObjectForInterface<S>
+    | DeleteObjectForInterface<S>;
+
   export type InterfaceLink<
     S extends InterfaceDefinition,
     L extends keyof CompileTimeMetadata<S>["links"],
   > = {
     [K in L]: AddInterfaceLink<S, K> | RemoveInterfaceLink<S, K>;
   }[L];
-
-  export type Interface<S extends InterfaceDefinition> =
-    | CreateObjectForInterface<S>
-    | UpdateObjectForInterface<S>
-    | DeleteObjectForInterface<S>;
 }
 
 export interface AddLink<
@@ -267,8 +267,6 @@ export interface UpdateObjectForInterface<S extends InterfaceDefinition> {
 }
 
 export type AnyEdit =
-  | AddInterfaceLink<InterfaceDefinition, string>
-  | RemoveInterfaceLink<InterfaceDefinition, string>
   | AddLink<any, any>
   | RemoveLink<any, any>
   | CreateObject<any>
@@ -276,7 +274,9 @@ export type AnyEdit =
   | UpdateObject<any>
   | CreateObjectForInterface<any>
   | UpdateObjectForInterface<any>
-  | DeleteObjectForInterface<any>;
+  | DeleteObjectForInterface<any>
+  | AddInterfaceLink<InterfaceDefinition, string>
+  | RemoveInterfaceLink<InterfaceDefinition, string>;
 
 // Check if locator is for an interface by comparing $apiName and $objectType.
 // Both object types and interfaces store the object type API name in $objectType,
