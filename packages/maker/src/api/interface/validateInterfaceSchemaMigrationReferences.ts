@@ -102,6 +102,13 @@ function validateInstructionReferences(
     case "addRequiredProperty":
       // Already eagerly validated by defineInterface
       return;
+    case "addRequiredLinkTypeConstraint":
+      // link type constraints are defined separately from defineInterface
+      validateLinkTypeConstraintTarget(
+        context,
+        addNamespaceIfNone(instruction.linkTypeConstraint),
+      );
+      return;
     case "addRequiredActionTypeConstraint":
       // action type constraints are defined separately from defineInterface
       validateActionTypeConstraintTarget(
@@ -132,6 +139,29 @@ function validateInstructionReferences(
       );
     }
   }
+}
+
+function validateLinkTypeConstraintTarget(
+  { interfaceType, prefix }: ReferenceContext,
+  linkTypeConstraintApiName: string,
+): void {
+  const link = interfaceType.links.find(
+    (candidate) => candidate.metadata.apiName === linkTypeConstraintApiName,
+  );
+
+  const hint = flattenedLinksIncludingInherited(interfaceType).has(
+    linkTypeConstraintApiName,
+  )
+    ? "Link type constraints inherited from an extended interface must be migrated by a transition on the interface that declares them."
+    : "Declare it with `defineInterfaceLinkConstraint` and `required: false`.";
+  invariant(
+    link !== undefined,
+    `${prefix}, but interface ${interfaceType.apiName} does not declare link type constraint "${linkTypeConstraintApiName}". ${hint}`,
+  );
+  invariant(
+    !link.required,
+    `${prefix}, but link type constraint "${linkTypeConstraintApiName}" is \`required: true\`. Only link type constraints declared \`required: false\` may be targeted.`,
+  );
 }
 
 function validateActionTypeConstraintTarget(

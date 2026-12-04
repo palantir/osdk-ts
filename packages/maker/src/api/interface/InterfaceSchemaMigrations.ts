@@ -90,6 +90,18 @@ export type InterfaceSchemaMigrationInstruction =
    */
   | { type: "addRequiredProperty"; property: string }
   /**
+   * A new or existing interface link type constraint will become required-to-implement once the
+   * grace period elapses.
+   *
+   * The referenced constraint must be defined directly on this interface type (not inherited) via
+   * `defineInterfaceLinkConstraint`, and must be `required: false` until the schema migration is
+   * finalized. `defineInterfaceLinkConstraint` defaults `required` to `true`, so set
+   * `required: false` explicitly.
+   *
+   * @param linkTypeConstraint the API name of the interface link type constraint
+   */
+  | { type: "addRequiredLinkTypeConstraint"; linkTypeConstraint: string }
+  /**
    * A new or existing interface action type constraint will become required-to-implement once the
    * grace period elapses.
    *

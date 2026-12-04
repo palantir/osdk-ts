@@ -103,6 +103,7 @@ function convertInstruction(
           ),
         },
       };
+    case "addRequiredLinkTypeConstraint":
     case "addRequiredActionTypeConstraint":
     case "replace":
       throw new Error(
