@@ -43,17 +43,20 @@ export function convertOntologyDefinition(
 
   const allOntologies = [ontology, importedTypes];
   validateInterfaceEditsValidationsPackageable(ontology, allOntologies);
+
+  // Convert dependencies first so the main ontology's known identifiers include
+  // imported entities
+  const importedOntology = convertOntologyDefinitionToWireBlockData(
+    importedTypes,
+    ridGenerator,
+  );
+
   const mainOntology = convertOntologyDefinitionToWireBlockData(
     ontology,
     ridGenerator,
     allOntologies,
     functionsIr,
     packageForEdge,
-  );
-
-  const importedOntology = convertOntologyDefinitionToWireBlockData(
-    importedTypes,
-    ridGenerator,
   );
 
   validateRequiredActionParameters(ontology, [
