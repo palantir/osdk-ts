@@ -1,5 +1,25 @@
 # @osdk/vite-plugin-oac
 
+## 0.100.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [de78e6b]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/faux@0.72.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/cli@0.126.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
 ## 0.99.0
 
 ### Patch Changes

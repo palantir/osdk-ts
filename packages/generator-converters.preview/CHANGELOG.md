@@ -1,5 +1,21 @@
 # @osdk/generator-converters.preview
 
+## 0.69.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/foundry-sdk-generator@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/client.unstable@2.98.0
+
 ## 0.68.0
 
 ### Patch Changes
