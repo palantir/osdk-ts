@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { ObjectSet } from "@osdk/api";
 import { Employee, Office } from "@osdk/client.test.ontology";
 import {
   LegacyFauxFoundry,
@@ -125,61 +126,45 @@ describe("fetchOne by primary key", () => {
     ]);
   });
 
-  it("loads again by the live primary key when the definition names a different one", async () => {
-    const { client, events, firstLoadSent, releaseMetadata } =
-      createRecordingClient();
-    const employeeWithStalePrimaryKey = {
-      ...Employee,
-      primaryKeyApiName: "fullName",
-    } as unknown as Employee;
+  it.each([
+    {
+      method: "fetchOne",
+      fetchByPk: (objectSet: ObjectSet<Employee>, primaryKey: number) =>
+        objectSet.fetchOne(primaryKey, { $select: ["fullName"] }),
+    },
+    {
+      method: "fetchOneWithErrors",
+      fetchByPk: (objectSet: ObjectSet<Employee>, primaryKey: number) =>
+        objectSet.fetchOneWithErrors(primaryKey, { $select: ["fullName"] }),
+    },
+  ])(
+    "$method loads again by the live primary key when the definition names a different one",
+    async ({ fetchByPk }) => {
+      const { client, events, firstLoadSent, releaseMetadata } =
+        createRecordingClient();
+      const employeeWithStalePrimaryKey = {
+        ...Employee,
+        primaryKeyApiName: "fullName",
+      } as unknown as Employee;
 
-    const employee = client(employeeWithStalePrimaryKey).fetchOne(
-      stubData.employee1.employeeId,
-      { $select: ["fullName"] },
-    );
-    await firstLoadSent;
-    releaseMetadata();
+      const pending = fetchByPk(
+        client(employeeWithStalePrimaryKey),
+        stubData.employee1.employeeId,
+      );
+      await firstLoadSent;
+      releaseMetadata();
 
-    const loaded = await employee;
-    expect(events).toEqual([
-      "load sent, filter on fullName",
-      "metadata received",
-      "load sent, filter on employeeId",
-    ]);
-    expect(loaded).toEqual(
-      await client(Employee).fetchOne(stubData.employee1.employeeId, {
-        $select: ["fullName"],
-      }),
-    );
-  });
-
-  it("returns the result loaded by the live primary key when the definition names a different one - fetchOneWithErrors", async () => {
-    const { client, events, firstLoadSent, releaseMetadata } =
-      createRecordingClient();
-    const employeeWithStalePrimaryKey = {
-      ...Employee,
-      primaryKeyApiName: "fullName",
-    } as unknown as Employee;
-
-    const result = client(employeeWithStalePrimaryKey).fetchOneWithErrors(
-      stubData.employee1.employeeId,
-      { $select: ["fullName"] },
-    );
-    await firstLoadSent;
-    releaseMetadata();
-
-    const settled = await result;
-    expect(events).toEqual([
-      "load sent, filter on fullName",
-      "metadata received",
-      "load sent, filter on employeeId",
-    ]);
-    expect(settled).toEqual(
-      await client(Employee).fetchOneWithErrors(stubData.employee1.employeeId, {
-        $select: ["fullName"],
-      }),
-    );
-  });
+      const loaded = await pending;
+      expect(events).toEqual([
+        "load sent, filter on fullName",
+        "metadata received",
+        "load sent, filter on employeeId",
+      ]);
+      expect(loaded).toEqual(
+        await fetchByPk(client(Employee), stubData.employee1.employeeId),
+      );
+    },
+  );
 
   it("loads by the live primary key on later calls after the definition named a different one", async () => {
     const { client, events, releaseMetadata } = createRecordingClient();
