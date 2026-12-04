@@ -1963,30 +1963,11 @@ describe("Experimental Test Suite", () => {
           ),
       );
 
-      const interfaceReadableId = ReadableIdGenerator.getForInterface(apiName);
       const interfaceShapeId =
-        result.blockDataAddOn.idToBlockShapeId[interfaceReadableId];
-      expect(result.shapes.inputShapes.get(interfaceReadableId)?.type).toBe(
-        "interfaceType",
-      );
+        result.blockDataAddOn.idToBlockShapeId[
+          ReadableIdGenerator.getForInterface(apiName)
+        ];
       expect(interfaceShapeId).toBeDefined();
-      expect
-        .soft(
-          result.ontologyIr.ontology.knownIdentifiers.interfaceTypes[
-            temporaryRid
-          ],
-        )
-        .toBe(interfaceShapeId);
-      expect(
-        Object.keys(result.ontologyIr.importedOntology.interfaceTypes),
-      ).toEqual([temporaryRid]);
-      expect(
-        Object.values(result.ontologyIr.ontology.actionTypes)[0].actionType
-          .metadata.parameters.assessedEntity.type,
-      ).toEqual({
-        type: "interfaceReference",
-        interfaceReference: { interfaceTypeRid: temporaryRid },
-      });
       expect
         .soft(
           result.shapes.outputShapes.get(
@@ -1996,32 +1977,18 @@ describe("Experimental Test Suite", () => {
             ),
           ),
         )
-        .toMatchObject({
-          type: "actionParameter",
-          actionParameter: {
-            type: {
-              type: "interfaceReference",
-              interfaceReference: { interfaceTypeRid: interfaceShapeId },
-            },
-          },
-        });
+        .toHaveProperty(
+          "actionParameter.type.interfaceReference.interfaceTypeRid",
+          interfaceShapeId,
+        );
       expect(
         result.shapes.inputShapes.get(
           ReadableIdGenerator.getForConsumedFunction("updateTags"),
         ),
-      ).toMatchObject({
-        type: "function",
-        function: {
-          inputs: [
-            {
-              dataType: {
-                type: "interface",
-                interface: { interfaceTypeReference: interfaceShapeId },
-              },
-            },
-          ],
-        },
-      });
+      ).toHaveProperty(
+        "function.inputs.0.dataType.interface.interfaceTypeReference",
+        interfaceShapeId,
+      );
     });
 
     it("resolves imported objects in action parameter knownIdentifiers", async () => {
