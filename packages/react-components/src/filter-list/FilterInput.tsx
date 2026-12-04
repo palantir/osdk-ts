@@ -55,7 +55,7 @@ export interface FilterInputProps<Q extends ObjectTypeDefinition> {
    * Layout for `MULTI_SELECT` filter components. Pass `"inline"` when this
    * input renders inside a popover (or any container where chips would feel
    * redundant) so the value list is always visible. Defaults to `"dropdown"`,
-   * which renders chips + a portaled Combobox popup. Ignored by other
+   * which renders tags + a portaled Blueprint MultiSelect popup. Ignored by other
    * filter components.
    */
   layout?: MultiSelectInputLayout;

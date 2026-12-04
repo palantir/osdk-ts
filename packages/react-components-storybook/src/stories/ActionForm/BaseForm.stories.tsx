@@ -1396,7 +1396,7 @@ export const WithDropdown: Story = {
   },
 ];
 
-// Side-by-side comparison: plain Select vs searchable Combobox.
+// Compare searchable and non-searchable single-select fields.
 <BaseForm
   formContent={formContent}
   onSubmit={(formState) => console.log("Submitted:", formState)}
@@ -1463,7 +1463,7 @@ export const WithMultiSelectDropdown: Story = {
   },
 ];
 
-// Side-by-side comparison: plain multi-Select vs searchable multi-Combobox.
+// Compare searchable and non-searchable multi-select fields.
 <BaseForm
   formContent={formContent}
   onSubmit={(formState) => console.log("Submitted:", formState)}

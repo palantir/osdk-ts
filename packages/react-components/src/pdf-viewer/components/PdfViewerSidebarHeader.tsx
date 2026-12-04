@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { Button, ButtonGroup } from "@blueprintjs/core";
 import { GridView, Properties } from "@blueprintjs/icons";
 import React, { useCallback } from "react";
 
@@ -28,48 +27,42 @@ export interface PdfViewerSidebarHeaderProps {
   onSidebarModeChange: (mode: SidebarMode) => void;
 }
 
-const SIDEBAR_MODE_VALUE = Object.freeze(["thumbnails"]) as readonly string[];
-const OUTLINE_MODE_VALUE = Object.freeze(["outline"]) as readonly string[];
-
 export function PdfViewerSidebarHeader({
   sidebarMode,
   onSidebarModeChange,
 }: PdfViewerSidebarHeaderProps): React.ReactElement {
-  const value =
-    sidebarMode === "thumbnails" ? SIDEBAR_MODE_VALUE : OUTLINE_MODE_VALUE;
-
-  const handleValueChange = useCallback(
-    (newValue: string[]) => {
-      if (newValue.length > 0) {
-        onSidebarModeChange(newValue[0] as SidebarMode);
-      }
-    },
+  const handleThumbnailsClick = useCallback(
+    () => onSidebarModeChange("thumbnails"),
+    [onSidebarModeChange],
+  );
+  const handleOutlineClick = useCallback(
+    () => onSidebarModeChange("outline"),
     [onSidebarModeChange],
   );
 
   return (
     <div className={styles.sidebarHeader}>
-      <ToggleGroup
-        value={value}
-        onValueChange={handleValueChange}
-        className={styles.toggleGroup}
-      >
-        <Toggle
-          value="thumbnails"
+      <ButtonGroup className={styles.toggleGroup}>
+        <Button
+          active={sidebarMode === "thumbnails"}
           className={styles.modeButton}
           aria-label="Page thumbnails"
+          aria-pressed={sidebarMode === "thumbnails"}
+          onClick={handleThumbnailsClick}
         >
           <GridView size={16} />
-        </Toggle>
+        </Button>
 
-        <Toggle
-          value="outline"
+        <Button
+          active={sidebarMode === "outline"}
           className={styles.modeButton}
           aria-label="Document outline"
+          aria-pressed={sidebarMode === "outline"}
+          onClick={handleOutlineClick}
         >
           <Properties size={16} />
-        </Toggle>
-      </ToggleGroup>
+        </Button>
+      </ButtonGroup>
     </div>
   );
 }

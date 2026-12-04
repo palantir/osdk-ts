@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
+import { Button } from "@blueprintjs/core";
 import classnames from "classnames";
 import React, { memo, useCallback, useMemo, useState } from "react";
 
@@ -23,7 +23,7 @@ import type { PropertyAggregationValue } from "../../types/AggregationTypes.js";
 import { filterValuesBySearch, isNoValue } from "../../utils/filterValues.js";
 import { formatCompactCount } from "./formatCompactCount.js";
 import { ListogramSkeleton } from "./ListogramSkeleton.js";
-import { OptionLabel } from "./OptionLabel.js";
+import { getOptionLabelText, OptionLabel } from "./OptionLabel.js";
 import { useStableData } from "./useStableData.js";
 
 import styles from "./ListogramInput.module.css";
@@ -148,6 +148,7 @@ function ListogramInputInner({
               <Button
                 key={value}
                 className={styles.row}
+                aria-label={`${getOptionLabelText(value)}${showCount && displayMode !== "minimal" ? ` ${count}` : ""}`}
                 data-empty={isEmpty || undefined}
                 data-filtered-out={isFilteredOut || undefined}
                 // eslint-disable-next-line react/jsx-no-bind

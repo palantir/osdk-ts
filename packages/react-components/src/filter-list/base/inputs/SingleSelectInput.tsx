@@ -14,14 +14,15 @@
  * limitations under the License.
  */
 
+import { Button, MenuItem } from "@blueprintjs/core";
+import { Select, type ItemRendererProps } from "@blueprintjs/select";
 import classnames from "classnames";
 import React, { memo, useCallback, useMemo } from "react";
 
-import { Combobox } from "../../../base-components/combobox/Combobox.js";
 import type { PropertyAggregationValue } from "../../types/AggregationTypes.js";
 import { useFilterListBoundary } from "../FilterListBoundaryContext.js";
-import { createRenderValueFilter } from "./comboboxFilter.js";
-import { OptionLabel } from "./OptionLabel.js";
+import { getOptionLabelText, OptionLabel } from "./OptionLabel.js";
+import { createRenderValuePredicate } from "./selectFilter.js";
 import { SelectInputSkeleton } from "./SelectInputSkeleton.js";
 import { useStableData } from "./useStableData.js";
 
@@ -60,9 +61,7 @@ function SingleSelectInputInner({
   const collisionBoundary = useFilterListBoundary();
 
   const handleValueChange = useCallback(
-    (value: string | null) => {
-      onChange(value ?? undefined);
-    },
+    (value: string) => onChange(value),
     [onChange],
   );
 
@@ -78,28 +77,39 @@ function SingleSelectInputInner({
     [stableValues],
   );
 
-  const comboboxFilter = useMemo(
-    () => (renderValue ? createRenderValueFilter(renderValue) : undefined),
+  const itemPredicate = useMemo(
+    () => (renderValue ? createRenderValuePredicate(renderValue) : undefined),
     [renderValue],
   );
 
   const renderItem = useCallback(
-    (value: string) => {
+    (value: string, { handleClick, modifiers, ref, id }: ItemRendererProps) => {
       return (
-        <Combobox.Item key={value} value={value}>
-          <Combobox.ItemIndicator />
-          <span className={styles.itemLabel}>
-            <OptionLabel value={value} renderValue={renderValue} />
-          </span>
-          {showCounts && (
-            <span className={styles.itemCount}>
-              ({(countByValue.get(value) ?? 0).toLocaleString()})
+        <MenuItem
+          key={value}
+          ref={ref}
+          id={id}
+          roleStructure="listoption"
+          aria-label={getOptionLabelText(value)}
+          active={modifiers.active}
+          selected={value === selectedValue}
+          onClick={handleClick}
+          text={
+            <span className={styles.itemLabel}>
+              <OptionLabel value={value} renderValue={renderValue} />
             </span>
-          )}
-        </Combobox.Item>
+          }
+          labelElement={
+            showCounts && (
+              <span className={styles.itemCount}>
+                ({(countByValue.get(value) ?? 0).toLocaleString()})
+              </span>
+            )
+          }
+        />
       );
     },
-    [countByValue, showCounts, renderValue],
+    [countByValue, showCounts, renderValue, selectedValue],
   );
 
   const isNoData = !error && stableValues.length === 0;
@@ -128,28 +138,49 @@ function SingleSelectInputInner({
 
       {stableValues.length > 0 && (
         <div className={styles.selectContainer}>
-          <Combobox.Root<string>
-            value={selectedValue ?? null}
-            onValueChange={handleValueChange}
+          <Select<string>
             items={items}
-            filter={comboboxFilter}
+            itemRenderer={renderItem}
+            onItemSelect={handleValueChange}
+            itemPredicate={(query, value) =>
+              itemPredicate?.(query, value) ??
+              value.toLowerCase().includes(query.toLowerCase())
+            }
+            noResults={
+              <MenuItem
+                roleStructure="listoption"
+                disabled
+                text="No matching options"
+              />
+            }
+            menuProps={{ "aria-label": ariaLabel }}
+            popoverProps={{ boundary: collisionBoundary, minimal: true }}
+            placeholder="Search..."
           >
-            <Combobox.SearchInput
-              placeholder={placeholder}
+            <Button
+              text={
+                selectedValue == null ? (
+                  placeholder
+                ) : (
+                  <OptionLabel
+                    value={selectedValue}
+                    renderValue={renderValue}
+                  />
+                )
+              }
+              endIcon="caret-down"
               aria-label={ariaLabel}
             />
-            {showClearButton && selectedValue !== undefined && (
-              <Combobox.Clear className={styles.clearButton} />
-            )}
-            <Combobox.Portal>
-              <Combobox.Positioner collisionBoundary={collisionBoundary}>
-                <Combobox.Popup>
-                  <Combobox.Empty>No matching options</Combobox.Empty>
-                  <Combobox.List>{renderItem}</Combobox.List>
-                </Combobox.Popup>
-              </Combobox.Positioner>
-            </Combobox.Portal>
-          </Combobox.Root>
+          </Select>
+          {showClearButton && selectedValue !== undefined && (
+            <Button
+              className={styles.clearButton}
+              icon="cross"
+              variant="minimal"
+              aria-label="Clear"
+              onClick={() => onChange(undefined)}
+            />
+          )}
         </div>
       )}
     </div>

@@ -31,7 +31,7 @@ Built on top of [@osdk/react](https://github.com/palantir/osdk-ts/tree/main/pack
 Run the command to install:
 
 ```sh
-npm install @osdk/react-components
+npm install @osdk/react-components @blueprintjs/core
 ```
 
 **Peer Dependencies:**
@@ -50,21 +50,27 @@ npm install react react-dom classnames @osdk/react @osdk/client @osdk/api
 
 - A configured OSDK client
 - An OsdkProvider wrapping your application
+- A BlueprintProvider wrapping your application
 
 ## Setup
 
 ### App Setup
 
-**REQUIRED:** Wrap app with OsdkProvider:
+Wrap your app with `BlueprintProvider` for Blueprint overlay and hotkey context, and `OsdkProvider` for OSDK data hooks:
 
 ```tsx
+import { BlueprintProvider } from "@blueprintjs/core";
 import { createClient } from "@osdk/client";
 import { OsdkProvider } from "@osdk/react";
 
 const client = createClient(/* config */);
 
 function App() {
-  return <OsdkProvider client={client}>{/* components */}</OsdkProvider>;
+  return (
+    <BlueprintProvider>
+      <OsdkProvider client={client}>{/* components */}</OsdkProvider>
+    </BlueprintProvider>
+  );
 }
 ```
 
@@ -108,16 +114,6 @@ To add your own brand overrides on top:
 
 @import "@osdk/react-components/styles.css" layer(osdk.styles);
 @import "./user-brand.css" layer(user.brand);
-```
-
-#### Portal isolation (required)
-
-Add `isolation: isolate` to your app's root element. This is required for Base UI portals. See https://base-ui.com/react/overview/quick-start#portals
-
-```css
-#root {
-  isolation: isolate;
-}
 ```
 
 ## Components

@@ -76,20 +76,18 @@ function renderAsyncDropdown(
   );
 }
 
-async function openCombobox(): Promise<void> {
-  const input = screen.getByRole("combobox");
-  fireEvent.focus(input);
-  fireEvent.keyDown(input, { key: "ArrowDown" });
-  // In virtualized mode, items render inside VirtualizedItemList and may
-  // not immediately have role="option" in HappyDOM (no layout engine),
-  // so check for the popup container instead.
+async function openSelect(): Promise<void> {
+  const trigger = document.querySelector(".bp6-popover-target > button");
+  if (!(trigger instanceof HTMLElement))
+    throw new Error("Expected select trigger");
+  fireEvent.click(trigger);
   await vi.waitFor(() => {
     expect(getPopup()).not.toBeNull();
   });
 }
 
 function getPopup(): Element | null {
-  return document.querySelector("[class*='osdkComboboxPopup']");
+  return document.querySelector(".bp6-select-popover");
 }
 
 describe("AsyncDropdownField", () => {
@@ -97,7 +95,7 @@ describe("AsyncDropdownField", () => {
     it("calls onFetchMore when popup opens and list fits without scrollbar", async () => {
       const onFetchMore = vi.fn();
       renderAsyncDropdown({ hasMore: true, onFetchMore });
-      await openCombobox();
+      await openSelect();
 
       // The virtualizer renders all items for short lists (including the
       // sentinel at count+1). The sentinel's ref callback fires on mount,
@@ -119,12 +117,7 @@ describe("AsyncDropdownField", () => {
         />,
       );
 
-      const input = screen.getByRole("combobox");
-      fireEvent.focus(input);
-      fireEvent.keyDown(input, { key: "ArrowDown" });
-      await vi.waitFor(() => {
-        expect(getPopup()).not.toBeNull();
-      });
+      await openSelect();
 
       // onFetchMore should have been called while hasMore was true
       expect(onFetchMore).toHaveBeenCalled();
@@ -152,7 +145,7 @@ describe("AsyncDropdownField", () => {
     it("does not call onFetchMore when hasMore is false", async () => {
       const onFetchMore = vi.fn();
       renderAsyncDropdown({ hasMore: false, onFetchMore });
-      await openCombobox();
+      await openSelect();
 
       expect(onFetchMore).not.toHaveBeenCalled();
     });
@@ -161,7 +154,7 @@ describe("AsyncDropdownField", () => {
   describe("popup status messages", () => {
     it("shows 'Searching' when searching with no items", async () => {
       renderAsyncDropdown({ items: [], isLoading: true, isSearching: true });
-      await openCombobox();
+      await openSelect();
 
       await vi.waitFor(() => {
         expect(getPopup()?.textContent).toContain("Searching");
@@ -170,7 +163,7 @@ describe("AsyncDropdownField", () => {
 
     it("shows 'Loading' when loading with no items and not searching", async () => {
       renderAsyncDropdown({ items: [], isLoading: true });
-      await openCombobox();
+      await openSelect();
 
       await vi.waitFor(() => {
         expect(getPopup()?.textContent).toContain("Loading");
@@ -179,7 +172,7 @@ describe("AsyncDropdownField", () => {
 
     it("shows 'No results' when not loading and no items", async () => {
       renderAsyncDropdown({ items: [] });
-      await openCombobox();
+      await openSelect();
 
       await vi.waitFor(() => {
         expect(getPopup()?.textContent).toContain("No results");
@@ -191,7 +184,7 @@ describe("AsyncDropdownField", () => {
         items: [],
         fetchError: new Error("Connection refused"),
       });
-      await openCombobox();
+      await openSelect();
 
       await vi.waitFor(() => {
         expect(getPopup()?.textContent).toContain("Connection refused");
@@ -200,7 +193,7 @@ describe("AsyncDropdownField", () => {
 
     it("shows error alert when fetch fails with items already loaded", async () => {
       renderAsyncDropdown({ fetchError: new Error("Network timeout") });
-      await openCombobox();
+      await openSelect();
 
       const alertElement = document.querySelector("[role='alert']");
       expect(alertElement).not.toBeNull();
@@ -209,7 +202,7 @@ describe("AsyncDropdownField", () => {
 
     it("shows no status message when all data is loaded", async () => {
       renderAsyncDropdown({ hasMore: false });
-      await openCombobox();
+      await openSelect();
 
       expect(document.querySelector("[role='alert']")).toBeNull();
       const skeletonBars = getPopup()?.querySelectorAll("[class*='skeleton']");

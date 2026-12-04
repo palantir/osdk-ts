@@ -74,7 +74,7 @@ describe("TextAreaField", () => {
       const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "new text" } });
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith("new text", expect.anything());
+      expect(onChange).toHaveBeenCalledWith("new text");
     });
   });
 

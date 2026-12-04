@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
+import { TextArea } from "@blueprintjs/core";
 import React, { useCallback } from "react";
 
 import type { TextAreaFieldProps } from "../FormFieldApi.js";
@@ -35,24 +35,26 @@ export function TextAreaField({
   maxLength,
   disabled,
 }: TextAreaFieldProps): React.ReactElement {
-  const renderTextarea = useCallback(
-    (props: React.ComponentPropsWithRef<"textarea">) => (
-      <textarea {...props} rows={rows} wrap={wrap} style={TEXTAREA_STYLE} />
-    ),
-    [rows, wrap],
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onChange?.(event.currentTarget.value);
+    },
+    [onChange],
   );
 
   return (
-    <Input
+    <TextArea
       id={id}
       className={styles.osdkBaseInput}
       value={value ?? ""}
-      onValueChange={onChange}
+      onChange={handleChange}
       placeholder={placeholder}
       minLength={minLength}
       maxLength={maxLength}
       disabled={disabled}
-      render={renderTextarea}
+      rows={rows}
+      wrap={wrap}
+      style={TEXTAREA_STYLE}
       aria-invalid={error != null || undefined}
     />
   );

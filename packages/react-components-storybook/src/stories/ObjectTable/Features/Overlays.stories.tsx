@@ -26,7 +26,7 @@ import {
 } from "../objectTableStoryHelpers.js";
 import type { EmployeeTableProps } from "../objectTableStoryHelpers.js";
 import {
-  ObjectTableInBaseUIDialog,
+  ObjectTableInOsdkDialog,
   ObjectTableInBlueprintDialog,
   ObjectTableInBlueprintDrawer,
 } from "../overlays/ObjectTableOverlayStories.js";
@@ -106,7 +106,7 @@ export const HeaderMenuInsideBlueprintDialog: Story = {
   },
 };
 
-export const HeaderMenuInsideBaseUIDialog: Story = {
+export const HeaderMenuInsideOsdkDialog: Story = {
   args: {
     objectType: Employee,
     columnDefinitions: defaultEmployeeColumns,
@@ -115,18 +115,18 @@ export const HeaderMenuInsideBaseUIDialog: Story = {
     docs: {
       description: {
         story:
-          "Scenario for the header menu dropdown when ObjectTable is rendered inside the OSDK Base UI Dialog primitive. " +
+          "Scenario for the header menu dropdown when ObjectTable is rendered inside the OSDK Dialog primitive. " +
           "Open the dialog and click any column header chevron; the menu should appear above the dialog.",
       },
       source: {
-        code: `<Dialog isOpen={true} title="ObjectTable in Base UI Dialog" onOpenChange={setIsOpen}>
+        code: `<Dialog isOpen={true} title="ObjectTable in OSDK Dialog" onOpenChange={setIsOpen}>
   <ObjectTable objectType={Employee} columnDefinitions={defaultEmployeeColumns} />
 </Dialog>`,
       },
     },
   },
-  render: (args) => <ObjectTableInBaseUIDialog tableProps={args} />,
-  // The Base UI dialog opens by default; the header menu must portal above it.
+  render: (args) => <ObjectTableInOsdkDialog tableProps={args} />,
+  // The header menu must portal above the open dialog.
   play: async () => {
     await screen.findByText(TARGET_DATA);
 

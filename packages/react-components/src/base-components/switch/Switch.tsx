@@ -15,36 +15,44 @@
  */
 
 import {
-  Switch as BaseUISwitch,
-  type SwitchRootProps,
-  type SwitchThumbProps,
-} from "@base-ui/react/switch";
-import classnames from "classnames";
-import React from "react";
+  Switch as BlueprintSwitch,
+  type SwitchProps as BlueprintSwitchProps,
+} from "@blueprintjs/core";
+import React, { useCallback, useState } from "react";
 
-import styles from "./Switch.module.css";
-
-interface SwitchProps extends Omit<SwitchRootProps, "className"> {
-  className?: string;
-  thumbProps?: Omit<SwitchThumbProps, "className"> & {
-    className?: string;
-  };
+interface SwitchProps extends Omit<BlueprintSwitchProps, "onChange"> {
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export function Switch({
   className,
-  thumbProps,
+  onCheckedChange,
+  checked,
+  defaultChecked,
   ...rest
 }: SwitchProps): React.ReactElement {
+  const [internalChecked, setInternalChecked] = useState(
+    defaultChecked ?? false,
+  );
+  const isChecked = checked ?? internalChecked;
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const nextChecked = event.currentTarget.checked;
+      if (checked === undefined) setInternalChecked(nextChecked);
+      onCheckedChange?.(nextChecked);
+    },
+    [checked, onCheckedChange],
+  );
+
   return (
-    <BaseUISwitch.Root
-      className={classnames(styles.osdkSwitchRoot, className)}
+    <BlueprintSwitch
       {...rest}
-    >
-      <BaseUISwitch.Thumb
-        {...thumbProps}
-        className={classnames(styles.osdkSwitchThumb, thumbProps?.className)}
-      />
-    </BaseUISwitch.Root>
+      className={className}
+      checked={isChecked}
+      onChange={handleChange}
+      role="switch"
+      aria-checked={isChecked}
+      tagName="span"
+    />
   );
 }
