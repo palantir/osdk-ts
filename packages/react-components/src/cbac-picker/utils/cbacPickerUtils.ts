@@ -31,6 +31,12 @@ const UNMARKED_CLASSIFICATION_STRING = "UNMARKED";
 
 export const EMPTY_ARRAY: string[] = [];
 
+/** Results per request: the server maximum for the marking list endpoints. */
+export const CBAC_PAGE_SIZE = 100;
+
+/** Pages fetched automatically, and again each time the user asks for more. */
+export const CBAC_PAGES_PER_LOAD = 5;
+
 export function backgroundFromColors(backgroundColors: string[]): string {
   return backgroundColors.length > 1
     ? `linear-gradient(to right, ${backgroundColors.join(", ")})`
