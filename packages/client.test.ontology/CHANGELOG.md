@@ -1,5 +1,11 @@
 # @osdk/client.test.ontology
 
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+
 ## 2.98.0
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.99.0
+
+### Minor Changes
+
+- 602f966: Filter out links with missing sides in new ImportsFile format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.99.0
+
 ## 2.98.0
 
 ### Minor Changes
