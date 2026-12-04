@@ -223,6 +223,7 @@ export abstract class BaseListQuery<
     const entry = batch.read(this.cacheKey);
 
     if (entry && deepEqual(data, entry.value)) {
+      // Check if both data AND status are the same
       if (entry.status === status && entry.error === error) {
         if (process.env.NODE_ENV !== "production") {
           this.logger
@@ -231,14 +232,20 @@ export abstract class BaseListQuery<
               `Collection data was deep equal and status unchanged (${status}), skipping update`,
             );
         }
+        // Return the existing entry without writing to avoid unnecessary notifications
         return entry;
       }
 
       if (process.env.NODE_ENV !== "production") {
         this.logger
           ?.child({ methodName: "writeToStore" })
-          .debug("Collection data was deep equal, updating status or error");
+          .debug(
+            entry.status === status
+              ? "Collection data was deep equal, just updating error"
+              : `Collection data was deep equal, just updating status from ${entry.status} to ${status}${entry.error === error ? "" : " and error"}`,
+          );
       }
+      // Keep the same value but update status and lastUpdated
       const statusOnly = batch.write(this.cacheKey, entry.value, status, error);
 
       this.registerCacheChanges(batch);

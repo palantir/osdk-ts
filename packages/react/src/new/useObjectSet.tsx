@@ -368,7 +368,7 @@ export function useObjectSet<
         RDPs
       >[],
       isLoading: enabled ? !isPayloadCompleted(payload) : false,
-      error: extractPayloadError(payload, "Failed to load object set"),
+      error: extractPayloadError(lastLoaded, "Failed to load object set"),
       isOptimistic: payload?.isOptimistic ?? false,
       fetchMore: payload?.hasMore ? payload.fetchMore : undefined,
       hasMore: payload?.hasMore ?? false,

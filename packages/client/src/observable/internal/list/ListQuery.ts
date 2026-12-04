@@ -357,12 +357,20 @@ export abstract class ListQuery extends BaseListQuery<
    */
   protected handleFetchError(
     error: unknown,
-    status: Status,
+    _status: Status,
     batch: BatchContext,
   ): Entry<ListCacheKey> {
     this.logger?.error("error", error);
 
-    return super.handleFetchError(error, status, batch);
+    // We don't call super.handleFetchError because ListQuery has special error handling
+    // but we still use writeToStore to create a properly structured Entry
+    const existingTotalCount = batch.read(this.cacheKey)?.value?.totalCount;
+    return this.writeToStore(
+      { data: [], totalCount: existingTotalCount },
+      "error",
+      batch,
+      error instanceof Error ? error : new Error(String(error)),
+    );
   }
 
   /**

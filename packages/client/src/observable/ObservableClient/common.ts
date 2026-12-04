@@ -37,8 +37,9 @@ export type Status = "init" | "loading" | "loaded" | "error";
  *
  * Callbacks:
  * - next: Called with updated values when data changes
- * - error: Called when the observation terminates. Collection fetch failures
- *   arrive in `next` payloads with `status: "error"`.
+ * - error: Called when an error occurs
+ *   that terminates the observation. Collection fetch failures arrive in `next`
+ *   payloads with `status: "error"`.
  * - complete: Called when observation completes (rarely used)
  */
 export interface Observer<T> {

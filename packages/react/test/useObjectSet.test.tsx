@@ -262,7 +262,7 @@ describe(useObjectSet, () => {
   });
 
   describe("error handling", () => {
-    it("exposes a fetch error from a payload until a successful fetch", () => {
+    it("exposes a fetch error until a loaded payload replaces it", () => {
       const { result } = renderHook(() => useObjectSet(mockObjectSet), {
         wrapper: createWrapper(),
       });
@@ -282,7 +282,7 @@ describe(useObjectSet, () => {
       act(() => {
         capturedObserver?.next({ status: "loading", resolvedList: [] });
       });
-      expect(result.current.error).toBeUndefined();
+      expect(result.current.error).toBe(fetchError);
       expect(result.current.isLoading).toBe(true);
 
       act(() => {
