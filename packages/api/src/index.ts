@@ -95,6 +95,7 @@ export type {
   FetchPageResult,
   SingleOsdkResult,
 } from "./object/FetchPageResult.js";
+export type { GeotimeSeriesReference } from "./object/GeotimeSeriesReference.js";
 export type {
   AffineTransform,
   AudioDecodeFormat,
@@ -271,7 +272,6 @@ export type { QueryParam, QueryResult } from "./queries/Queries.js";
 export { TimeseriesDurationMapping } from "./timeseries/timeseries.js";
 export type {
   GeotimeSeriesProperty,
-  GeotimeSeriesReference,
   TimeSeriesPoint,
   TimeSeriesProperty,
   TimeSeriesQuery,

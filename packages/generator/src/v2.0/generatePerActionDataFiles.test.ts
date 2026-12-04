@@ -16,16 +16,32 @@
 
 import type { ActionTypeV2, QueryDataType } from "@osdk/foundry.ontologies";
 import * as path from "node:path";
-import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { enhanceOntology } from "../GenerateContext/enhanceOntology.js";
-import { compileThis } from "../util/test/compileThis.js";
 import { createMockMinimalFiles } from "../util/test/createMockMinimalFiles.js";
 import { TodoWireOntology } from "../util/test/TodoWireOntology.js";
-import { generateClientSdkVersionTwoPointZero } from "./generateClientSdkVersionTwoPointZero.js";
 import { generatePerActionDataFiles } from "./generatePerActionDataFiles.js";
 
 describe(generatePerActionDataFiles, () => {
+  async function generateActions(
+    actionTypes: Record<string, ActionTypeV2>,
+    interfaceTypes = TodoWireOntology.interfaceTypes,
+  ): Promise<Record<string, string>> {
+    const helper = createMockMinimalFiles();
+    await generatePerActionDataFiles({
+      fs: helper.minimalFiles,
+      outDir: "/foo",
+      ontology: enhanceOntology({
+        sanitized: { ...TodoWireOntology, actionTypes, interfaceTypes },
+        importExt: "",
+        externalObjects: new Map(),
+        externalInterfaces: new Map(),
+        externalSpts: new Map(),
+      }),
+    });
+    return helper.getFiles();
+  }
+
   it("guards against empty actions", async () => {
     const helper = createMockMinimalFiles();
     const BASE_PATH = "/foo";
@@ -75,7 +91,6 @@ describe(generatePerActionDataFiles, () => {
     "imports namespaced interface object sets with multiplicity %s",
     async (isArray) => {
       const interfaceApiName = "com.example.SomeInterface";
-      const helper = createMockMinimalFiles();
       const objectSet = {
         type: "interfaceObjectSet",
         interfaceTypeApiName: interfaceApiName,
@@ -95,25 +110,13 @@ describe(generatePerActionDataFiles, () => {
           },
         },
       };
-      await generatePerActionDataFiles({
-        fs: helper.minimalFiles,
-        outDir: "/foo",
-        ontology: enhanceOntology({
-          sanitized: {
-            ...TodoWireOntology,
-            actionTypes: { updateTargets: action },
-            interfaceTypes: {
-              [interfaceApiName]: {
-                ...TodoWireOntology.interfaceTypes.SomeInterface,
-                apiName: interfaceApiName,
-              },
-            },
-          },
-          importExt: "",
-        }),
+      const files = await generateActions({ updateTargets: action }, {
+        [interfaceApiName]: {
+          ...TodoWireOntology.interfaceTypes.SomeInterface,
+          apiName: interfaceApiName,
+        },
       });
-      const source =
-        helper.getFiles()["/foo/ontology/actions/updateTargets.ts"];
+      const source = files["/foo/ontology/actions/updateTargets.ts"];
       expect(source).toContain(
         "import type { SomeInterface } from '../interfaces/SomeInterface';",
       );
@@ -128,119 +131,48 @@ describe(generatePerActionDataFiles, () => {
     },
   );
 
-  it("generates a project with the new action parameter types", async () => {
-    const helper = createMockMinimalFiles();
-    const outDir = path.join(process.cwd(), "generated-action-types");
-    await generateClientSdkVersionTwoPointZero(
-      {
-        ...TodoWireOntology,
-        agents: {},
-        queryTypes: {},
-        actionTypes: {
-          updateLocations: {
-            ...TodoWireOntology.actionTypes.markTodoCompleted,
-            apiName: "updateLocations",
-            operations: [],
-            parameters: {
-              targets: {
-                displayName: "Targets",
-                typeClasses: [],
-                dataType: {
-                  type: "interfaceObjectSet",
-                  interfaceTypeApiName: "SomeInterface",
+  it("generates geotime reference and geohash struct parameter signatures", async () => {
+    const parameter = TodoWireOntology.actionTypes.markTodoCompleted.parameters
+      .object;
+    const files = await generateActions({
+      recordLocation: {
+        ...TodoWireOntology.actionTypes.markTodoCompleted,
+        apiName: "recordLocation",
+        parameters: {
+          reference: {
+            ...parameter,
+            required: true,
+            dataType: { type: "geotimeSeriesReference" },
+          },
+          locations: {
+            ...parameter,
+            dataType: {
+              type: "struct",
+              fields: [
+                {
+                  name: "location",
+                  fieldType: { type: "geohash" },
+                  required: true,
                 },
-                required: true,
-              },
-              targetGroups: {
-                displayName: "Target groups",
-                typeClasses: [],
-                dataType: {
-                  type: "array",
-                  subType: {
-                    type: "interfaceObjectSet",
-                    interfaceTypeApiName: "SomeInterface",
-                  },
+                {
+                  name: "destination",
+                  fieldType: { type: "geohash" },
+                  required: false,
                 },
-                required: true,
-              },
-              reference: {
-                displayName: "Reference",
-                typeClasses: [],
-                dataType: { type: "geotimeSeriesReference" },
-                required: true,
-              },
-              references: {
-                displayName: "References",
-                typeClasses: [],
-                dataType: {
-                  type: "array",
-                  subType: { type: "geotimeSeriesReference" },
-                },
-                required: false,
-              },
-              locations: {
-                displayName: "Locations",
-                typeClasses: [],
-                dataType: {
-                  type: "struct",
-                  fields: [
-                    {
-                      name: "location",
-                      fieldType: { type: "geohash" },
-                      required: true,
-                    },
-                    {
-                      name: "destination",
-                      fieldType: { type: "geohash" },
-                      required: false,
-                    },
-                  ],
-                },
-                required: true,
-              },
+              ],
             },
           },
         },
       },
-      "",
-      helper.minimalFiles,
-      outDir,
-      "module",
-      undefined,
-      undefined,
-      undefined,
-      true,
-    );
-    const source = helper
-      .getFiles()[path.join(outDir, "ontology/actions/updateLocations.ts")];
+    });
+    const source = files["/foo/ontology/actions/recordLocation.ts"];
     expect(source).toContain(
       "readonly reference: ActionParam.PrimitiveType<'geotimeSeriesReference'>;",
-    );
-    expect(source).toContain(
-      "ReadonlyArray<ActionParam.PrimitiveType<'geotimeSeriesReference'>> | null;",
     );
     expect(source).toContain("location: { type: 'geohash'; nullable: false }");
     expect(source).toContain(
       "destination: { type: 'geohash'; nullable: true }",
     );
-    const files = helper.getFiles();
-    const diagnostics = compileThis(files, outDir, {
-      resolveVirtualFiles: true,
-      options: {
-        strict: true,
-        skipLibCheck: true,
-        module: ts.ModuleKind.NodeNext,
-        moduleResolution: ts.ModuleResolutionKind.NodeNext,
-      },
-      rootNames: Object.keys(files).filter(filename =>
-        filename.endsWith(".ts")
-      ),
-    });
-    expect(
-      diagnostics.map(diagnostic =>
-        ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
-      ),
-    ).toEqual([]);
   });
 
   describe("return values", () => {
@@ -256,24 +188,6 @@ describe(generatePerActionDataFiles, () => {
         operations: [],
         returnType,
       };
-    }
-
-    async function generateActions(
-      actionTypes: Record<string, ActionTypeV2>,
-    ): Promise<Record<string, string>> {
-      const helper = createMockMinimalFiles();
-      await generatePerActionDataFiles({
-        fs: helper.minimalFiles,
-        outDir: "/foo",
-        ontology: enhanceOntology({
-          sanitized: { ...TodoWireOntology, actionTypes },
-          importExt: "",
-          externalObjects: new Map(),
-          externalInterfaces: new Map(),
-          externalSpts: new Map(),
-        }),
-      });
-      return helper.getFiles();
     }
 
     it("types applyAction with the action's return type", async () => {

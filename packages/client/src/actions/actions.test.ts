@@ -17,12 +17,15 @@
 import type {
   ActionDefinition,
   ActionEditResponse,
+  ActionMetadata,
+  ActionParam,
   ActionReturnTypeForOptions,
   ActionReturnValue,
   ActionValidationResponse,
   ApplyActionOptions,
   ApplyBatchActionOptions,
   AttachmentUpload,
+  GeotimeSeriesReference,
   MediaReference,
 } from "@osdk/api";
 import {
@@ -37,6 +40,7 @@ import {
   deleteBarInterface,
   deleteFooInterface,
   Employee,
+  FooInterface,
   moveOffice,
   promoteEmployee,
 } from "@osdk/client.test.ontology";
@@ -68,13 +72,14 @@ describe.each([
 ])("actions for %s", (baseUrl) => {
   let client: Client;
   let apiServer: SetupServer;
+  let fauxFoundry: LegacyFauxFoundry;
 
   beforeAll(() => {
     const testSetup = startNodeApiServer(
       new LegacyFauxFoundry(baseUrl),
       createClient,
     );
-    ({ client, apiServer } = testSetup);
+    ({ client, apiServer, fauxFoundry } = testSetup);
 
     return () => {
       apiServer.close();
@@ -499,6 +504,76 @@ describe.each([
 
     expectTypeOf<typeof result>().toEqualTypeOf<undefined>();
     expect(result).toBeUndefined();
+  });
+
+  it("serializes geotime reference and interface object set parameters", async () => {
+    interface RecordTrack extends ActionDefinition {
+      __DefinitionMetadata?: Omit<ActionMetadata, "parameters"> & {
+        parameters: {
+          reference: { type: "geotimeSeriesReference" };
+          targets: {
+            type: ActionMetadata.DataType.InterfaceObjectSet<FooInterface>;
+          };
+        };
+        signatures: never;
+      };
+    }
+    const definition: RecordTrack = { type: "action", apiName: "recordTrack" };
+    const action = client(definition);
+    expectTypeOf<Parameters<typeof action.applyAction>[0]>().toEqualTypeOf<{
+      reference: GeotimeSeriesReference;
+      targets: ActionParam.ObjectSetType<FooInterface>;
+    }>();
+
+    fauxFoundry.getDefaultOntology().registerActionType({
+      ...stubData.ActionTakesObjectSet,
+      apiName: definition.apiName,
+      parameters: {
+        reference: {
+          displayName: "Reference",
+          required: true,
+          typeClasses: [],
+          dataType: { type: "geotimeSeriesReference" },
+        },
+        targets: {
+          displayName: "Targets",
+          required: true,
+          typeClasses: [],
+          dataType: {
+            type: "interfaceObjectSet",
+            interfaceTypeApiName: "FooInterface",
+          },
+        },
+      },
+    });
+
+    await apiServer.boundary(async () => {
+      let requestBody: unknown;
+      apiServer.use(
+        MockOntologiesV2.Actions.apply(baseUrl, async ({ request }) => {
+          requestBody = await request.json();
+          return {};
+        }),
+      );
+      const reference: GeotimeSeriesReference = {
+        geotimeSeriesId: "flight-123",
+        geotimeSeriesIntegrationRid: "ri.geotime.main.integration.flights",
+      };
+      await action.applyAction({
+        reference,
+        targets: client(FooInterface).where({ fooSpt: "Steve" }),
+      });
+      expect(requestBody).toMatchObject({
+        parameters: {
+          reference,
+          targets: {
+            type: "filter",
+            objectSet: { type: "interfaceBase", interfaceType: "FooInterface" },
+            where: { type: "eq", field: "fooSpt", value: "Steve" },
+          },
+        },
+      });
+    })();
   });
 
   it("Accepts geoshapes", async () => {

@@ -541,7 +541,7 @@ describe("matchesOntologyDataType", () => {
   });
 });
 
-describe("validateAction new parameter types", () => {
+describe(validateAction, () => {
   const reference: GeotimeSeriesReference = {
     geotimeSeriesId: "flight-123",
     geotimeSeriesIntegrationRid: "ri.geotime.main.integration.flights",
@@ -660,7 +660,7 @@ describe("validateAction new parameter types", () => {
     expect(validate(dataType, { point: 123 }).result).toBe("INVALID");
   });
 
-  it("exposes wire types for new action parameters", () => {
+  it("maps geotime references and interface object sets to wire parameter types", () => {
     const referenceAction = actionWithParameter({
       type: "geotimeSeriesReference",
     });

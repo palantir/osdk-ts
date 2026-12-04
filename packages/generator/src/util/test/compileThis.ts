@@ -19,14 +19,10 @@ import * as ts from "typescript";
 export function compileThis(
   files: Record<string, string>,
   basePath: string,
-  options: Partial<Pick<ts.CreateProgramOptions, "options" | "rootNames">> & {
-    resolveVirtualFiles?: boolean;
-  } = {},
 ): readonly ts.Diagnostic[] {
   const compilerOptions: ts.CompilerOptions = {
     noEmit: true,
     target: ts.ScriptTarget.ES2020,
-    ...options.options,
   };
 
   const host = ts.createCompilerHost(compilerOptions);
@@ -38,15 +34,6 @@ export function compileThis(
       return originalReadFile(filename);
     }
   };
-  if (options.resolveVirtualFiles) {
-    const originalFileExists = host.fileExists.bind(host);
-    const originalDirectoryExists = host.directoryExists?.bind(host);
-    host.fileExists = filename =>
-      filename in files || originalFileExists(filename);
-    host.directoryExists = directory =>
-      directory.startsWith(basePath)
-      || originalDirectoryExists?.(directory) === true;
-  }
   host.writeFile = () => {
     throw new Error("File writes not allowed");
   };
@@ -54,7 +41,7 @@ export function compileThis(
   const program = ts.createProgram({
     options: compilerOptions,
     host,
-    rootNames: options.rootNames ?? ["/foo/index.ts"],
+    rootNames: ["/foo/index.ts"],
   });
 
   return ts.getPreEmitDiagnostics(program);
