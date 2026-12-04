@@ -1,5 +1,18 @@
 # @osdk/maker-experimental
 
+## 0.95.0
+
+### Minor Changes
+
+- 3ced2e7: Resolve imported interface references in function-backed action parameters and function shapes before snapshotting known identifiers.
+
+### Patch Changes
+
+- Updated dependencies [602f966]
+  - @osdk/generator-converters.ontologyir@2.99.0
+  - @osdk/api@2.99.0
+  - @osdk/client.unstable@2.99.0
+
 ## 0.94.0
 
 ### Minor Changes
