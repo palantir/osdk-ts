@@ -186,6 +186,7 @@ export function applyTransition(
   schema: LockedInterfaceSchema,
   mode: ApplyMode,
 ): AppliedTransition | undefined {
+  // `links` stays in `rest`, since no instruction edits them (yet)
   const { actionTypeConstraints: _actionTypeConstraints, ...rest } = schema;
   const properties = { ...schema.properties };
   const actionTypeConstraints = { ...actionTypeConstraintsOf(schema) };
