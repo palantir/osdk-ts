@@ -170,6 +170,10 @@ describe("useAgentSessionState", () => {
     );
     const observer = observe.mock.calls[0][3];
     act(() =>
+      observer.next({ status: "loading", result: undefined, lastUpdated: 0 }),
+    );
+    const initialRead = result.current;
+    act(() =>
       observer.next({ status: "loaded", result: data, lastUpdated: 1000 }),
     );
     act(() =>
@@ -201,12 +205,28 @@ describe("useAgentSessionState", () => {
       session.id,
     );
     expect(observe.mock.calls[0][1]).toBe(session);
-    expect(failed).toMatchObject({ data, error, isLoading: false });
-    expect(reloading).toMatchObject({ data, error, isLoading: true });
+    expect(initialRead).toMatchObject({
+      data: undefined,
+      isLoading: true,
+      isValidating: true,
+    });
+    expect(failed).toMatchObject({
+      data,
+      error,
+      isLoading: false,
+      isValidating: false,
+    });
+    expect(reloading).toMatchObject({
+      data,
+      error,
+      isLoading: false,
+      isValidating: true,
+    });
     expect(result.current).toMatchObject({
       data,
       error: undefined,
       isLoading: false,
+      isValidating: false,
     });
   });
 
@@ -237,6 +257,7 @@ describe("useAgentSessionState", () => {
       data: undefined,
       lastUpdated: 0,
       isLoading: false,
+      isValidating: false,
       error: undefined,
     });
     expect(observe).toHaveBeenCalledTimes(1);
@@ -245,6 +266,7 @@ describe("useAgentSessionState", () => {
       data: undefined,
       lastUpdated: 0,
       isLoading: false,
+      isValidating: false,
       error: undefined,
     });
     expect(unsubscribes[0]).toHaveBeenCalledTimes(1);

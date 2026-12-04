@@ -34,11 +34,11 @@ import { employeeAssistant } from "@my-app/sdk";
 import { useAgentSessionState } from "@osdk/react";
 
 export function SessionStatus({ id }: { id: string }) {
-  const { data, isLoading, error, refetch } = useAgentSessionState(employeeAssistant, id);
+  const { data, isLoading, isValidating, error, refetch } = useAgentSessionState(employeeAssistant, id);
 
   return (
-    <section aria-busy={isLoading}>
-      <p>{data?.status}</p>
+    <section aria-busy={isValidating}>
+      <p>{isLoading ? "Loading session…" : data?.status}</p>
       {error && <p role="alert">{error.message}</p>}
       <button onClick={() => void refetch()}>Refresh</button>
     </section>

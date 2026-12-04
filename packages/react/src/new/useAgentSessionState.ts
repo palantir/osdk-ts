@@ -44,8 +44,11 @@ export interface UseAgentSessionStateResult<
   /** State from the last successful read. */
   data: ObserveAgentSessionStateCallbackArgs<D>["result"];
 
-  /** True during the initial load and subsequent reads. */
+  /** True while reading the session before any state has loaded. */
   isLoading: boolean;
+
+  /** True during any session read, including background polls and manual refreshes. */
+  isValidating: boolean;
 
   /** The most recent read failure. */
   error: Error | undefined;
@@ -113,14 +116,16 @@ export function useAgentSessionState<D extends AgentDefinition<unknown>>(
     await observableClient.invalidateAgentSession(agentDef, sessionId);
   }, [observableClient, agentDef, sessionId]);
 
-  return React.useMemo(
-    () => ({
-      data: payload?.result,
-      isLoading: payload?.status === "loading",
+  return React.useMemo(() => {
+    const data = payload?.result;
+    const isValidating = payload?.status === "loading";
+    return {
+      data,
+      isLoading: isValidating && data === undefined,
+      isValidating,
       error: payload?.error,
       lastUpdated: payload?.lastUpdated ?? 0,
       refetch,
-    }),
-    [payload, refetch],
-  );
+    };
+  }, [payload, refetch]);
 }
