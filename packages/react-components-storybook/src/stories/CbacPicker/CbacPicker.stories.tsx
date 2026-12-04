@@ -22,8 +22,10 @@ import {
   computeMarkingStates,
 } from "@osdk/react-components/experimental/cbac-picker";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { delay, http, HttpResponse } from "msw";
 import { useCallback, useMemo, useState } from "react";
 
+import { fauxFoundry } from "../../mocks/fauxFoundry.js";
 import {
   mockBannerGradient,
   mockBannerSecret,
@@ -173,6 +175,91 @@ function InDialogPicker() {
     </div>
   );
 }
+
+const EXTRA_COMPARTMENT_COUNT = 20;
+
+const extraCompartments = Array.from(
+  { length: EXTRA_COMPARTMENT_COUNT },
+  (_, index) => ({
+    id: `m-extra-${index + 1}`,
+    categoryId: "cat-compartment",
+    name: `EXTRA ${String(index + 1).padStart(2, "0")}`,
+    priority: String(index),
+    prominence: "COMMON",
+    createdTime: "2024-01-01T00:00:00Z",
+    deleted: false,
+  }),
+);
+
+/**
+ * Pages CBAC markings by the requested `pageSize`, like the real endpoint,
+ * with {@link EXTRA_COMPARTMENT_COUNT} generated compartments added so each
+ * "Load more" visibly adds markings. The default mock returns every marking
+ * in one response.
+ */
+const pagedMarkingsHandler = http.get(
+  `${fauxFoundry.baseUrl}/api/v2/admin/markings`,
+  async ({ request }) => {
+    const url = new URL(request.url);
+    const pageSize = Number(url.searchParams.get("pageSize") ?? "100");
+    const offset = Number(url.searchParams.get("pageToken") ?? "0");
+    const admin = fauxFoundry.getAdmin();
+    const cbacCategoryIds = new Set(
+      admin
+        .listMarkingCategories()
+        .data.filter((category) => category.markingType === "CBAC")
+        .map((category) => category.id),
+    );
+    const markings = [
+      ...admin
+        .listMarkings()
+        .data.filter((marking) => cbacCategoryIds.has(marking.categoryId)),
+      ...extraCompartments,
+    ];
+    const nextOffset = offset + pageSize;
+    await delay(300);
+    return HttpResponse.json({
+      data: markings.slice(offset, nextOffset),
+      nextPageToken:
+        nextOffset < markings.length ? String(nextOffset) : undefined,
+    });
+  },
+);
+
+function MoreMarkingsAvailablePicker() {
+  const [selectedIds, setSelectedIds] = useState<string[]>(EMPTY_SELECTED);
+
+  return (
+    <div style={PICKER_STYLE}>
+      <CbacPicker
+        initialMarkingIds={selectedIds}
+        onChange={setSelectedIds}
+        pageSize={1}
+      />
+    </div>
+  );
+}
+
+export const MoreMarkingsAvailable: Story = {
+  render: () => <MoreMarkingsAvailablePicker />,
+  parameters: {
+    msw: {
+      handlers: [pagedMarkingsHandler, ...fauxFoundry.handlers],
+    },
+    docs: {
+      description: {
+        story: `With \`pageSize={1}\`, the picker loads 5 markings, and each "Load more" loads 5 more.`,
+      },
+      source: {
+        code: `<CbacPicker
+  initialMarkingIds={selectedIds}
+  onChange={setSelectedIds}
+  pageSize={1}
+/>`,
+      },
+    },
+  },
+};
 
 export const InDialog: Story = {
   render: () => <InDialogPicker />,

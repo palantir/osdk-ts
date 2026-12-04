@@ -59,6 +59,14 @@ export interface CbacPickerProps {
   includeDeleted?: boolean;
 
   /**
+   * Markings and categories requested per page. The picker loads 5 pages
+   * automatically, then shows a "Load more" button for the next 5.
+   *
+   * @default 100
+   */
+  pageSize?: number;
+
+  /**
    * CSS class for the picker container.
    */
   className?: string;
@@ -70,6 +78,7 @@ export function CbacPicker({
   maxClassificationConstraint,
   readOnly,
   includeDeleted,
+  pageSize,
   className,
 }: CbacPickerProps): React.ReactElement {
   const {
@@ -81,8 +90,12 @@ export function CbacPicker({
     requiredMarkingGroups,
     isValid,
     isLoading,
+    isLoadingMore,
+    hasMoreMarkings,
+    hasMoreCategories,
+    loadMore,
     error,
-  } = useCbacSelection(initialMarkingIds, { includeDeleted });
+  } = useCbacSelection(initialMarkingIds, { includeDeleted, pageSize });
 
   const handleMarkingToggle = React.useCallback(
     (markingId: string) => {
@@ -124,6 +137,10 @@ export function CbacPicker({
       isValid={isValid}
       readOnly={readOnly}
       isLoading={isLoading}
+      hasMoreMarkings={hasMoreMarkings}
+      hasMoreCategories={hasMoreCategories}
+      isLoadingMore={isLoadingMore}
+      onLoadMore={loadMore}
       error={error}
       validationCallouts={constraintCallout}
       className={className}

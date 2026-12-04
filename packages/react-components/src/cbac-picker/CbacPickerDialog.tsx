@@ -49,6 +49,10 @@ export function CbacPickerDialog({
     userSatisfiesMarkings,
     disallowedMarkingIds,
     isLoading,
+    isLoadingMore,
+    hasMoreMarkings,
+    hasMoreCategories,
+    loadMore,
     error,
     toggle,
     dismiss,
@@ -111,6 +115,10 @@ export function CbacPickerDialog({
       submitDisabledReason={submitDisabledReason}
       validationCallouts={constraintCallout}
       isLoading={isLoading}
+      hasMoreMarkings={hasMoreMarkings}
+      hasMoreCategories={hasMoreCategories}
+      isLoadingMore={isLoadingMore}
+      onLoadMore={loadMore}
       error={error}
     />
   );
