@@ -24,6 +24,7 @@ import type {
   LockedActionTypeConstraint,
   LockedInterfaceSchema,
   LockedInterfaceType,
+  LockedLinkTypeConstraint,
   LockedParameterConstraint,
   LockedProperty,
   LockedTransition,
@@ -1017,6 +1018,18 @@ describe("validateOntologySchemaLockfile", () => {
           },
         }),
       },
+      {
+        name: "a required link type constraint",
+        unchanged: lockfile({
+          Person: {
+            schema: {
+              properties: { firstName: REQUIRED_STRING },
+              links: { "com.palantir.manager": { required: true } },
+            },
+            transitions: [],
+          },
+        }),
+      },
     ])("reports nothing about $name", ({ unchanged }) => {
       const result = validate(unchanged, unchanged);
       expect(result.breakingChanges).toEqual([]);
@@ -1401,6 +1414,90 @@ describe("validateOntologySchemaLockfile", () => {
           { code: "parameterNoLongerRequiredOnConcreteAction", ...where },
         ]);
       });
+    });
+  });
+
+  describe("link type constraints", () => {
+    const MANAGER = "com.palantir.manager";
+    const OPTIONAL: LockedLinkTypeConstraint = { required: false };
+    const REQUIRED: LockedLinkTypeConstraint = { required: true };
+    const where = {
+      interfaceApiName: "Person",
+      linkTypeConstraintApiName: MANAGER,
+    };
+
+    /** A single-interface lockfile whose interface declares the given links. */
+    function personLinked(
+      links: Record<string, LockedLinkTypeConstraint>,
+    ): OntologySchemaLockfile {
+      return lockfile({
+        Person: {
+          schema: {
+            properties: { firstName: REQUIRED_STRING },
+            ...(Object.keys(links).length > 0 && { links }),
+          },
+          transitions: [],
+        },
+      });
+    }
+
+    it("rejects making an existing link required without a migration", () => {
+      const result = validate(
+        personLinked({ [MANAGER]: OPTIONAL }),
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "linkTypeConstraintBecameRequired", ...where },
+      ]);
+    });
+
+    it("rejects adding a required link", () => {
+      const result = validate(
+        personLinked({}),
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "requiredLinkTypeConstraintAdded", ...where },
+      ]);
+    });
+
+    it("accepts adding an optional link", () => {
+      const result = validate(
+        personLinked({}),
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [],
+        warnings: [],
+      });
+    });
+
+    it("warns when a link stops being required", () => {
+      const result = validate(
+        personLinked({ [MANAGER]: REQUIRED }),
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([
+        { code: "linkTypeConstraintRequirementRelaxed", ...where },
+      ]);
+    });
+
+    it.each([
+      ["optional", OPTIONAL],
+      ["required", REQUIRED],
+    ] as const)("warns when a %s link is removed", (_name, link) => {
+      const result = validate(
+        personLinked({ [MANAGER]: link }),
+        personLinked({}),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([
+        { code: "linkTypeConstraintRemoved", ...where },
+      ]);
     });
   });
 
