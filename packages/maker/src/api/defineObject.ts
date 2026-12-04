@@ -183,7 +183,7 @@ export function defineObject(
     const locator = getResourceLocator(datasource.stream);
     collector.check(locator.type === "id", {
       code: "invalid_stream_locator",
-      message: "Expected a package-local stream id locator",
+      message: "Expected a stream id locator",
       path: ["datasources", index, "stream"],
     });
     if (locator.type === "id") {

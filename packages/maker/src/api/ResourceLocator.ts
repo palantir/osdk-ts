@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-/** Identifies a package-local resource or a named installation input. The consumer determines the resource type. */
+/** Identifies a resource by stable ID or a named installation input. The consumer determines the resource type. */
 export type ResourceLocator =
   | { readonly type: "apiName"; readonly apiName: string }
   | { readonly type: "id"; readonly id: string };

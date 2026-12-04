@@ -320,7 +320,7 @@ Omit `schema.fields` to infer columns from the bound object's non-derived, non-e
 
 If you supply `schema.fields`, map every non-derived, non-edit-only property, even when its column has the same name. Decimal fields require precision and scale. Struct mappings use `{ type: "struct", column, fields }`, with `fields` mapping backing field names to `{ apiName: objectStructFieldName }`. Edit-only properties have no column; you can also mark a mapping `{ type: "editOnly" }` explicitly.
 
-Passing a snapshot carries its declaration across ontology builds. Use `stream: { type: "id", id: "employee-updates" }` to reference a stream declared elsewhere in the same build, including a forward declaration. Omitting `stream` preserves the existing installation input named after the object type and does not create a stream. Managed streams cannot use `includeEmptyBackingDatasource`.
+Passing a snapshot carries its declaration across ontology builds. Use `stream: { type: "id", id: "employee-updates" }` to reference a stream declared elsewhere in the same build, including a forward declaration. Omitting `stream` preserves the existing installation input named after the object type and does not create a stream. Managed streams cannot use `includeEmptyBackingDatasource`. To consume a stream from a published ontology package without provisioning another copy, see [Share streams](./import.mdx#share-streams).
 
 ### Property security
 

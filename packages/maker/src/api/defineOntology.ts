@@ -59,7 +59,11 @@ import type { InterfaceImplementation } from "./object/InterfaceImplementation.j
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
-import { resetStreams, resolveStreams } from "./stream/defineStream.js";
+import {
+  resetStreams,
+  resolveStreams,
+  type ResolvedStreamDefinition,
+} from "./stream/defineStream.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
 
 // type -> apiName -> entity
@@ -137,10 +141,10 @@ export async function defineOntology(
   }
   const context = { ontology: ontologyDefinition, importedTypes };
   validateOntology(context);
-  resolveStreams(Object.values(ontologyDefinition.OBJECT_TYPE));
+  const streams = resolveStreams(Object.values(ontologyDefinition.OBJECT_TYPE));
   await beforeWrite?.(context);
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, streams);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -156,7 +160,12 @@ export async function defineOntology(
   return convertOntologyDefinition(ontologyDefinition, randomnessKey);
 }
 
-export function writeStaticObjects(outputDir: string): void {
+export function writeStaticObjects(
+  outputDir: string,
+  streams: readonly ResolvedStreamDefinition[] = resolveStreams(
+    Object.values(ontologyDefinition.OBJECT_TYPE),
+  ),
+): void {
   const codegenDir = path.resolve(outputDir, "codegen");
   const typeDirs = {
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "shared-property-types",
@@ -171,7 +180,7 @@ export function writeStaticObjects(outputDir: string): void {
     fs.mkdirSync(codegenDir, { recursive: true });
   }
 
-  Object.values(typeDirs).forEach((typeDirNameFromMap) => {
+  [...Object.values(typeDirs), "streams"].forEach((typeDirNameFromMap) => {
     const currentTypeDirPath = path.join(codegenDir, typeDirNameFromMap);
     if (fs.existsSync(currentTypeDirPath)) {
       fs.rmSync(currentTypeDirPath, { recursive: true, force: true });
@@ -180,6 +189,7 @@ export function writeStaticObjects(outputDir: string): void {
   });
 
   const topLevelExportStatements: string[] = [];
+  const exportedNames = new Set<string>();
 
   Object.entries(ontologyDefinition).forEach(
     ([ontologyTypeEnumKey, entities]) => {
@@ -226,6 +236,7 @@ export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFi
       );
 
       for (const entityModuleName of entityModuleNames) {
+        exportedNames.add(entityModuleName);
         topLevelExportStatements.push(
           `export { ${entityModuleName} } from "./codegen/${typeDirName}/${entityModuleName}.js";`,
         );
@@ -233,12 +244,36 @@ export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFi
     },
   );
 
-  if (topLevelExportStatements.length > 0) {
-    const mainIndexContent =
-      dependencyInjectionString() + topLevelExportStatements.join("\n") + "\n";
-    const mainIndexFilePath = path.join(outputDir, "index.ts");
-    fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
+  for (const stream of streams) {
+    // IDs may contain path separators or characters that are invalid in TypeScript identifiers.
+    const moduleName = camel(
+      `stream-${stream.id.replace(/[^A-Za-z0-9_$-]/gu, "-")}`,
+    );
+    if (exportedNames.has(moduleName)) {
+      throw new Error(
+        `Stream "${stream.id}" generates an export name "${moduleName}" that is already used`,
+      );
+    }
+    exportedNames.add(moduleName);
+    const { id, ...settings } = stream;
+    const snapshot = { locator: { type: "id", id }, ...settings };
+    fs.writeFileSync(
+      path.join(codegenDir, "streams", `${moduleName}.ts`),
+      `import { wrapWithProxy } from "@osdk/maker";
+import type { ResolvedStreamSnapshot } from "@osdk/maker";
+
+export const ${moduleName}: ResolvedStreamSnapshot = wrapWithProxy(${JSON.stringify(snapshot, null, 2)} satisfies ResolvedStreamSnapshot);
+`,
+    );
+    topLevelExportStatements.push(
+      `export { ${moduleName} } from "./codegen/streams/${moduleName}.js";`,
+    );
   }
+
+  const mainIndexContent =
+    dependencyInjectionString() + topLevelExportStatements.join("\n") + "\n";
+  const mainIndexFilePath = path.join(outputDir, "index.ts");
+  fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
 }
 
 export function buildDatasource(

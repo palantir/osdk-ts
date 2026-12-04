@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`stream codegen > exports stream-only packages with safe module names and removes stale exports on rebuild 1`] = `
+{
+  "codegen/streams/streamEventUpdates.ts": "import { wrapWithProxy } from "@osdk/maker";
+import type { ResolvedStreamSnapshot } from "@osdk/maker";
+
+export const streamEventUpdates: ResolvedStreamSnapshot = wrapWithProxy({
+  "locator": {
+    "type": "id",
+    "id": "../event-updates"
+  },
+  "apiName": "metadataOnly",
+  "schema": {
+    "fields": [
+      {
+        "name": "id",
+        "schema": {
+          "dataType": {
+            "type": "string"
+          },
+          "nullable": true
+        }
+      }
+    ]
+  }
+} satisfies ResolvedStreamSnapshot);
+",
+  "index.ts": "import { addDependency } from "@osdk/maker";
+// @ts-ignore
+addDependency("com.example", new URL(import.meta.url).pathname);
+export { streamEventUpdates } from "./codegen/streams/streamEventUpdates.js";
+",
+}
+`;

@@ -112,10 +112,15 @@ export {
 } from "./api/defineOntology.js";
 export { defineSharedPropertyType } from "./api/defineSpt.js";
 export { defineValueType } from "./api/defineValueType.js";
-export { defineStream, resolveStreams } from "./api/stream/defineStream.js";
+export {
+  defineStream,
+  getImportedStreams,
+  resolveStreams,
+} from "./api/stream/defineStream.js";
 export { convertStreamPropertyMappings } from "./api/stream/streamPropertyMapping.js";
 export type {
   ResolvedStreamDefinition,
+  ResolvedStreamSnapshot,
   StreamDefinition,
   StreamSnapshot,
 } from "./api/stream/defineStream.js";

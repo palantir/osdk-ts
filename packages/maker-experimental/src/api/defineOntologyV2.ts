@@ -29,6 +29,7 @@ import type {
 import {
   getFolderDefinitions,
   getImportedTypes,
+  getImportedStreams,
   getOntologyDefinition,
   importOntologyEntity,
   initializeOntologyState,
@@ -214,7 +215,7 @@ export async function defineOntologyV2(
     )
     .map(([apiName]) => apiName);
 
-  for (const stream of streams) {
+  for (const stream of [...streams, ...getImportedStreams()]) {
     const mappings = [
       {
         input: ReadableIdGenerator.getForStream(stream.id),
@@ -344,7 +345,7 @@ export async function defineOntologyV2(
   await beforeWrite?.(context);
 
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, streams);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);

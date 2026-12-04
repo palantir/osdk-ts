@@ -66,6 +66,11 @@ export type StreamSnapshot = Omit<NormalizedStreamDefinition, "id"> & {
   locator: Extract<ResourceLocator, { type: "id" }>;
 };
 
+/** A stream snapshot with the resolved schema required by published dependency exports. */
+export type ResolvedStreamSnapshot = StreamSnapshot & {
+  schema: CreateStreamRequest["schema"];
+};
+
 export interface ResolvedStreamDefinition extends Omit<
   NormalizedStreamDefinition,
   "schema"
@@ -74,6 +79,18 @@ export interface ResolvedStreamDefinition extends Omit<
 }
 
 const streamsRegister = new Map<string, NormalizedStreamDefinition>();
+const importedStreams = new Map<string, ResolvedStreamDefinition>();
+
+/** @internal */
+export function importStream(snapshot: ResolvedStreamSnapshot): void {
+  const { locator, ...settings } = snapshot;
+  importedStreams.set(locator.id, { id: locator.id, ...settings });
+}
+
+/** Streams accessed through published dependency exports, excluding locally provisioned streams. */
+export function getImportedStreams(): readonly ResolvedStreamDefinition[] {
+  return Array.from(importedStreams.values());
+}
 
 const AVRO_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const RESERVED_STREAM_FIELD_NAMES = new Set([
@@ -146,6 +163,7 @@ function streamDefinitionFromSnapshot(
 /** @internal */
 export function resetStreams(): void {
   streamsRegister.clear();
+  importedStreams.clear();
 }
 
 /** Resolves schemas after all object definitions are registered, without mutating snapshots. */
@@ -170,7 +188,8 @@ export function resolveStreams(
       if ("locator" in stream) {
         // Snapshots can carry declarations across ontology state resets.
         const definition = streamDefinitionFromSnapshot(stream);
-        const existing = declarations.get(locator.id);
+        const existing =
+          declarations.get(locator.id) ?? importedStreams.get(locator.id);
         check(
           existing === undefined || isDeepStrictEqual(existing, definition),
           {
@@ -186,6 +205,14 @@ export function resolveStreams(
       bindings.set(locator.id, consumers);
     }
   }
+  for (const [id, definition] of importedStreams) {
+    check(!declarations.has(id), {
+      code: "conflicting_stream_definition",
+      message: `Stream "${id}" is both declared locally and imported from a dependency`,
+      path: ["streams", id],
+    });
+    declarations.set(id, definition);
+  }
   for (const id of bindings.keys()) {
     check(declarations.has(id), {
       code: "undefined_stream",
@@ -197,12 +224,14 @@ export function resolveStreams(
   }
   const resolved: ResolvedStreamDefinition[] = [];
   for (const [id, definition] of declarations) {
-    check(!apiNames.has(definition.apiName), {
-      code: "duplicate_stream_api_name",
-      message: `Stream API name "${definition.apiName}" is already used`,
-      path: ["streams", id, "apiName"],
-    });
-    apiNames.add(definition.apiName);
+    if (!importedStreams.has(id)) {
+      check(!apiNames.has(definition.apiName), {
+        code: "duplicate_stream_api_name",
+        message: `Stream API name "${definition.apiName}" is already used`,
+        path: ["streams", id, "apiName"],
+      });
+      apiNames.add(definition.apiName);
+    }
     const consumers = bindings.get(id) ?? [];
     check(consumers.length <= 1, {
       code: "shared_stream",
@@ -228,9 +257,13 @@ export function resolveStreams(
     };
     validateStreamSchema(schema, collector, ["streams", id, "schema"]);
     validateStreamColumns(id, fields, inferred ?? [], collector);
-    resolved.push({ ...definition, schema });
+    if (!importedStreams.has(id)) resolved.push({ ...definition, schema });
   }
-  validateStreamReadableIds(resolved, objects, collector);
+  validateStreamReadableIds(
+    [...resolved, ...importedStreams.values()],
+    objects,
+    collector,
+  );
   collector.throwIfAnyIssues();
   return resolved;
 }
@@ -323,7 +356,7 @@ export function validateStreamBindings(
     const declaration =
       "locator" in datasource.stream
         ? streamDefinitionFromSnapshot(datasource.stream)
-        : streamsRegister.get(locator.id);
+        : (streamsRegister.get(locator.id) ?? importedStreams.get(locator.id));
     if (declaration?.schema?.fields === undefined) continue;
     validateStreamColumns(
       locator.id,

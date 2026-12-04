@@ -628,7 +628,9 @@ Managed stream input and output shapes use the stable `id`. The optional `apiNam
 
 Stream and column readable IDs must not collide. For example, stream `column-orders-id` conflicts with column `id` of stream `orders`. Maker rejects these collisions before packaging; choose a different stable stream ID.
 
-Passing the snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Explicit stream references currently support only package-local IDs. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
+Passing a locally defined snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
+
+Generated packages include resolved stream exports under `codegen/streams` and re-export them from `index.ts`, with names such as `streamEventUpdates` for ID `event-updates`. Importing and using these exports downstream registers a product dependency instead of provisioning another stream. Published snapshots include resolved schema fields and therefore require explicit property mappings. See [sharing streams between projects](../../docs/content/%28docs%29/ontology-as-code/import.mdx#share-streams).
 
 Omitting `schema` (or `schema.fields`) derives the schema from that object's properties backed by the stream. Column names default to property API names, and `nullability.noNulls` determines stream column nullability.
 
