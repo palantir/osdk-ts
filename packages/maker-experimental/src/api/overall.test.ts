@@ -1817,6 +1817,13 @@ describe("Experimental Test Suite", () => {
         });
 
         const knownIds = result.ontologyIr.ontology.knownIdentifiers;
+        // Only the local team contributes a dataset and its two columns.
+        expect
+          .soft(Object.keys(knownIds.datasources))
+          .toHaveLength(reference === "linked" ? 1 : 0);
+        expect(Object.keys(knownIds.datasourceColumns)).toHaveLength(
+          reference === "linked" ? 2 : 0,
+        );
         const expectedObjectIds = ["external-employee", "external-office"];
         if (reference === "linked") {
           expectedObjectIds.push("com-palantir-team");
