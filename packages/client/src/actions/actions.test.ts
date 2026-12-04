@@ -34,13 +34,14 @@ import {
   actionTakesDecimal,
   actionTakesMedia,
   addGeoshape,
+  BarInterface,
   createFooInterface,
   createOffice,
   createStructPerson,
   deleteBarInterface,
   deleteFooInterface,
   Employee,
-  FooInterface,
+  type FooInterface,
   moveOffice,
   promoteEmployee,
 } from "@osdk/client.test.ontology";
@@ -506,7 +507,7 @@ describe.each([
     expect(result).toBeUndefined();
   });
 
-  it("serializes geotime reference and interface object set parameters", async () => {
+  it("serializes geotime references and pivoted interface object sets", async () => {
     interface RecordTrack extends ActionDefinition {
       __DefinitionMetadata?: Omit<ActionMetadata, "parameters"> & {
         parameters: {
@@ -561,15 +562,15 @@ describe.each([
       };
       await action.applyAction({
         reference,
-        targets: client(FooInterface).where({ fooSpt: "Steve" }),
+        targets: client(BarInterface).pivotTo("toFoo"),
       });
       expect(requestBody).toMatchObject({
         parameters: {
           reference,
           targets: {
-            type: "filter",
-            objectSet: { type: "interfaceBase", interfaceType: "FooInterface" },
-            where: { type: "eq", field: "fooSpt", value: "Steve" },
+            type: "interfaceLinkSearchAround",
+            objectSet: { type: "interfaceBase", interfaceType: "BarInterface" },
+            interfaceLink: "toFoo",
           },
         },
       });
