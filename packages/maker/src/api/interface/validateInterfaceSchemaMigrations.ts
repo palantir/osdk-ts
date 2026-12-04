@@ -208,6 +208,10 @@ function validateInstruction(
       );
       return;
     }
+    case "addRequiredLinkTypeConstraint":
+      // link type constraints aren't defined by defineInterface, so these are checked post-facto
+      // once the ontology is fully-defined
+      return;
     case "addRequiredActionTypeConstraint":
       // action type constraints aren't defined by defineInterface, so these are checked post-facto
       // once the ontology is fully-defined
@@ -317,6 +321,10 @@ function getClaims(
   switch (instruction.type) {
     case "addRequiredProperty":
       return [`property:${instruction.property}`];
+    case "addRequiredLinkTypeConstraint":
+      return [
+        `linkTypeConstraint:${addNamespaceIfNone(instruction.linkTypeConstraint)}`,
+      ];
     case "addRequiredActionTypeConstraint":
       return [
         `actionTypeConstraint:${addNamespaceIfNone(instruction.actionTypeConstraint)}`,
