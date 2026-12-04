@@ -633,6 +633,13 @@ describe(validateAction, () => {
         where: { type: "and", value: [] },
       }).result,
     ).toBe("VALID");
+    expect(
+      validate(dataType, {
+        type: "interfaceLinkSearchAround",
+        objectSet: { type: "interfaceBase", interfaceType: "Flights" },
+        interfaceLink: "aircraft",
+      }).result,
+    ).toBe("VALID");
     expect(validate(dataType, { type: "notAnObjectSet" }).result).toBe(
       "INVALID",
     );
