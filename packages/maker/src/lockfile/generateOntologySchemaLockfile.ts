@@ -341,9 +341,10 @@ function lockInstruction(
         ),
       };
     case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        `${instruction.type} schema migrations are not yet supported in the lockfile.`,
-      );
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        linkTypeConstraint: addNamespaceIfNone(instruction.linkTypeConstraint),
+      };
     case "replace":
       return {
         type: "replace",

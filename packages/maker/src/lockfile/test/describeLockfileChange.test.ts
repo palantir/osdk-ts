@@ -438,6 +438,66 @@ describe("describeBreakingChange", () => {
       expect(message).not.toContain("com.example.manager");
     });
 
+    const requireManager: LockedInstruction = {
+      type: "addRequiredLinkTypeConstraint",
+      linkTypeConstraint: "com.example.manager",
+    };
+
+    it.each([
+      [
+        "was removed",
+        undefined,
+        'Instead, link type constraint "manager" was removed from the interface.',
+      ],
+      [
+        "drifted",
+        { required: true },
+        'Instead, "manager" is `required: true`.',
+      ],
+    ] as const)(
+      "explains an ambiguous disappearance where the target link %s",
+      (_name, next, drift) => {
+        const message = ambiguous(
+          [requireManager],
+          [
+            {
+              kind: "linkTypeConstraint",
+              apiName: "com.example.manager",
+              previous: { required: false },
+              next,
+            },
+          ],
+        );
+        expect(message).toContain(drift);
+        expect(message).toContain(
+          'To finalize it, set "manager" to `required: true`.',
+        );
+        expect(message).toContain(
+          'To delete it, leave "manager" exactly as the lockfile records it.',
+        );
+        expect(message).not.toContain("com.example.manager");
+      },
+    );
+
+    it("names the target link of a changed instruction as authored", () => {
+      const message = describeBreakingChange({
+        code: "instructionsChanged",
+        interfaceApiName: "Person",
+        transitionId: "requireManager",
+        previousInstructions: [requireManager],
+        nextInstructions: [
+          {
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint: "com.example.employer",
+          },
+        ],
+      });
+      expect(message).toContain(
+        'from [addRequiredLinkTypeConstraint("manager")] to ' +
+          '[addRequiredLinkTypeConstraint("employer")]',
+      );
+    });
+
     it("points out that a link is required unless declared otherwise", () => {
       expect(
         describeBreakingChange({

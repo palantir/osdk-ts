@@ -748,6 +748,45 @@ describe("link type constraints", () => {
     ]);
   });
 
+  it("records an addRequiredLinkTypeConstraint instruction by fully-qualified api name", () => {
+    const person = defineInterface({
+      apiName: "Person",
+      schemaMigrations: {
+        transitions: [
+          {
+            id: "requireManager",
+            title: "Require manager",
+            gracePeriod: { type: "afterInstall", days: 30 },
+            instructions: [
+              {
+                type: "addRequiredLinkTypeConstraint",
+                linkTypeConstraint: "manager",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    link(person, "manager", false);
+
+    expect(
+      generateOntologySchemaLockfile(definedContext()).interfaces[
+        "com.palantir.Person"
+      ].transitions,
+    ).toEqual([
+      {
+        id: "requireManager",
+        gracePeriod: { type: "afterInstall", days: 30 },
+        instructions: [
+          {
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint: "com.palantir.manager",
+          },
+        ],
+      },
+    ]);
+  });
+
   it("omits links for an interface that declares none", () => {
     defineInterface({
       apiName: "Person",

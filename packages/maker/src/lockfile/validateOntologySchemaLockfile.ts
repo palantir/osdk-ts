@@ -30,6 +30,7 @@ import type {
   LockedInstruction,
   LockedInterfaceSchema,
   LockedInterfaceType,
+  LockedLinkTypeConstraint,
   LockedProperty,
   LockedPropertyType,
   LockedTransition,
@@ -80,7 +81,18 @@ export interface TargetActionTypeConstraintState {
   next: LockedActionTypeConstraint | undefined;
 }
 
-export type TargetState = TargetPropertyState | TargetActionTypeConstraintState;
+/** A link type constraint a transition targets, as the lockfile records it and as the source now declares it. */
+export interface TargetLinkTypeConstraintState {
+  kind: "linkTypeConstraint";
+  apiName: string;
+  previous: LockedLinkTypeConstraint | undefined;
+  next: LockedLinkTypeConstraint | undefined;
+}
+
+export type TargetState =
+  | TargetPropertyState
+  | TargetLinkTypeConstraintState
+  | TargetActionTypeConstraintState;
 
 /** A change that would be rejected at installation-time, in machine-readable form. */
 export type LockfileBreakingChange =
@@ -411,6 +423,9 @@ function validateInterface(
           case "property":
             accountedFor.properties.add(authoredKeyOf(element.apiName));
             break;
+          case "linkTypeConstraint":
+            accountedFor.linkTypeConstraints.add(element.apiName);
+            break;
           case "actionTypeConstraint":
             accountedFor.actionTypeConstraints.add(element.apiName);
             break;
@@ -470,7 +485,7 @@ interface AccountedFor {
   properties: Set<string>;
   /** Fully-qualified api names. */
   actionTypeConstraints: Set<string>;
-  /** Fully-qualified api names. No instruction targets a link type constraint yet. */
+  /** Fully-qualified api names. */
   linkTypeConstraints: Set<string>;
 }
 
@@ -727,6 +742,15 @@ function classifyDisappearance(
             ...element,
             previous: own(previousSchema.properties, element.apiName),
             next: own(nextSchema.properties, element.apiName),
+          };
+        case "linkTypeConstraint":
+          return {
+            ...element,
+            previous: own(
+              linkTypeConstraintsOf(previousSchema),
+              element.apiName,
+            ),
+            next: own(linkTypeConstraintsOf(nextSchema), element.apiName),
           };
         case "actionTypeConstraint":
           return {

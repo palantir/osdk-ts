@@ -102,6 +102,73 @@ describe("applyTransition", () => {
     });
   });
 
+  describe("addRequiredLinkTypeConstraint", () => {
+    const requireManager: LockedTransition = {
+      id: "requireManager",
+      gracePeriod: { type: "afterInstall", days: 30 },
+      instructions: [
+        {
+          type: "addRequiredLinkTypeConstraint",
+          linkTypeConstraint: "com.example.manager",
+        },
+      ],
+    };
+
+    function withManager(required: boolean): LockedInterfaceSchema {
+      return {
+        ...previousSchema,
+        links: {
+          "com.example.employer": { required: true },
+          "com.example.manager": { required },
+        },
+      };
+    }
+
+    it("leaves the target link optional when applied leniently", () => {
+      expect(
+        applyTransition(requireManager, withManager(false), "lenient"),
+      ).toStrictEqual({
+        schema: withManager(false),
+        touched: [
+          { kind: "linkTypeConstraint", apiName: "com.example.manager" },
+        ],
+      });
+    });
+
+    it("requires the target link when applied strictly", () => {
+      expect(
+        applyTransition(requireManager, withManager(false), "strict")?.schema,
+      ).toStrictEqual(withManager(true));
+    });
+
+    it("is inapplicable to a schema missing the target link", () => {
+      expect(
+        applyTransition(requireManager, previousSchema, "strict"),
+      ).toBeUndefined();
+      expect(
+        applyTransition(requireManager, previousSchema, "lenient"),
+      ).toBeUndefined();
+    });
+
+    it("reproduces only the mode matching whether the link is required", () => {
+      const strict = applyTransition(
+        requireManager,
+        withManager(false),
+        "strict",
+      );
+      const lenient = applyTransition(
+        requireManager,
+        withManager(false),
+        "lenient",
+      );
+
+      expect(reproduces(strict, withManager(true))).toBe(true);
+      expect(reproduces(strict, withManager(false))).toBe(false);
+      expect(reproduces(lenient, withManager(false))).toBe(true);
+      expect(reproduces(lenient, withManager(true))).toBe(false);
+    });
+  });
+
   describe("addRequiredActionTypeConstraint", () => {
     const requireSendEmail: LockedTransition = {
       id: "requireSendEmail",
