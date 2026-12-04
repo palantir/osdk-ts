@@ -29,6 +29,34 @@ export namespace ObjectSetSubscription {
     R extends boolean = false,
   > {
     /**
+     * Experimental. Shared WebSocket lifecycle notifications. They describe the
+     * transport only, not subscription readiness or data freshness.
+     */
+    readonly __websocketLifecycleCbs?: {
+      /**
+       * The shared socket emitted a close event. A replacement may already be open.
+       */
+      readonly onClose?: (event: {
+        readonly code: number;
+        readonly reason: string;
+        readonly wasClean: boolean;
+      }) => void;
+
+      /** The shared socket emitted an error. Details depend on the transport. */
+      readonly onError?: (event: {
+        readonly error?: unknown;
+        readonly message?: string;
+        readonly type: string;
+      }) => void;
+
+      /**
+       * The shared socket opened, including after a reconnect. Not replayed for
+       * subscriptions created while the socket is already open.
+       */
+      readonly onOpen?: () => void;
+    };
+
+    /**
      * Specific objects have changed and can be immediately updated
      */
     onChange?: (objectUpdate: ObjectUpdate<O, P, R>) => void;
