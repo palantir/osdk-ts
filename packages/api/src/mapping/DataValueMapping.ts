@@ -15,11 +15,9 @@
  */
 
 import type { Attachment, AttachmentUpload } from "../object/Attachment.js";
+import type { GeotimeSeriesReference } from "../object/GeotimeSeriesReference.js";
 import type { Media, MediaReference, MediaUpload } from "../object/Media.js";
-import type {
-  GeotimeSeriesReference,
-  TimeSeriesReference,
-} from "../timeseries/timeseries.js";
+import type { TimeSeriesReference } from "../timeseries/timeseries.js";
 
 /**
  * Map from the DataValue type to the typescript type that we return

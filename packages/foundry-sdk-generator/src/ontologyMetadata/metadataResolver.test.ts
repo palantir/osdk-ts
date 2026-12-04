@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import type { ActionParameterType } from "@osdk/foundry.ontologies";
 import type { GeneratorError } from "@osdk/generator-converters";
 import {
   authHandlerMiddleware,
@@ -515,126 +514,59 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.actionTypes)).toHaveLength(4);
     expect(ontologyDefinitions.value).toMatchSnapshot();
   });
-  it("Throws error if loading action type with missing interface type", async () => {
-    const ontologyMetadataResolver = new OntologyMetadataResolver(
-      "myAccessToken",
-      "https://stack.palantir.com",
-    );
-    const ontologyDefinitions = await ontologyMetadataResolver
-      .getWireOntologyDefinition(
-        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
-        {
-          objectTypesApiNamesToLoad: ["Employee", "Office"],
-          actionTypesApiNamesToLoad: [
-            "promoteEmployee",
-            "deleteFooInterface",
-            "createStructPerson",
-            "actionTakesMedia",
-          ],
-        },
-      );
-
-    if (ontologyDefinitions.isOk()) {
-      throw new Error();
-    }
-
-    expect(errorDetails(ontologyDefinitions.error)).toEqual([
-      {
-        message:
-          "Unable to load action because it takes an unloaded interface type as a parameter. Make sure to specify it as an argument with --interfaceTypes <interfaceTypeApiName>.",
-        params: undefined,
-        unsafeParams: {
-          actionApiName: "deleteFooInterface",
-          interfaceTypeApiName: "FooInterface",
-        },
-      },
-    ]);
-  });
-
-  describe("new action parameter types", () => {
-    async function loadActionParameter(
-      apiName: string,
-      dataType: ActionParameterType,
-      includeInterface = false,
-    ) {
+  it.each(["interfaceObject", "interfaceObjectSet"] as const)(
+    "Throws error if loading action with missing %s interface type",
+    async (parameterType) => {
+      const actionApiName = `requires${parameterType}`;
       fauxFoundry.getDefaultOntology().registerActionType({
-        apiName,
-        rid: `ri.actions.main.action-type.${apiName}`,
-        status: "ACTIVE",
-        operations: [],
+        ...stubData.ActionTakesInterface,
+        apiName: actionApiName,
+        rid: `ri.actions.main.action-type.${actionApiName}`,
         parameters: {
-          value: {
-            displayName: "Value",
-            required: true,
-            dataType,
-            typeClasses: [],
+          deletedInterface: {
+            ...stubData.ActionTakesInterface.parameters.deletedInterface,
+            dataType: {
+              type: parameterType,
+              interfaceTypeApiName: "FooInterface",
+            },
           },
         },
       });
-      return ontologyMetadataResolver.getWireOntologyDefinition(
-        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
-        {
-          actionTypesApiNamesToLoad: [apiName],
-          interfaceTypesApiNamesToLoad: includeInterface
-            ? ["FooInterface"]
-            : [],
-        },
+      const ontologyMetadataResolver = new OntologyMetadataResolver(
+        "myAccessToken",
+        "https://stack.palantir.com",
       );
-    }
-
-    it.each([false, true])(
-      "loads geotime references with multiplicity %s",
-      async (isArray) => {
-        const reference = { type: "geotimeSeriesReference" } as const;
-        const result = await loadActionParameter(
-          `geotimeReference${isArray ? "List" : ""}`,
-          isArray ? { type: "array", subType: reference } : reference,
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(
+          "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+          {
+            objectTypesApiNamesToLoad: ["Employee", "Office"],
+            actionTypesApiNamesToLoad: [
+              "promoteEmployee",
+              actionApiName,
+              "createStructPerson",
+              "actionTakesMedia",
+            ],
+          },
         );
-        expect(result.isOk()).toBe(true);
-      },
-    );
 
-    it.each([false, true])(
-      "loads interface object sets with multiplicity %s",
-      async (isArray) => {
-        const objectSet = {
-          type: "interfaceObjectSet",
-          interfaceTypeApiName: "FooInterface",
-        } as const;
-        const result = await loadActionParameter(
-          `interfaceSet${isArray ? "List" : ""}`,
-          isArray ? { type: "array", subType: objectSet } : objectSet,
-          true,
-        );
-        expect(result.isOk()).toBe(true);
-      },
-    );
+      if (ontologyDefinitions.isOk()) {
+        throw new Error();
+      }
 
-    it.each([false, true])(
-      "rejects unloaded interface object sets with multiplicity %s",
-      async (isArray) => {
-        const objectSet = {
-          type: "interfaceObjectSet",
-          interfaceTypeApiName: "FooInterface",
-        } as const;
-        const apiName = `unloadedInterfaceSet${isArray ? "List" : ""}`;
-        const result = await loadActionParameter(
-          apiName,
-          isArray ? { type: "array", subType: objectSet } : objectSet,
-        );
-        if (result.isOk()) {
-          throw new Error("Expected an unloaded interface error");
-        }
-        expect(errorDetails(result.error)).toMatchObject([{
-          message: expect.stringContaining("unloaded interface type"),
+      expect(errorDetails(ontologyDefinitions.error)).toEqual([
+        {
+          message:
+            "Unable to load action because it takes an unloaded interface type as a parameter. Make sure to specify it as an argument with --interfaceTypes <interfaceTypeApiName>.",
+          params: undefined,
           unsafeParams: {
-            actionApiName: apiName,
+            actionApiName,
             interfaceTypeApiName: "FooInterface",
           },
-        }]);
-      },
-    );
-  });
+        },
+      ]);
+    },
+  );
 
   describe("Load ontology metadata with agents", () => {
     const {

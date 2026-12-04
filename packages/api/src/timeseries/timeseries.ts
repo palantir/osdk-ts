@@ -212,12 +212,3 @@ export type TimeSeriesReference =
       $seriesId?: never;
       $syncRid?: never;
     };
-
-/**
- * A reference to a geotime series, used as the value of a
- * `geotimeSeriesReference` Action parameter.
- */
-export interface GeotimeSeriesReference {
-  geotimeSeriesId: string;
-  geotimeSeriesIntegrationRid: string;
-}
