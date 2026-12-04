@@ -27,6 +27,7 @@ export interface BatchContext {
     k: K,
     v: Entry<K>["value"],
     status: Entry<K>["status"],
+    error?: Error,
   ) => Entry<K>;
 
   read: <K extends KnownCacheKey>(k: K) => Entry<K> | undefined;

@@ -16,12 +16,19 @@
 
 import type { ObjectSet } from "@osdk/api";
 import { Employee, Office } from "@osdk/client.test.ontology";
-import { FauxFoundry, ontologies, startNodeApiServer } from "@osdk/shared.test";
+import type { SetupServer } from "@osdk/shared.test";
+import {
+  FauxFoundry,
+  msw,
+  ontologies,
+  startNodeApiServer,
+} from "@osdk/shared.test";
 import { beforeAll, beforeEach, describe, expect, it, vitest } from "vitest";
 
 import type { Client } from "../../../Client.js";
 import { createClient } from "../../../createClient.js";
 import type { ObjectHolder } from "../../../object/convertWireToOsdkObjects/ObjectHolder.js";
+import type { ObjectSetPayload } from "../../ObjectSetPayload.js";
 import {
   createObservableClient,
   type ObservableClient,
@@ -33,9 +40,11 @@ import type { ObjectCacheKey } from "../object/ObjectCacheKey.js";
 import { createOptimisticId } from "../OptimisticId.js";
 import { Store } from "../Store.js";
 import { createDefer, mockObserver, waitForPayload } from "../testUtils.js";
+import type { ObjectSetQueryOptions } from "./ObjectSetQueryOptions.js";
 
 describe("ObjectSetQuery cache reconciliation", () => {
   let client: Client;
+  let apiServer: SetupServer;
   let store: Store;
   let fauxFoundry: FauxFoundry;
   const defer = createDefer();
@@ -46,6 +55,7 @@ describe("ObjectSetQuery cache reconciliation", () => {
       createClient,
     );
     client = testSetup.client;
+    apiServer = testSetup.apiServer;
     fauxFoundry = testSetup.fauxFoundry;
 
     const fauxOntology = testSetup.fauxFoundry.getDefaultOntology();
@@ -57,6 +67,7 @@ describe("ObjectSetQuery cache reconciliation", () => {
   });
 
   beforeEach(() => {
+    apiServer.resetHandlers();
     store = new Store(client);
   });
 
@@ -386,6 +397,99 @@ describe("ObjectSetQuery cache reconciliation", () => {
     expect(store.getValue(query.cacheKey)).toMatchObject({
       status: "loading",
       value: { data: [] },
+    });
+  });
+
+  it("recovers a failed object set fetch for current and new subscribers", async () => {
+    setupEmployees();
+    const options: ObjectSetQueryOptions = { baseObjectSet: client(Employee) };
+
+    const first = mockObserver<ObjectSetPayload>();
+    const firstSubscription = store.objectSets.observe(options, first);
+    defer(firstSubscription);
+
+    // First fetch loaded successfully
+    await waitForPayload(first, (payload) => payload.status === "loaded");
+
+    // Second fetch errors
+    apiServer.use(
+      msw.http.post("*/loadObjects", () =>
+        msw.HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    await firstSubscription.query.revalidate(true);
+    const failed = await waitForPayload(
+      first,
+      (payload) => payload.status === "error",
+    );
+    expect(failed.error).toBeInstanceOf(Error);
+    expect(failed.error).toHaveProperty("statusCode", 500);
+    expect(store.getValue(firstSubscription.query.cacheKey)?.error).toBe(
+      failed.error,
+    );
+    // A terminal error would close the shared stream and block later refetch results.
+    expect(first.error).not.toHaveBeenCalled();
+
+    // Third fetch should be successful and the query should recover
+    apiServer.resetHandlers();
+    const retry = firstSubscription.query.revalidate(true);
+    const loading = await waitForPayload(
+      first,
+      (payload) =>
+        payload.status === "loading" && payload.error === failed.error,
+    );
+    expect(loading.error).toBe(failed.error);
+    await retry;
+    const recovered = await waitForPayload(
+      first,
+      (payload) => payload.status === "loaded",
+    );
+    expect(recovered.resolvedList).toHaveLength(3);
+    expect(recovered.error).toBeUndefined();
+    expect(
+      store.getValue(firstSubscription.query.cacheKey)?.error,
+    ).toBeUndefined();
+
+    const second = mockObserver<ObjectSetPayload>();
+    defer(store.objectSets.observe(options, second));
+    const shared = await waitForPayload(
+      second,
+      (payload) => payload.status === "loaded",
+    );
+    expect(shared.resolvedList).toHaveLength(3);
+  });
+
+  it("normalizes a non-Error fetch rejection in the payload", async () => {
+    const baseObjectSet = client(Employee);
+    vitest
+      .spyOn(baseObjectSet, "fetchPage")
+      .mockRejectedValueOnce("fetch failed");
+    const observer = mockObserver<ObjectSetPayload>();
+    defer(store.objectSets.observe({ baseObjectSet }, observer));
+
+    const failed = await waitForPayload(
+      observer,
+      (payload) => payload.status === "error",
+    );
+    expect(failed.error).toBeInstanceOf(Error);
+    expect(failed.error?.message).toBe("fetch failed");
+    expect(observer.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps a fetch error during an in-memory loading update", () => {
+    const query = store.objectSets.getQuery({
+      baseObjectSet: client(Employee),
+    });
+    const fetchError = new Error("fetch failed");
+
+    store.batch({}, (batch) => {
+      query.writeToStore({ data: [] }, "error", batch, fetchError);
+      query._updateList([], "loading", batch, { type: "clientOrdered" });
+    });
+
+    expect(store.getValue(query.cacheKey)).toMatchObject({
+      status: "loading",
+      error: fetchError,
     });
   });
 });

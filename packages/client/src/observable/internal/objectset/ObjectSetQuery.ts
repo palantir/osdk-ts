@@ -275,18 +275,12 @@ export class ObjectSetQuery extends BaseListQuery<
 
   protected handleFetchError(
     error: unknown,
-    _status: Status,
+    status: Status,
     batch: BatchContext,
   ): Entry<ObjectSetCacheKey> {
     this.logger?.error("error", error);
-    this.store.subjects.get(this.cacheKey).error(error);
 
-    const existingTotalCount = batch.read(this.cacheKey)?.value?.totalCount;
-    return this.writeToStore(
-      { data: [], totalCount: existingTotalCount },
-      "error",
-      batch,
-    );
+    return super.handleFetchError(error, status, batch);
   }
 
   registerStreamUpdates(sub: Subscription): void {
@@ -492,6 +486,7 @@ export class ObjectSetQuery extends BaseListQuery<
       fetchMore: this.fetchMore,
       hasMore: this.nextPageToken != null,
       status: params.status,
+      ...(params.error === undefined ? {} : { error: params.error }),
       lastUpdated: params.lastUpdated,
       objectSet: this.#composedObjectSet,
       totalCount: params.totalCount,

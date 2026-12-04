@@ -167,7 +167,7 @@ export class Layers {
         }
       },
       optimisticWrite: !!optimisticId,
-      write: (cacheKey, value, status) => {
+      write: (cacheKey, value, status, error) => {
         const oldTopValue = this.#topLayer.get(cacheKey);
 
         if (optimisticId) batchContext.createLayerIfNeeded();
@@ -178,6 +178,7 @@ export class Layers {
           value,
           lastUpdated: Date.now(),
           status,
+          ...(error === undefined ? {} : { error }),
         };
 
         writeLayer.set(cacheKey, newValue);

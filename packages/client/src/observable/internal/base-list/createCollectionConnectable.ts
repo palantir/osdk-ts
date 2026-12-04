@@ -71,6 +71,7 @@ export function createCollectionConnectable<K extends CollectionCacheKey, P>(
             resolvedData,
             isOptimistic: of(listEntry.isOptimistic),
             status: of(listEntry.status),
+            error: of(listEntry.error),
             lastUpdated: of(listEntry.lastUpdated),
             totalCount: of(listEntry?.value?.totalCount),
           }).pipe(
@@ -81,6 +82,7 @@ export function createCollectionConnectable<K extends CollectionCacheKey, P>(
                 ),
                 isOptimistic: params.isOptimistic,
                 status: params.status,
+                error: params.error,
                 lastUpdated: params.lastUpdated,
                 totalCount: params.totalCount,
               }),
