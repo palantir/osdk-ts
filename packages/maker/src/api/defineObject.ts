@@ -208,7 +208,7 @@ export function defineObject(
   });
 
   const baseDatasources = (objectDef.datasources ?? []).filter((ds) =>
-    ["dataset", "stream", "restrictedView"].includes(ds.type),
+    ["dataset", "stream", "restrictedView", "direct"].includes(ds.type),
   );
   collector.check(
     baseDatasources.length <= 1,
@@ -219,6 +219,34 @@ export function defineObject(
   const derivedDatasources = (objectDef.datasources ?? []).filter(
     (ds) => ds.type === "derived",
   );
+  for (const [index, datasource] of (objectDef.datasources ?? []).entries()) {
+    if (
+      datasource.type === "derived" ||
+      datasource.type === "stream" ||
+      datasource.conflictResolution?.type !== "mostRecentValue"
+    )
+      continue;
+    const { timestampPropertyApiName } = datasource.conflictResolution;
+    const property = objectDef.properties?.[timestampPropertyApiName];
+    collector.check(
+      property?.type === "timestamp" &&
+        !property.array &&
+        !property.editOnly &&
+        !derivedDatasources.some((derived) =>
+          Object.hasOwn(derived.propertyMapping, timestampPropertyApiName),
+        ),
+      {
+        code: "validation_error",
+        message: `Object "${objectDef.apiName}" conflictResolution property "${timestampPropertyApiName}" must be a scalar timestamp backed by this datasource.`,
+        path: [
+          "datasources",
+          index,
+          "conflictResolution",
+          "timestampPropertyApiName",
+        ],
+      },
+    );
+  }
   if (derivedDatasources.length > 0) {
     derivedDatasources.forEach((ds) =>
       validateDerivedDatasource(objectDef, apiName, ds, collector),

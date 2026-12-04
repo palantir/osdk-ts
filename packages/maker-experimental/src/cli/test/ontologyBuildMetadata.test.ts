@@ -19,7 +19,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { OntologyIrToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
+import {
+  OntologyBlockDataToFullMetadataConverter,
+  OntologyIrToFullMetadataConverter,
+} from "@osdk/generator-converters.ontologyir";
 import {
   defineCreateObjectAction,
   defineInterface,
@@ -176,6 +179,96 @@ describe("maker-experimental CLI native imported build metadata", () => {
     const contents = await fs.readFile(snapshotPath, "utf-8");
     await run(LOCAL_SOURCE);
     expect(await fs.readFile(snapshotPath, "utf-8")).toBe(contents);
+  });
+
+  it("accepts both import formats, preserving legacy presets and omitting product-import presets", async () => {
+    await run(
+      'import { object } from "./imports.js"; object.apiName;',
+      "--importedBlockDataOutput",
+      snapshotPath,
+    );
+    const cached =
+      OntologyBlockDataToFullMetadataConverter.getFullMetadataFromBlockData(
+        (await readSnapshot()).importedOntology,
+      );
+    const objectType = Object.values(cached.objectTypes)[0];
+    const rid = objectType.objectType.rid;
+    const ontologyRid = "ri.ontology.main.ontology.external";
+    const legacyFile = path.join(workDir, "ontology-full-metadata.json");
+    const productFile = path.join(workDir, "imports.json");
+    await fs.writeFile(
+      legacyFile,
+      JSON.stringify({
+        ...cached,
+        ontology: { ...cached.ontology, rid: ontologyRid },
+        objectTypeIdsByRid: { [rid]: "external-employee" },
+        resolvedShapePresetEntityRids: [rid],
+      }),
+    );
+    await fs.writeFile(
+      productFile,
+      JSON.stringify({
+        schemaVersion: 1,
+        importedEntities: [
+          {
+            source: { type: "external", rid },
+            metadata: {
+              type: "objectType",
+              objectType: { ...objectType, ontologyRid },
+            },
+          },
+        ],
+      }),
+    );
+
+    const legacy = await run(
+      "",
+      "--import-json",
+      legacyFile,
+      "--importedBlockDataOutput",
+      snapshotPath,
+    );
+    const legacySnapshot = await readSnapshot();
+    const legacyOntology = legacy.find(
+      (block) => block.block_identifier === "ontology",
+    )!;
+    expect(legacyOntology.input_presets).not.toEqual({});
+    expect(JSON.stringify(legacyOntology.input_presets)).toContain(
+      "external-employee",
+    );
+
+    const product = await run(
+      "",
+      "--import-json",
+      productFile,
+      "--importedBlockDataOutput",
+      snapshotPath,
+    );
+    const productOntology = product.find(
+      (block) => block.block_identifier === "ontology",
+    )!;
+    expect(productOntology).not.toHaveProperty("input_presets");
+    expect(productOntology.inputs).toEqual(legacyOntology.inputs);
+    expect(productOntology.outputs).toEqual(legacyOntology.outputs);
+    expect(await readSnapshot()).toEqual(legacySnapshot);
+  });
+
+  it("preserves as-code source imports with an empty product imports file and omits presets", async () => {
+    const importsFile = path.join(workDir, "imports.json");
+    await fs.writeFile(importsFile, JSON.stringify({ schemaVersion: 1 }));
+    const results = await run(
+      IMPORT_SOURCE,
+      "--import-json",
+      importsFile,
+      "--importedBlockDataOutput",
+      snapshotPath,
+    );
+    expect(
+      results.find((block) => block.block_identifier === "ontology"),
+    ).not.toHaveProperty("input_presets");
+    expect(
+      Object.values((await readSnapshot()).importedOntology.objectTypes),
+    ).toHaveLength(1);
   });
 
   it("preserves native definitions and separates direct, transitive, and value-type imports", async () => {

@@ -1,5 +1,52 @@
 # @osdk/client
 
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- 7123173: `applyAction` returns the value produced by a function-backed action as `{ returnValue }` (merged with edits when `$returnEdits` is set), and `ObservableClient.applyAction` types the `returnValue` of a single action. Return values are converted the same way as query results.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/shared.test@2.67.0
+  - @osdk/client.unstable@2.98.0
+
+## 2.97.0
+
+### Minor Changes
+
+- 07d9262: Require ws 8.23.0 or newer to fix CVE-2026-140009.
+- dbdad58: Restore the `withScenario` export from `@osdk/client/experimental` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/client.unstable@2.97.0
+- @osdk/generator-converters@2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 696bac6: Reuse the in-flight request when an observable query is refreshed from its loading callback.
+- 730df0d: Fire `onSuccessfulSubscription` only on the initial subscribe response, not on every heartbeat response, and ignore responses for subscriptions cancelled before the response arrived
+- 0bfdfd7: Share consistency keys across handles for the same agent session within a client, so a state read through one handle uses the key returned by a read or event sent through another.
+- 8ae7abf: Move scenario APIs to `@osdk/client`, rename `EXPERIMENTAL_ScenarioClient` to `ScenarioClient`, and rename `getEditedEntities`, `editedEntitiesAsyncIter`, and `EditedEntitiesPage` to `getEditedObjects`, `editedObjectsAsyncIter`, and `EditedObjectsPage`. Keep rebase, conflict methods, and the conflict page type in beta with an `EXPERIMENTAL_DO_NOT_USE_` prefix. Remove `getEditedLinkTypes`; use the `linkTypes` field from `getEditedEntityTypes()` instead.
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/shared.test@2.66.0
+
 ## 2.95.0
 
 ### Minor Changes

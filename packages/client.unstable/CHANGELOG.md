@@ -1,5 +1,15 @@
 # @osdk/client.unstable
 
+## 2.98.0
+
+## 2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 097e7d5: emit OntologySchemaMigrationInputs backfill candidates and markings inputs
+
 ## 2.95.0
 
 ### Minor Changes

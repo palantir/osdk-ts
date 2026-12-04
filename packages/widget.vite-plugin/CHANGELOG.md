@@ -1,5 +1,23 @@
 # @osdk/widget.vite-plugin
 
+## 3.98.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
+## 3.97.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
+## 3.96.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.96.0
+
 ## 3.95.0
 
 ### Patch Changes

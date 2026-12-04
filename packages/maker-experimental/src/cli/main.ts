@@ -25,6 +25,7 @@ import type {
 import {
   OntologyBlockDataToFullMetadataConverter,
   OntologyIrToFullMetadataConverter,
+  normalizeOntologyImports,
 } from "@osdk/generator-converters.ontologyir";
 import { PreviewOntologyIrConverter } from "@osdk/generator-converters.preview";
 import type { OntologyContext } from "@osdk/maker";
@@ -168,7 +169,7 @@ export default async function main(
       },
       "import-json": {
         describe:
-          "Path to imported ontology metadata produced by 'foundry import ontology'",
+          "Path to imports.json or legacy ontology metadata produced by 'foundry import ontology'",
         type: "string",
         coerce: path.resolve,
       },
@@ -252,12 +253,16 @@ export default async function main(
       DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME,
     );
 
-  const externalImportedMetadata =
+  const ontologyImports =
     commandLineOpts.importJson && fs.existsSync(commandLineOpts.importJson)
-      ? (JSON.parse(
-          await fs.promises.readFile(commandLineOpts.importJson, "utf-8"),
-        ) as ExternalImportedOntologyMetadata)
+      ? normalizeOntologyImports(
+          JSON.parse(
+            await fs.promises.readFile(commandLineOpts.importJson, "utf-8"),
+          ),
+        )
       : undefined;
+  const externalImportedMetadata: ExternalImportedOntologyMetadata | undefined =
+    ontologyImports?.metadata;
 
   let functionsIrFile;
   if (commandLineOpts.temporaryBlockDataFile) {
@@ -599,7 +604,11 @@ export default async function main(
     oci_block_data_metadata: undefined,
     maven_block_data_metadata: undefined,
     inputs: Object.fromEntries(shapes.inputShapes),
-    input_presets: Object.fromEntries(importedInputPresets),
+    // The CLI owns preset generation for product imports files.
+    input_presets:
+      ontologyImports?.format === "imports"
+        ? undefined
+        : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
     external_recommendations: getExternalRecommendations(

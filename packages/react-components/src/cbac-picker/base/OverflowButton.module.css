@@ -50,8 +50,8 @@
   max-height: var(--osdk-cbac-overflow-list-max-height);
   overflow-y: auto;
   padding: calc(var(--osdk-surface-spacing) * 0.5);
-  background: var(--osdk-surface-background-color-default);
+  background: var(--osdk-surface-background-color-default-rest);
   border: 1px solid var(--osdk-surface-border-color-default);
   border-radius: var(--osdk-surface-border-radius);
-  box-shadow: var(--osdk-surface-elevation-2);
+  box-shadow: var(--osdk-surface-shadow-2);
 }

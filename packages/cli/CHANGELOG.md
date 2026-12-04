@@ -1,5 +1,27 @@
 # @osdk/cli
 
+## 0.126.0
+
+### Minor Changes
+
+- de78e6b: Bump ajv from 8.13.0 to 8.18.0 to pick up the fix for CVE-2025-69873
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
+## 0.125.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
+## 0.124.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.96.0
+
 ## 0.123.0
 
 ### Patch Changes

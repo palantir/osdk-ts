@@ -1,5 +1,21 @@
 # @osdk/react-components
 
+## 0.75.0
+
+### Minor Changes
+
+- 498b172: Allow ActionForm `formFieldDefinitions` and `formContentDefinitions` to be `undefined`, so optional values can be forwarded directly
+- b19a5f6: Fix the CbacPicker overflow and banner popovers rendering without a background or shadow by pointing them at defined surface tokens
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/react@2.97.0
+  - @osdk/api@2.97.0
+
 ## 0.74.0
 
 ### Minor Changes
