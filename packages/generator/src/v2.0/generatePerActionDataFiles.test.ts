@@ -23,6 +23,25 @@ import { TodoWireOntology } from "../util/test/TodoWireOntology.js";
 import { generatePerActionDataFiles } from "./generatePerActionDataFiles.js";
 
 describe(generatePerActionDataFiles, () => {
+  async function generateActions(
+    actionTypes: Record<string, ActionTypeV2>,
+    interfaceTypes = TodoWireOntology.interfaceTypes,
+  ): Promise<Record<string, string>> {
+    const helper = createMockMinimalFiles();
+    await generatePerActionDataFiles({
+      fs: helper.minimalFiles,
+      outDir: "/foo",
+      ontology: enhanceOntology({
+        sanitized: { ...TodoWireOntology, actionTypes, interfaceTypes },
+        importExt: "",
+        externalObjects: new Map(),
+        externalInterfaces: new Map(),
+        externalSpts: new Map(),
+      }),
+    });
+    return helper.getFiles();
+  }
+
   it("guards against empty actions", async () => {
     const helper = createMockMinimalFiles();
     const BASE_PATH = "/foo";
@@ -68,6 +87,94 @@ describe(generatePerActionDataFiles, () => {
     );
   });
 
+  it.each([false, true])(
+    "imports namespaced interface object sets with multiplicity %s",
+    async (isArray) => {
+      const interfaceApiName = "com.example.SomeInterface";
+      const objectSet = {
+        type: "interfaceObjectSet",
+        interfaceTypeApiName: interfaceApiName,
+      } as const;
+      const action: ActionTypeV2 = {
+        ...TodoWireOntology.actionTypes.markTodoCompleted,
+        apiName: "updateTargets",
+        operations: [],
+        parameters: {
+          targets: {
+            displayName: "Targets",
+            typeClasses: [],
+            dataType: isArray
+              ? { type: "array", subType: objectSet }
+              : objectSet,
+            required: true,
+          },
+        },
+      };
+      const files = await generateActions({ updateTargets: action }, {
+        [interfaceApiName]: {
+          ...TodoWireOntology.interfaceTypes.SomeInterface,
+          apiName: interfaceApiName,
+        },
+      });
+      const source = files["/foo/ontology/actions/updateTargets.ts"];
+      expect(source).toContain(
+        "import type { SomeInterface } from '../interfaces/SomeInterface';",
+      );
+      expect(source).toContain(
+        "ActionMetadata.DataType.InterfaceObjectSet<SomeInterface>",
+      );
+      expect(source).toContain(
+        isArray
+          ? "readonly targets: ReadonlyArray<ActionParam.ObjectSetType<SomeInterface>>;"
+          : "readonly targets: ActionParam.ObjectSetType<SomeInterface>;",
+      );
+    },
+  );
+
+  it("generates geotime reference and geohash struct parameter signatures", async () => {
+    const parameter = TodoWireOntology.actionTypes.markTodoCompleted.parameters
+      .object;
+    const files = await generateActions({
+      recordLocation: {
+        ...TodoWireOntology.actionTypes.markTodoCompleted,
+        apiName: "recordLocation",
+        parameters: {
+          reference: {
+            ...parameter,
+            required: true,
+            dataType: { type: "geotimeSeriesReference" },
+          },
+          locations: {
+            ...parameter,
+            dataType: {
+              type: "struct",
+              fields: [
+                {
+                  name: "location",
+                  fieldType: { type: "geohash" },
+                  required: true,
+                },
+                {
+                  name: "destination",
+                  fieldType: { type: "geohash" },
+                  required: false,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+    const source = files["/foo/ontology/actions/recordLocation.ts"];
+    expect(source).toContain(
+      "readonly reference: ActionParam.PrimitiveType<'geotimeSeriesReference'>;",
+    );
+    expect(source).toContain("location: { type: 'geohash'; nullable: false }");
+    expect(source).toContain(
+      "destination: { type: 'geohash'; nullable: true }",
+    );
+  });
+
   describe("return values", () => {
     function actionReturning(
       apiName: string,
@@ -81,24 +188,6 @@ describe(generatePerActionDataFiles, () => {
         operations: [],
         returnType,
       };
-    }
-
-    async function generateActions(
-      actionTypes: Record<string, ActionTypeV2>,
-    ): Promise<Record<string, string>> {
-      const helper = createMockMinimalFiles();
-      await generatePerActionDataFiles({
-        fs: helper.minimalFiles,
-        outDir: "/foo",
-        ontology: enhanceOntology({
-          sanitized: { ...TodoWireOntology, actionTypes },
-          importExt: "",
-          externalObjects: new Map(),
-          externalInterfaces: new Map(),
-          externalSpts: new Map(),
-        }),
-      });
-      return helper.getFiles();
     }
 
     it("types applyAction with the action's return type", async () => {

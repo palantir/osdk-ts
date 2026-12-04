@@ -95,6 +95,7 @@ export type {
   FetchPageResult,
   SingleOsdkResult,
 } from "./object/FetchPageResult.js";
+export type { GeotimeSeriesReference } from "./object/GeotimeSeriesReference.js";
 export type {
   AffineTransform,
   AudioDecodeFormat,

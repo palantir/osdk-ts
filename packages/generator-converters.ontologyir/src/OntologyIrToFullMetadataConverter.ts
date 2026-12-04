@@ -302,6 +302,7 @@ export class OntologyIrToFullMetadataConverter {
       actionTypesFullMetadata: {},
       ontology: {
         apiName: "ontology",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         rid: `ri.00000`,
         displayName: "ontology",
         description: "",
@@ -1260,8 +1261,6 @@ export class OntologyIrToFullMetadataConverter {
             subType: { type: "geoshape" },
           };
           break;
-        // OSDK has no geotime series action parameter type. The Ontology API
-        // omits these parameters too, so the action stays usable without them.
         case "geotimeSeriesReference":
         case "geotimeSeriesReferenceList":
           continue;
