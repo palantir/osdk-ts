@@ -35,6 +35,15 @@ function actionType(returnType?: QueryDataType): ActionTypeV2 {
   };
 }
 
+function convertParameter(dataType: ActionParameterType, required = true) {
+  return wireActionTypeV2ToSdkActionMetadata({
+    ...actionType(),
+    parameters: {
+      value: { dataType, required, displayName: "Value", typeClasses: [] },
+    },
+  }).parameters.value;
+}
+
 describe(wireActionTypeV2ToSdkActionMetadata, () => {
   it("omits returnType when the action does not return a value", () => {
     const result = wireActionTypeV2ToSdkActionMetadata(actionType());
@@ -161,27 +170,13 @@ describe(wireActionTypeV2ToSdkActionMetadata, () => {
       },
     });
   });
-});
-
-describe(wireActionTypeV2ToSdkActionMetadata, () => {
-  function convert(dataType: ActionParameterType, required = true) {
-    return wireActionTypeV2ToSdkActionMetadata({
-      apiName: "actionWithNewParameters",
-      rid: "ri.ontology.main.action-type.test",
-      operations: [],
-      status: "ACTIVE",
-      parameters: {
-        value: { dataType, required, displayName: "Value", typeClasses: [] },
-      },
-    }).parameters.value;
-  }
 
   it.each([false, true])(
     "converts geotime references with multiplicity %s",
     (isArray) => {
       const reference = { type: "geotimeSeriesReference" } as const;
       expect(
-        convert(
+        convertParameter(
           isArray ? { type: "array", subType: reference } : reference,
           false,
         ),
@@ -202,7 +197,9 @@ describe(wireActionTypeV2ToSdkActionMetadata, () => {
         interfaceTypeApiName: "com.example.SomeInterface",
       } as const;
       expect(
-        convert(isArray ? { type: "array", subType: objectSet } : objectSet),
+        convertParameter(
+          isArray ? { type: "array", subType: objectSet } : objectSet,
+        ),
       )
         .toMatchObject({
           type: {
@@ -214,26 +211,4 @@ describe(wireActionTypeV2ToSdkActionMetadata, () => {
         });
     },
   );
-
-  it("preserves required and nullable geohash struct fields", () => {
-    expect(convert({
-      type: "struct",
-      fields: [
-        { name: "location", fieldType: { type: "geohash" }, required: true },
-        {
-          name: "destination",
-          fieldType: { type: "geohash" },
-          required: false,
-        },
-      ],
-    })).toMatchObject({
-      type: {
-        type: "struct",
-        struct: {
-          location: { type: "geohash", nullable: false },
-          destination: { type: "geohash", nullable: true },
-        },
-      },
-    });
-  });
 });

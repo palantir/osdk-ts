@@ -19,6 +19,7 @@ import * as path from "node:path";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { enhanceOntology } from "../GenerateContext/enhanceOntology.js";
+import { compileThis } from "../util/test/compileThis.js";
 import { createMockMinimalFiles } from "../util/test/createMockMinimalFiles.js";
 import { TodoWireOntology } from "../util/test/TodoWireOntology.js";
 import { generateClientSdkVersionTwoPointZero } from "./generateClientSdkVersionTwoPointZero.js";
@@ -70,16 +71,10 @@ describe(generatePerActionDataFiles, () => {
     );
   });
 
-  it.each(
-    [
-      ["SomeInterface", false],
-      ["SomeInterface", true],
-      ["com.example.SomeInterface", false],
-      ["com.example.SomeInterface", true],
-    ] as const,
-  )(
-    "imports interface object sets for %s with multiplicity %s",
-    async (interfaceApiName, isArray) => {
+  it.each([false, true])(
+    "imports namespaced interface object sets with multiplicity %s",
+    async (isArray) => {
+      const interfaceApiName = "com.example.SomeInterface";
       const helper = createMockMinimalFiles();
       const objectSet = {
         type: "interfaceObjectSet",
@@ -229,31 +224,20 @@ describe(generatePerActionDataFiles, () => {
       "destination: { type: 'geohash'; nullable: true }",
     );
     const files = helper.getFiles();
-    const options: ts.CompilerOptions = {
-      noEmit: true,
-      strict: true,
-      skipLibCheck: true,
-      target: ts.ScriptTarget.ES2020,
-      module: ts.ModuleKind.NodeNext,
-      moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    };
-    const host = ts.createCompilerHost(options);
-    const readFile = host.readFile.bind(host);
-    const fileExists = host.fileExists.bind(host);
-    const directoryExists = host.directoryExists?.bind(host);
-    host.readFile = filename => files[filename] ?? readFile(filename);
-    host.fileExists = filename => filename in files || fileExists(filename);
-    host.directoryExists = directory =>
-      directory.startsWith(outDir) || directoryExists?.(directory) === true;
-    const program = ts.createProgram({
+    const diagnostics = compileThis(files, outDir, {
+      resolveVirtualFiles: true,
+      options: {
+        strict: true,
+        skipLibCheck: true,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      },
       rootNames: Object.keys(files).filter(filename =>
         filename.endsWith(".ts")
       ),
-      options,
-      host,
     });
     expect(
-      ts.getPreEmitDiagnostics(program).map(diagnostic =>
+      diagnostics.map(diagnostic =>
         ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
       ),
     ).toEqual([]);

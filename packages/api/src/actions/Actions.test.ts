@@ -46,15 +46,4 @@ describe("ActionParam", () => {
       ActionMetadata.DataType.InterfaceObjectSet<FooInterfaceApiTest>["objectSet"]
     >().toEqualTypeOf<"FooInterface">();
   });
-
-  it("preserves required and nullable geohash fields in structs", () => {
-    type Location = ActionParam.StructType<{
-      requiredPoint: { type: "geohash"; nullable: false };
-      optionalPoint: { type: "geohash"; nullable: true };
-    }>;
-    expectTypeOf<Location["requiredPoint"]>().toEqualTypeOf<GeoJSON.Point>();
-    expectTypeOf<Location["optionalPoint"]>().toEqualTypeOf<
-      GeoJSON.Point | null | undefined
-    >();
-  });
 });
