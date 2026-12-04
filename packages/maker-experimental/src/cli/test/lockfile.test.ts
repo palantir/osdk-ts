@@ -19,6 +19,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { OntologyBlockDataV2 } from "@osdk/client.unstable";
 import { OntologyIrToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
 import { DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME } from "@osdk/maker";
 import { consola } from "consola";
@@ -291,6 +292,114 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
 
       expect(consola.warn).toHaveBeenCalledWith(
         expect.stringMatching(/\nPerson:\n {2}DELETE requireSendEmail$/u),
+      );
+      expect(await readLockfile()).toStrictEqual(OPTIONAL);
+    });
+  });
+
+  describe("addRequiredLinkTypeConstraint", () => {
+    const personManager = (required: boolean, transitions: unknown[] = []) => ({
+      version: 1,
+      interfaces: {
+        Person: {
+          schema: {
+            properties: { firstName: { type: "string", required: true } },
+            links: { manager: { required } },
+          },
+          transitions,
+        },
+      },
+    });
+    const OPTIONAL = personManager(false);
+    const IN_FLIGHT = personManager(false, [
+      {
+        id: "requireManager",
+        gracePeriod: { type: "afterInstall", days: 30 },
+        instructions: [
+          {
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint: "manager",
+          },
+        ],
+      },
+    ]);
+    const FINALIZED = personManager(true);
+
+    it("locks the in-flight migration with the optional link", async () => {
+      await run("personManagerInFlight", "--write-locks");
+
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+    });
+
+    it("writes the migration to the block data", async () => {
+      await run("personManagerInFlight", "--write-locks");
+
+      const { interfaceTypes } = JSON.parse(
+        await fs.readFile(
+          path.join(workDir, "build", "temp_block_data", "ontology.json"),
+          "utf-8",
+        ),
+      ) as OntologyBlockDataV2;
+      const [{ interfaceType, schemaMigrations }] =
+        Object.values(interfaceTypes);
+      const [link] = interfaceType.links;
+      const [transition] = Object.values(
+        schemaMigrations?.schemaTransitions ?? {},
+      );
+      expect(transition.migrations).toStrictEqual([
+        {
+          type: "addRequiredLinkTypeConstraint",
+          addRequiredLinkTypeConstraint: { linkTypeConstraintRid: link.rid },
+        },
+      ]);
+      expect(schemaMigrations?.interfaceLinkTypeRidsToApiNames).toStrictEqual({
+        [link.rid]: "manager",
+      });
+    });
+
+    it("does not write block data when the declared migration is not locked", async () => {
+      await run("personManagerOptional", "--write-locks");
+      await fs.rm(output);
+
+      await expect(run("personManagerInFlight")).rejects.toThrowError(
+        /is out of date[\s\S]*\n {2}Person\n/u,
+      );
+      expect(await exists(output)).toBe(false);
+      expect(await readLockfile()).toStrictEqual(OPTIONAL);
+    });
+
+    it("finalizes the migration once the link is required", async () => {
+      await run("personManagerInFlight", "--write-locks");
+
+      await expect(
+        run("personManagerFinalized", "--write-locks"),
+      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+
+      await run("personManagerFinalized", "--write-locks", "--yes");
+
+      expect(consola.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/\nPerson:\n {2}FINALIZE requireManager$/u),
+      );
+      expect(await readLockfile()).toStrictEqual(FINALIZED);
+      const contents = await fs.readFile(lockfile, "utf-8");
+      await run("personManagerFinalized", "--write-locks");
+      await run("personManagerFinalized");
+      expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
+    });
+
+    it("deletes the migration when the link stays optional", async () => {
+      await run("personManagerInFlight", "--write-locks");
+
+      await expect(
+        run("personManagerOptional", "--write-locks"),
+      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+
+      await run("personManagerOptional", "--write-locks", "--yes");
+
+      expect(consola.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/\nPerson:\n {2}DELETE requireManager$/u),
       );
       expect(await readLockfile()).toStrictEqual(OPTIONAL);
     });

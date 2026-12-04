@@ -222,9 +222,15 @@ function convertInstruction(
       };
     }
     case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        `${instruction.type} schema migrations are not yet supported.`,
-      );
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        addRequiredLinkTypeConstraint: {
+          linkTypeConstraintRid: references.linkType({
+            apiName: addNamespaceIfNone(instruction.linkTypeConstraint),
+            interfaceTypeApiName: interfaceType.apiName,
+          }),
+        },
+      };
     case "addRequiredActionTypeConstraint":
       return {
         type: "addRequiredActionTypeConstraint",
