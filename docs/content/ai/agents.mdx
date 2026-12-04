@@ -168,7 +168,7 @@ export async function lookUp(sessionId: string) {
 
 Both methods take `$timeoutMs` (default 30 seconds) and `$pollIntervalMs` (default 1 second), and throw `AgentSendEventTimeoutError` or `AgentGetStateTimeoutError` from `@osdk/client/experimental` when they run out of time.
 
-To subscribe to changes to a session, use [`useAgentSessionState`](../reference/react/use-agent-session-state.mdx) in React or [`observeAgentSessionState`](../reference/react/use-agent-session-state.mdx#observe-a-session-outside-react) outside React.
+To subscribe to changes in a session, use [`useExperimentalAgentSessionState`](../reference/react/use-experimental-agent-session-state.mdx) in React or [`experimental_observeAgentSessionState`](../reference/react/use-experimental-agent-session-state.mdx#observe-a-session-outside-react) outside React.
 
 For an agent that is not in your generated SDK, call `AgentSessions` in `@osdk/foundry.agents` directly. These endpoints are alpha and take `{ preview: true }`, and you handle retries and the consistency key yourself.
 

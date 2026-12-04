@@ -26,7 +26,7 @@ export interface ComponentHookBinding {
     | "useOsdkObjects"
     | "useOsdkAction"
     | "useOsdkAggregation"
-    | "useAgentSessionState"
+    | "useExperimentalAgentSessionState"
     | "useLinks"
     | "useObjectSet";
   hookIndex: number;
@@ -387,7 +387,7 @@ export class ComponentQueryRegistry {
         return `links:${hookMeta.sourceObjectType || "unknown"}:${
           hookMeta.linkName || "unknown"
         }`;
-      case "useAgentSessionState":
+      case "useExperimentalAgentSessionState":
         return `agentSession:${hookMeta.objectType}:${hookMeta.agentVersion}:${hookMeta.primaryKey}`;
       case "useOsdkAggregation":
         return `aggregation:${hookMeta.objectType}:${JSON.stringify(
@@ -412,8 +412,8 @@ export class ComponentQueryRegistry {
         return "useLinks";
       case "useOsdkAggregation":
         return "useOsdkAggregation";
-      case "useAgentSessionState":
-        return "useAgentSessionState";
+      case "useExperimentalAgentSessionState":
+        return "useExperimentalAgentSessionState";
       default:
         return "useOsdkObject";
     }
@@ -448,7 +448,7 @@ export class ComponentQueryRegistry {
           sourceObject: hookMeta.sourceObjectType || "Unknown",
           linkName: hookMeta.linkName || "Unknown",
         };
-      case "useAgentSessionState":
+      case "useExperimentalAgentSessionState":
         return {
           type: "agentSession",
           agent: hookMeta.objectType || "Unknown",

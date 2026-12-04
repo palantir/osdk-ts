@@ -82,7 +82,7 @@ describe("AgentSessionQuery", () => {
       .mockResolvedValue(completed);
 
     const firstReadAt = Date.now();
-    const subscription = observableClient.observeAgentSessionState(
+    const subscription = observableClient.experimental_observeAgentSessionState(
       weatherAgent,
       session.id,
       {},
@@ -127,7 +127,7 @@ describe("AgentSessionQuery", () => {
     it("polls only while an online subscriber is observing the session", async () => {
       const onlineObserver = mockObserver<SessionPayload>();
 
-      const offline = observableClient.observeAgentSessionState(
+      const offline = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         { mode: "offline" },
@@ -135,7 +135,7 @@ describe("AgentSessionQuery", () => {
       );
       await vi.advanceTimersByTimeAsync(2_000);
       const offlineLookups = getSession.mock.calls.length;
-      const online = observableClient.observeAgentSessionState(
+      const online = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         {},
@@ -169,26 +169,26 @@ describe("AgentSessionQuery", () => {
         return Promise.resolve(state);
       });
 
-      const offline = observableClient.observeAgentSessionState(
+      const offline = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session,
         { mode: "offline", pollIntervalMs: 100 },
         observer,
       );
-      const slow = observableClient.observeAgentSessionState(
+      const slow = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session,
         { pollIntervalMs: 4_000 },
         mockObserver<SessionPayload>(),
       );
       await vi.advanceTimersByTimeAsync(4_200);
-      const fast = observableClient.observeAgentSessionState(
+      const fast = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session,
         { pollIntervalMs: 500 },
         mockObserver<SessionPayload>(),
       );
-      const otherFast = observableClient.observeAgentSessionState(
+      const otherFast = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session,
         { pollIntervalMs: 500 },
@@ -210,7 +210,7 @@ describe("AgentSessionQuery", () => {
       "rejects pollIntervalMs of %s",
       (pollIntervalMs) => {
         const observe = () =>
-          observableClient.observeAgentSessionState(
+          observableClient.experimental_observeAgentSessionState(
             weatherAgent,
             session,
             { pollIntervalMs },
@@ -223,38 +223,41 @@ describe("AgentSessionQuery", () => {
     );
 
     it("resumes polling when a returning subscriber reuses a fresh live result", async () => {
-      const options = { dedupeInterval: 10_000 };
-      const first = observableClient.observeAgentSessionState(
+      const first = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
-        session,
-        options,
+        session.id,
+        {},
         observer,
       );
       await waitForPayload(observer, (payload) => payload.status === "loaded");
       first.unsubscribe();
       await vi.advanceTimersByTimeAsync(500);
-      const secondObserver = mockObserver<SessionPayload>();
+      const returningObserver = mockObserver<SessionPayload>();
 
-      const second = observableClient.observeAgentSessionState(
+      const returning = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
-        session,
-        options,
-        secondObserver,
+        session.id,
+        {},
+        returningObserver,
       );
-      const replay = secondObserver.next.mock.lastCall?.[0];
-      await vi.advanceTimersByTimeAsync(1_999);
-      const readsBeforePoll = session.experimental_getState.mock.calls.length;
-      await vi.advanceTimersByTimeAsync(1);
-      second.unsubscribe();
+      const cached = returningObserver.next.mock.calls[0][0];
+      await waitForPayload(
+        returningObserver,
+        (payload) => payload.status === "loaded",
+      );
+      const readsOnReturn = session.experimental_getState.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(2_000);
+      returning.unsubscribe();
 
-      expect(replay).toMatchObject({ status: "loaded", result: state });
-      expect(readsBeforePoll).toBe(1);
-      expect(session.experimental_getState).toHaveBeenCalledTimes(2);
+      expect(cached).toMatchObject({ status: "loading", result: state });
+      expect(getSession).toHaveBeenCalledTimes(1);
+      expect(readsOnReturn).toBe(2);
+      expect(session.experimental_getState).toHaveBeenCalledTimes(3);
     });
 
     it("refreshes immediately for a forced subscriber and shares subsequent polls", async () => {
       const second = mockObserver<SessionPayload>();
-      const firstSub = observableClient.observeAgentSessionState(
+      const firstSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session,
         {},
@@ -262,7 +265,7 @@ describe("AgentSessionQuery", () => {
       );
       await vi.advanceTimersByTimeAsync(1_000);
 
-      const secondSub = observableClient.observeAgentSessionState(
+      const secondSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         { mode: "force" },
@@ -290,14 +293,14 @@ describe("AgentSessionQuery", () => {
         .mockResolvedValueOnce(state)
         .mockReturnValueOnce(pendingRead.promise);
 
-      const firstSub = observableClient.observeAgentSessionState(
+      const firstSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         {},
         observer,
       );
       await waitForPayload(observer, (payload) => payload.status === "loaded");
-      const secondSub = observableClient.observeAgentSessionState(
+      const secondSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         { ...session, experimental_getState: vi.fn() },
         {},
@@ -305,7 +308,7 @@ describe("AgentSessionQuery", () => {
       );
       const replay = second.next.mock.lastCall?.[0];
       await vi.advanceTimersByTimeAsync(2000);
-      const refresh = observableClient.invalidateAgentSession(
+      const refresh = observableClient.experimental_invalidateAgentSession(
         weatherAgent,
         session.id,
       );
@@ -339,14 +342,14 @@ describe("AgentSessionQuery", () => {
       getSession.mockReturnValue(pendingSession.promise);
       const second = mockObserver<SessionPayload>();
 
-      const firstSub = observableClient.observeAgentSessionState(
+      const firstSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         {},
         observer,
       );
       firstSub.unsubscribe();
-      const secondSub = observableClient.observeAgentSessionState(
+      const secondSub = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         {},
@@ -402,19 +405,20 @@ describe("AgentSessionQuery", () => {
       let nestedRefresh: Promise<void> | undefined;
       observer.next.mockImplementation(({ status, result }) => {
         if (status === "loading" && result && !nestedRefresh) {
-          nestedRefresh = observableClient.invalidateAgentSession(
+          nestedRefresh = observableClient.experimental_invalidateAgentSession(
             weatherAgent,
             session.id,
           );
         }
       });
 
-      const subscription = observableClient.observeAgentSessionState(
-        weatherAgent,
-        session,
-        {},
-        observer,
-      );
+      const subscription =
+        observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session,
+          {},
+          observer,
+        );
       await vi.advanceTimersByTimeAsync(2_000);
       await nestedRefresh;
       const readsAfterRefresh = session.experimental_getState.mock.calls.length;
@@ -440,12 +444,13 @@ describe("AgentSessionQuery", () => {
         .mockRejectedValueOnce(error);
 
       const firstReadAt = Date.now();
-      const subscription = observableClient.observeAgentSessionState(
-        weatherAgent,
-        session,
-        {},
-        observer,
-      );
+      const subscription =
+        observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session,
+          {},
+          observer,
+        );
       await vi.advanceTimersByTimeAsync(4000);
 
       expect(getSession).not.toHaveBeenCalled();
@@ -475,12 +480,13 @@ describe("AgentSessionQuery", () => {
       getSession.mockRejectedValueOnce(lookupError);
       session.experimental_getState.mockRejectedValueOnce(readError);
 
-      const subscription = observableClient.observeAgentSessionState(
-        weatherAgent,
-        session.id,
-        {},
-        observer,
-      );
+      const subscription =
+        observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session.id,
+          {},
+          observer,
+        );
       await vi.advanceTimersByTimeAsync(4_000);
       subscription.unsubscribe();
 
@@ -514,14 +520,18 @@ describe("AgentSessionQuery", () => {
         .mockResolvedValueOnce(completed)
         .mockRejectedValueOnce(error);
 
-      const subscription = observableClient.observeAgentSessionState(
+      const subscription =
+        observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session.id,
+          {},
+          observer,
+        );
+      await waitForPayload(observer, (payload) => payload.status === "loaded");
+      await observableClient.experimental_invalidateAgentSession(
         weatherAgent,
         session.id,
-        {},
-        observer,
       );
-      await waitForPayload(observer, (payload) => payload.status === "loaded");
-      await observableClient.invalidateAgentSession(weatherAgent, session.id);
       await vi.advanceTimersByTimeAsync(4000);
       subscription.unsubscribe();
 
@@ -555,23 +565,20 @@ describe("AgentSessionQuery", () => {
         };
         const otherObserver = mockObserver<SessionPayload>();
 
-        const first = observableClient.observeAgentSessionState(
+        const first = observableClient.experimental_observeAgentSessionState(
           weatherAgent,
           session,
           {},
           observer,
         );
-        const second = observableClient.observeAgentSessionState(
-          otherAgent,
-          otherSession,
-          {},
-          otherObserver,
-        );
+        const second = observableClient.experimental_observeAgentSessionState<
+          typeof otherAgent
+        >(otherAgent, otherSession, {}, otherObserver);
         await waitForPayload(
           otherObserver,
           (payload) => payload.status === "loaded",
         );
-        await observableClient.invalidateAgentSession(
+        await observableClient.experimental_invalidateAgentSession(
           otherAgent,
           otherSession.id,
         );
@@ -591,7 +598,7 @@ describe("AgentSessionQuery", () => {
       },
     );
 
-    it.each(["invalidateAgentSession", "invalidateAll"] as const)(
+    it.each(["experimental_invalidateAgentSession", "invalidateAll"] as const)(
       "%s refreshes an unwatched cached session once",
       async (method) => {
         const refreshed = {
@@ -601,12 +608,13 @@ describe("AgentSessionQuery", () => {
         session.experimental_getState
           .mockResolvedValueOnce(state)
           .mockResolvedValue(refreshed);
-        const subscription = observableClient.observeAgentSessionState(
-          weatherAgent,
-          session,
-          {},
-          observer,
-        );
+        const subscription =
+          observableClient.experimental_observeAgentSessionState(
+            weatherAgent,
+            session,
+            {},
+            observer,
+          );
         await waitForPayload(
           observer,
           (payload) => payload.status === "loaded",
@@ -617,25 +625,27 @@ describe("AgentSessionQuery", () => {
         if (method === "invalidateAll") {
           await observableClient.invalidateAll();
         } else {
-          await observableClient.invalidateAgentSession(
+          await observableClient.experimental_invalidateAgentSession(
             weatherAgent,
             session.id,
           );
         }
         await vi.advanceTimersByTimeAsync(4_000);
-        const cached = mockObserver<SessionPayload>();
-        const offline = observableClient.observeAgentSessionState(
-          weatherAgent,
-          session.id,
-          { mode: "offline" },
-          cached,
-        );
-        offline.unsubscribe();
+        const readsAfterInvalidation =
+          session.experimental_getState.mock.calls.length;
+        const returningObserver = mockObserver<SessionPayload>();
+        const returning =
+          observableClient.experimental_observeAgentSessionState(
+            weatherAgent,
+            session.id,
+            {},
+            returningObserver,
+          );
+        const cached = returningObserver.next.mock.calls[0][0];
+        returning.unsubscribe();
 
-        expect(session.experimental_getState).toHaveBeenCalledTimes(2);
-        expect(cached.next).toHaveBeenCalledWith(
-          expect.objectContaining({ result: refreshed, status: "loaded" }),
-        );
+        expect(readsAfterInvalidation).toBe(2);
+        expect(cached).toMatchObject({ result: refreshed, status: "loading" });
       },
     );
   });

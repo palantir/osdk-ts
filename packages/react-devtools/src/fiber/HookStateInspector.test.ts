@@ -152,7 +152,7 @@ describe("HookStateInspector", () => {
         objectType: "Todo",
       };
       const sessionMetadata = {
-        hookType: "useAgentSessionState",
+        hookType: "useExperimentalAgentSessionState",
         objectType: "supportAgent",
         agentVersion: "1.0.0",
         primaryKey: "session-1",

@@ -25,7 +25,7 @@ import { devToolsMetadata, makeExternalStore } from "./makeExternalStore.js";
 import { OsdkContext } from "./OsdkContext.js";
 
 /** @beta */
-export interface UseAgentSessionStateOptions {
+export interface UseExperimentalAgentSessionStateOptions {
   /** Set to false to pause observation. Defaults to true. */
   enabled?: boolean;
 
@@ -38,7 +38,7 @@ export interface UseAgentSessionStateOptions {
 }
 
 /** @beta */
-export interface UseAgentSessionStateResult<
+export interface UseExperimentalAgentSessionStateResult<
   D extends AgentDefinition<unknown>,
 > {
   /** State from the last successful read. */
@@ -64,11 +64,13 @@ export interface UseAgentSessionStateResult<
  * Observe the state of a session for the given agent definition.
  * @beta
  */
-export function useAgentSessionState<D extends AgentDefinition<unknown>>(
+export function useExperimentalAgentSessionState<
+  D extends AgentDefinition<unknown>,
+>(
   agentDef: D,
   session: string | AgentSessionFromDef<D>,
-  options: UseAgentSessionStateOptions = {},
-): UseAgentSessionStateResult<D> {
+  options: UseExperimentalAgentSessionStateOptions = {},
+): UseExperimentalAgentSessionStateResult<D> {
   const { observableClient } = React.useContext(OsdkContext);
   const { enabled = true, pollIntervalMs } = options;
   const sessionId = typeof session === "string" ? session : session.id;
@@ -78,7 +80,7 @@ export function useAgentSessionState<D extends AgentDefinition<unknown>>(
       return makeExternalStore<ObserveAgentSessionStateCallbackArgs<D>>(
         () => ({ unsubscribe: () => {} }),
         devToolsMetadata({
-          hookType: "useAgentSessionState",
+          hookType: "useExperimentalAgentSessionState",
           objectType: agentDef.apiName,
           agentVersion: agentDef.version,
           primaryKey: sessionId,
@@ -87,14 +89,14 @@ export function useAgentSessionState<D extends AgentDefinition<unknown>>(
     }
     return makeExternalStore<ObserveAgentSessionStateCallbackArgs<D>>(
       (observer) =>
-        observableClient.observeAgentSessionState(
+        observableClient.experimental_observeAgentSessionState(
           agentDef,
           session,
           { pollIntervalMs },
           observer,
         ),
       devToolsMetadata({
-        hookType: "useAgentSessionState",
+        hookType: "useExperimentalAgentSessionState",
         objectType: agentDef.apiName,
         agentVersion: agentDef.version,
         primaryKey: sessionId,
@@ -113,7 +115,10 @@ export function useAgentSessionState<D extends AgentDefinition<unknown>>(
   const payload = React.useSyncExternalStore(subscribe, getSnapShot);
 
   const refetch = React.useCallback(async () => {
-    await observableClient.invalidateAgentSession(agentDef, sessionId);
+    await observableClient.experimental_invalidateAgentSession(
+      agentDef,
+      sessionId,
+    );
   }, [observableClient, agentDef, sessionId]);
 
   return React.useMemo(() => {

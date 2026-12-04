@@ -326,7 +326,7 @@ describe("ComponentQueryRegistry", () => {
         primaryKey: "123",
       };
       const session = {
-        hookType: "useAgentSessionState" as const,
+        hookType: "useExperimentalAgentSessionState" as const,
         objectType: "supportAgent",
         primaryKey: "session-1",
         agentVersion: "1.0.0",

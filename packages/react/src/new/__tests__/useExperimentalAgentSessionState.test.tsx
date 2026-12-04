@@ -29,24 +29,24 @@ import {
   vi,
 } from "vitest";
 
+import { useExperimentalAgentSessionState } from "../../public/experimental/agents.js";
 import { OsdkContext } from "../OsdkContext.js";
-import { useAgentSessionState } from "../useAgentSessionState.js";
 
 function fixture() {
   const unsubscribes: Mock<() => void>[] = [];
   const observe = vi
-    .fn<ObservableClient["observeAgentSessionState"]>()
+    .fn<ObservableClient["experimental_observeAgentSessionState"]>()
     .mockImplementation(() => {
       const unsubscribe = vi.fn<() => void>();
       unsubscribes.push(unsubscribe);
       return { unsubscribe };
     });
   const invalidate = vi
-    .fn<ObservableClient["invalidateAgentSession"]>()
+    .fn<ObservableClient["experimental_invalidateAgentSession"]>()
     .mockResolvedValue(undefined);
   const observableClient: Partial<ObservableClient> = {
-    observeAgentSessionState: observe,
-    invalidateAgentSession: invalidate,
+    experimental_observeAgentSessionState: observe,
+    experimental_invalidateAgentSession: invalidate,
   };
 
   function Wrapper({ children }: React.PropsWithChildren) {
@@ -81,7 +81,7 @@ function sessionData(id: string, city: string, temperature: number) {
   return { session, sessionState };
 }
 
-describe("useAgentSessionState", () => {
+describe("useExperimentalAgentSessionState", () => {
   afterEach(cleanup);
 
   it("subscribes to the selected session and refetches it by ID", async () => {
@@ -90,7 +90,7 @@ describe("useAgentSessionState", () => {
     const paris = sessionData("second", "Paris", 24);
 
     const { result, rerender, unmount } = renderHook(
-      ({ id }) => useAgentSessionState(weatherAgent, id),
+      ({ id }) => useExperimentalAgentSessionState(weatherAgent, id),
       { initialProps: { id: london.session.id }, wrapper },
     );
     act(() =>
@@ -140,7 +140,9 @@ describe("useAgentSessionState", () => {
     const { observe, unsubscribes, wrapper } = fixture();
     const { rerender } = renderHook(
       ({ pollIntervalMs }) =>
-        useAgentSessionState(weatherAgent, "session", { pollIntervalMs }),
+        useExperimentalAgentSessionState(weatherAgent, "session", {
+          pollIntervalMs,
+        }),
       { initialProps: { pollIntervalMs: 500 }, wrapper },
     );
 
@@ -165,7 +167,7 @@ describe("useAgentSessionState", () => {
     const error = new Error("Unavailable");
 
     const { result } = renderHook(
-      () => useAgentSessionState(weatherAgent, session),
+      () => useExperimentalAgentSessionState(weatherAgent, session),
       { wrapper },
     );
     const observer = observe.mock.calls[0][3];
@@ -235,7 +237,7 @@ describe("useAgentSessionState", () => {
 
     const { result, rerender } = renderHook(
       ({ enabled }) =>
-        useAgentSessionState(weatherAgent, "session", { enabled }),
+        useExperimentalAgentSessionState(weatherAgent, "session", { enabled }),
       { initialProps: { enabled: false }, wrapper },
     );
     const disabled = result.current;

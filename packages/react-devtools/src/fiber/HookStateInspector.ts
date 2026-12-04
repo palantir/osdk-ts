@@ -39,7 +39,7 @@ export interface OsdkHookMetadata {
     | "useLinks"
     | "useOsdkAggregation"
     | "useOsdkFunction"
-    | "useAgentSessionState"
+    | "useExperimentalAgentSessionState"
     | "useObjectSet";
   readonly actionName?: string;
   readonly objectType?: string;
@@ -323,7 +323,7 @@ const VALID_HOOK_TYPES = new Set<OsdkHookMetadata["hookType"]>([
   "useLinks",
   "useOsdkAggregation",
   "useOsdkFunction",
-  "useAgentSessionState",
+  "useExperimentalAgentSessionState",
   "useObjectSet",
 ]);
 

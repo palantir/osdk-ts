@@ -61,6 +61,15 @@
       "require": "./build/cjs/public/experimental/admin.cjs",
       "default": "./build/browser/public/experimental/admin.js"
     },
+    "./experimental/agents": {
+      "browser": "./build/browser/public/experimental/agents.js",
+      "import": {
+        "types": "./build/types/public/experimental/agents.d.ts",
+        "default": "./build/esm/public/experimental/agents.js"
+      },
+      "require": "./build/cjs/public/experimental/agents.cjs",
+      "default": "./build/browser/public/experimental/agents.js"
+    },
     "./experimental/aip": {
       "browser": "./build/browser/public/experimental/aip.js",
       "import": {

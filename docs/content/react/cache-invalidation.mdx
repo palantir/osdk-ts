@@ -63,7 +63,7 @@ export function RefreshEmployee({ employee }: { employee: Employee.OsdkInstance 
 | `invalidateObjectType(type)` | Every cached query that reads the type: its objects, lists and object sets over it, aggregations over it, links from or to it, and functions that declare it in `dependsOn`. Takes the type from your SDK or its API name. | Many objects of one type changed, or you do not know which. |
 | `invalidateFunction(fn, params?)` | With `params`, the one cached call with exactly those parameters. Without, every cached call of that function. Takes the function from your SDK or its API name. | A function's inputs changed outside the cache. |
 | `invalidateFunctionsByObject(apiName, primaryKey)` | Functions that list that object in `dependsOnObjects`. | One object changed and you only want its functions to rerun. |
-| `invalidateAgentSession(agent, id)` | The cached state of that session for the specified agent and version. | Refresh immediately after sending a session event. |
+| `experimental_invalidateAgentSession(agent, id)` | The cached state of that session for the specified agent and version. | Refresh immediately after sending a session event. |
 | `invalidateAll()` | Everything in the cache. | Last resort, when you cannot tell what changed. |
 
 All methods return a promise that resolves when the refetches have settled. The promise does not reject: a failed refetch shows up as `error` on the hooks that read the data. While a refetch runs, those hooks keep their current data and report `isLoading: true`.

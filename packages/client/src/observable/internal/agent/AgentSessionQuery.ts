@@ -24,10 +24,7 @@ import {
 } from "rxjs";
 
 import type { ObserveAgentSessionStateCallbackArgs } from "../../ObservableClient.js";
-import type {
-  CommonObserveOptions,
-  Status,
-} from "../../ObservableClient/common.js";
+import type { ObserveOptions, Status } from "../../ObservableClient/common.js";
 import type { BatchContext } from "../BatchContext.js";
 import type { Entry } from "../Layer.js";
 import { Query } from "../Query.js";
@@ -48,7 +45,7 @@ export type AgentSessionPayload = ObserveAgentSessionStateCallbackArgs<
 export class AgentSessionQuery extends Query<
   AgentSessionCacheKey,
   AgentSessionPayload,
-  CommonObserveOptions
+  ObserveOptions
 > {
   /**
    * Stores the poll intervals for all online (i.e. not offline) subscribers. Used for two things:
@@ -64,10 +61,9 @@ export class AgentSessionQuery extends Query<
     subject: Observable<SubjectPayload<AgentSessionCacheKey>>,
     private readonly agent: AgentDefinition<unknown>,
     cacheKey: AgentSessionCacheKey,
-    options: CommonObserveOptions,
     private session: AgentSession | undefined,
   ) {
-    super(store, subject, options, cacheKey);
+    super(store, subject, {}, cacheKey);
   }
 
   async addSubscriber(
@@ -79,7 +75,7 @@ export class AgentSessionQuery extends Query<
     this.#pollIntervals.set(subscriptionId, pollIntervalMs);
     if (this.#pollIntervals.size === 1 || force) {
       await this.revalidate(force);
-      // A fresh cached result can skip the fetch that would schedule the next poll.
+      // Reusing an in-flight read can skip the fetch that would schedule the next poll.
       if (!this.pendingFetch && this.#timer === undefined) {
         this.#scheduleNextPoll(this.store.getValue(this.cacheKey)?.value);
       }

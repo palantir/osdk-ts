@@ -188,14 +188,21 @@ export class ObservableClientImpl implements ObservableClient {
     );
   }
 
-  public observeAgentSessionState: <D extends AgentDefinition<unknown>>(
+  public experimental_observeAgentSessionState: <
+    D extends AgentDefinition<unknown>,
+  >(
     agentDef: D,
     session: string | AgentSessionFromDef<D>,
     options: ObserveAgentSessionStateOptions,
     subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
-  ) => Unsubscribable = (agentDef, session, options, subFn) => {
+  ) => Unsubscribable = (
+    agentDef,
+    session,
+    { mode, pollIntervalMs },
+    subFn,
+  ) => {
     return this.__experimentalStore.agentSessions.observe(
-      { ...options, agentDef, session },
+      { agentDef, session, mode, pollIntervalMs },
       subFn as Observer<AgentSessionPayload>,
     );
   };
@@ -332,7 +339,7 @@ export class ObservableClientImpl implements ObservableClient {
     return this.__experimentalStore.invalidateObjectType(type, undefined);
   }
 
-  public invalidateAgentSession(
+  public experimental_invalidateAgentSession(
     agent: AgentDefinition<unknown>,
     sessionId: string,
   ): Promise<void> {

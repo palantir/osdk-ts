@@ -77,7 +77,6 @@ export class AgentSessionsHelper extends AbstractHelper<
   getQuery({
     agentDef,
     session,
-    ...options
   }: AgentSessionObserveOptions): AgentSessionQuery {
     const cacheKey = this.cacheKeys.get<AgentSessionCacheKey>(
       "agentSession",
@@ -93,7 +92,6 @@ export class AgentSessionsHelper extends AbstractHelper<
           this.store.subjects.get(cacheKey),
           agentDef,
           cacheKey,
-          options,
           typeof session === "string" ? undefined : session,
         ),
     );

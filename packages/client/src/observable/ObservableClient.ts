@@ -345,7 +345,7 @@ export interface ObserveAggregationArgs<
 }
 
 /** @beta */
-export interface ObserveAgentSessionStateOptions extends CommonObserveOptions {
+export interface ObserveAgentSessionStateOptions extends ObserveOptions {
   /**
    * The delay in milliseconds between reads.
    *
@@ -555,7 +555,7 @@ export interface ObservableClient extends ObserveLinks {
    * @returns Subscription that can be unsubscribed to stop updates
    * @beta
    */
-  observeAgentSessionState<D extends AgentDefinition<unknown>>(
+  experimental_observeAgentSessionState<D extends AgentDefinition<unknown>>(
     agentDef: D,
     session: string | AgentSessionFromDef<D>,
     options: ObserveAgentSessionStateOptions,
@@ -667,7 +667,7 @@ export interface ObservableClient extends ObserveLinks {
    * Invalidate agent sessions.
    * @beta
    */
-  invalidateAgentSession(
+  experimental_invalidateAgentSession(
     agent: AgentDefinition<unknown>,
     sessionId: string,
   ): Promise<void>;
