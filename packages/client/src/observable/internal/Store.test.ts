@@ -2245,6 +2245,7 @@ describe(Store, () => {
         (payload) => payload?.status === "error",
       );
       expect(failed?.resolvedList).toEqual([]);
+      expect(failed?.error).toBeInstanceOf(Error);
       expect(sub.error).not.toHaveBeenCalled();
     });
 

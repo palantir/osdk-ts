@@ -31,6 +31,7 @@ import React from "react";
 import { extractPayloadError } from "./hookUtils.js";
 import {
   devToolsMetadata,
+  isTerminalErrorSnapshot,
   makeExternalStore,
   type Snapshot,
 } from "./makeExternalStore.js";
@@ -367,7 +368,7 @@ export function useObjectSet<
         RDPs
       >[],
       isLoading: enabled ? !isPayloadCompleted(payload) : false,
-      error: extractPayloadError(lastLoaded, "Failed to load object set"),
+      error: extractPayloadError(payload, "Failed to load object set"),
       isOptimistic: payload?.isOptimistic ?? false,
       fetchMore: payload?.hasMore ? payload.fetchMore : undefined,
       hasMore: payload?.hasMore ?? false,
@@ -382,12 +383,12 @@ function isPayloadCompleted<
   Q extends ObjectOrInterfaceDefinition,
   RDPs extends Record<string, SimplePropertyDef>,
 >(payload: Snapshot<ObserveObjectSetArgs<Q, RDPs>>): boolean {
-  if (payload != null && "error" in payload) {
+  if (isTerminalErrorSnapshot(payload)) {
     return true;
   }
 
   if (payload?.status == null) {
-    return false;
+    return payload != null && "error" in payload;
   }
 
   switch (payload.status) {

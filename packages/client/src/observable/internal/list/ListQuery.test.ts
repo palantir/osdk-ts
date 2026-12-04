@@ -1369,18 +1369,37 @@ describe("ListQuery shared query tests", () => {
       ),
     );
     await firstSubscription.query.revalidate(true);
-    await waitForPayload(first, (payload) => payload?.status === "error");
+    const failed = await waitForPayload(
+      first,
+      (payload) => payload?.status === "error",
+    );
+    expect(failed?.error).toBeInstanceOf(Error);
+    expect(failed?.error).toHaveProperty("statusCode", 500);
+    expect(store.getValue(firstSubscription.query.cacheKey)?.error).toBe(
+      failed?.error,
+    );
     // A terminal error would close the shared stream and block later refetch results.
     expect(first.error).not.toHaveBeenCalled();
 
     // Third fetch should be successful and the query should recover
     apiServer.resetHandlers();
-    await firstSubscription.query.revalidate(true);
+    const retry = firstSubscription.query.revalidate(true);
+    const loading = await waitForPayload(
+      first,
+      (payload) =>
+        payload?.status === "loading" && payload.error === failed?.error,
+    );
+    expect(loading?.error).toBe(failed?.error);
+    await retry;
     const recovered = await waitForPayload(
       first,
       (payload) => payload?.status === "loaded",
     );
     expect(recovered?.resolvedList).toHaveLength(5);
+    expect(recovered?.error).toBeUndefined();
+    expect(
+      store.getValue(firstSubscription.query.cacheKey)?.error,
+    ).toBeUndefined();
 
     // A second subscriber should see successful results
     const second = mockListSubCallback();

@@ -259,6 +259,8 @@ export interface ObserveObjectsCallbackArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   totalCount?: string;
   objectSet: ObjectSet<T, RDPs>;
 }
@@ -278,6 +280,8 @@ export interface ObserveObjectSetArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   objectSet: ObjectSet<T, RDPs>;
   totalCount?: string;
 }
@@ -377,6 +381,8 @@ export interface ObserveLinkCallbackArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   totalCount?: string;
 }
 

@@ -202,6 +202,9 @@ export abstract class BaseListQuery<
       { data: objectCacheKeys, totalCount },
       status,
       batch,
+      mode.type === "clientOrdered" && status === "loading"
+        ? batch.read(this.cacheKey)?.error
+        : undefined,
     );
   }
 
@@ -215,12 +218,12 @@ export abstract class BaseListQuery<
     data: CollectionStorageData,
     status: Status,
     batch: BatchContext,
+    error?: Error,
   ): Entry<KEY> {
     const entry = batch.read(this.cacheKey);
 
     if (entry && deepEqual(data, entry.value)) {
-      // Check if both data AND status are the same
-      if (entry.status === status) {
+      if (entry.status === status && entry.error === error) {
         if (process.env.NODE_ENV !== "production") {
           this.logger
             ?.child({ methodName: "writeToStore" })
@@ -228,19 +231,15 @@ export abstract class BaseListQuery<
               `Collection data was deep equal and status unchanged (${status}), skipping update`,
             );
         }
-        // Return the existing entry without writing to avoid unnecessary notifications
         return entry;
       }
 
       if (process.env.NODE_ENV !== "production") {
         this.logger
           ?.child({ methodName: "writeToStore" })
-          .debug(
-            `Collection data was deep equal, just updating status from ${entry.status} to ${status}`,
-          );
+          .debug("Collection data was deep equal, updating status or error");
       }
-      // Keep the same value but update status and lastUpdated
-      const statusOnly = batch.write(this.cacheKey, entry.value, status);
+      const statusOnly = batch.write(this.cacheKey, entry.value, status, error);
 
       this.registerCacheChanges(batch);
       return statusOnly;
@@ -255,7 +254,7 @@ export abstract class BaseListQuery<
         );
     }
 
-    const ret = batch.write(this.cacheKey, data, status);
+    const ret = batch.write(this.cacheKey, data, status, error);
     this.registerCacheChanges(batch);
     return ret;
   }
@@ -334,6 +333,7 @@ export abstract class BaseListQuery<
       fetchMore: this.fetchMore,
       hasMore: this.nextPageToken != null,
       status: params.status,
+      ...(params.error === undefined ? {} : { error: params.error }),
       lastUpdated: params.lastUpdated,
       totalCount: params.totalCount,
     } as unknown as PAYLOAD; // Type assertion needed since we don't know exact subtype
@@ -607,7 +607,7 @@ export abstract class BaseListQuery<
    * @returns The updated entry with error status
    */
   protected handleFetchError(
-    _error: unknown,
+    error: unknown,
     _status: Status,
     batch: BatchContext,
   ): Entry<KEY> {
@@ -616,6 +616,7 @@ export abstract class BaseListQuery<
       { data: [], totalCount: existingTotalCount },
       "error",
       batch,
+      error instanceof Error ? error : new Error(String(error)),
     );
   }
 

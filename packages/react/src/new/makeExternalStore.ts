@@ -66,6 +66,23 @@ export type Snapshot<X> =
   | (Partial<X> & { error?: Error })
   | undefined;
 
+const terminalErrorKey = Symbol("terminalError");
+
+export function isTerminalErrorSnapshot<X>(snapshot: Snapshot<X>): boolean {
+  return snapshot != null && terminalErrorKey in snapshot;
+}
+
+function withTerminalError<X>(
+  snapshot: Snapshot<X>,
+  error: unknown,
+): Snapshot<X> {
+  return {
+    ...snapshot,
+    error: error instanceof Error ? error : new Error(String(error)),
+    [terminalErrorKey]: true,
+  } as Snapshot<X>;
+}
+
 export function makeExternalStore<X>(
   createObservation: (callback: Observer<X | undefined>) => Unsubscribable,
   _metadata?: OsdkStoreMetadata,
@@ -87,10 +104,7 @@ export function makeExternalStore<X>(
         notifyUpdate();
       },
       error: (error: unknown) => {
-        lastResult = {
-          ...lastResult,
-          error: error instanceof Error ? error : new Error(String(error)),
-        } as Snapshot<X>;
+        lastResult = withTerminalError(lastResult, error);
         notifyUpdate();
       },
       complete: () => {},
@@ -147,10 +161,7 @@ export function makeExternalStoreAsync<X>(
       },
       error: (error: unknown) => {
         if (isActive) {
-          lastResult = {
-            ...lastResult,
-            error: error instanceof Error ? error : new Error(String(error)),
-          } as Snapshot<X>;
+          lastResult = withTerminalError(lastResult, error);
           notifyUpdate();
         }
       },
@@ -167,10 +178,7 @@ export function makeExternalStoreAsync<X>(
       })
       .catch((error: unknown) => {
         if (isActive) {
-          lastResult = {
-            ...lastResult,
-            error: error instanceof Error ? error : new Error(String(error)),
-          } as Snapshot<X>;
+          lastResult = withTerminalError(lastResult, error);
           notifyUpdate();
         }
       });

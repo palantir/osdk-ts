@@ -262,6 +262,36 @@ describe(useObjectSet, () => {
   });
 
   describe("error handling", () => {
+    it("exposes a fetch error from a payload until a successful fetch", () => {
+      const { result } = renderHook(() => useObjectSet(mockObjectSet), {
+        wrapper: createWrapper(),
+      });
+      const fetchError = new Error("fetch failed");
+
+      act(() => {
+        capturedObserver?.next({ status: "error", error: fetchError });
+      });
+      expect(result.current.error).toBe(fetchError);
+
+      act(() => {
+        capturedObserver?.next({ status: "loading", error: fetchError });
+      });
+      expect(result.current.error).toBe(fetchError);
+      expect(result.current.isLoading).toBe(true);
+
+      act(() => {
+        capturedObserver?.next({ status: "loading", resolvedList: [] });
+      });
+      expect(result.current.error).toBeUndefined();
+      expect(result.current.isLoading).toBe(true);
+
+      act(() => {
+        capturedObserver?.next({ status: "loaded", resolvedList: [] });
+      });
+      expect(result.current.error).toBeUndefined();
+      expect(result.current.isLoading).toBe(false);
+    });
+
     it("should return error when observer.error is called", () => {
       const wrapper = createWrapper();
 
@@ -310,6 +340,22 @@ describe(useObjectSet, () => {
         capturedObserver?.error(new Error("test error"));
       });
 
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it("stops loading when the observer errors during a fetch", () => {
+      const { result } = renderHook(() => useObjectSet(mockObjectSet), {
+        wrapper: createWrapper(),
+      });
+
+      act(() => {
+        capturedObserver?.next({ status: "loading" });
+      });
+      expect(result.current.isLoading).toBe(true);
+
+      act(() => {
+        capturedObserver?.error(new Error("terminal failure"));
+      });
       expect(result.current.isLoading).toBe(false);
     });
   });
