@@ -48,13 +48,11 @@ import { createWithPropertiesObjectSet } from "../derivedProperties/createWithPr
 import { modernToLegacyWhereClause } from "../internal/conversions/modernToLegacyWhereClause.js";
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { aggregate } from "../object/aggregate.js";
-import { createClientCache } from "../object/Cache.js";
 import {
   fetchPageInternal,
   fetchPageWithErrorsInternal,
 } from "../object/fetchPage.js";
 import { fetchSingle, fetchSingleWithErrors } from "../object/fetchSingle.js";
-import { extractObjectOrInterfaceType } from "../util/extractObjectOrInterfaceType.js";
 import { resolveBaseObjectSetType } from "../util/objectSetUtils.js";
 import { isWireObjectSet } from "../util/WireObjectSet.js";
 import { fetchLinksPage } from "./fetchLinksPage.js";
@@ -225,12 +223,11 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
           primaryKey: PrimaryKeyType<Q>,
           options: A,
         ) => {
-          return (await fetchByPk(
+          return (await fetchSingle(
             clientCtx,
             objectType,
-            objectSet,
-            primaryKey,
-            (withPk) => fetchSingle(clientCtx, objectType, options, withPk),
+            options,
+            filterByPk(objectSet, primaryKey),
           )) as Osdk<Q>;
         }
       : undefined) as ObjectSet<Q>["fetchOne"],
@@ -242,13 +239,11 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
             : never,
           options: A,
         ) => {
-          return (await fetchByPk(
+          return (await fetchSingleWithErrors(
             clientCtx,
             objectType,
-            objectSet,
-            primaryKey,
-            (withPk) =>
-              fetchSingleWithErrors(clientCtx, objectType, options, withPk),
+            options,
+            filterByPk(objectSet, primaryKey),
           )) as Result<Osdk<Q>>;
         }
       : undefined) as ObjectSet<Q>["fetchOneWithErrors"],
@@ -366,59 +361,12 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
   return base as ObjectSet<Q>;
 }
 
-/** Live primary key api names seen by `fetchByPk`, per client and object type. */
-const livePrimaryKeyApiNames = createClientCache<string, string>();
-
 /**
- * Loads the object with the given primary key through `fetchWithPk`.
- *
- * Generated object type definitions carry the primary key's api name, so the load can start without waiting for the
- * object metadata. The metadata then loads in parallel, and the result is used only if the live primary key api name
- * matches; otherwise the load is repeated with the live one, which later calls on the client then use. Without that
- * api name on the definition, when the object set resolves to another object type, or on a client that flushes edits,
- * the load waits for the metadata as before.
+ * Filters the object set to the object with the given primary key. The server resolves the primary key property, so
+ * the load doesn't wait for the object metadata.
  */
-async function fetchByPk<R>(
-  clientCtx: MinimalClient,
-  objectType: ObjectTypeDefinition,
-  objectSet: WireObjectSet,
-  primaryKey: PrimaryKeyType<ObjectTypeDefinition>,
-  fetchWithPk: (withPk: WireObjectSet) => Promise<R>,
-): Promise<R> {
-  const resolved = await extractObjectOrInterfaceType(clientCtx, objectSet);
-  const targetApiName =
-    resolved?.type === "object" ? resolved.apiName : objectType.apiName;
-  const objDefPromise =
-    clientCtx.ontologyProvider.getObjectDefinition(targetApiName);
-  const definedPkApiName =
-    targetApiName === objectType.apiName
-      ? objectType.primaryKeyApiName
-      : undefined;
-
-  // A client that flushes edits before each load waits for the metadata, so that a discarded load can't flush them.
-  if (!definedPkApiName || clientCtx.flushEdits != null) {
-    const { primaryKeyApiName } = await objDefPromise;
-    return fetchWithPk(filterByPk(objectSet, primaryKeyApiName, primaryKey));
-  }
-
-  const expectedPkApiName =
-    livePrimaryKeyApiNames.get(clientCtx, targetApiName) ?? definedPkApiName;
-  const result = fetchWithPk(
-    filterByPk(objectSet, expectedPkApiName, primaryKey),
-  );
-  // The result is awaited only after the metadata, and may be discarded; don't let its rejection go unhandled.
-  result.catch(() => {});
-  const { primaryKeyApiName } = await objDefPromise;
-  livePrimaryKeyApiNames.set(clientCtx, targetApiName, primaryKeyApiName);
-  if (primaryKeyApiName === expectedPkApiName) {
-    return result;
-  }
-  return fetchWithPk(filterByPk(objectSet, primaryKeyApiName, primaryKey));
-}
-
 function filterByPk(
   objectSet: WireObjectSet,
-  primaryKeyApiName: string,
   primaryKey: PrimaryKeyType<ObjectTypeDefinition>,
 ): WireObjectSet {
   return {
@@ -426,7 +374,7 @@ function filterByPk(
     objectSet,
     where: {
       type: "eq",
-      field: primaryKeyApiName,
+      propertyIdentifier: { type: "primaryKeyProperty" },
       value: primaryKey,
     },
   };

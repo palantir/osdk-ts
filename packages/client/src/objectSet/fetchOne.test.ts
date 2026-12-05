@@ -24,7 +24,7 @@ import {
 import pDefer from "p-defer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createClient, createClientWithTransaction } from "../createClient.js";
+import { createClient } from "../createClient.js";
 
 describe("fetchOne by primary key", () => {
   const closeServers: Array<() => void> = [];
@@ -34,97 +34,53 @@ describe("fetchOne by primary key", () => {
   });
 
   /**
-   * Records, in order, each loadObjects request sent (with its filter field) and each Employee metadata response
-   * received. Metadata responses are held until `releaseMetadata` is called. A test that waits for `firstLoadSent`
-   * before releasing the metadata times out if the load waits for the metadata.
-   *
-   * A load that filters on a field other than `employeeId` stands for a stale primary key api name that matches
-   * another object: the server answers it with employee2.
+   * Records the filter of each loadObjects request. Object metadata responses are held until `releaseMetadata` is
+   * called, so a test that waits for `firstLoadSent` before releasing the metadata times out if the load waits for
+   * any metadata.
    */
   function createRecordingClient() {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
-    closeServers.push(() => testSetup.apiServer.close());
-    const events: string[] = [];
+    const loadFilters: unknown[] = [];
     const firstLoadSent = pDefer<void>();
     const metadataReleased = pDefer<void>();
+    closeServers.push(() => {
+      metadataReleased.resolve();
+      testSetup.apiServer.close();
+    });
     const fetchFn = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       const url = String(input);
       if (url.includes("objectSets/loadObjects")) {
-        const body = JSON.parse(String(init?.body));
-        const field = body.objectSet.where.field;
-        events.push(`load sent, filter on ${field}`);
+        loadFilters.push(JSON.parse(String(init?.body)).objectSet.where);
         firstLoadSent.resolve();
-        if (field === "employeeId") {
-          return globalThis.fetch(input, init);
-        }
-        body.objectSet.where = {
-          type: "eq",
-          field: "employeeId",
-          value: stubData.employee2.employeeId,
-        };
-        return globalThis.fetch(input, { ...init, body: JSON.stringify(body) });
+        return globalThis.fetch(input, init);
       }
       const response = await globalThis.fetch(input, init);
-      if (url.includes("objectTypes/Employee/fullMetadata")) {
+      if (url.includes("/fullMetadata")) {
         await metadataReleased.promise;
-        events.push("metadata received");
       }
       return response;
     });
-    const clientArgs = [
+    const client = createClient(
       testSetup.fauxFoundry.baseUrl,
       testSetup.fauxFoundry.defaultOntologyRid,
       testSetup.auth,
       {},
       fetchFn,
-    ] as const;
-    const client = createClient(...clientArgs);
+    );
     return {
       client,
-      clientArgs,
       fauxFoundry: testSetup.fauxFoundry,
-      events,
+      loadFilters,
       firstLoadSent: firstLoadSent.promise,
       releaseMetadata: () => metadataReleased.resolve(),
     };
   }
 
-  it("sends the load before the metadata arrives when the definition names the primary key", async () => {
-    const { client, events, firstLoadSent, releaseMetadata } =
-      createRecordingClient();
-
-    const employee = client(Employee).fetchOne(stubData.employee1.employeeId, {
-      $select: ["fullName"],
-    });
-    await firstLoadSent;
-    releaseMetadata();
-
-    expect((await employee).$primaryKey).toBe(stubData.employee1.employeeId);
-    expect(events).toEqual([
-      "load sent, filter on employeeId",
-      "metadata received",
-    ]);
-  });
-
-  it("waits for the metadata when the definition does not name the primary key", async () => {
-    const { client, events, releaseMetadata } = createRecordingClient();
-    releaseMetadata();
-    const employeeWithoutPrimaryKey = {
-      type: "object",
-      apiName: Employee.apiName,
-    } as Employee;
-
-    const employee = await client(employeeWithoutPrimaryKey).fetchOne(
-      stubData.employee1.employeeId,
-      { $select: ["fullName"] },
-    );
-
-    expect(employee.$primaryKey).toBe(stubData.employee1.employeeId);
-    expect(events).toEqual([
-      "metadata received",
-      "load sent, filter on employeeId",
-    ]);
-  });
+  const primaryKeyFilter = {
+    type: "eq",
+    propertyIdentifier: { type: "primaryKeyProperty" },
+    value: stubData.employee1.employeeId,
+  };
 
   it.each([
     {
@@ -134,91 +90,37 @@ describe("fetchOne by primary key", () => {
     },
     {
       method: "fetchOneWithErrors",
-      fetchByPk: (objectSet: ObjectSet<Employee>, primaryKey: number) =>
-        objectSet.fetchOneWithErrors(primaryKey, { $select: ["fullName"] }),
+      fetchByPk: async (objectSet: ObjectSet<Employee>, primaryKey: number) =>
+        (
+          await objectSet.fetchOneWithErrors(primaryKey, {
+            $select: ["fullName"],
+          })
+        ).value,
     },
   ])(
-    "$method loads again by the live primary key when the definition names a different one",
+    "$method sends one load, filtered on the primary key property, before the metadata arrives",
     async ({ fetchByPk }) => {
-      const { client, events, firstLoadSent, releaseMetadata } =
+      const { client, loadFilters, firstLoadSent, releaseMetadata } =
         createRecordingClient();
-      const employeeWithStalePrimaryKey = {
-        ...Employee,
-        primaryKeyApiName: "fullName",
-      } as unknown as Employee;
 
       const pending = fetchByPk(
-        client(employeeWithStalePrimaryKey),
+        client(Employee),
         stubData.employee1.employeeId,
       );
       await firstLoadSent;
       releaseMetadata();
 
-      const loaded = await pending;
-      expect(events).toEqual([
-        "load sent, filter on fullName",
-        "metadata received",
-        "load sent, filter on employeeId",
-      ]);
-      expect(loaded).toEqual(
-        await fetchByPk(client(Employee), stubData.employee1.employeeId),
-      );
+      expect(await pending).toMatchObject({
+        $primaryKey: stubData.employee1.employeeId,
+        fullName: stubData.employee1.fullName,
+      });
+      expect(loadFilters).toEqual([primaryKeyFilter]);
     },
   );
 
-  it("loads by the live primary key on later calls after the definition named a different one", async () => {
-    const { client, events, releaseMetadata } = createRecordingClient();
-    releaseMetadata();
-    const employeeWithStalePrimaryKey = {
-      ...Employee,
-      primaryKeyApiName: "fullName",
-    } as unknown as Employee;
-    await client(employeeWithStalePrimaryKey).fetchOne(
-      stubData.employee1.employeeId,
-      { $select: ["fullName"] },
-    );
-    events.length = 0;
-
-    const employee = await client(employeeWithStalePrimaryKey).fetchOne(
-      stubData.employee2.employeeId,
-      { $select: ["fullName"] },
-    );
-
-    expect(employee.$primaryKey).toBe(stubData.employee2.employeeId);
-    expect(events).toEqual(["load sent, filter on employeeId"]);
-  });
-
-  it("loads once, by the live primary key, after the metadata on a client that flushes edits", async () => {
-    const { clientArgs, events, releaseMetadata } = createRecordingClient();
-    releaseMetadata();
-    const flushEdits = vi.fn(async () => {});
-    const client = createClientWithTransaction(
-      "transaction",
-      flushEdits,
-      ...clientArgs,
-    );
-    const employeeWithStalePrimaryKey = {
-      ...Employee,
-      primaryKeyApiName: "fullName",
-    } as unknown as Employee;
-
-    const employee = await client(employeeWithStalePrimaryKey).fetchOne(
-      stubData.employee1.employeeId,
-      { $select: ["fullName"] },
-    );
-
-    expect(employee.$primaryKey).toBe(stubData.employee1.employeeId);
-    expect(flushEdits).toHaveBeenCalledOnce();
-    expect(events).toEqual([
-      "metadata received",
-      "load sent, filter on employeeId",
-    ]);
-  });
-
-  it("waits for the target metadata when the object set resolves to another object type", async () => {
-    const { client, events, fauxFoundry, releaseMetadata } =
+  it("sends the load before the metadata arrives when the object set resolves to another object type", async () => {
+    const { client, fauxFoundry, loadFilters, firstLoadSent, releaseMetadata } =
       createRecordingClient();
-    releaseMetadata();
     fauxFoundry
       .getDefaultDataStore()
       .registerLink(
@@ -228,45 +130,14 @@ describe("fetchOne by primary key", () => {
         "occupants",
       );
 
-    const employee = await client(Office)
+    const pending = client(Office)
       .where({ officeId: stubData.nycOffice.officeId })
       .pivotTo("occupants")
       .fetchOne(stubData.employee1.employeeId, { $select: ["fullName"] });
+    await firstLoadSent;
+    releaseMetadata();
 
-    expect(employee.$primaryKey).toBe(stubData.employee1.employeeId);
-    expect(events).toEqual([
-      "metadata received",
-      "load sent, filter on employeeId",
-    ]);
-  });
-
-  it("rejects with the metadata error when the metadata request fails", async () => {
-    const { clientArgs, firstLoadSent } = createRecordingClient();
-    const [baseUrl, ontologyRid, auth, options, recordingFetch] = clientArgs;
-    const metadataError = {
-      errorCode: "NOT_FOUND",
-      errorName: "ObjectTypeNotFound",
-      errorInstanceId: "metadata-error",
-      parameters: {},
-    };
-    const client = createClient(
-      baseUrl,
-      ontologyRid,
-      auth,
-      options,
-      async (input, init) => {
-        if (!String(input).includes("objectTypes/Employee/fullMetadata")) {
-          return recordingFetch(input, init);
-        }
-        await firstLoadSent;
-        return Response.json(metadataError, { status: 404 });
-      },
-    );
-
-    await expect(
-      client(Employee).fetchOne(stubData.employee1.employeeId, {
-        $select: ["fullName"],
-      }),
-    ).rejects.toMatchObject({ errorName: metadataError.errorName });
+    expect((await pending).$primaryKey).toBe(stubData.employee1.employeeId);
+    expect(loadFilters).toEqual([primaryKeyFilter]);
   });
 });
