@@ -27,36 +27,43 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "../createClient.js";
 
 describe("fetchOne by primary key", () => {
-  const closeServers: Array<() => void> = [];
+  const cleanups: Array<() => void> = [];
 
   afterEach(() => {
-    closeServers.splice(0).forEach((close) => close());
+    cleanups.splice(0).forEach((cleanup) => cleanup());
   });
 
   /**
-   * Records the filter of each loadObjects request. Object metadata responses are held until `releaseMetadata` is
-   * called, so a test that waits for `firstLoadSent` before releasing the metadata times out if the load waits for
-   * any metadata.
+   * Records, in order, each loadObjects request sent and each object metadata response received, and the filter of
+   * each load. Metadata responses are held until the first load is sent, or for at most `maxMetadataHoldMs`. So the
+   * metadata arrives first only if the load waits for it.
    */
   function createRecordingClient() {
+    const maxMetadataHoldMs = 1000;
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
+    const events: string[] = [];
     const loadFilters: unknown[] = [];
     const firstLoadSent = pDefer<void>();
-    const metadataReleased = pDefer<void>();
-    closeServers.push(() => {
-      metadataReleased.resolve();
+    const holdTimer = setTimeout(firstLoadSent.resolve, maxMetadataHoldMs);
+    cleanups.push(() => {
+      clearTimeout(holdTimer);
       testSetup.apiServer.close();
     });
     const fetchFn = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       const url = String(input);
       if (url.includes("objectSets/loadObjects")) {
+        events.push("load sent");
         loadFilters.push(JSON.parse(String(init?.body)).objectSet.where);
         firstLoadSent.resolve();
         return globalThis.fetch(input, init);
       }
       const response = await globalThis.fetch(input, init);
-      if (url.includes("/fullMetadata")) {
-        await metadataReleased.promise;
+      const metadataObjectType = url.match(
+        /objectTypes\/(\w+)\/fullMetadata/u,
+      )?.[1];
+      if (metadataObjectType != null) {
+        await firstLoadSent.promise;
+        events.push(`metadata received for ${metadataObjectType}`);
       }
       return response;
     });
@@ -70,9 +77,8 @@ describe("fetchOne by primary key", () => {
     return {
       client,
       fauxFoundry: testSetup.fauxFoundry,
+      events,
       loadFilters,
-      firstLoadSent: firstLoadSent.promise,
-      releaseMetadata: () => metadataReleased.resolve(),
     };
   }
 
@@ -100,26 +106,24 @@ describe("fetchOne by primary key", () => {
   ])(
     "$method sends one load, filtered on the primary key property, before the metadata arrives",
     async ({ fetchByPk }) => {
-      const { client, loadFilters, firstLoadSent, releaseMetadata } =
-        createRecordingClient();
+      const { client, events, loadFilters } = createRecordingClient();
 
-      const pending = fetchByPk(
+      const employee = await fetchByPk(
         client(Employee),
         stubData.employee1.employeeId,
       );
-      await firstLoadSent;
-      releaseMetadata();
 
-      expect(await pending).toMatchObject({
+      expect(events).toEqual(["load sent", "metadata received for Employee"]);
+      expect(loadFilters).toEqual([primaryKeyFilter]);
+      expect(employee).toMatchObject({
         $primaryKey: stubData.employee1.employeeId,
         fullName: stubData.employee1.fullName,
       });
-      expect(loadFilters).toEqual([primaryKeyFilter]);
     },
   );
 
   it("sends the load before the metadata arrives when the object set resolves to another object type", async () => {
-    const { client, fauxFoundry, loadFilters, firstLoadSent, releaseMetadata } =
+    const { client, fauxFoundry, events, loadFilters } =
       createRecordingClient();
     fauxFoundry
       .getDefaultDataStore()
@@ -130,14 +134,17 @@ describe("fetchOne by primary key", () => {
         "occupants",
       );
 
-    const pending = client(Office)
+    const employee = await client(Office)
       .where({ officeId: stubData.nycOffice.officeId })
       .pivotTo("occupants")
       .fetchOne(stubData.employee1.employeeId, { $select: ["fullName"] });
-    await firstLoadSent;
-    releaseMetadata();
 
-    expect((await pending).$primaryKey).toBe(stubData.employee1.employeeId);
+    expect(events).toEqual([
+      "load sent",
+      "metadata received for Office",
+      "metadata received for Employee",
+    ]);
     expect(loadFilters).toEqual([primaryKeyFilter]);
+    expect(employee.$primaryKey).toBe(stubData.employee1.employeeId);
   });
 });
