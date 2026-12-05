@@ -53,7 +53,6 @@ import {
   fetchPageWithErrorsInternal,
 } from "../object/fetchPage.js";
 import { fetchSingle, fetchSingleWithErrors } from "../object/fetchSingle.js";
-import { extractObjectOrInterfaceType } from "../util/extractObjectOrInterfaceType.js";
 import { resolveBaseObjectSetType } from "../util/objectSetUtils.js";
 import { isWireObjectSet } from "../util/WireObjectSet.js";
 import { fetchLinksPage } from "./fetchLinksPage.js";
@@ -228,7 +227,7 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
             clientCtx,
             objectType,
             options,
-            await createWithPk(clientCtx, objectType, objectSet, primaryKey),
+            filterByPk(objectSet, primaryKey),
           )) as Osdk<Q>;
         }
       : undefined) as ObjectSet<Q>["fetchOne"],
@@ -244,7 +243,7 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
             clientCtx,
             objectType,
             options,
-            await createWithPk(clientCtx, objectType, objectSet, primaryKey),
+            filterByPk(objectSet, primaryKey),
           )) as Result<Osdk<Q>>;
         }
       : undefined) as ObjectSet<Q>["fetchOneWithErrors"],
@@ -362,28 +361,23 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
   return base as ObjectSet<Q>;
 }
 
-async function createWithPk(
-  clientCtx: MinimalClient,
-  objectType: ObjectTypeDefinition,
+/**
+ * Filters the object set to the object with the given primary key. The server resolves the primary key property, so
+ * the load doesn't wait for the object metadata.
+ */
+function filterByPk(
   objectSet: WireObjectSet,
   primaryKey: PrimaryKeyType<ObjectTypeDefinition>,
-) {
-  const resolved = await extractObjectOrInterfaceType(clientCtx, objectSet);
-  const targetApiName =
-    resolved?.type === "object" ? resolved.apiName : objectType.apiName;
-  const objDef =
-    await clientCtx.ontologyProvider.getObjectDefinition(targetApiName);
-
-  const withPk: WireObjectSet = {
+): WireObjectSet {
+  return {
     type: "filter",
     objectSet,
     where: {
       type: "eq",
-      field: objDef.primaryKeyApiName,
+      propertyIdentifier: { type: "primaryKeyProperty" },
       value: primaryKey,
     },
   };
-  return withPk;
 }
 
 function isTextQuery(query: string | number[]): query is string {
