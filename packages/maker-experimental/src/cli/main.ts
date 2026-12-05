@@ -32,6 +32,7 @@ import type { OntologyContext } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
   DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME,
+  loadOntologySource,
   reconcileOntologySchemaLockfile,
 } from "@osdk/maker";
 import type { LogLevel } from "consola";
@@ -77,6 +78,7 @@ export default async function main(
 
   const commandLineOpts: {
     input: string;
+    experimentalSourceLoader: boolean;
     output: string;
     valueTypesOutput: string;
     apiNamespace: string;
@@ -106,6 +108,12 @@ export default async function main(
         type: "string",
         default: ".ontology/ontology.ts",
         coerce: path.resolve,
+      },
+      "experimental-source-loader": {
+        describe:
+          "Add source locations to validation errors. Requires Node 24+, older versions use ordinary imports.",
+        type: "boolean",
+        default: false,
       },
       output: {
         alias: "o",
@@ -343,6 +351,7 @@ export default async function main(
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
     { targetEnvironment: commandLineOpts.targetEnvironment },
+    commandLineOpts.experimentalSourceLoader,
     // An ontology that fails lockfile checks would fail at installation-time, so its block data
     // should never reach disk at all.
     (context) =>
@@ -678,11 +687,18 @@ async function loadOntology(
   importedLinkTypeIdsByApiName: LinkTypeIdsByApiName | undefined,
   externalImportedMetadata: ExternalImportedOntologyMetadata | undefined,
   packagingOptions: OntologyPackagingOptions,
+  experimentalSourceLoader: boolean,
   beforeWrite: (context: OntologyContext) => Promise<void>,
 ) {
   const result = await defineOntologyV2(
     apiNamespace,
-    async () => await import(pathToFileURL(input).href),
+    async () => {
+      if (experimentalSourceLoader) {
+        await loadOntologySource(input);
+      } else {
+        await import(pathToFileURL(input).href);
+      }
+    },
     outputDir,
     dependencyFile,
     functionsIrFile,
