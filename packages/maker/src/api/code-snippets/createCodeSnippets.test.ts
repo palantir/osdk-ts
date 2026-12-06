@@ -106,7 +106,6 @@ describe.each(["", "com.example.example-types."])(
         const snippets = readSnippets(apiName);
         for (const method of ["applyAction", "batchApplyAction"]) {
           const snippet = snippets[method];
-          // the upstream template leaves extra whitespace around optional imports
           expect(snippet).toMatch(
             new RegExp(
               `import \\{\\s*${identifier}\\s*\\} from "@example/sdk";`,
