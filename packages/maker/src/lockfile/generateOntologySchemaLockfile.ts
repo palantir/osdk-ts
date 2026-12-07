@@ -142,7 +142,7 @@ function lockInterfaceSchema(
     .sort(([a], [b]) => compare(a, b));
   const extendsInterfaces = lockExtensions(interfaceType);
   const actionTypeConstraints = lockActionTypeConstraints(interfaceType);
-  const links = lockLinkTypeConstraints(interfaceType);
+  const linkTypeConstraints = lockLinkTypeConstraints(interfaceType);
 
   return {
     properties: Object.fromEntries(locked),
@@ -150,7 +150,7 @@ function lockInterfaceSchema(
     // have no key at all) still compare equal.
     ...(extendsInterfaces !== undefined && { extendsInterfaces }),
     ...(actionTypeConstraints !== undefined && { actionTypeConstraints }),
-    ...(links !== undefined && { links }),
+    ...(linkTypeConstraints !== undefined && { linkTypeConstraints }),
   };
 }
 
