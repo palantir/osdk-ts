@@ -1,5 +1,17 @@
 # @osdk/vite-plugin-oac
 
+## 0.102.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/faux@0.73.0
+  - @osdk/maker@0.98.0
+  - @osdk/cli@0.128.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+
 ## 0.101.0
 
 ### Patch Changes

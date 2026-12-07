@@ -1,5 +1,11 @@
 # @osdk/cli
 
+## 0.128.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.100.0
+
 ## 0.127.0
 
 ### Patch Changes

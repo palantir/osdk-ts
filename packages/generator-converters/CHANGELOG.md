@@ -1,5 +1,16 @@
 # @osdk/generator-converters
 
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
 ## 2.99.0
 
 ### Patch Changes
