@@ -235,8 +235,8 @@ export function applyTransition(
     ...rest
   } = schema;
   const properties = { ...schema.properties };
-  const linkTypeConstraints = { ...linkTypeConstraintsOf(schema) };
   const actionTypeConstraints = { ...actionTypeConstraintsOf(schema) };
+  const linkTypeConstraints = { ...linkTypeConstraintsOf(schema) };
   const touched = new Map<string, SchemaElement>();
 
   for (const instruction of transition.instructions) {
@@ -317,8 +317,8 @@ function valueAt(
   element: SchemaElement,
 ):
   | LockedProperty
-  | LockedLinkTypeConstraint
   | LockedActionTypeConstraint
+  | LockedLinkTypeConstraint
   | undefined {
   switch (element.kind) {
     case "property":
