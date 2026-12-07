@@ -5015,6 +5015,40 @@ importers:
         specifier: ~5.5.4
         version: 5.5.4
 
+  packages/ontology-explorer:
+    dependencies:
+      consola:
+        specifier: 3.4.2
+        version: 3.4.2
+      express:
+        specifier: 4.21.2
+        version: 4.21.2
+      yargs:
+        specifier: 17.7.2
+        version: 17.7.2
+    devDependencies:
+      '@osdk/monorepo.api-extractor':
+        specifier: workspace:~
+        version: link:../monorepo.api-extractor
+      '@osdk/monorepo.tool.check-bundle':
+        specifier: workspace:~
+        version: link:../monorepo.tool.check-bundle
+      '@osdk/monorepo.tsconfig':
+        specifier: workspace:~
+        version: link:../monorepo.tsconfig
+      '@osdk/ontology-explorer-app':
+        specifier: workspace:~
+        version: link:../ontology-explorer-app
+      '@types/express':
+        specifier: ^4.17.21
+        version: 4.17.25
+      '@types/yargs':
+        specifier: ^17.0.33
+        version: 17.0.33
+      typescript:
+        specifier: ~5.5.4
+        version: 5.5.4
+
   packages/ontology-explorer-app:
     devDependencies:
       '@blueprintjs/core':
@@ -5071,40 +5105,6 @@ importers:
       vite-plugin-sass-dts:
         specifier: ^1.3.35
         version: 1.3.35(postcss@8.5.32)(prettier@3.6.2)(sass-embedded@1.97.3)(vite@7.3.2(@types/node@26.1.1)(jiti@2.7.0)(less@4.5.1)(lightningcss@1.33.0)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
-
-  packages/ontology-explorer-server:
-    dependencies:
-      consola:
-        specifier: 3.4.2
-        version: 3.4.2
-      express:
-        specifier: 4.21.2
-        version: 4.21.2
-      yargs:
-        specifier: 17.7.2
-        version: 17.7.2
-    devDependencies:
-      '@osdk/monorepo.api-extractor':
-        specifier: workspace:~
-        version: link:../monorepo.api-extractor
-      '@osdk/monorepo.tool.check-bundle':
-        specifier: workspace:~
-        version: link:../monorepo.tool.check-bundle
-      '@osdk/monorepo.tsconfig':
-        specifier: workspace:~
-        version: link:../monorepo.tsconfig
-      '@osdk/ontology-explorer-app':
-        specifier: workspace:~
-        version: link:../ontology-explorer-app
-      '@types/express':
-        specifier: ^4.17.21
-        version: 4.17.25
-      '@types/yargs':
-        specifier: ^17.0.33
-        version: 17.0.33
-      typescript:
-        specifier: ~5.5.4
-        version: 5.5.4
 
   packages/osdk-docs-context:
     dependencies:
