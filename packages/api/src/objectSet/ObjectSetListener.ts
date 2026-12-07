@@ -92,6 +92,11 @@ type ObjectUpdate<
     ? Osdk.Instance<O, never, P>
     : Osdk.Instance<O, "$rid", P>;
   state: "ADDED_OR_UPDATED" | "REMOVED";
+  /**
+   * True when the object enters the subscribed set. False when it stays in or leaves the set.
+   * Omitted when the update does not include membership information.
+   */
+  isObjectEnteringSet?: boolean;
 };
 
 type PropertyTypesOnDefMatchesType<
