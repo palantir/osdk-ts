@@ -142,9 +142,8 @@ export interface Client extends SharedClient, OldSharedClient {
   /**
    * Fetches runtime metadata for the given ontology definition. The returned shape
    * is dispatched on the kind of definition passed: {@link ObjectMetadata},
-   * {@link InterfaceMetadata}, {@link ActionMetadata}, {@link QueryMetadata}, or
-   * `AgentMetadata` (beta).
-   * @param o - The object type, interface, action, query, or agent definition to look up.
+   * {@link InterfaceMetadata}, {@link ActionMetadata}, or {@link QueryMetadata}.
+   * @param o - The object type, interface, action, or query definition to look up.
    * @example
    * ```ts
    * const meta = await client.fetchMetadata(Employee);
@@ -157,8 +156,7 @@ export interface Client extends SharedClient, OldSharedClient {
       | ObjectTypeDefinition
       | InterfaceDefinition
       | ActionDefinition<any>
-      | QueryDefinition<any>
-      | AgentDefinition<any>,
+      | QueryDefinition<any>,
   >(
     o: Q,
   ): Promise<
@@ -170,10 +168,14 @@ export interface Client extends SharedClient, OldSharedClient {
           ? ActionMetadata
           : Q extends QueryDefinition<any>
             ? QueryMetadata
-            : Q extends AgentDefinition<any>
-              ? AgentMetadata
-              : never
+            : never
   >;
+
+  /**
+   * Fetches runtime metadata for the given agent version.
+   * @beta
+   */
+  fetchMetadata<Q extends AgentDefinition<any>>(o: Q): Promise<AgentMetadata>;
 
   /** @internal */
   [additionalContext]: MinimalClient;

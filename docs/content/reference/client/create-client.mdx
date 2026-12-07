@@ -50,7 +50,8 @@ The options type is inline in the source, so these tables are written by hand.
 | `client(objectType)` or `client(interface)` | The `ObjectSet` declared by the generated SDK for that type. See [ObjectSet](./object-set.mdx). Without a declared set, an interface gets a `MinimalObjectSet`, which has only `fetchPage`, `fetchPageWithErrors`, `asyncIter`, `where`, `subscribe`, and `experimental_asyncIterLinks`. |
 | `client(action)` | `{ applyAction, batchApplyAction }`. |
 | `client(query)` | `{ executeFunction }`. |
-| `client.fetchMetadata(definition)` | `Promise` of `ObjectMetadata`, `InterfaceMetadata`, `ActionMetadata`, `QueryMetadata`, or `AgentMetadata`, matching the definition. |
+| `client.fetchMetadata(definition)` | `Promise` of `ObjectMetadata`, `InterfaceMetadata`, `ActionMetadata`, or `QueryMetadata`, matching the definition. |
+| `client.fetchMetadata(agent)` (beta) | `Promise<AgentMetadata>` for the given agent version. |
 
 ## Example
 
