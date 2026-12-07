@@ -490,10 +490,6 @@ function toMarketplaceSchemaMigrationInstruction(
           ),
         },
       };
-    case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        "addRequiredLinkTypeConstraint schema migrations are not yet supported",
-      );
     case "addRequiredActionTypeConstraint":
       return {
         type: "addRequiredActionTypeConstraint",
@@ -505,6 +501,10 @@ function toMarketplaceSchemaMigrationInstruction(
           ),
         },
       };
+    case "addRequiredLinkTypeConstraint":
+      throw new Error(
+        "addRequiredLinkTypeConstraint schema migrations are not yet supported",
+      );
     case "replace":
       return {
         type: "replace",

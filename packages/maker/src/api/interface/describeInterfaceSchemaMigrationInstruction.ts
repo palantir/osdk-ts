@@ -39,18 +39,18 @@ function proseFor(
         finalization: `set "${propertyApiName}" to \`required: true\``,
       };
     }
-    case "addRequiredLinkTypeConstraint": {
-      const { linkTypeConstraint } = instruction;
-      return {
-        describe: `addRequiredLinkTypeConstraint("${linkTypeConstraint}")`,
-        finalization: `set "${linkTypeConstraint}" to \`required: true\``,
-      };
-    }
     case "addRequiredActionTypeConstraint": {
       const { actionTypeConstraint } = instruction;
       return {
         describe: `addRequiredActionTypeConstraint("${actionTypeConstraint}")`,
         finalization: `set "${actionTypeConstraint}" to \`requireImplementation: true\``,
+      };
+    }
+    case "addRequiredLinkTypeConstraint": {
+      const { linkTypeConstraint } = instruction;
+      return {
+        describe: `addRequiredLinkTypeConstraint("${linkTypeConstraint}")`,
+        finalization: `set "${linkTypeConstraint}" to \`required: true\``,
       };
     }
     case "replace": {
@@ -110,20 +110,20 @@ export function describeSuggestedTransition(
         `instructions: [{ type: "addRequiredProperty", property: "${propertyApiName}" }] }`
       );
     }
-    case "addRequiredLinkTypeConstraint": {
-      const { linkTypeConstraint } = instruction;
-      return (
-        `{ id: "require-${linkTypeConstraint}", title: "Require ${linkTypeConstraint}", ` +
-        `gracePeriod: { type: "afterInstall", days: 30 }, ` +
-        `instructions: [{ type: "addRequiredLinkTypeConstraint", linkTypeConstraint: "${linkTypeConstraint}" }] }`
-      );
-    }
     case "addRequiredActionTypeConstraint": {
       const { actionTypeConstraint } = instruction;
       return (
         `{ id: "require-${actionTypeConstraint}", title: "Require ${actionTypeConstraint}", ` +
         `gracePeriod: { type: "afterInstall", days: 30 }, ` +
         `instructions: [{ type: "addRequiredActionTypeConstraint", actionTypeConstraint: "${actionTypeConstraint}" }] }`
+      );
+    }
+    case "addRequiredLinkTypeConstraint": {
+      const { linkTypeConstraint } = instruction;
+      return (
+        `{ id: "require-${linkTypeConstraint}", title: "Require ${linkTypeConstraint}", ` +
+        `gracePeriod: { type: "afterInstall", days: 30 }, ` +
+        `instructions: [{ type: "addRequiredLinkTypeConstraint", linkTypeConstraint: "${linkTypeConstraint}" }] }`
       );
     }
     default: {

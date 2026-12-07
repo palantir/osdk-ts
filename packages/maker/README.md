@@ -1169,80 +1169,6 @@ Run `maker --write-locks` to confirm `FINALIZE requireShippedAt`. To abandon the
 the transition but leave the property optional (maker will flag this as `DELETE requireShippedAt` for
 confirmation).
 
-##### `addRequiredLinkTypeConstraint`
-
-Makes a new or currently-optional interface link type constraint required after the grace period.
-
-**Declare it.** Define the link constraint on the interface with `defineInterfaceLinkConstraint` and
-`required: false` while the migration is active. `defineInterfaceLinkConstraint` defaults `required` to
-`true`, so set `required: false` explicitly. The link constraint must be declared on the interface that
-owns the transition; link constraints inherited from an extended interface must be migrated by a
-transition on the interface that declares them.
-
-```typescript
-import { defineInterface, defineInterfaceLinkConstraint } from "@osdk/maker";
-
-// Release N: `orderToCustomer` is optional, and a migration announces it becoming required.
-const orderInterface = defineInterface({
-  apiName: "Order",
-  displayName: "Order",
-  properties: {
-    orderId: { type: "string" },
-  },
-  schemaMigrations: {
-    transitions: [
-      {
-        id: "requireOrderToCustomer",
-        title: "Require order to customer",
-        description: "Every order must link to its customer.",
-        gracePeriod: { type: "afterInstall", days: 45 },
-        instructions: [
-          {
-            type: "addRequiredLinkTypeConstraint",
-            linkTypeConstraint: "orderToCustomer",
-          },
-        ],
-      },
-    ],
-  },
-});
-
-defineInterfaceLinkConstraint({
-  apiName: "orderToCustomer",
-  from: orderInterface,
-  toOne: customerInterface,
-  required: false,
-});
-```
-
-**Finalize it.** After the grace period, remove the transition and set the link constraint to
-`required: true` in the same release:
-
-```typescript
-// Release N+1: the migration is finalized, and `orderToCustomer` is now enforced.
-const orderInterface = defineInterface({
-  apiName: "Order",
-  displayName: "Order",
-  properties: {
-    orderId: { type: "string" },
-  },
-  // Still opted in, with nothing in flight.
-  schemaMigrations: { transitions: [] },
-});
-
-defineInterfaceLinkConstraint({
-  apiName: "orderToCustomer",
-  from: orderInterface,
-  toOne: customerInterface,
-  // Finalizing the transition moves the link constraint to `required: true` (the default).
-  required: true,
-});
-```
-
-Run `maker --write-locks` to confirm `FINALIZE requireOrderToCustomer`. To abandon the transition,
-remove the transition but leave the link constraint at `required: false` (maker will flag this as
-`DELETE requireOrderToCustomer` for confirmation).
-
 ##### `addRequiredActionTypeConstraint`
 
 Makes a new or currently-optional interface action type constraint required after the grace period.
@@ -1336,6 +1262,79 @@ defineInterfaceActionTypeConstraint({
 Run `maker --write-locks` to confirm `FINALIZE requireCancelOrder`. To abandon the transition, remove
 the transition but leave the constraint at `requireImplementation: false` (maker will flag this as
 `DELETE requireCancelOrder` for confirmation).
+
+##### `addRequiredLinkTypeConstraint`
+
+Makes a new or currently-optional interface link type constraint required after the grace period.
+
+**Declare it.** Define the link constraint on the interface with `defineInterfaceLinkConstraint` and
+`required: false` while the migration is active. The link constraint must be declared on the interface that
+owns the transition; link constraints inherited from an extended interface must be migrated by a
+transition on the interface that declares them.
+
+```typescript
+import { defineInterface, defineInterfaceLinkConstraint } from "@osdk/maker";
+
+// Release N: `orderToCustomer` is optional, and a migration announces it becoming required.
+const orderInterface = defineInterface({
+  apiName: "Order",
+  displayName: "Order",
+  properties: {
+    orderId: { type: "string" },
+  },
+  schemaMigrations: {
+    transitions: [
+      {
+        id: "requireOrderToCustomer",
+        title: "Require order to customer",
+        description: "Every order must link to its customer.",
+        gracePeriod: { type: "afterInstall", days: 45 },
+        instructions: [
+          {
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint: "orderToCustomer",
+          },
+        ],
+      },
+    ],
+  },
+});
+
+defineInterfaceLinkConstraint({
+  apiName: "orderToCustomer",
+  from: orderInterface,
+  toOne: customerInterface,
+  required: false,
+});
+```
+
+**Finalize it.** After the grace period, remove the transition and set the link constraint to
+`required: true` in the same release:
+
+```typescript
+// Release N+1: the migration is finalized, and `orderToCustomer` is now enforced.
+const orderInterface = defineInterface({
+  apiName: "Order",
+  displayName: "Order",
+  properties: {
+    orderId: { type: "string" },
+  },
+  // Still opted in, with nothing in flight.
+  schemaMigrations: { transitions: [] },
+});
+
+defineInterfaceLinkConstraint({
+  apiName: "orderToCustomer",
+  from: orderInterface,
+  toOne: customerInterface,
+  // Finalizing the transition moves the link constraint to `required: true` (the default).
+  required: true,
+});
+```
+
+Run `maker --write-locks` to confirm `FINALIZE requireOrderToCustomer`. To abandon the transition,
+remove the transition but leave the link constraint at `required: false` (maker will flag this as
+`DELETE requireOrderToCustomer` for confirmation).
 
 ##### `replace`
 

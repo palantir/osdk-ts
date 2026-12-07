@@ -102,18 +102,18 @@ function validateInstructionReferences(
     case "addRequiredProperty":
       // Already eagerly validated by defineInterface
       return;
-    case "addRequiredLinkTypeConstraint":
-      // link type constraints are defined separately from defineInterface
-      validateLinkTypeConstraintTarget(
-        context,
-        addNamespaceIfNone(instruction.linkTypeConstraint),
-      );
-      return;
     case "addRequiredActionTypeConstraint":
       // action type constraints are defined separately from defineInterface
       validateActionTypeConstraintTarget(
         context,
         addNamespaceIfNone(instruction.actionTypeConstraint),
+      );
+      return;
+    case "addRequiredLinkTypeConstraint":
+      // link type constraints are defined separately from defineInterface
+      validateLinkTypeConstraintTarget(
+        context,
+        addNamespaceIfNone(instruction.linkTypeConstraint),
       );
       return;
     case "replace": {

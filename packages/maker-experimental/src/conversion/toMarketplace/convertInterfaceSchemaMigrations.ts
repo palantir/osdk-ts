@@ -221,10 +221,6 @@ function convertInstruction(
         },
       };
     }
-    case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        `${instruction.type} schema migrations are not yet supported.`,
-      );
     case "addRequiredActionTypeConstraint":
       return {
         type: "addRequiredActionTypeConstraint",
@@ -235,6 +231,10 @@ function convertInstruction(
           }),
         },
       };
+    case "addRequiredLinkTypeConstraint":
+      throw new Error(
+        `${instruction.type} schema migrations are not yet supported.`,
+      );
     case "replace":
       return {
         type: "replace",
