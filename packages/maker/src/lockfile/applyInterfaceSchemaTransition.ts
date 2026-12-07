@@ -42,8 +42,8 @@ export type ApplyMode = "lenient" | "strict";
 /** A part of an interface's schema that an instruction can assert something about. */
 export type SchemaElement =
   | { kind: "property"; apiName: string }
-  | { kind: "linkTypeConstraint"; apiName: string }
-  | { kind: "actionTypeConstraint"; apiName: string };
+  | { kind: "actionTypeConstraint"; apiName: string }
+  | { kind: "linkTypeConstraint"; apiName: string };
 
 /** What an instruction does to a property when applied. */
 export type PropertyEdit =
@@ -75,16 +75,16 @@ type ElementTransition =
       strict: PropertyEdit;
     }
   | {
-      kind: "linkTypeConstraint";
-      apiName: string;
-      lenient: LinkTypeConstraintEdit;
-      strict: LinkTypeConstraintEdit;
-    }
-  | {
       kind: "actionTypeConstraint";
       apiName: string;
       lenient: ActionTypeConstraintEdit;
       strict: ActionTypeConstraintEdit;
+    }
+  | {
+      kind: "linkTypeConstraint";
+      apiName: string;
+      lenient: LinkTypeConstraintEdit;
+      strict: LinkTypeConstraintEdit;
     };
 
 /** The per-element changes an instruction makes. */
@@ -253,10 +253,10 @@ export function applyTransition(
             return undefined;
           }
           break;
-        case "linkTypeConstraint":
+        case "actionTypeConstraint":
           if (
-            !applyLinkTypeConstraintEdit(
-              linkTypeConstraints,
+            !applyActionTypeConstraintEdit(
+              actionTypeConstraints,
               elementEdit.apiName,
               elementEdit[mode],
             )
@@ -264,10 +264,10 @@ export function applyTransition(
             return undefined;
           }
           break;
-        case "actionTypeConstraint":
+        case "linkTypeConstraint":
           if (
-            !applyActionTypeConstraintEdit(
-              actionTypeConstraints,
+            !applyLinkTypeConstraintEdit(
+              linkTypeConstraints,
               elementEdit.apiName,
               elementEdit[mode],
             )
@@ -292,10 +292,10 @@ export function applyTransition(
     schema: {
       ...rest,
       properties,
+      // NB: spread rather than assigned `undefined`, to keep the same shape as a generated schema
       ...(Object.keys(actionTypeConstraints).length > 0 && {
         actionTypeConstraints,
       }),
-      // NB: spread rather than assigned `undefined`, to keep the same shape as a generated schema
       ...(Object.keys(linkTypeConstraints).length > 0 && {
         linkTypeConstraints,
       }),
