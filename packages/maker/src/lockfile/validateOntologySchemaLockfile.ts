@@ -423,11 +423,11 @@ function validateInterface(
           case "property":
             accountedFor.properties.add(authoredKeyOf(element.apiName));
             break;
-          case "linkTypeConstraint":
-            accountedFor.linkTypeConstraints.add(element.apiName);
-            break;
           case "actionTypeConstraint":
             accountedFor.actionTypeConstraints.add(element.apiName);
+            break;
+          case "linkTypeConstraint":
+            accountedFor.linkTypeConstraints.add(element.apiName);
             break;
           default: {
             const unhandled: never = element;
@@ -745,15 +745,6 @@ function classifyDisappearance(
             previous: own(previousSchema.properties, element.apiName),
             next: own(nextSchema.properties, element.apiName),
           };
-        case "linkTypeConstraint":
-          return {
-            ...element,
-            previous: own(
-              linkTypeConstraintsOf(previousSchema),
-              element.apiName,
-            ),
-            next: own(linkTypeConstraintsOf(nextSchema), element.apiName),
-          };
         case "actionTypeConstraint":
           return {
             ...element,
@@ -762,6 +753,15 @@ function classifyDisappearance(
               element.apiName,
             ),
             next: own(actionTypeConstraintsOf(nextSchema), element.apiName),
+          };
+        case "linkTypeConstraint":
+          return {
+            ...element,
+            previous: own(
+              linkTypeConstraintsOf(previousSchema),
+              element.apiName,
+            ),
+            next: own(linkTypeConstraintsOf(nextSchema), element.apiName),
           };
         default: {
           const unhandled: never = element;

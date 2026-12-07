@@ -187,22 +187,6 @@ export function applyPropertyEdit(
   }
 }
 
-/** Applies one edit to `links` in place, reporting whether it could apply at all. */
-function applyLinkTypeConstraintEdit(
-  links: Record<string, LockedLinkTypeConstraint>,
-  apiName: string,
-  edit: LinkTypeConstraintEdit,
-): boolean {
-  const existing = own(links, apiName);
-  if (existing === undefined) {
-    return false;
-  }
-
-  const { op: _op, ...attributes } = edit;
-  links[apiName] = { ...existing, ...attributes };
-  return true;
-}
-
 /** Applies one edit to `actionTypeConstraints` in place, reporting whether it could apply at all. */
 function applyActionTypeConstraintEdit(
   actionTypeConstraints: Record<string, LockedActionTypeConstraint>,
@@ -216,6 +200,22 @@ function applyActionTypeConstraintEdit(
 
   const { op: _op, ...attributes } = edit;
   actionTypeConstraints[apiName] = { ...existing, ...attributes };
+  return true;
+}
+
+/** Applies one edit to `linkTypeConstraints` in place, reporting whether it could apply at all. */
+function applyLinkTypeConstraintEdit(
+  linkTypeConstraints: Record<string, LockedLinkTypeConstraint>,
+  apiName: string,
+  edit: LinkTypeConstraintEdit,
+): boolean {
+  const existing = own(linkTypeConstraints, apiName);
+  if (existing === undefined) {
+    return false;
+  }
+
+  const { op: _op, ...attributes } = edit;
+  linkTypeConstraints[apiName] = { ...existing, ...attributes };
   return true;
 }
 
@@ -292,12 +292,12 @@ export function applyTransition(
     schema: {
       ...rest,
       properties,
+      ...(Object.keys(actionTypeConstraints).length > 0 && {
+        actionTypeConstraints,
+      }),
       // NB: spread rather than assigned `undefined`, to keep the same shape as a generated schema
       ...(Object.keys(linkTypeConstraints).length > 0 && {
         linkTypeConstraints,
-      }),
-      ...(Object.keys(actionTypeConstraints).length > 0 && {
-        actionTypeConstraints,
       }),
     },
     touched: [...touched.values()],
@@ -323,8 +323,6 @@ function valueAt(
   switch (element.kind) {
     case "property":
       return own(schema.properties, element.apiName);
-    case "linkTypeConstraint":
-      return own(linkTypeConstraintsOf(schema), element.apiName);
     case "actionTypeConstraint": {
       // No instruction asserts anything about a constraint's parameters, which are checked on their own
       const constraint = own(actionTypeConstraintsOf(schema), element.apiName);
@@ -334,6 +332,8 @@ function valueAt(
         }
       );
     }
+    case "linkTypeConstraint":
+      return own(linkTypeConstraintsOf(schema), element.apiName);
     default: {
       const unhandled: never = element;
       throw new Error(`Unknown schema element: ${JSON.stringify(unhandled)}`);
