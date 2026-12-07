@@ -44,9 +44,7 @@
   "dependencies": {
     "@blueprintjs/icons": "^6.7.0",
     "@osdk/api": "workspace:~",
-    "@osdk/foundry.core": "catalog:foundry-platform-typescript",
     "@osdk/foundry.ontologies": "catalog:foundry-platform-typescript",
-    "@osdk/foundry.streams": "catalog:foundry-platform-typescript",
     "@osdk/generator-converters.ontologyir": "workspace:~",
     "@osdk/typescript-sdk-docs": "^0.2.0",
     "consola": "^3.4.2",

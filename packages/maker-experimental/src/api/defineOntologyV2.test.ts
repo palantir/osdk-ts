@@ -241,8 +241,8 @@ describe("defineOntologyV2 stream inputs", () => {
     ["CLOUD", false, true],
     ["EDGE", true, true],
   ] as const)(
-    "binds renamed inputs to native outputs on %s (explicit schema: %s, array of structs: %s)",
-    async (targetEnvironment, explicit, arrayOfStructs) => {
+    "binds renamed columns to native outputs on %s (locator reference: %s, array of structs: %s)",
+    async (targetEnvironment, locatorReference, arrayOfStructs) => {
       const expectedFields = fields.map<Field>((field) =>
         !arrayOfStructs || field.name !== "address_data"
           ? field
@@ -260,7 +260,7 @@ describe("defineOntologyV2 stream inputs", () => {
           const stream = defineStream({
             id: "updates",
             apiName: "eventUpdates",
-            schema: explicit ? { fields: expectedFields } : undefined,
+            schema: { fields: expectedFields },
           });
           defineObject({
             ...definition,
@@ -280,7 +280,7 @@ describe("defineOntologyV2 stream inputs", () => {
             datasources: [
               {
                 type: "stream",
-                stream: explicit ? stream.locator : stream,
+                stream: locatorReference ? stream.locator : stream,
                 propertyMapping,
               },
             ],

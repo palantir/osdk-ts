@@ -10,20 +10,20 @@ export const streamEventUpdates: ResolvedStreamSnapshot = wrapWithProxy({
     "type": "id",
     "id": "../event-updates"
   },
-  "apiName": "metadataOnly",
   "schema": {
     "fields": [
       {
         "name": "id",
         "schema": {
+          "nullable": true,
           "dataType": {
             "type": "string"
-          },
-          "nullable": true
+          }
         }
       }
     ]
-  }
+  },
+  "apiName": "metadataOnly"
 } satisfies ResolvedStreamSnapshot);
 ",
   "index.ts": "import { addDependency } from "@osdk/maker";

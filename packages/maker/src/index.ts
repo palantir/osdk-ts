@@ -20,11 +20,11 @@ export type {
   ActionTypeRetrySettings,
 } from "@osdk/client.unstable";
 export type {
-  Field,
-  FieldDataType,
-  FieldSchema,
-  StreamSchema,
-} from "@osdk/foundry.core";
+  CoreFieldDefinition as Field,
+  CoreFieldDataTypeDefinition as FieldDataType,
+  CoreFieldSchemaDefinition as FieldSchema,
+  CoreStreamSchemaDefinition as StreamSchema,
+} from "./generated/core.js";
 
 export type { ActionLevelValidationDefinition } from "./api/action/ActionLevelValidationDefinition.js";
 export type {

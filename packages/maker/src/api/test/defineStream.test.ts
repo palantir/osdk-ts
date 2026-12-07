@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import type { Field } from "@osdk/foundry.core";
 import type { ObjectTypeStreamDatasource } from "@osdk/foundry.ontologies";
-import type { CreateStreamRequest } from "@osdk/foundry.streams";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { CoreFieldDefinition as Field } from "../../generated/core.js";
+import type { StreamsStreamDefinition } from "../../generated/streams.js";
 import { MakerValidationError } from "../../validation.js";
 import { defineObject } from "../defineObject.js";
 import {
@@ -44,6 +44,40 @@ function resolve() {
 
 describe("managed streams", () => {
   beforeEach(() => initializeOntologyState("com.example."));
+
+  it.each([
+    [{ id: "updates", branchName: "master" }, ["branchName"]],
+    [{ id: "updates", streamType: "INVALID" }, ["streamType"]],
+    [{ id: "updates", partitionsCount: 2147483648 }, ["partitionsCount"]],
+    [{ id: "updates", schema: null }, ["schema"]],
+    [
+      {
+        id: "updates",
+        schema: {
+          fields: [
+            {
+              name: "id",
+              schema: {
+                nullable: true,
+                dataType: { type: "string", extra: true },
+              },
+            },
+          ],
+        },
+      },
+      ["schema", "fields", 0, "schema", "dataType", "extra"],
+    ],
+  ])("validates the generated resource-definition shape: %j", (input, path) => {
+    expect(() =>
+      defineStream(input as unknown as StreamDefinition),
+    ).toThrowError(
+      expect.objectContaining({
+        name: "MakerValidationError",
+        issues: expect.arrayContaining([expect.objectContaining({ path })]),
+      }),
+    );
+    expect(resolve()).toEqual([]);
+  });
 
   it("collects independent declaration and nested-schema issues without registering the stream", () => {
     expect(() =>
@@ -651,8 +685,8 @@ describe("managed streams", () => {
     expect(resolve()).toEqual([{ ...definition, apiName: definition.id }]);
   });
 
-  it("accepts API Gateway V2 stream configuration without reshaping", () => {
-    const schema: CreateStreamRequest["schema"] = {
+  it("accepts the generated stream resource-definition body without reshaping", () => {
+    const schema: StreamsStreamDefinition["schema"] = {
       fields: [
         {
           name: "payload",
@@ -702,17 +736,19 @@ describe("managed streams", () => {
         },
       ],
     };
-    const configuration: Omit<CreateStreamRequest, "branchName"> = {
+    const configuration: StreamsStreamDefinition = {
+      id: "from-api",
       schema,
       streamType: "HIGH_THROUGHPUT",
       partitionsCount: 4,
       compressed: true,
     };
-    const snapshot = defineStream({ id: "from-api", ...configuration });
+    const snapshot = defineStream(configuration);
+    const { id, ...settings } = configuration;
     expect(snapshot).toEqual({
-      locator: { type: "id", id: "from-api" },
-      apiName: "from-api",
-      ...configuration,
+      locator: { type: "id", id },
+      apiName: id,
+      ...settings,
     });
     expect(resolve()[0].schema).toEqual(schema);
   });
@@ -888,7 +924,9 @@ describe("managed streams", () => {
             {
               type: "stream",
               stream,
-              propertyMapping: { id: { type: "column", column: "id" } },
+              propertyMapping: explicit
+                ? { id: { type: "column", column: "id" } }
+                : undefined,
             },
           ],
         }),
@@ -901,7 +939,9 @@ describe("managed streams", () => {
             {
               type: "stream",
               stream: stream.locator,
-              propertyMapping: { id: { type: "column", column: "id" } },
+              propertyMapping: explicit
+                ? { id: { type: "column", column: "id" } }
+                : undefined,
             },
           ],
         }),
@@ -1207,21 +1247,72 @@ describe("stream property mappings", () => {
     );
   });
 
-  it.each([false, true])(
-    "uses public mappings with an explicit schema: %s",
-    (explicit) => {
-      const stream = defineStream({
-        id: "updates",
-        schema: explicit ? { fields } : undefined,
+  it("uses public mappings with an explicit schema", () => {
+    const stream = defineStream({ id: "updates", schema: { fields } });
+    defineObject({
+      ...definition,
+      datasources: [{ type: "stream", stream, propertyMapping }],
+    });
+    expect(resolve()[0].schema.fields).toEqual(fields);
+    expect(stream.schema?.fields).toEqual(fields);
+  });
+
+  it.each(["snapshot", "id", "forward"] as const)(
+    "rejects mappings for inferred schemas through a %s reference",
+    (reference) => {
+      const stream =
+        reference === "forward" ? undefined : defineStream({ id: "updates" });
+      const bind = () =>
+        defineObject({
+          ...definition,
+          datasources: [
+            {
+              type: "stream",
+              stream:
+                reference === "snapshot"
+                  ? stream
+                  : { type: "id", id: "updates" },
+              propertyMapping,
+            },
+          ],
+        });
+      const expected = expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            code: "unexpected_stream_property_mapping",
+          }),
+        ],
       });
-      defineObject({
-        ...definition,
-        datasources: [{ type: "stream", stream, propertyMapping }],
-      });
-      expect(resolve()[0].schema.fields).toEqual(fields);
-      expect(stream.schema?.fields).toEqual(explicit ? fields : undefined);
+      if (reference === "forward") {
+        bind();
+        defineStream({ id: "updates" });
+        expect(resolve).toThrowError(expected);
+      } else {
+        expect(bind).toThrowError(expected);
+      }
     },
   );
+
+  it("rejects even an empty mapping when schema fields are inferred", () => {
+    const stream = defineStream({
+      id: "updates",
+      schema: { keyFieldNames: ["id"] },
+    });
+    expect(() =>
+      defineObject({
+        ...definition,
+        datasources: [{ type: "stream", stream, propertyMapping: {} }],
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            code: "unexpected_stream_property_mapping",
+          }),
+        ],
+      }),
+    );
+  });
 
   it("matches struct fields by their mapped names, allowing extra source fields and a different order", () => {
     const stream = defineStream({

@@ -16,12 +16,19 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import type { Field, FieldDataType } from "@osdk/foundry.core";
 import type { StructPropertyMapping } from "@osdk/foundry.ontologies";
-import type { CreateStreamRequest } from "@osdk/foundry.streams";
 
+import type {
+  CoreFieldDefinition as Field,
+  CoreFieldDataTypeDefinition as FieldDataType,
+} from "../../generated/core.js";
+import {
+  StreamsStreamDefinitionSchema,
+  type StreamsStreamDefinition,
+} from "../../generated/streams.js";
 import {
   createValidationIssueCollector,
+  parseModel,
   type MakerValidationIssue,
   type MakerValidationIssueCollector,
 } from "../../validation.js";
@@ -40,8 +47,8 @@ import {
 import { getStreamPropertyMapping } from "./streamPropertyMapping.js";
 
 export interface StreamDefinition extends Omit<
-  CreateStreamRequest,
-  "branchName" | "schema"
+  StreamsStreamDefinition,
+  "schema"
 > {
   /**
    * The stable stream ID. Changing this will result in a new Stream being created.
@@ -55,8 +62,8 @@ export interface StreamDefinition extends Omit<
    * If the schema fields are omitted, the fields are derived automatically when used to back an object type.
    * Explicit decimal fields must specify precision and scale.
    */
-  schema?: Omit<CreateStreamRequest["schema"], "fields"> & {
-    fields?: CreateStreamRequest["schema"]["fields"];
+  schema?: Omit<StreamsStreamDefinition["schema"], "fields"> & {
+    fields?: StreamsStreamDefinition["schema"]["fields"];
   };
 }
 
@@ -68,14 +75,14 @@ export type StreamSnapshot = Omit<NormalizedStreamDefinition, "id"> & {
 
 /** A stream snapshot with the resolved schema required by published dependency exports. */
 export type ResolvedStreamSnapshot = StreamSnapshot & {
-  schema: CreateStreamRequest["schema"];
+  schema: StreamsStreamDefinition["schema"];
 };
 
 export interface ResolvedStreamDefinition extends Omit<
   NormalizedStreamDefinition,
   "schema"
 > {
-  schema: CreateStreamRequest["schema"];
+  schema: StreamsStreamDefinition["schema"];
 }
 
 const streamsRegister = new Map<string, NormalizedStreamDefinition>();
@@ -105,6 +112,21 @@ function isValidStreamFieldName(name: string): boolean {
 
 /** Declares a managed stream. Passing only its locator references it without requesting creation. */
 export function defineStream(definition: StreamDefinition): StreamSnapshot {
+  const schema = definition?.schema;
+  // Validate the resource-definition body before semantic checks. Inferred fields
+  // are provisionally empty here and remain omitted from the declaration snapshot.
+  parseModel(StreamsStreamDefinitionSchema, {
+    ...definition,
+    schema:
+      schema === undefined
+        ? { fields: [] }
+        : schema != null && typeof schema === "object" && !Array.isArray(schema)
+          ? {
+              ...schema,
+              fields: schema.fields === undefined ? [] : schema.fields,
+            }
+          : schema,
+  });
   const collector = createValidationIssueCollector();
   const { check } = collector;
   const normalized = {
@@ -251,13 +273,18 @@ export function resolveStreams(
       });
       continue;
     }
-    const schema: CreateStreamRequest["schema"] = {
+    const schema: StreamsStreamDefinition["schema"] = {
       ...definition.schema,
       fields,
     };
     validateStreamSchema(schema, collector, ["streams", id, "schema"]);
     validateStreamColumns(id, fields, inferred ?? [], collector);
-    if (!importedStreams.has(id)) resolved.push({ ...definition, schema });
+    const parsed = parseModel(StreamsStreamDefinitionSchema, {
+      ...definition,
+      schema,
+    });
+    if (!importedStreams.has(id))
+      resolved.push({ ...parsed, apiName: definition.apiName });
   }
   validateStreamReadableIds(
     [...resolved, ...importedStreams.values()],
@@ -357,7 +384,16 @@ export function validateStreamBindings(
       "locator" in datasource.stream
         ? streamDefinitionFromSnapshot(datasource.stream)
         : (streamsRegister.get(locator.id) ?? importedStreams.get(locator.id));
-    if (declaration?.schema?.fields === undefined) continue;
+    if (declaration === undefined) continue;
+    if (
+      !validateStreamMappingMode(declaration, datasource, collector, [
+        "datasources",
+        index,
+        "propertyMapping",
+      ])
+    )
+      continue;
+    if (declaration.schema?.fields === undefined) continue;
     validateStreamColumns(
       locator.id,
       declaration.schema.fields,
@@ -451,6 +487,30 @@ function equalDataTypes(a: FieldDataType, b: FieldDataType): boolean {
   }
 }
 
+function validateStreamMappingMode(
+  stream: StreamDefinition,
+  datasource: ObjectTypeDatasourceDefinition_stream | undefined,
+  collector: MakerValidationIssueCollector,
+  path: MakerValidationIssue["path"],
+): boolean {
+  const explicit = stream.schema?.fields !== undefined;
+  return collector.check(
+    explicit === (datasource?.propertyMapping !== undefined),
+    {
+      code: explicit
+        ? "missing_stream_property_mapping"
+        : "unexpected_stream_property_mapping",
+      message: explicit
+        ? `Stream "${stream.id}" requires an explicit propertyMapping because its schema fields were supplied`
+        : `Stream "${stream.id}" infers its schema; omit propertyMapping to use property API names as column names`,
+      path,
+      suggestion: explicit
+        ? "Supply propertyMapping for the explicit schema."
+        : "To rename columns, supply both schema.fields and propertyMapping.",
+    },
+  );
+}
+
 function getExpectedStreamFields(
   object: ObjectType,
   stream: StreamDefinition,
@@ -461,7 +521,20 @@ function getExpectedStreamFields(
       ds.type === "derived" ? Object.keys(ds.propertyMapping) : [],
     ),
   );
+  const datasourceIndex = (object.datasources ?? []).findIndex(
+    (ds) => ds.type === "stream",
+  );
   const datasource = object.datasources?.find((ds) => ds.type === "stream");
+  if (
+    !validateStreamMappingMode(stream, datasource, collector, [
+      "objects",
+      object.apiName,
+      "datasources",
+      datasourceIndex,
+      "propertyMapping",
+    ])
+  )
+    return [];
   // The single base datasource owns all non-derived properties; edit-only bindings have no columns.
   return (object.properties ?? [])
     .filter((property) => !derived.has(property.apiName))
@@ -730,7 +803,7 @@ const orderingTypes = new Set<FieldDataType["type"]>([
 ]);
 
 function validateStreamSchema(
-  schema: CreateStreamRequest["schema"],
+  schema: StreamsStreamDefinition["schema"],
   collector: MakerValidationIssueCollector,
   path: MakerValidationIssue["path"],
 ): void {

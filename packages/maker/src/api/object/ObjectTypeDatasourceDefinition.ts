@@ -96,7 +96,7 @@ export interface ObjectTypeDatasourceDefinition_stream {
   type: "stream";
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   stream?: StreamSnapshot | StreamSnapshot["locator"];
-  /** Property API name to backing mapping. Explicit schema fields require a mapping for every non-derived, non-edit-only property. */
+  /** Required with explicit stream schema fields, omit for inferred schemas. Map every non-derived, non-edit-only property. */
   propertyMapping?: ObjectTypeStreamDatasource["propertyMapping"];
   // Retention period must be in ISO 8601 duration format
   retentionPeriod?: string;

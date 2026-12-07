@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 
-import type { Field, FieldDataType } from "@osdk/foundry.core";
-
+import type {
+  CoreFieldDefinition as Field,
+  CoreFieldDataTypeDefinition as FieldDataType,
+} from "../../generated/core.js";
 import { defineObject } from "../defineObject.js";
 import type { ObjectTypeDatasourceDefinition_stream } from "../object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";

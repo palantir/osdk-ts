@@ -326,7 +326,7 @@ export const employee = defineObject({
 });
 ```
 
-Omit the schema in the stream to infer columns from the object type's properties. Columns use property API names unless you supply `propertyMapping`; `nullability.noNulls` determines column nullability. A managed stream can back only one object type. Unbound streams need explicit schema fields.
+Omit the schema in the stream and the property mapping in the object type to infer columns from the object type's properties. Columns use property API names unless you supply `propertyMapping`; `nullability.noNulls` determines column nullability. A managed stream can back only one object type. Unbound streams need explicit schema fields.
 
 ### Property security
 
