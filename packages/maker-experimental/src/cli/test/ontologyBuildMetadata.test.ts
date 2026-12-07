@@ -36,6 +36,7 @@ import { consola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as conversion from "../../conversion/toMarketplace/convertOntologyDefinition.js";
+import { ReadableIdGenerator } from "../../util/generateRid.js";
 import main from "../main.js";
 import type { BlockGeneratorResult } from "../marketplaceSerialization/BlockGeneratorResult.js";
 import type { OntologyBuildMetadataSnapshot } from "../writeOntologyBuildMetadata.js";
@@ -181,7 +182,7 @@ describe("maker-experimental CLI native imported build metadata", () => {
     expect(await fs.readFile(snapshotPath, "utf-8")).toBe(contents);
   });
 
-  it("accepts both import formats, preserving legacy presets and omitting product-import presets", async () => {
+  it("accepts both import formats, preserving legacy presets and declaring product imports in a shape spec", async () => {
     await run(
       'import { object } from "./imports.js"; object.apiName;',
       "--importedBlockDataOutput",
@@ -248,8 +249,37 @@ describe("maker-experimental CLI native imported build metadata", () => {
       (block) => block.block_identifier === "ontology",
     )!;
     expect(productOntology).not.toHaveProperty("input_presets");
-    expect(productOntology.inputs).toEqual(legacyOntology.inputs);
+    const spec = productOntology.shape_spec!;
+    expect(
+      spec.inputs[ReadableIdGenerator.getForObjectType("upstream.Employee")],
+    ).toEqual({
+      type: "objectType",
+      objectType: {
+        identifier: { type: "rid", rid },
+        editsSupport: "ANY",
+        objectsBackendVersion: "V2",
+      },
+    });
+    expect(spec.outputs).toEqual({});
+    // The CLI materializes spec inputs into the shapes the legacy format declares directly.
+    expect(
+      Object.keys(productOntology.inputs).filter((id) => id in spec.inputs),
+    ).toEqual([]);
+    expect(
+      [
+        ...Object.keys(productOntology.inputs),
+        ...Object.keys(spec.inputs),
+      ].sort(),
+    ).toEqual(Object.keys(legacyOntology.inputs).sort());
+    expect({
+      ...productOntology.input_shape_metadata,
+      ...spec.inputShapeMetadata,
+    }).toEqual(legacyOntology.input_shape_metadata);
+    expect(productOntology.add_on_override).toEqual(
+      legacyOntology.add_on_override,
+    );
     expect(productOntology.outputs).toEqual(legacyOntology.outputs);
+    expect(legacyOntology).not.toHaveProperty("shape_spec");
     expect(await readSnapshot()).toEqual(legacySnapshot);
   });
 
@@ -263,9 +293,15 @@ describe("maker-experimental CLI native imported build metadata", () => {
       "--importedBlockDataOutput",
       snapshotPath,
     );
-    expect(
-      results.find((block) => block.block_identifier === "ontology"),
-    ).not.toHaveProperty("input_presets");
+    const ontology = results.find(
+      (block) => block.block_identifier === "ontology",
+    );
+    expect(ontology).not.toHaveProperty("input_presets");
+    // As-code imports install with the block set, so they keep their input shapes.
+    expect(ontology).not.toHaveProperty("shape_spec");
+    expect(ontology!.inputs).toHaveProperty(
+      ReadableIdGenerator.getForObjectType("upstream.Employee"),
+    );
     expect(
       Object.values((await readSnapshot()).importedOntology.objectTypes),
     ).toHaveLength(1);

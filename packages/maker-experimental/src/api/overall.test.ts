@@ -54,9 +54,13 @@ import invariant from "tiny-invariant";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
+import type { ReadableId } from "../util/generateRid.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
 import { defineFunctionBackedAction } from "./defineFunctionBackedAction.js";
-import type { FunctionsIr } from "./defineOntologyV2.js";
+import type {
+  FunctionsIr,
+  OntologyPackagingOptions,
+} from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
 import { defineImportObject } from "./importObjectType.js";
 
@@ -67,11 +71,13 @@ function defineTestOntology(
     functionsIrFile,
     randomnessKey,
     externalImportedMetadata,
+    packagingOptions,
   }: {
     dependencyFile?: string;
     functionsIrFile?: string;
     randomnessKey?: string;
     externalImportedMetadata?: ExternalImportedOntologyMetadata;
+    packagingOptions?: OntologyPackagingOptions;
   } = {},
 ) {
   return defineOntologyV2(
@@ -83,6 +89,7 @@ function defineTestOntology(
     randomnessKey,
     undefined,
     externalImportedMetadata,
+    packagingOptions,
   );
 }
 
@@ -1773,6 +1780,255 @@ describe("Experimental Test Suite", () => {
           ReadableIdGenerator.getForActionType("importedAction"),
         ),
       ).toEqual(apiNamePreset("importedAction"));
+    });
+
+    it("declares external imports in a shape spec by their source identities", async () => {
+      const objectTypeRid = "ri.ontology.main.object-type.employee";
+      const propertyTypeRid = "ri.ontology.main.property.employee-id";
+      const interfaceTypeRid = "ri.ontology.main.interface-type.worker";
+      const nameSptRid = "ri.ontology.main.shared-property-type.name";
+      const levelSptRid = "ri.ontology.main.shared-property-type.level";
+      const titlePropertyRid = "ri.ontology.main.interface-property-type.title";
+      const managerLinkRid = "ri.ontology.main.interface-link-type.manager";
+      const actionTypeRid = "ri.ontology.main.action-type.promote";
+      const workerMetadata = createImportedInterfaceMetadata({
+        apiName: "com.source.Worker",
+        displayName: "Worker",
+        rid: interfaceTypeRid,
+      });
+      const propertiesV2 = {
+        "com.source.name": {
+          type: "interfaceSharedPropertyType",
+          apiName: "com.source.name",
+          dataType: { type: "string" },
+          displayName: "Name",
+          required: true,
+          rid: nameSptRid,
+          typeClasses: [],
+        },
+        "com.source.title": {
+          type: "interfaceDefinedPropertyType",
+          apiName: "com.source.title",
+          dataType: { type: "string" },
+          displayName: "Title",
+          requireImplementation: false,
+          rid: titlePropertyRid,
+          typeClasses: [],
+        },
+      };
+      const links = {
+        manager: {
+          apiName: "manager",
+          cardinality: "ONE",
+          displayName: "Manager",
+          linkedEntityApiName: {
+            type: "interfaceTypeApiName",
+            apiName: "com.source.Worker",
+          },
+          required: false,
+          rid: managerLinkRid,
+        },
+      };
+      const externalImportedMetadata = {
+        ...workerMetadata,
+        interfaceTypes: {
+          "com.source.Worker": {
+            ...workerMetadata.interfaceTypes["com.source.Worker"],
+            allLinks: links,
+            allPropertiesV2: propertiesV2,
+            links,
+            propertiesV2,
+          },
+        },
+        actionTypes: {
+          "com.source.promote": {
+            apiName: "com.source.promote",
+            description: "",
+            displayName: "Promote",
+            operations: [],
+            parameters: {
+              employee: {
+                dataType: { type: "string" },
+                displayName: "Employee",
+                required: true,
+                typeClasses: [],
+              },
+            },
+            rid: actionTypeRid,
+            status: "ACTIVE",
+          },
+        },
+        objectTypes: {
+          "com.source.Employee": {
+            implementsInterfaces: [],
+            implementsInterfaces2: {},
+            linkTypes: [],
+            objectType: {
+              apiName: "com.source.Employee",
+              description: "",
+              displayName: "Employee",
+              icon: { type: "blueprint", color: "#4C90F0", name: "cube" },
+              pluralDisplayName: "Employees",
+              primaryKey: "employeeId",
+              properties: {
+                employeeId: {
+                  dataType: { type: "string" },
+                  displayName: "Employee ID",
+                  rid: propertyTypeRid,
+                  status: { type: "experimental" },
+                  typeClasses: [],
+                  visibility: "NORMAL",
+                },
+              },
+              rid: objectTypeRid,
+              status: "EXPERIMENTAL",
+              titleProperty: "employeeId",
+              visibility: "NORMAL",
+            },
+            sharedPropertyTypeMapping: {},
+          },
+        },
+        sharedPropertyTypes: {
+          "com.source.level": {
+            apiName: "com.source.level",
+            dataType: { type: "string" },
+            displayName: "Level",
+            rid: levelSptRid,
+            typeClasses: [],
+          },
+        },
+      } as unknown as ExternalImportedOntologyMetadata;
+      // As-code imports install with the block set, so they keep their input shapes.
+      const body = () => {
+        defineImportObject({
+          apiName: "external.Office",
+          properties: { id: { type: "string" } },
+        });
+      };
+
+      const legacy = await defineTestOntology(body, {
+        externalImportedMetadata,
+      });
+      const result = await defineTestOntology(body, {
+        externalImportedMetadata,
+        packagingOptions: { isImportsV1: true },
+      });
+
+      const objectId = ReadableIdGenerator.getForObjectType(
+        "com.source.Employee",
+      );
+      const objectIdentifier = { type: "rid", rid: objectTypeRid };
+      const interfaceIdentifier = { type: "rid", rid: interfaceTypeRid };
+      const actionIdentifier = {
+        type: "ridWithoutNestedParameters",
+        ridWithoutNestedParameters: actionTypeRid,
+      };
+      const titleId = Array.from(legacy.shapes.inputShapes).find(
+        ([, shape]) => shape.type === "interfacePropertyType",
+      )?.[0];
+      invariant(titleId !== undefined, "Expected the interface-defined input");
+      const expectedInputs = {
+        [objectId]: {
+          type: "objectType",
+          objectType: {
+            identifier: objectIdentifier,
+            editsSupport: "ANY",
+            objectsBackendVersion: "V2",
+          },
+        },
+        [ReadableIdGenerator.getForObjectProperty(
+          "com.source.Employee",
+          "employeeId",
+        )]: {
+          type: "property",
+          property: {
+            type: "propertyAndObject",
+            propertyAndObject: {
+              objectTypeIdentifier: objectIdentifier,
+              propertyKey: { type: "rid", rid: propertyTypeRid },
+            },
+          },
+        },
+        [ReadableIdGenerator.getForInterface("com.source.Worker")]: {
+          type: "interfaceType",
+          interfaceType: interfaceIdentifier,
+        },
+        [ReadableIdGenerator.getForSpt("com.source.name")]: {
+          type: "sharedPropertyType",
+          sharedPropertyType: { type: "rid", rid: nameSptRid },
+        },
+        [ReadableIdGenerator.getForSpt("com.source.level")]: {
+          type: "sharedPropertyType",
+          sharedPropertyType: { type: "rid", rid: levelSptRid },
+        },
+        [titleId]: {
+          type: "interfacePropertyType",
+          interfacePropertyType: {
+            interfacePropertyTypeKey: titlePropertyRid,
+            interfaceTypeIdentifier: interfaceIdentifier,
+          },
+        },
+        [ReadableIdGenerator.getForInterfaceLinkType(
+          "com.source.Worker",
+          "manager",
+        )]: {
+          type: "interfaceLinkType",
+          interfaceLinkType: {
+            interfaceLinkTypeKey: managerLinkRid,
+            interfaceTypeIdentifier: interfaceIdentifier,
+          },
+        },
+        [ReadableIdGenerator.getForActionType("com.source.promote")]: {
+          type: "action",
+          action: actionIdentifier,
+        },
+        [ReadableIdGenerator.getForParameter("com.source.promote", "employee")]:
+          {
+            type: "actionParameter",
+            actionParameter: {
+              type: "parameterAndAction",
+              parameterAndAction: {
+                actionTypeIdentifier: actionIdentifier,
+                parameterKey: { type: "id", id: "employee" },
+              },
+            },
+          },
+      };
+      const specIds = Object.keys(expectedInputs) as ReadableId[];
+      expect(Object.fromEntries(result.shapeSpec!.inputs)).toEqual(
+        expectedInputs,
+      );
+      // Spec inputs replace the input shapes that would otherwise describe them.
+      expect(
+        specIds.filter((id) => !legacy.shapes.inputShapes.has(id)),
+      ).toEqual([]);
+      const legacyMetadata = specIds.flatMap((id) => {
+        const metadata = legacy.shapes.inputShapeMetadata.get(id);
+        return metadata ? [[id, metadata] as const] : [];
+      });
+      expect(legacyMetadata).not.toEqual([]);
+      expect(Object.fromEntries(result.shapeSpec!.inputShapeMetadata)).toEqual(
+        Object.fromEntries(legacyMetadata),
+      );
+      for (const id of specIds) {
+        expect(result.shapes.inputShapes.has(id)).toBe(false);
+        expect(result.shapes.inputShapeMetadata.has(id)).toBe(false);
+        expect(result.importedInputPresets.has(id)).toBe(false);
+        expect(result.blockDataAddOn.idToBlockShapeId[id]).toBe(
+          legacy.blockDataAddOn.idToBlockShapeId[id],
+        );
+      }
+      expect(Array.from(result.shapes.inputShapes.keys()).sort()).toEqual(
+        Array.from(legacy.shapes.inputShapes.keys())
+          .filter((id) => !specIds.includes(id))
+          .sort(),
+      );
+      expect(
+        result.shapes.inputShapes.has(
+          ReadableIdGenerator.getForObjectType("external.Office"),
+        ),
+      ).toBe(true);
+      expect(legacy.shapeSpec).toBeUndefined();
     });
 
     it.each(["unreferenced", "linked"] as const)(

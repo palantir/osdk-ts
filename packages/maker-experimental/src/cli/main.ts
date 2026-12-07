@@ -50,7 +50,7 @@ import type {
   LinkTypeIdsByApiName,
 } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import { generateFolderBlockResults } from "../util/foldersUtil.js";
-import { ReadableIdGenerator } from "../util/generateRid.js";
+import { ReadableIdGenerator, type ShapeSpec } from "../util/generateRid.js";
 import {
   generateBackingDatasetBlockResult,
   generateBackingDatasetBlockResultForLink,
@@ -62,7 +62,10 @@ import {
   generateValueTypeBlockResults,
   getValueTypeInternalMappings,
 } from "./generateValueTypeBlockResults.js";
-import type { BlockGeneratorResult } from "./marketplaceSerialization/BlockGeneratorResult.js";
+import type {
+  BlockGeneratorResult,
+  SuperRepoShapeSpec,
+} from "./marketplaceSerialization/BlockGeneratorResult.js";
 import type { InputMappingEntry } from "./marketplaceSerialization/supportingTypes.js";
 import { writeOntologyBuildMetadata } from "./writeOntologyBuildMetadata.js";
 
@@ -263,6 +266,8 @@ export default async function main(
       : undefined;
   const externalImportedMetadata: ExternalImportedOntologyMetadata | undefined =
     ontologyImports?.metadata;
+  // Foundry CLI only writes v1 imports files once it can materialize shape specs.
+  const isImportsV1 = ontologyImports?.format === "imports";
 
   let functionsIrFile;
   if (commandLineOpts.temporaryBlockDataFile) {
@@ -328,6 +333,7 @@ export default async function main(
     shapes,
     blockDataAddOn,
     importedInputPresets,
+    shapeSpec,
     backingDatasourceApiNames,
     backingDatasourceLinkApiNames,
     backingMediaSetNames,
@@ -342,7 +348,10 @@ export default async function main(
     commandLineOpts.randomnessKey,
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
-    { targetEnvironment: commandLineOpts.targetEnvironment },
+    {
+      targetEnvironment: commandLineOpts.targetEnvironment,
+      isImportsV1,
+    },
     // An ontology that fails lockfile checks would fail at installation-time, so its block data
     // should never reach disk at all.
     (context) =>
@@ -602,12 +611,13 @@ export default async function main(
     block_data_directory: blockDataDir,
     oci_block_data_metadata: undefined,
     maven_block_data_metadata: undefined,
+    shape_spec: toShapeSpec(shapeSpec),
     inputs: Object.fromEntries(shapes.inputShapes),
-    // The CLI owns preset generation for product imports files.
-    input_presets:
-      ontologyImports?.format === "imports"
-        ? undefined
-        : Object.fromEntries(importedInputPresets),
+    // The CLI owns preset generation for product imports files, deriving presets for external
+    // imports from the shape spec.
+    input_presets: isImportsV1
+      ? undefined
+      : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
     external_recommendations: getExternalRecommendations(
@@ -660,6 +670,19 @@ export default async function main(
       `Ontology build metadata written to ${commandLineOpts.importedBlockDataOutput}`,
     );
   }
+}
+
+function toShapeSpec(
+  spec: ShapeSpec | undefined,
+): SuperRepoShapeSpec | undefined {
+  if (spec === undefined || spec.inputs.size === 0) {
+    return undefined;
+  }
+  return {
+    inputs: Object.fromEntries(spec.inputs),
+    outputs: {},
+    inputShapeMetadata: Object.fromEntries(spec.inputShapeMetadata),
+  };
 }
 
 function logLevelFor(verbosity: number): LogLevel {
