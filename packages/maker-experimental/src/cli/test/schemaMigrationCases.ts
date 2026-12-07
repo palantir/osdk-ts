@@ -25,6 +25,8 @@ import {
 /**
  * An interface type schema migration that makes an optional constraint on `Person` required.
  * Each one runs through the same lockfile lifecycle in `lockfile.test.ts`.
+ *
+ * Lives outside `lockfile.test.ts` because the ontology inputs that test generates import it.
  */
 export interface SchemaMigrationCase {
   transitionId: string;
@@ -35,7 +37,14 @@ export interface SchemaMigrationCase {
   lockedSchema: (required: boolean) => Record<string, unknown>;
 }
 
-export const SCHEMA_MIGRATION_CASES = {
+export type SchemaMigrationCaseName =
+  | "addRequiredActionTypeConstraint"
+  | "addRequiredLinkTypeConstraint";
+
+export const SCHEMA_MIGRATION_CASES: Record<
+  SchemaMigrationCaseName,
+  SchemaMigrationCase
+> = {
   addRequiredActionTypeConstraint: {
     transitionId: "requireSendEmail",
     instruction: {
@@ -76,9 +85,7 @@ export const SCHEMA_MIGRATION_CASES = {
       linkTypeConstraints: { manager: { required } },
     }),
   },
-} satisfies Record<string, SchemaMigrationCase>;
-
-export type SchemaMigrationCaseName = keyof typeof SCHEMA_MIGRATION_CASES;
+};
 
 /**
  * - `optional`: the constraint is optional and no migration is declared.
@@ -94,7 +101,7 @@ export function declarePerson(
   name: SchemaMigrationCaseName,
   stage: SchemaMigrationStage,
 ): void {
-  const migration: SchemaMigrationCase = SCHEMA_MIGRATION_CASES[name];
+  const migration = SCHEMA_MIGRATION_CASES[name];
   const person = defineInterface({
     apiName: "Person",
     displayName: "Person",

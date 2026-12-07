@@ -28,7 +28,6 @@ import main from "../main.js";
 import {
   GRACE_PERIOD,
   SCHEMA_MIGRATION_CASES,
-  type SchemaMigrationCase,
   type SchemaMigrationCaseName,
   type SchemaMigrationStage,
 } from "./schemaMigrationCases.js";
@@ -237,7 +236,7 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
   describe.each(
     Object.keys(SCHEMA_MIGRATION_CASES) as SchemaMigrationCaseName[],
   )("%s", (name) => {
-    const migration: SchemaMigrationCase = SCHEMA_MIGRATION_CASES[name];
+    const migration = SCHEMA_MIGRATION_CASES[name];
     const run = (stage: SchemaMigrationStage, ...flags: string[]) =>
       runSchemaMigration(name, stage, ...flags);
     const locked = (required: boolean, transitions: unknown[] = []) => ({
