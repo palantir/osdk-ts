@@ -37,6 +37,7 @@ import type { MinimalClient } from "../MinimalClientContext.js";
 import { createObjectSet } from "../objectSet/createObjectSet.js";
 import { hydrateAttachmentFromRidInternal } from "../public-utils/hydrateAttachmentFromRid.js";
 import { addUserAgentHeader } from "../util/addUserAgentHeader.js";
+import { registerNarrowTypeMapping } from "../util/objectSetUtils.js";
 import {
   createObjectSpecifierFromInterfaceSpecifier,
   createObjectSpecifierFromPrimaryKey,
@@ -222,13 +223,12 @@ export async function remapQueryResponse<
       if (!def || def.type !== "interface") {
         throw new Error(`Missing definition for ${responseDataType.objectSet}`);
       }
+      registerNarrowTypeMapping(client, def);
       if (typeof responseValue === "string") {
         return createObjectSet(def, client, {
-          type: "intersect",
-          objectSets: [
-            { type: "interfaceBase", interfaceType: def.apiName },
-            { type: "reference", reference: responseValue },
-          ],
+          type: "asType",
+          objectSet: { type: "reference", reference: responseValue },
+          entityType: def.apiName,
         }) as QueryReturnType<typeof responseDataType>;
       }
 

@@ -148,10 +148,38 @@ export function getObjectsFromSet(
         `Unhandled objectSet type ${JSON.stringify(objectSet)} in shared.test`,
       );
 
-    case "asType":
-      throw new Error(
-        `Unhandled objectSet type ${JSON.stringify(objectSet)} in shared.test`,
-      );
+    case "asType": {
+      const base = getObjectsFromSet(ds, objectSet.objectSet, methodInput);
+      const isObjectType =
+        ds.ontology.getObjectTypeFullMetadata(objectSet.entityType) != null;
+
+      if (isObjectType) {
+        return base
+          .filter((obj) => obj.__apiName === objectSet.entityType)
+          .map((obj) => ds.getObjectOrThrow(obj.__apiName, obj.__primaryKey));
+      }
+
+      ds.ontology.getInterfaceType(objectSet.entityType);
+
+      return base
+        .filter((obj) => {
+          const objDef = ds.ontology.getObjectTypeFullMetadataOrThrow(
+            obj.__apiName,
+          );
+          return objectSet.entityType in objDef.implementsInterfaces2;
+        })
+        .map((obj) => {
+          // Reload the full object because an upstream interface set may have
+          // already projected away base property names.
+          const fullObj = ds.getObjectOrThrow(obj.__apiName, obj.__primaryKey);
+          return projectObjectToInterface(
+            ds,
+            fullObj,
+            objectSet.entityType,
+            false,
+          );
+        });
+    }
 
     case "interfaceBase":
       const relevantObjectTypes = ds.ontology
@@ -162,26 +190,14 @@ export function getObjectsFromSet(
 
       return relevantObjectTypes
         .flatMap((x) => Array.from(ds.getObjectsOfType(x.objectType.apiName)))
-        .map((obj) => {
-          const objDef = ds.ontology.getObjectTypeFullMetadataOrThrow(
-            obj.__apiName,
-          );
-          const ifaceMap =
-            objDef.implementsInterfaces2[objectSet.interfaceType];
-          const $propsToReturn = objectSet.includeAllBaseObjectProperties
-            ? obj
-            : Object.fromEntries(
-                Object.values(ifaceMap.properties).map((propApiName) => [
-                  propApiName,
-                  obj[propApiName],
-                ]),
-              );
-
-          return {
-            ...objToInterface(ds, obj, objectSet.interfaceType),
-            $propsToReturn,
-          };
-        });
+        .map((obj) =>
+          projectObjectToInterface(
+            ds,
+            obj,
+            objectSet.interfaceType,
+            Boolean(objectSet.includeAllBaseObjectProperties),
+          ),
+        );
 
     // This does not mimic KNN, it just returns `numNeighbors` objects
     case "nearestNeighbors":
@@ -201,6 +217,29 @@ export function getObjectsFromSet(
   throw new Error(
     `Unhandled objectSet type ${JSON.stringify(objectSet)} in shared.test`,
   );
+}
+
+function projectObjectToInterface(
+  ds: FauxDataStore,
+  obj: BaseServerObject,
+  interfaceType: OntologiesV2.InterfaceTypeApiName,
+  includeAllBaseObjectProperties: boolean,
+): BaseServerObject {
+  const objDef = ds.ontology.getObjectTypeFullMetadataOrThrow(obj.__apiName);
+  const ifaceMap = objDef.implementsInterfaces2[interfaceType];
+  const $propsToReturn = includeAllBaseObjectProperties
+    ? obj
+    : Object.fromEntries(
+        Object.values(ifaceMap.properties).map((propApiName) => [
+          propApiName,
+          obj[propApiName],
+        ]),
+      );
+
+  return {
+    ...objToInterface(ds, obj, interfaceType),
+    $propsToReturn,
+  };
 }
 
 function objToInterface(

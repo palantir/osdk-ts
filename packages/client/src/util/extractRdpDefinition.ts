@@ -144,9 +144,16 @@ async function extractRdpDefinitionInternal(
       return { definitions: {}, childObjectType: objectSet.objectType };
     case "interfaceBase":
       return { definitions: {}, childObjectType: objectSet.interfaceType };
+    case "asType": {
+      const { definitions } = await extractRdpDefinitionInternal(
+        clientCtx,
+        objectSet.objectSet,
+        methodInputObjectType,
+      );
+      return { definitions, childObjectType: objectSet.entityType };
+    }
     case "filter":
     case "asBaseObjectTypes":
-    case "asType":
     case "nearestNeighbors":
       return extractRdpDefinitionInternal(
         clientCtx,

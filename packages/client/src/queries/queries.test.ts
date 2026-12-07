@@ -64,7 +64,10 @@ import {
 } from "vitest";
 
 import type { Client } from "../Client.js";
+import { additionalContext } from "../Client.js";
 import { createClient } from "../createClient.js";
+import { getWireObjectSet } from "../objectSet/createObjectSet.js";
+import { extractObjectOrInterfaceType } from "../util/extractObjectOrInterfaceType.js";
 
 describe("queries", () => {
   let client: Client;
@@ -227,10 +230,18 @@ describe("queries", () => {
 
   describe("interfaces and interface object sets in responses", () => {
     const interfaceObjectSetRid = "ri.object-set.main.versioned-object-set.foo";
+    const asTypeInterfaceObjectSetRid =
+      "ri.object-set.main.versioned-object-set.foo-as-type";
 
     const returnsInterfaceObjectSetByRid: QueryDefinition = {
       type: "query",
       apiName: "returnsInterfaceObjectSetByRid",
+    };
+    const returnsInterfaceObjectSetAsType: QueryDefinition<
+      () => Promise<ObjectSet<FooInterface>>
+    > = {
+      type: "query",
+      apiName: "returnsInterfaceObjectSetAsType",
     };
     const returnsStructWithInterfaces: QueryDefinition = {
       type: "query",
@@ -258,6 +269,35 @@ describe("queries", () => {
           interfaceType: "FooInterface",
         });
         return { value: interfaceObjectSetRid };
+      });
+
+      const asTypeInterfaceObjectSetQuery: QueryTypeV2 = {
+        apiName: returnsInterfaceObjectSetAsType.apiName,
+        displayName: "returnsInterfaceObjectSetAsType",
+        parameters: {},
+        output: {
+          type: "interfaceObjectSet",
+          interfaceTypeApiName: "FooInterface",
+        },
+        rid: "ri.function-registry.main.function.returnsInterfaceObjectSetAsType",
+        version: "0.0.1",
+        typeReferences: {},
+      };
+      ontology.registerQueryType(asTypeInterfaceObjectSetQuery, (_req, ds) => {
+        ds.registerObjectSet(asTypeInterfaceObjectSetRid, {
+          type: "interfaceBase",
+          interfaceType: "FooInterface",
+        });
+        return {
+          value: {
+            type: "asType",
+            objectSet: {
+              type: "reference",
+              reference: asTypeInterfaceObjectSetRid,
+            },
+            entityType: "FooInterface",
+          },
+        };
       });
 
       const structQuery: QueryTypeV2 = {
@@ -324,11 +364,62 @@ describe("queries", () => {
         returnsInterfaceObjectSetByRid,
       ).executeFunction()) as ObjectSet<FooInterface>;
 
+      expect(getWireObjectSet(result)).toEqual({
+        type: "asType",
+        objectSet: { type: "reference", reference: interfaceObjectSetRid },
+        entityType: FooInterface.apiName,
+      });
+
       const page = await result.fetchPage();
       expect(page.data.length).toBeGreaterThan(0);
       expect(page.data.map((o) => o.$apiName)).toEqual(
         page.data.map(() => "FooInterface"),
       );
+    });
+
+    it("registers narrowTypeInterfaceOrObjectMapping for an asType interfaceObjectSet object response", async () => {
+      const freshClient = createClient(
+        fauxFoundry.baseUrl,
+        fauxFoundry.defaultOntologyRid,
+        () => Promise.resolve("myAccessToken"),
+      );
+      expect(
+        freshClient[additionalContext].narrowTypeInterfaceOrObjectMapping[
+          FooInterface.apiName
+        ],
+      ).toBeUndefined();
+
+      const result = await freshClient(
+        returnsInterfaceObjectSetAsType,
+      ).executeFunction();
+
+      const wireObjectSet = getWireObjectSet(result);
+      expect(wireObjectSet).toEqual({
+        type: "asType",
+        objectSet: {
+          type: "reference",
+          reference: asTypeInterfaceObjectSetRid,
+        },
+        entityType: FooInterface.apiName,
+      });
+      expect(
+        freshClient[additionalContext].narrowTypeInterfaceOrObjectMapping[
+          FooInterface.apiName
+        ],
+      ).toBe("interface");
+      await expect(
+        extractObjectOrInterfaceType(
+          freshClient[additionalContext],
+          wireObjectSet,
+        ),
+      ).resolves.toEqual({
+        type: "interface",
+        apiName: FooInterface.apiName,
+      });
+
+      const page = await result.fetchPage();
+      expect(page.data.length).toBeGreaterThan(0);
+      expect(page.data.every((o) => o.$apiName === "FooInterface")).toBe(true);
     });
 
     it("hydrates interfaceObjectSet, array<interface>, and array<object> struct fields", async () => {
