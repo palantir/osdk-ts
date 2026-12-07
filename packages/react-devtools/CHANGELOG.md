@@ -1,5 +1,11 @@
 # @osdk/react-devtools
 
+## 0.21.0
+
+### Minor Changes
+
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+
 ## 0.20.0
 
 ### Minor Changes

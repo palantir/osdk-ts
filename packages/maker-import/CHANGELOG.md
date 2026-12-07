@@ -1,5 +1,13 @@
 # @osdk/maker-import
 
+## 0.62.0
+
+### Patch Changes
+
+- @osdk/maker@0.98.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
 ## 0.61.0
 
 ### Minor Changes

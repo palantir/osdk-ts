@@ -1,5 +1,7 @@
 # @osdk/create-app.template.expo.v2
 
+## 2.100.0
+
 ## 2.99.0
 
 ## 2.98.0

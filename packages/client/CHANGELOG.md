@@ -1,5 +1,21 @@
 # @osdk/client
 
+## 2.100.0
+
+### Minor Changes
+
+- 6cdc4aa: Add support for fetching agent metadata with client.fetchMetadata.
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/shared.test@2.68.0
+  - @osdk/client.unstable@2.100.0
+
 ## 2.99.0
 
 ### Patch Changes
