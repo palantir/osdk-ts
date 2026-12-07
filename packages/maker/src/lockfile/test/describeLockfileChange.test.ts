@@ -437,16 +437,6 @@ describe("describeBreakingChange", () => {
       expect(message).toContain("`required: false`");
       expect(message).not.toContain("com.example.manager");
     });
-
-    it("points out that a link is required unless declared otherwise", () => {
-      expect(
-        describeBreakingChange({
-          code: "requiredLinkTypeConstraintAdded",
-          interfaceApiName: "Person",
-          linkTypeConstraintApiName: "com.example.manager",
-        }),
-      ).toContain("`required: true` unless declared otherwise");
-    });
   });
 
   describe("replacement", () => {

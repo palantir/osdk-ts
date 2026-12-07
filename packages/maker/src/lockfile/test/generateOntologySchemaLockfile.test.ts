@@ -715,15 +715,15 @@ describe("link type constraints", () => {
     link(person, "employer", true);
     link(person, "buddy", undefined);
 
-    const { links } = lockedSchema();
-    expect(links).toEqual({
+    const { linkTypeConstraints } = lockedSchema();
+    expect(linkTypeConstraints).toEqual({
       // `required` defaults to true
       "com.palantir.buddy": { required: true },
       "com.palantir.employer": { required: true },
       "com.palantir.manager": { required: false },
     });
     // NB: should be sorted for lockfile stability
-    expect(Object.keys(links ?? {})).toStrictEqual([
+    expect(Object.keys(linkTypeConstraints ?? {})).toStrictEqual([
       "com.palantir.buddy",
       "com.palantir.employer",
       "com.palantir.manager",

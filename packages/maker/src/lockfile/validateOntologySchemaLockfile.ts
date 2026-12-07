@@ -475,63 +475,6 @@ interface AccountedFor {
 }
 
 /**
- * Reports changes to the link type constraints the interface declares directly.
- */
-function validateLinkTypeConstraintsDiff(
-  interfaceApiName: string,
-  previousSchema: LockedInterfaceSchema,
-  nextSchema: LockedInterfaceSchema,
-  accountedFor: ReadonlySet<string>,
-  { breakingChanges, warnings }: LockfileValidationResult,
-): void {
-  const previousLinks = linkTypeConstraintsOf(previousSchema);
-  const nextLinks = linkTypeConstraintsOf(nextSchema);
-
-  for (const [linkTypeConstraintApiName, previous] of Object.entries(
-    previousLinks,
-  )) {
-    if (accountedFor.has(linkTypeConstraintApiName)) {
-      continue;
-    }
-
-    const next = own(nextLinks, linkTypeConstraintApiName);
-    if (next === undefined) {
-      warnings.push({
-        code: "linkTypeConstraintRemoved",
-        interfaceApiName,
-        linkTypeConstraintApiName,
-      });
-    } else if (!previous.required && next.required) {
-      breakingChanges.push({
-        code: "linkTypeConstraintBecameRequired",
-        interfaceApiName,
-        linkTypeConstraintApiName,
-      });
-    } else if (previous.required && !next.required) {
-      warnings.push({
-        code: "linkTypeConstraintRequirementRelaxed",
-        interfaceApiName,
-        linkTypeConstraintApiName,
-      });
-    }
-  }
-
-  for (const [linkTypeConstraintApiName, next] of Object.entries(nextLinks)) {
-    if (
-      next.required &&
-      !accountedFor.has(linkTypeConstraintApiName) &&
-      own(previousLinks, linkTypeConstraintApiName) === undefined
-    ) {
-      breakingChanges.push({
-        code: "requiredLinkTypeConstraintAdded",
-        interfaceApiName,
-        linkTypeConstraintApiName,
-      });
-    }
-  }
-}
-
-/**
  * Reports changes to the action type constraints the interface declares directly.
  */
 function validateActionTypeConstraintsDiff(
@@ -657,6 +600,65 @@ function validateParameterConstraintsDiff(
       warnings.push({
         code: "parameterNoLongerRequiredOnConcreteAction",
         ...where,
+      });
+    }
+  }
+}
+
+/**
+ * Reports changes to the link type constraints the interface declares directly.
+ */
+function validateLinkTypeConstraintsDiff(
+  interfaceApiName: string,
+  previousSchema: LockedInterfaceSchema,
+  nextSchema: LockedInterfaceSchema,
+  accountedFor: ReadonlySet<string>,
+  { breakingChanges, warnings }: LockfileValidationResult,
+): void {
+  const previousConstraints = linkTypeConstraintsOf(previousSchema);
+  const nextConstraints = linkTypeConstraintsOf(nextSchema);
+
+  for (const [linkTypeConstraintApiName, previous] of Object.entries(
+    previousConstraints,
+  )) {
+    if (accountedFor.has(linkTypeConstraintApiName)) {
+      continue;
+    }
+
+    const next = own(nextConstraints, linkTypeConstraintApiName);
+    if (next === undefined) {
+      warnings.push({
+        code: "linkTypeConstraintRemoved",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    } else if (!previous.required && next.required) {
+      breakingChanges.push({
+        code: "linkTypeConstraintBecameRequired",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    } else if (previous.required && !next.required) {
+      warnings.push({
+        code: "linkTypeConstraintRequirementRelaxed",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    }
+  }
+
+  for (const [linkTypeConstraintApiName, next] of Object.entries(
+    nextConstraints,
+  )) {
+    if (
+      next.required &&
+      !accountedFor.has(linkTypeConstraintApiName) &&
+      own(previousConstraints, linkTypeConstraintApiName) === undefined
+    ) {
+      breakingChanges.push({
+        code: "requiredLinkTypeConstraintAdded",
+        interfaceApiName,
+        linkTypeConstraintApiName,
       });
     }
   }

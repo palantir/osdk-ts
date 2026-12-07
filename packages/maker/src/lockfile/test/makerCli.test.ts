@@ -234,7 +234,7 @@ describe("maker CLI", () => {
       await writeBaselineLockfile(
         "Person",
         { firstName: { type: "string", required: true } },
-        { links: { manager: { required: false } } },
+        { linkTypeConstraints: { manager: { required: false } } },
       );
       const baseline = await fs.readFile(lockfile, "utf-8");
 

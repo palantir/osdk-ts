@@ -1024,7 +1024,9 @@ describe("validateOntologySchemaLockfile", () => {
           Person: {
             schema: {
               properties: { firstName: REQUIRED_STRING },
-              links: { "com.palantir.manager": { required: true } },
+              linkTypeConstraints: {
+                "com.palantir.manager": { required: true },
+              },
             },
             transitions: [],
           },
@@ -1426,15 +1428,17 @@ describe("validateOntologySchemaLockfile", () => {
       linkTypeConstraintApiName: MANAGER,
     };
 
-    /** A single-interface lockfile whose interface declares the given links. */
+    /** A single-interface lockfile whose interface declares the given link type constraints. */
     function personLinked(
-      links: Record<string, LockedLinkTypeConstraint>,
+      linkTypeConstraints: Record<string, LockedLinkTypeConstraint>,
     ): OntologySchemaLockfile {
       return lockfile({
         Person: {
           schema: {
             properties: { firstName: REQUIRED_STRING },
-            ...(Object.keys(links).length > 0 && { links }),
+            ...(Object.keys(linkTypeConstraints).length > 0 && {
+              linkTypeConstraints,
+            }),
           },
           transitions: [],
         },
