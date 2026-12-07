@@ -1,5 +1,21 @@
 # @osdk/maker-experimental
 
+## 0.96.0
+
+### Minor Changes
+
+- 6899597: Fix imported actions referencing locally defined object types by including local types when resolving imported parameter shapes.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/maker@0.98.0
+  - @osdk/generator-converters.preview@0.70.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+  - @osdk/maker-import@0.62.0
+
 ## 0.95.0
 
 ### Minor Changes

@@ -1,5 +1,7 @@
 # @osdk/create-app.template.typescript-library.beta
 
+## 2.100.0
+
 ## 2.99.0
 
 ## 2.98.0

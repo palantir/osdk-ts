@@ -1,5 +1,11 @@
 # @osdk/api
 
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
 ## 2.99.0
 
 ## 2.98.0

@@ -1,5 +1,19 @@
 # @osdk/foundry-sdk-generator
 
+## 2.100.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/generator@2.100.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-utils@2.100.0
+
 ## 2.99.0
 
 ### Patch Changes

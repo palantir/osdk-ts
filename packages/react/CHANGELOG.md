@@ -1,5 +1,20 @@
 # @osdkkit/react
 
+## 2.100.0
+
+### Minor Changes
+
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/api@2.100.0
+  - @osdk/aip-core@0.13.0
+
 ## 2.99.0
 
 ### Patch Changes
