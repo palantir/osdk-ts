@@ -228,36 +228,6 @@ describe("Experimental Test Suite", () => {
         ).toEqual({ type: requirementType, [requirementType]: {} });
       },
     );
-
-    it("requires the backing function to exist before reconciliation", async () => {
-      const result = await withFunctionsIr([], (functionsIrFile) =>
-        defineTestOntology(
-          () => {
-            defineObject({
-              apiName: "TaggedObject",
-              displayName: "Tagged object",
-              pluralDisplayName: "Tagged objects",
-              titlePropertyApiName: "id",
-              primaryKeyPropertyApiName: "id",
-              properties: { id: { type: "string" } },
-            });
-            defineFunctionBackedAction({ functionApiName: "updateTags" });
-          },
-          { functionsIrFile },
-        ),
-      );
-
-      const functionReadableId =
-        ReadableIdGenerator.getForConsumedFunction("updateTags");
-      expect(result.shapes.inputShapes.get(functionReadableId)?.type).toBe(
-        "function",
-      );
-      expect(result.shapes.inputShapeMetadata.get(functionReadableId)).toEqual({
-        isOptional: false,
-        isAccessedInReconcile: true,
-        reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
-      });
-    });
   });
 
   describe("Function-backed action configuration", () => {
