@@ -29,7 +29,7 @@ import { throwIfError } from "./throwIfError.js";
  * @param client_id
  * @param client_secret
  * @param url the base url of your foundry server
- * @param scopes
+ * @param scopes generated tokens will be limited to these scopes. If omitted, defaults to `api:read-data`, `api:write-data`, `api:use-ontologies-read`, and `api:use-ontologies-write`.
  * @param fetchFn
  * @param ctxPath
  * @returns which can be used as a token provider
@@ -47,10 +47,55 @@ export function createConfidentialOauthClient(
   fetchFn: typeof globalThis.fetch = globalThis.fetch,
   ctxPath: string = "multipass",
 ): ConfidentialOauthClient {
+  return createGenericConfidentialOauthClient(
+    client_id,
+    client_secret,
+    url,
+    scopes,
+    fetchFn,
+    ctxPath,
+  );
+}
+
+/**
+ * Creates a confidential OAuth client that omits scope from token requests.
+ *
+ * @param client_id
+ * @param client_secret
+ * @param url the base url of your foundry server
+ * @param fetchFn
+ * @param ctxPath
+ * @returns which can be used as a token provider
+ */
+export function createUnrestrictedConfidentialOauthClient(
+  client_id: string,
+  client_secret: string,
+  url: string,
+  fetchFn: typeof globalThis.fetch = globalThis.fetch,
+  ctxPath: string = "multipass",
+): ConfidentialOauthClient {
+  return createGenericConfidentialOauthClient(
+    client_id,
+    client_secret,
+    url,
+    undefined,
+    fetchFn,
+    ctxPath,
+  );
+}
+
+function createGenericConfidentialOauthClient(
+  client_id: string,
+  client_secret: string,
+  url: string,
+  scopes: string[] | undefined,
+  fetchFn: typeof globalThis.fetch,
+  ctxPath: string,
+): ConfidentialOauthClient {
   const client: Client = { client_id, client_secret };
   const authServer = createAuthorizationServer(ctxPath, url);
   const oauthHttpOptions: HttpRequestOptions = { [customFetch]: fetchFn };
-  const joinedScopes = scopes.join(" ");
+  const joinedScopes = scopes?.join(" ");
 
   const { getToken, makeTokenAndSaveRefresh } = common(
     client,
@@ -59,7 +104,7 @@ export function createConfidentialOauthClient(
     oauthHttpOptions,
     undefined,
     undefined,
-    joinedScopes,
+    joinedScopes ?? "",
     undefined,
   );
 
@@ -72,7 +117,9 @@ export function createConfidentialOauthClient(
           await clientCredentialsGrantRequest(
             authServer,
             client,
-            new URLSearchParams({ scope: joinedScopes }),
+            new URLSearchParams(
+              joinedScopes === undefined ? undefined : { scope: joinedScopes },
+            ),
             oauthHttpOptions,
           ),
         ),
