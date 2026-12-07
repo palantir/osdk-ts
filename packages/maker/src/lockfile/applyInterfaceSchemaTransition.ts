@@ -99,15 +99,6 @@ function editsOf(instruction: LockedInstruction): readonly ElementTransition[] {
           strict: { op: "patch", required: true },
         },
       ];
-    case "addRequiredLinkTypeConstraint":
-      return [
-        {
-          kind: "linkTypeConstraint",
-          apiName: instruction.linkTypeConstraint,
-          lenient: { op: "patch", required: false },
-          strict: { op: "patch", required: true },
-        },
-      ];
     case "addRequiredActionTypeConstraint":
       return [
         {
@@ -115,6 +106,15 @@ function editsOf(instruction: LockedInstruction): readonly ElementTransition[] {
           apiName: instruction.actionTypeConstraint,
           lenient: { op: "patch", requireImplementation: false },
           strict: { op: "patch", requireImplementation: true },
+        },
+      ];
+    case "addRequiredLinkTypeConstraint":
+      return [
+        {
+          kind: "linkTypeConstraint",
+          apiName: instruction.linkTypeConstraint,
+          lenient: { op: "patch", required: false },
+          strict: { op: "patch", required: true },
         },
       ];
     case "replace":

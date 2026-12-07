@@ -442,15 +442,15 @@ function toAuthoredInstruction(
         type: "addRequiredProperty",
         property: authoredKeyOf(instruction.property),
       };
-    case "addRequiredLinkTypeConstraint":
-      return {
-        type: "addRequiredLinkTypeConstraint",
-        linkTypeConstraint: authoredKeyOf(instruction.linkTypeConstraint),
-      };
     case "addRequiredActionTypeConstraint":
       return {
         type: "addRequiredActionTypeConstraint",
         actionTypeConstraint: authoredKeyOf(instruction.actionTypeConstraint),
+      };
+    case "addRequiredLinkTypeConstraint":
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        linkTypeConstraint: authoredKeyOf(instruction.linkTypeConstraint),
       };
     case "replace": {
       const { replacement } = instruction;
