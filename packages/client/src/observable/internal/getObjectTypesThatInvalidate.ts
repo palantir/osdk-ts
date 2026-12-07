@@ -53,6 +53,7 @@ export async function getObjectTypesThatInvalidate(
   const resultType = await calcObjectSet(objectSet, {
     counts,
     methodInput: undefined,
+    narrowTypeInterfaceOrObjectMapping: mc.narrowTypeInterfaceOrObjectMapping,
     ontologyProvider: mc.ontologyProvider,
   });
 
@@ -76,6 +77,7 @@ export async function getObjectTypesThatInvalidate(
 interface Ctx {
   counts: Record<string, number>;
   methodInput: WireObjectSet | undefined;
+  narrowTypeInterfaceOrObjectMapping: Record<string, "object" | "interface">;
   ontologyProvider: OntologyProvider;
 }
 
@@ -216,7 +218,13 @@ async function calcObjectSet(
       return await calcObjectSet(ctx.methodInput, { ...ctx, counts: {} });
 
     case "asType":
-    // we don't currently support this anywhere.
+      if (os.objectSet.type !== "reference" && os.objectSet.type !== "static")
+        await calcObjectSet(os.objectSet, ctx);
+      const kind = ctx.narrowTypeInterfaceOrObjectMapping[os.entityType];
+      if (kind === "object") return bumpObject(os.entityType);
+      if (kind === "interface") return bumpInterface(os.entityType);
+      throw new Error(`Unsupported ObjectSet type ${os.type}`);
+
     case "asBaseObjectTypes":
     // We don't currently support this because it could return multiple object types conceptually
     // internally, we actually use it this way but we shouldn't be finding that object sets.

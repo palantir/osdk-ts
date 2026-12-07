@@ -65,6 +65,7 @@ import {
 
 import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
+import { getWireObjectSet } from "../objectSet/createObjectSet.js";
 
 describe("queries", () => {
   let client: Client;
@@ -324,6 +325,11 @@ describe("queries", () => {
         returnsInterfaceObjectSetByRid,
       ).executeFunction()) as ObjectSet<FooInterface>;
 
+      expect(getWireObjectSet(result)).toEqual({
+        type: "asType",
+        objectSet: { type: "reference", reference: interfaceObjectSetRid },
+        entityType: FooInterface.apiName,
+      });
       const page = await result.fetchPage();
       expect(page.data.length).toBeGreaterThan(0);
       expect(page.data.map((o) => o.$apiName)).toEqual(

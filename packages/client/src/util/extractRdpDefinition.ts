@@ -144,9 +144,16 @@ async function extractRdpDefinitionInternal(
       return { definitions: {}, childObjectType: objectSet.objectType };
     case "interfaceBase":
       return { definitions: {}, childObjectType: objectSet.interfaceType };
+    case "asType": {
+      const { definitions } = await extractRdpDefinitionInternal(
+        clientCtx,
+        objectSet.objectSet,
+        methodInputObjectType,
+      );
+      return { definitions, childObjectType: objectSet.entityType };
+    }
     case "filter":
     case "asBaseObjectTypes":
-    case "asType":
     case "nearestNeighbors":
       return extractRdpDefinitionInternal(
         clientCtx,
@@ -191,7 +198,7 @@ async function extractRdpDefinitionInternal(
       };
     case "static":
     case "reference":
-      // Static and reference object sets are always intersected with a base object set, so we can just return no child object type.
+      // Static and reference sets carry no object type on their own; an enclosing intersection or type cast provides it.
       return { definitions: {} };
     // We don't have to worry about new object sets being added and doing a runtime break and breaking people since the OSDK is always constructing these.
     case "interfaceLinkSearchAround":

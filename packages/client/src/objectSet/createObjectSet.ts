@@ -106,6 +106,16 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
   clientCtx: MinimalClient,
   objectSet: WireObjectSet = resolveBaseObjectSetType(objectType),
 ): ObjectSet<Q> {
+  const { apiName, type } = objectType;
+  if (objectSet.type === "asType" && objectSet.entityType === apiName) {
+    const prev = clientCtx.narrowTypeInterfaceOrObjectMapping[apiName];
+    invariant(
+      !prev || prev === type,
+      `${apiName} was previously used as an ${prev}, but now used as a ${type}.`,
+    );
+    clientCtx.narrowTypeInterfaceOrObjectMapping[apiName] = type;
+  }
+
   // `aggregate<Q, any>` is an instantiation expression; binding it inline as
   // `(aggregate<Q, any>).bind(...)` is valid TS but trips oxfmt's parser, so the
   // instantiation is hoisted to a local (behavior-identical).
@@ -290,15 +300,6 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
     narrowToType: (
       objectTypeDef: ObjectTypeDefinition | InterfaceDefinition,
     ) => {
-      const existingMapping =
-        clientCtx.narrowTypeInterfaceOrObjectMapping[objectTypeDef.apiName];
-      invariant(
-        !existingMapping || existingMapping === objectTypeDef.type,
-        `${objectTypeDef.apiName} was previously used as an ${existingMapping}, but now used as a ${objectTypeDef.type}.`,
-      );
-      clientCtx.narrowTypeInterfaceOrObjectMapping[objectTypeDef.apiName] =
-        objectTypeDef.type;
-
       return clientCtx.objectSetFactory(objectTypeDef, clientCtx, {
         type: "asType",
         objectSet,

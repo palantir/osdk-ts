@@ -26,6 +26,8 @@ import { additionalContext } from "../../Client.js";
 import { createClient } from "../../createClient.js";
 import { TestLogger } from "../../logger/TestLogger.js";
 import { objectSetDefinitions } from "../../objectSet/createObjectSet.js";
+import { hydrateObjectSetFromObjectRids } from "../../public-utils/hydrateObjectSetFromObjectRids.js";
+import { hydrateObjectSetFromRid } from "../../public-utils/hydrateObjectSetFromRid.js";
 import { getObjectTypesThatInvalidate } from "./getObjectTypesThatInvalidate.js";
 
 function setupOntology(fauxFoundry: FauxFoundry) {
@@ -236,6 +238,17 @@ describe(getObjectTypesThatInvalidate, () => {
     expect(resultType).toEqual("FooInterface");
     // Should bump counts for all implementing types
     expect(Object.keys(counts).length).toBeGreaterThan(0);
+  });
+
+  it("supports asType for hydrated interfaces and narrowToType", async () => {
+    const res = await Promise.all([
+      helper(hydrateObjectSetFromRid(client, FooInterface, "ri.os.1")),
+      helper(hydrateObjectSetFromObjectRids(client, FooInterface, ["ri.o.1"])),
+      helper(client(FooInterface).narrowToType(Employee)),
+    ]);
+    const expected = ["FooInterface", "FooInterface", "Employee"];
+    expect(res.map((r) => r.resultType)).toEqual(expected);
+    expect(res.every((r) => r.invalidationSet.has("Employee"))).toBe(true);
   });
 
   it.skip("supports interface link search around", async () => {

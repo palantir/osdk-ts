@@ -19,6 +19,7 @@ import type { ObjectOrInterfaceDefinition, ObjectSet } from "@osdk/api";
 import type { Client } from "../Client.js";
 import { additionalContext } from "../Client.js";
 import { createObjectSet } from "../objectSet/createObjectSet.js";
+import { constrainObjectSetToType } from "../util/objectSetUtils.js";
 
 /**
  * Creates an OSDK object set from an object set RID.
@@ -32,19 +33,9 @@ export function hydrateObjectSetFromRid<T extends ObjectOrInterfaceDefinition>(
   definition: T,
   rid: string,
 ): ObjectSet<T> {
-  return createObjectSet(definition, client[additionalContext], {
-    type: "intersect",
-    objectSets: [
-      definition.type === "interface"
-        ? { type: "interfaceBase", interfaceType: definition.apiName }
-        : {
-            type: "base",
-            objectType: definition.apiName,
-          },
-      {
-        type: "reference",
-        reference: rid,
-      },
-    ],
-  });
+  return createObjectSet(
+    definition,
+    client[additionalContext],
+    constrainObjectSetToType(definition, { type: "reference", reference: rid }),
+  );
 }

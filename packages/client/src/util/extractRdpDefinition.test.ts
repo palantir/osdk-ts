@@ -61,7 +61,7 @@ describe("extractRdpDefinition", () => {
     } as any,
   } as MinimalClient;
 
-  const objectSetWithRdps: ObjectSet = {
+  const objectSetWithRdps: Extract<ObjectSet, { type: "withProperties" }> = {
     type: "withProperties",
     objectSet: {
       type: "searchAround",
@@ -385,5 +385,17 @@ describe("extractRdpDefinition", () => {
     ).rejects.toThrowErrorMatchingInlineSnapshot(
       `[Error: Invariant failed: All object sets in an intersect, subtract, or union must have the same child object type]`,
     );
+  });
+
+  it("resolves child object type through asType", async () => {
+    const { myRdp: p } = await extractRdpDefinition(mockClientCtx, {
+      ...objectSetWithRdps,
+      objectSet: {
+        type: "asType",
+        entityType: "SecondType",
+        objectSet: { type: "reference", reference: "rid.os.1234" },
+      },
+    });
+    expect(p.selectedOrCollectedPropertyType).toEqual({ type: "attachment" });
   });
 });

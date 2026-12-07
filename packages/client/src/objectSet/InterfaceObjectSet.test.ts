@@ -34,14 +34,19 @@ import { beforeAll, describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Client } from "../Client.js";
 import { createClient } from "../createClient.js";
+import { hydrateObjectSetFromObjectRids } from "../public-utils/hydrateObjectSetFromObjectRids.js";
+import { hydrateObjectSetFromRid } from "../public-utils/hydrateObjectSetFromRid.js";
+import { getWireObjectSet, isObjectSet } from "./createObjectSet.js";
 
 describe("ObjectSet", () => {
   let client: Client;
   let apiServer: SetupServer;
+  let store: ReturnType<LegacyFauxFoundry["getDefaultDataStore"]>;
 
   beforeAll(() => {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry(), createClient);
     ({ client, apiServer } = testSetup);
+    store = testSetup.fauxFoundry.getDefaultDataStore();
     return () => {
       testSetup.apiServer.close();
     };
@@ -348,5 +353,30 @@ describe("ObjectSet", () => {
         ).rejects.toThrowError("Expected 'multiStructArray' to be an array");
       })();
     });
+  });
+
+  it("hydrates interfaces via asType and objects via intersect", async () => {
+    const rid = "ri.object-set.main.object-set.hydrate-interface";
+    const rids = [stubData.employee1.__rid, stubData.nycOffice.__rid];
+    store.registerObjectSet(rid, { type: "static", objects: rids });
+    const entityType = FooInterface.apiName;
+    const base = { type: "base", objectType: Employee.apiName };
+    const row = { $apiName: entityType, fooSpt: "John Doe" };
+    const w = getWireObjectSet;
+    const byRid = hydrateObjectSetFromRid(client, FooInterface, rid);
+    const byRids = hydrateObjectSetFromObjectRids(client, FooInterface, rids);
+    const objRid = hydrateObjectSetFromRid(client, Employee, rid);
+    const objRids = hydrateObjectSetFromObjectRids(client, Employee, rids);
+    for (const { os, obj, inner } of [
+      { os: byRid, obj: objRid, inner: { type: "reference", reference: rid } },
+      { os: byRids, obj: objRids, inner: { type: "static", objects: rids } },
+    ]) {
+      expect(w(os)).toEqual({ type: "asType", objectSet: inner, entityType });
+      expect(isObjectSet(os)).toBe(true);
+      expect((await os.fetchPage()).data).toMatchObject([row]);
+      expect(w(obj)).toEqual({ type: "intersect", objectSets: [base, inner] });
+    }
+    const { data } = await byRid.narrowToType(Employee).fetchPage();
+    expect(data).toMatchObject([{ $primaryKey: 50030, office: "NYC" }]);
   });
 });

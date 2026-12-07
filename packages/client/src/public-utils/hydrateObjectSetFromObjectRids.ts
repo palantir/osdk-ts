@@ -19,6 +19,7 @@ import type { ObjectOrInterfaceDefinition, ObjectSet } from "@osdk/api";
 import type { Client } from "../Client.js";
 import { additionalContext } from "../Client.js";
 import { createObjectSet } from "../objectSet/createObjectSet.js";
+import { constrainObjectSetToType } from "../util/objectSetUtils.js";
 
 /**
  * Creates an OSDK object set from object RIDs.
@@ -30,21 +31,11 @@ import { createObjectSet } from "../objectSet/createObjectSet.js";
 export function hydrateObjectSetFromObjectRids<
   T extends ObjectOrInterfaceDefinition,
 >(client: Client, definition: T, rids: readonly string[]): ObjectSet<T> {
-  return createObjectSet(definition, client[additionalContext], {
-    type: "intersect",
-    objectSets: [
-      definition.type === "interface"
-        ? { type: "interfaceBase", interfaceType: definition.apiName }
-        : {
-            type: "base",
-            objectType: definition.apiName,
-          },
-      {
-        type: "static",
-        objects: asMutableArray(rids),
-      },
-    ],
+  const os = constrainObjectSetToType(definition, {
+    type: "static",
+    objects: asMutableArray(rids),
   });
+  return createObjectSet(definition, client[additionalContext], os);
 }
 
 function asMutableArray<T>(array: readonly T[]): T[] {

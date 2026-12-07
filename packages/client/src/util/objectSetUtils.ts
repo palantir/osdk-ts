@@ -30,3 +30,13 @@ export function resolveBaseObjectSetType(
         objectType: objectType["apiName"] as string,
       };
 }
+
+export function constrainObjectSetToType(
+  objectType: ObjectOrInterfaceDefinition,
+  objectSet: WireObjectSet,
+): WireObjectSet {
+  if (objectType.type === "interface")
+    return { type: "asType", objectSet, entityType: objectType.apiName };
+  const base = resolveBaseObjectSetType(objectType);
+  return { type: "intersect", objectSets: [base, objectSet] };
+}

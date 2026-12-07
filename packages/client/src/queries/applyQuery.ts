@@ -224,11 +224,9 @@ export async function remapQueryResponse<
       }
       if (typeof responseValue === "string") {
         return createObjectSet(def, client, {
-          type: "intersect",
-          objectSets: [
-            { type: "interfaceBase", interfaceType: def.apiName },
-            { type: "reference", reference: responseValue },
-          ],
+          type: "asType",
+          objectSet: { type: "reference", reference: responseValue },
+          entityType: def.apiName,
         }) as QueryReturnType<typeof responseDataType>;
       }
 

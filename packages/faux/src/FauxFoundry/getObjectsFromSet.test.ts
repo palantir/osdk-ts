@@ -275,4 +275,15 @@ describe(getObjectsFromSet, () => {
       'NOT_FOUND ObjectSetNotFound {"objectSetRid":"ri.object-set.missing"}',
     );
   });
+
+  it("handles asType for object types and rejects unknown entity types", () => {
+    const run = (entityType: string) =>
+      getObjectsFromSet(
+        fauxDataStore,
+        { type: "asType", entityType, objectSet: activeEmployeesObjectSet },
+        undefined,
+      );
+    expect(run("Employee").map((o) => o.id)).toEqual(["a", "c"]);
+    expect(() => run("Unknown")).toThrow("ObjectNotFound");
+  });
 });
