@@ -22,6 +22,12 @@ import type {
   DatasourceLocator,
   ResolvedDatasourceColumnShape,
 } from "@osdk/client.unstable/api";
+import {
+  defineObject,
+  getImportedTypes,
+  getOntologyDefinition,
+  initializeOntologyState,
+} from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -30,6 +36,11 @@ import type {
   OntologyRidGenerator,
   ReadableId,
 } from "../../../util/generateRid.js";
+import {
+  OntologyRidGeneratorImpl,
+  ReadableIdGenerator,
+} from "../../../util/generateRid.js";
+import { convertObject } from "../convertObject.js";
 import { ObjectTypeShapeExtractor } from "./ObjectTypeShapeExtractor.js";
 
 // Mock BiMap implementation for testing
@@ -499,6 +510,95 @@ describe("ObjectTypeShapeExtractor", () => {
       );
       expect(result.outputShapes.has("person.notes" as ReadableId)).toBe(true);
     });
+
+    it.each([false, true])(
+      "uses backing struct field names for streamV3 column shapes (array: %s)",
+      (array) => {
+        initializeOntologyState("com.example.");
+        defineObject({
+          apiName: "Event",
+          displayName: "Event",
+          pluralDisplayName: "Events",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "id",
+          properties: {
+            id: { type: "string" },
+            address: {
+              array,
+              type: {
+                type: "struct",
+                structDefinition: { cityName: "string" },
+              },
+            },
+            note: { type: "string", editOnly: true },
+          },
+          datasources: [
+            {
+              type: "stream",
+              stream: { type: "id", id: "updates" },
+              propertyMapping: {
+                id: { type: "column", column: "record_id" },
+                address: {
+                  type: "struct",
+                  column: "address_data",
+                  fields: { city_name: { apiName: "cityName" } },
+                },
+              },
+            },
+          ],
+        });
+        const generator = new OntologyRidGeneratorImpl(getImportedTypes());
+        const object = getOntologyDefinition().OBJECT_TYPE["com.example.Event"];
+        const result = new ObjectTypeShapeExtractor().extract(
+          ReadableIdGenerator.getForObjectType(object.apiName),
+          convertObject(object, generator),
+          generator,
+        );
+        expect(new Set(result.inputShapes.keys())).toEqual(
+          new Set([
+            ReadableIdGenerator.getForStream("updates"),
+            ...["record_id", "address_data"].map((column) =>
+              ReadableIdGenerator.getForStreamColumn("updates", column),
+            ),
+          ]),
+        );
+        expect(
+          result.inputShapes.get(ReadableIdGenerator.getForStream("updates")),
+        ).toMatchObject({
+          type: "tabularDatasource",
+          tabularDatasource: { supportedTypes: ["STREAM"] },
+        });
+        const struct = {
+          type: "struct",
+          struct: {
+            fields: [
+              {
+                name: "city_name",
+                type: {
+                  type: "primitive",
+                  primitive: { type: "string", string: {} },
+                },
+              },
+            ],
+          },
+        };
+        expect(
+          result.inputShapes.get(
+            ReadableIdGenerator.getForStreamColumn("updates", "address_data"),
+          ),
+        ).toMatchObject({
+          type: "datasourceColumn",
+          datasourceColumn: {
+            type: {
+              type: "concrete",
+              concrete: array
+                ? { type: "array", array: { elementType: struct } }
+                : struct,
+            },
+          },
+        });
+      },
+    );
 
     it("should handle object type with stream datasource", () => {
       const objectType: ObjectTypeBlockDataV2 = {

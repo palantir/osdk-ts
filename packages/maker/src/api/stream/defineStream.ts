@@ -51,41 +51,35 @@ export interface StreamDefinition extends Omit<
   "schema"
 > {
   /**
-   * The stable stream ID. Changing this will result in a new Stream being created.
-   */
-  id: string;
-  /**
-   * Optional API name.
-   */
-  apiName?: string;
-  /**
    * If the schema fields are omitted, the fields are derived automatically when used to back an object type.
-   * Explicit decimal fields must specify precision and scale.
    */
   schema?: Omit<StreamsStreamDefinition["schema"], "fields"> & {
     fields?: StreamsStreamDefinition["schema"]["fields"];
   };
 }
 
-type NormalizedStreamDefinition = StreamDefinition & { apiName: string };
-
-export type StreamSnapshot = Omit<NormalizedStreamDefinition, "id"> & {
+// Note: This will eventually get included in the declarative IR as a first class shape
+// This also only adds narrow support for in-product streams and cross-product imports
+// This does not support externally imported streams
+// This sets up that pattern for the future through
+export type StreamSnapshot = Omit<StreamDefinition, "id"> & {
   locator: Extract<ResourceLocator, { type: "id" }>;
 };
 
-/** A stream snapshot with the resolved schema required by published dependency exports. */
+/** A stream snapshot with the resolved schema. */
 export type ResolvedStreamSnapshot = StreamSnapshot & {
   schema: StreamsStreamDefinition["schema"];
 };
 
+/** A stream definition with a resolved stream */
 export interface ResolvedStreamDefinition extends Omit<
-  NormalizedStreamDefinition,
+  StreamDefinition,
   "schema"
 > {
   schema: StreamsStreamDefinition["schema"];
 }
 
-const streamsRegister = new Map<string, NormalizedStreamDefinition>();
+const streamsRegister = new Map<string, StreamDefinition>();
 const importedStreams = new Map<string, ResolvedStreamDefinition>();
 
 /** @internal */
@@ -177,7 +171,7 @@ export function defineStream(definition: StreamDefinition): StreamSnapshot {
 
 function streamDefinitionFromSnapshot(
   snapshot: StreamSnapshot,
-): NormalizedStreamDefinition {
+): StreamDefinition {
   const { locator, ...settings } = snapshot;
   return { id: locator.id, ...settings };
 }
@@ -197,7 +191,6 @@ export function resolveStreams(
 
   const declarations = new Map(streamsRegister);
   const bindings = new Map<string, ObjectType[]>();
-  const apiNames = new Set<string>();
   for (const object of objects) {
     for (const datasource of object.datasources ?? []) {
       if (datasource.type !== "stream") continue;
@@ -246,14 +239,6 @@ export function resolveStreams(
   }
   const resolved: ResolvedStreamDefinition[] = [];
   for (const [id, definition] of declarations) {
-    if (!importedStreams.has(id)) {
-      check(!apiNames.has(definition.apiName), {
-        code: "duplicate_stream_api_name",
-        message: `Stream API name "${definition.apiName}" is already used`,
-        path: ["streams", id, "apiName"],
-      });
-      apiNames.add(definition.apiName);
-    }
     const consumers = bindings.get(id) ?? [];
     check(consumers.length <= 1, {
       code: "shared_stream",

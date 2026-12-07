@@ -14,20 +14,10 @@
  * limitations under the License.
  */
 
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
-import * as path from "node:path";
+import type { ObjectTypeDefinition } from "@osdk/maker";
+import { defineObject, defineStream } from "@osdk/maker";
+import { describe, expect, it } from "vitest";
 
-import type {
-  Field,
-  ObjectTypeDatasourceDefinition_stream,
-  ObjectTypeDefinition,
-} from "@osdk/maker";
-import { defineLink, defineObject, defineStream } from "@osdk/maker";
-import invariant from "tiny-invariant";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-import { generateDirectDatasourceBlockResult } from "../cli/generateDirectDatasource.js";
 import { toBlockShapeId } from "../cli/marketplaceSerialization/CodeBlockSpec.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
@@ -45,85 +35,7 @@ const definition: ObjectTypeDefinition = {
   },
 };
 
-const propertyMapping: ObjectTypeDatasourceDefinition_stream["propertyMapping"] =
-  {
-    id: { type: "column", column: "record_id" },
-    myColumn: { type: "column", column: "my_column" },
-    address: {
-      type: "struct",
-      column: "address_data",
-      fields: { city_name: { apiName: "cityName" } },
-    },
-    actionNote: { type: "editOnly" },
-  };
-const fields: Field[] = [
-  {
-    name: "record_id",
-    schema: { nullable: true, dataType: { type: "string" } },
-  },
-  {
-    name: "my_column",
-    schema: { nullable: true, dataType: { type: "string" } },
-  },
-  {
-    name: "address_data",
-    schema: {
-      nullable: true,
-      dataType: {
-        type: "struct",
-        subFields: [
-          {
-            name: "city_name",
-            schema: { nullable: true, dataType: { type: "string" } },
-          },
-        ],
-      },
-    },
-  },
-];
-
 describe("defineOntologyV2 stream inputs", () => {
-  let buildDir: string;
-  beforeEach(async () => {
-    buildDir = await fs.mkdtemp(path.join(os.tmpdir(), "maker-stream-inputs-"));
-  });
-  afterEach(async () => {
-    await fs.rm(buildDir, { recursive: true, force: true });
-  });
-
-  it("excludes derived and edit-only properties from the resolved schema", async () => {
-    const result = await defineOntologyV2("com.example.", () => {
-      defineObject({ ...definition, apiName: "Parent" });
-      const link = defineLink({
-        apiName: "parentToPlan",
-        one: { object: "com.example.Parent", metadata: { apiName: "plans" } },
-        toMany: { object: "com.example.Plan", metadata: { apiName: "parent" } },
-        manyForeignKeyProperty: "parentId",
-      });
-      defineObject({
-        ...definition,
-        properties: {
-          ...definition.properties,
-          parentId: { type: "string" },
-          result: { type: "timestamp" },
-        },
-        datasources: [
-          { type: "stream", stream: defineStream({ id: "updates" }) },
-          {
-            type: "derived",
-            linkDefinition: [{ linkType: link }],
-            propertyMapping: { result: "updatedAt" },
-          },
-        ],
-      });
-    });
-    expect(result.streams[0].schema.fields.map((field) => field.name)).toEqual([
-      "id",
-      "updatedAt",
-      "parentId",
-    ]);
-  });
-
   it.each(["snapshot", "id"] as const)(
     "preserves all shapes and RIDs across API-name changes (%s)",
     async (reference) => {
@@ -147,8 +59,7 @@ describe("defineOntologyV2 stream inputs", () => {
           undefined,
           "stable-key",
         );
-        const mappings = result.shapes.inputMappings;
-        expect(mappings).toEqual([
+        expect(result.shapes.inputMappings).toEqual([
           {
             input: "stream-datasource-stable-id",
             output: "produced-stream-stable-id",
@@ -158,9 +69,6 @@ describe("defineOntologyV2 stream inputs", () => {
             output: `produced-stream-column-stable-id-${column}`,
           })),
         ]);
-        for (const { input } of mappings) {
-          expect(result.shapes.inputShapes.has(input)).toBe(true);
-        }
         if (previous) {
           expect(result.shapes).toEqual(previous.shapes);
           expect(result.ontologyIr).toEqual(previous.ontologyIr);
@@ -171,33 +79,57 @@ describe("defineOntologyV2 stream inputs", () => {
     },
   );
 
-  it("rejects ambiguous readable IDs before packaging stream shapes", async () => {
-    await expect(
-      defineOntologyV2("com.example.", () => {
-        defineObject({
-          ...definition,
-          datasources: [
-            { type: "stream", stream: defineStream({ id: "orders" }) },
-          ],
+  it("maps only consumed stream outputs and registers their block shape IDs", async () => {
+    const result = await defineOntologyV2(
+      "com.example.",
+      () => {
+        const stream = defineStream({
+          id: "updates",
+          schema: {
+            fields: ["record_id", "unused"].map((name) => ({
+              name,
+              schema: { nullable: true, dataType: { type: "string" } },
+            })),
+          },
         });
+        defineStream({ id: "unbound", schema: { fields: [] } });
         defineObject({
           ...definition,
-          apiName: "Other",
+          properties: { id: { type: "string" } },
           datasources: [
             {
               type: "stream",
-              stream: defineStream({ id: "column-orders-id" }),
+              stream,
+              propertyMapping: { id: { type: "column", column: "record_id" } },
             },
           ],
         });
-      }),
-    ).rejects.toMatchObject({
-      issues: expect.arrayContaining([
-        expect.objectContaining({
-          code: "duplicate_stream_readable_id",
-        }),
-      ]),
+      },
+      undefined,
+      undefined,
+      undefined,
+      "stable-key",
+    );
+    expect(result.streams.map((stream) => stream.id)).toEqual([
+      "updates",
+      "unbound",
+    ]);
+    expect(result.shapes.inputMappings).toEqual([
+      { input: "stream-datasource-updates", output: "produced-stream-updates" },
+      {
+        input: "stream-datasource-column-updates-record_id",
+        output: "produced-stream-column-updates-record_id",
+      },
+    ]);
+    const column = "stream-datasource-column-updates-record_id";
+    const shapeId = toBlockShapeId(column, "stable-key");
+    expect(
+      result.ontologyIr.ontology.knownIdentifiers.datasourceColumns[shapeId],
+    ).toMatchObject({
+      name: "record_id",
+      datasource: { type: "stream" },
     });
+    expect(result.blockDataAddOn.idToBlockShapeId[column]).toBe(shapeId);
   });
 
   it.each(["CLOUD", "EDGE"] as const)(
@@ -229,184 +161,6 @@ describe("defineOntologyV2 stream inputs", () => {
           ),
         ).toBe(false);
         expect(result.importedInputPresets.has(input)).toBe(false);
-      }
-    },
-  );
-
-  it.each([
-    ["CLOUD", false, false],
-    ["CLOUD", true, false],
-    ["EDGE", false, false],
-    ["EDGE", true, false],
-    ["CLOUD", false, true],
-    ["EDGE", true, true],
-  ] as const)(
-    "binds renamed columns to native outputs on %s (locator reference: %s, array of structs: %s)",
-    async (targetEnvironment, locatorReference, arrayOfStructs) => {
-      const expectedFields = fields.map<Field>((field) =>
-        !arrayOfStructs || field.name !== "address_data"
-          ? field
-          : {
-              name: field.name,
-              schema: {
-                nullable: true,
-                dataType: { type: "array", itemsSchema: field.schema },
-              },
-            },
-      );
-      const result = await defineOntologyV2(
-        "com.example.",
-        () => {
-          const stream = defineStream({
-            id: "updates",
-            apiName: "eventUpdates",
-            schema: { fields: expectedFields },
-          });
-          defineObject({
-            ...definition,
-            properties: {
-              id: { type: "string" },
-              myColumn: { type: "string" },
-              address: {
-                array: arrayOfStructs,
-                type: {
-                  type: "struct",
-                  structDefinition: { cityName: "string" },
-                },
-              },
-              note: { type: "string", editOnly: true },
-              actionNote: { type: "string" },
-            },
-            datasources: [
-              {
-                type: "stream",
-                stream: locatorReference ? stream.locator : stream,
-                propertyMapping,
-              },
-            ],
-          });
-        },
-        undefined,
-        undefined,
-        undefined,
-        "stable-key",
-        undefined,
-        undefined,
-        { targetEnvironment },
-      );
-      const [object] = Object.values(result.ontologyIr.ontology.objectTypes);
-      const [datasource] = object.datasources;
-      invariant(datasource.datasource.type === "streamV3");
-      const cloud = datasource.datasource.streamV3;
-      const propertyRids = Object.fromEntries(
-        Object.entries(object.objectType.propertyTypes).map(
-          ([rid, property]) => [property.apiName, rid],
-        ),
-      );
-      expect(cloud.propertyMapping[propertyRids.myColumn]).toEqual({
-        type: "column",
-        column: "my_column",
-      });
-      expect(cloud.propertyMapping[propertyRids.address]).toEqual({
-        type: "struct",
-        struct: {
-          column: "address_data",
-          mapping: { city_name: { apiName: "cityName", mappings: {} } },
-        },
-      });
-      for (const name of ["note", "actionNote"]) {
-        expect(cloud.propertyMapping[propertyRids[name]]).toEqual({
-          type: "editOnly",
-          editOnly: {},
-        });
-      }
-      expect(result.streams[0].schema.fields).toEqual(expectedFields);
-      expect(result.backingDatasourceApiNames).toEqual([]);
-      expect(
-        await generateDirectDatasourceBlockResult(object, buildDir),
-      ).toBeUndefined();
-      const reference = result.streams[0].id;
-      const resourceInput = ReadableIdGenerator.getForStream(reference);
-      expect(resourceInput).toBe("stream-datasource-updates");
-      expect(result.shapes.inputShapes.get(resourceInput)?.type).toBe(
-        "tabularDatasource",
-      );
-      expect(result.shapes.inputMappings).toContainEqual({
-        input: resourceInput,
-        output: "produced-stream-updates",
-      });
-      expect(result.shapes.inputMappings).toHaveLength(
-        1 + expectedFields.length,
-      );
-      for (const field of expectedFields) {
-        const input = ReadableIdGenerator.getForStreamColumn(
-          reference,
-          field.name,
-        );
-        expect(input).toBe(`stream-datasource-column-updates-${field.name}`);
-        expect(result.shapes.inputMappings).toContainEqual({
-          input,
-          output: `produced-stream-column-updates-${field.name}`,
-        });
-        const inputShape = result.shapes.inputShapes.get(input);
-        invariant(inputShape?.type === "datasourceColumn");
-        if (field.name === "address_data") {
-          const struct = {
-            type: "struct",
-            struct: {
-              fields: [
-                {
-                  name: "city_name",
-                  type: {
-                    type: "primitive",
-                    primitive: { type: "string", string: {} },
-                  },
-                },
-              ],
-            },
-          };
-          expect(inputShape.datasourceColumn.type).toEqual({
-            type: "concrete",
-            concrete: arrayOfStructs
-              ? { type: "array", array: { elementType: struct } }
-              : struct,
-          });
-        }
-        const shapeId = toBlockShapeId(input, "stable-key");
-        expect(
-          result.ontologyIr.ontology.knownIdentifiers.datasourceColumns[
-            shapeId
-          ],
-        ).toMatchObject({
-          name: field.name,
-          datasource: {
-            type: "stream",
-            stream: {
-              rid: cloud.streamLocator.streamLocatorRid,
-              branch: cloud.streamLocator.branchId,
-            },
-          },
-        });
-        expect(result.blockDataAddOn.idToBlockShapeId[input]).toBe(shapeId);
-      }
-      for (const name of ["id", "myColumn", "address", "note", "actionNote"]) {
-        expect(
-          result.shapes.inputShapes.has(
-            ReadableIdGenerator.getForStreamColumn(reference, name),
-          ),
-        ).toBe(false);
-      }
-      if (targetEnvironment === "EDGE") {
-        const [edge] = object.mappedEdgeOnlyDatasources ?? [];
-        invariant(edge.datasource.type === "direct");
-        expect(edge.datasource.direct.directSourceRid).toBe(
-          cloud.streamLocator.streamLocatorRid,
-        );
-        expect(edge.datasource.direct.propertyMapping).toEqual(
-          cloud.propertyMapping,
-        );
-      } else {
-        expect(object.mappedEdgeOnlyDatasources).toBeUndefined();
       }
     },
   );

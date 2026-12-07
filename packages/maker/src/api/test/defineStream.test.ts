@@ -20,6 +20,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { CoreFieldDefinition as Field } from "../../generated/core.js";
 import type { StreamsStreamDefinition } from "../../generated/streams.js";
 import { MakerValidationError } from "../../validation.js";
+import { defineLink } from "../defineLink.js";
 import { defineObject } from "../defineObject.js";
 import {
   defineOntology,
@@ -428,6 +429,40 @@ describe("managed streams", () => {
         ]),
       }),
     );
+  });
+
+  it("excludes derived and edit-only properties from inferred schemas", () => {
+    defineObject(object({ apiName: "Parent" }));
+    const link = defineLink({
+      apiName: "parentToPlan",
+      one: { object: "com.example.Parent", metadata: { apiName: "plans" } },
+      toMany: { object: "com.example.Plan", metadata: { apiName: "parent" } },
+      manyForeignKeyProperty: "parentId",
+    });
+    defineObject(
+      object({
+        properties: {
+          id: { type: "string" },
+          updatedAt: { type: "timestamp" },
+          parentId: { type: "string" },
+          result: { type: "timestamp" },
+          note: { type: "string", editOnly: true },
+        },
+        datasources: [
+          { type: "stream", stream: defineStream({ id: "updates" }) },
+          {
+            type: "derived",
+            linkDefinition: [{ linkType: link }],
+            propertyMapping: { result: "updatedAt" },
+          },
+        ],
+      }),
+    );
+    expect(resolve()[0].schema.fields.map((field) => field.name)).toEqual([
+      "id",
+      "updatedAt",
+      "parentId",
+    ]);
   });
 
   it("uses Maker's decimal defaults in inferred schemas", () => {
