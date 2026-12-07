@@ -637,4 +637,3 @@ workflows:
               only:
                 - main
                 - /release\/.*/
-                - test-oauth-snapshot-publish

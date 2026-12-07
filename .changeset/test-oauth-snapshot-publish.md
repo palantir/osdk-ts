@@ -2,4 +2,4 @@
 "@osdk/oauth": patch
 ---
 
-Placeholder changeset to test the CircleCI snapshot publish. Do not merge.
+No code changes, this release verifies publishing `@osdk/oauth` from CircleCI.
