@@ -553,15 +553,15 @@ function describeTargetDrift(targets: readonly TargetState[]): string {
         return `"${authoredName}" is \`required: ${next.required}\``;
       }
 
-      case "linkTypeConstraint":
-        return target.next === undefined
-          ? `link type constraint "${authoredName}" was removed from the interface`
-          : `"${authoredName}" is \`required: ${target.next.required}\``;
-
       case "actionTypeConstraint":
         return target.next === undefined
           ? `action type constraint "${authoredName}" was removed from the interface`
           : `"${authoredName}" is \`requireImplementation: ${target.next.requireImplementation}\``;
+
+      case "linkTypeConstraint":
+        return target.next === undefined
+          ? `link type constraint "${authoredName}" was removed from the interface`
+          : `"${authoredName}" is \`required: ${target.next.required}\``;
 
       default: {
         const unhandled: never = target;

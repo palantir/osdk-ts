@@ -91,8 +91,8 @@ export interface TargetLinkTypeConstraintState {
 
 export type TargetState =
   | TargetPropertyState
-  | TargetLinkTypeConstraintState
-  | TargetActionTypeConstraintState;
+  | TargetActionTypeConstraintState
+  | TargetLinkTypeConstraintState;
 
 /** A change that would be rejected at installation-time, in machine-readable form. */
 export type LockfileBreakingChange =
