@@ -154,22 +154,6 @@ function lockInterfaceSchema(
   };
 }
 
-function lockLinkTypeConstraints(
-  interfaceType: InterfaceType,
-): Record<string, LockedLinkTypeConstraint> | undefined {
-  if (interfaceType.links.length === 0) {
-    return undefined;
-  }
-
-  return Object.fromEntries(
-    interfaceType.links
-      .map(
-        ({ metadata, required }) => [metadata.apiName, { required }] as const,
-      )
-      .sort(([a], [b]) => compare(a, b)),
-  );
-}
-
 function lockActionTypeConstraints(
   interfaceType: InterfaceType,
 ): Record<string, LockedActionTypeConstraint> | undefined {
@@ -220,6 +204,22 @@ function lockParameterConstraints(
               }),
             },
           ] as const,
+      )
+      .sort(([a], [b]) => compare(a, b)),
+  );
+}
+
+function lockLinkTypeConstraints(
+  interfaceType: InterfaceType,
+): Record<string, LockedLinkTypeConstraint> | undefined {
+  if (interfaceType.links.length === 0) {
+    return undefined;
+  }
+
+  return Object.fromEntries(
+    interfaceType.links
+      .map(
+        ({ metadata, required }) => [metadata.apiName, { required }] as const,
       )
       .sort(([a], [b]) => compare(a, b)),
   );
