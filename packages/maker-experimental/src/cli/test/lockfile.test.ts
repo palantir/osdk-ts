@@ -303,7 +303,7 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
         Person: {
           schema: {
             properties: { firstName: { type: "string", required: true } },
-            links: { manager: { required } },
+            linkTypeConstraints: { manager: { required } },
           },
           transitions,
         },
