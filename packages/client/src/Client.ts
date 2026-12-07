@@ -29,6 +29,7 @@ import type {
 } from "@osdk/api";
 import type {
   AgentDefinition,
+  AgentMetadata,
   Experiment,
   ExperimentFns,
   MinimalObjectSet,
@@ -169,6 +170,12 @@ export interface Client extends SharedClient, OldSharedClient {
             ? QueryMetadata
             : never
   >;
+
+  /**
+   * Fetches runtime metadata for the given agent version.
+   * @beta
+   */
+  fetchMetadata<Q extends AgentDefinition<any>>(o: Q): Promise<AgentMetadata>;
 
   /** @internal */
   [additionalContext]: MinimalClient;
