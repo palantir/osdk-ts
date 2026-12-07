@@ -158,7 +158,7 @@ export interface Client extends SharedClient, OldSharedClient {
       | InterfaceDefinition
       | ActionDefinition<any>
       | QueryDefinition<any>
-      | AgentDefinition<unknown>,
+      | AgentDefinition<any>,
   >(
     o: Q,
   ): Promise<
@@ -170,7 +170,7 @@ export interface Client extends SharedClient, OldSharedClient {
           ? ActionMetadata
           : Q extends QueryDefinition<any>
             ? QueryMetadata
-            : Q extends AgentDefinition<unknown>
+            : Q extends AgentDefinition<any>
               ? AgentMetadata
               : never
   >;

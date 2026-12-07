@@ -36,7 +36,7 @@ export const fetchMetadataInternal = async <
     | InterfaceDefinition
     | ActionDefinition<any>
     | QueryDefinition<any>
-    | AgentDefinition<unknown>,
+    | AgentDefinition<any>,
 >(
   client: MinimalClient,
   definition: Q,
@@ -49,7 +49,7 @@ export const fetchMetadataInternal = async <
         ? ActionMetadata
         : Q extends QueryDefinition<any>
           ? QueryMetadata
-          : Q extends AgentDefinition<unknown>
+          : Q extends AgentDefinition<any>
             ? AgentMetadata
             : never
 > => {
