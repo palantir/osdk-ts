@@ -60,6 +60,32 @@ import type { FunctionsIr } from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
 import { defineImportObject } from "./importObjectType.js";
 
+function defineTestOntology(
+  body: Parameters<typeof defineOntologyV2>[1],
+  {
+    dependencyFile,
+    functionsIrFile,
+    randomnessKey,
+    externalImportedMetadata,
+  }: {
+    dependencyFile?: string;
+    functionsIrFile?: string;
+    randomnessKey?: string;
+    externalImportedMetadata?: ExternalImportedOntologyMetadata;
+  } = {},
+) {
+  return defineOntologyV2(
+    "com.palantir.",
+    body,
+    undefined,
+    dependencyFile,
+    functionsIrFile,
+    randomnessKey,
+    undefined,
+    externalImportedMetadata,
+  );
+}
+
 function apiNamePreset(apiName: string) {
   return {
     value: {
@@ -174,8 +200,7 @@ describe("Experimental Test Suite", () => {
         const result = await withFunctionsIr(
           [{ name: "tags", dataType, required }],
           (functionsIrFile) =>
-            defineOntologyV2(
-              "com.palantir.",
+            defineTestOntology(
               () => {
                 defineObject({
                   apiName: "TaggedObject",
@@ -190,9 +215,7 @@ describe("Experimental Test Suite", () => {
                 });
                 defineFunctionBackedAction({ functionApiName: "updateTags" });
               },
-              undefined,
-              undefined,
-              functionsIrFile,
+              { functionsIrFile },
             ),
         );
         const actions = Object.values(result.ontologyIr.ontology.actionTypes);
@@ -205,6 +228,36 @@ describe("Experimental Test Suite", () => {
         ).toEqual({ type: requirementType, [requirementType]: {} });
       },
     );
+
+    it("requires the backing function to exist before reconciliation", async () => {
+      const result = await withFunctionsIr([], (functionsIrFile) =>
+        defineTestOntology(
+          () => {
+            defineObject({
+              apiName: "TaggedObject",
+              displayName: "Tagged object",
+              pluralDisplayName: "Tagged objects",
+              titlePropertyApiName: "id",
+              primaryKeyPropertyApiName: "id",
+              properties: { id: { type: "string" } },
+            });
+            defineFunctionBackedAction({ functionApiName: "updateTags" });
+          },
+          { functionsIrFile },
+        ),
+      );
+
+      const functionReadableId =
+        ReadableIdGenerator.getForConsumedFunction("updateTags");
+      expect(result.shapes.inputShapes.get(functionReadableId)?.type).toBe(
+        "function",
+      );
+      expect(result.shapes.inputShapeMetadata.get(functionReadableId)).toEqual({
+        isOptional: false,
+        isAccessedInReconcile: true,
+        reconcileAccessRequirements: "RESOURCE_EXISTENCE_REQUIRED",
+      });
+    });
   });
 
   describe("Function-backed action configuration", () => {
@@ -212,8 +265,7 @@ describe("Experimental Test Suite", () => {
       const result = await withFunctionsIr(
         [{ name: "tag", dataType: { type: "string", string: {} } }],
         (functionsIrFile) =>
-          defineOntologyV2(
-            "com.palantir.",
+          defineTestOntology(
             () => {
               defineObject({
                 apiName: "TaggedObject",
@@ -242,9 +294,7 @@ describe("Experimental Test Suite", () => {
                 icon: { locator: "tag", color: "#2D72D2" },
               });
             },
-            undefined,
-            undefined,
-            functionsIrFile,
+            { functionsIrFile },
           ),
       );
       const [[actionRid, { actionType }]] = Object.entries(
@@ -301,8 +351,7 @@ describe("Experimental Test Suite", () => {
 
     it("applies parameter, mapping, form and validation settings", async () => {
       const result = await withFunctionsIr(inputs, (functionsIrFile) =>
-        defineOntologyV2(
-          "com.palantir.",
+        defineTestOntology(
           () => {
             defineTaggedObject();
             defineFunctionBackedAction({
@@ -337,9 +386,7 @@ describe("Experimental Test Suite", () => {
               ],
             });
           },
-          undefined,
-          undefined,
-          functionsIrFile,
+          { functionsIrFile },
         ),
       );
       const [{ actionType }] = Object.values(
@@ -375,8 +422,7 @@ describe("Experimental Test Suite", () => {
     it("rejects settings for inputs the function does not have", async () => {
       await expect(
         withFunctionsIr(inputs, (functionsIrFile) =>
-          defineOntologyV2(
-            "com.palantir.",
+          defineTestOntology(
             () => {
               defineTaggedObject();
               defineFunctionBackedAction({
@@ -384,9 +430,7 @@ describe("Experimental Test Suite", () => {
                 parameterConfiguration: { missing: { displayName: "Missing" } },
               });
             },
-            undefined,
-            undefined,
-            functionsIrFile,
+            { functionsIrFile },
           ),
         ),
       ).rejects.toThrow(
@@ -411,8 +455,7 @@ describe("Experimental Test Suite", () => {
           },
         ],
         (functionsIrFile) =>
-          defineOntologyV2(
-            "com.palantir.",
+          defineTestOntology(
             () => {
               defineTaggedObject();
               defineFunctionBackedAction({
@@ -426,9 +469,7 @@ describe("Experimental Test Suite", () => {
                 },
               });
             },
-            undefined,
-            undefined,
-            functionsIrFile,
+            { functionsIrFile },
           ),
       );
       const [{ actionType }] = Object.values(
@@ -450,8 +491,7 @@ describe("Experimental Test Suite", () => {
     it("rejects mappings that reference undefined parameters", async () => {
       await expect(
         withFunctionsIr(inputs, (functionsIrFile) =>
-          defineOntologyV2(
-            "com.palantir.",
+          defineTestOntology(
             () => {
               defineTaggedObject();
               defineFunctionBackedAction({
@@ -461,9 +501,7 @@ describe("Experimental Test Suite", () => {
                 },
               });
             },
-            undefined,
-            undefined,
-            functionsIrFile,
+            { functionsIrFile },
           ),
         ),
       ).rejects.toThrow(
@@ -472,7 +510,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("ignores input settings before functions are discovered", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineTaggedObject();
         defineFunctionBackedAction({
           functionApiName: "updateTags",
@@ -488,7 +526,7 @@ describe("Experimental Test Suite", () => {
 
   describe("Empty backing Media Sets", () => {
     it("requires opted-in Media Sets to exist before reconciliation", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineObject({
           apiName: "Document",
           displayName: "Document",
@@ -537,7 +575,7 @@ describe("Experimental Test Suite", () => {
     it.each(["CBAC", "MANDATORY"] as const)(
       "registers the combined %s datasource marking group as a known identifier",
       async (markingType) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           defineObject({
             apiName: "document",
             displayName: "Document",
@@ -626,7 +664,7 @@ describe("Experimental Test Suite", () => {
       async function getDataSecurity(
         markingConstraints: ObjectTypeDatasourceMarkingConstraints | undefined,
       ) {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           defineDocument(markingConstraints);
         });
         const document = Object.values(
@@ -713,7 +751,7 @@ describe("Experimental Test Suite", () => {
       });
 
       it("throws when markingConstraints.mandatory is set without a MANDATORY marking property", async () => {
-        await defineOntologyV2("com.palantir.", () => {
+        await defineTestOntology(() => {
           expect(() =>
             defineDocument({ mandatory: { allowEmptyMarkings: true } }, [
               "CBAC",
@@ -725,7 +763,7 @@ describe("Experimental Test Suite", () => {
       });
 
       it("throws when markingConstraints.cbac is set without a CBAC marking property", async () => {
-        await defineOntologyV2("com.palantir.", () => {
+        await defineTestOntology(() => {
           expect(() =>
             defineDocument({ cbac: { allowEmptyMarkings: true } }, [
               "MANDATORY",
@@ -840,7 +878,7 @@ describe("Experimental Test Suite", () => {
 
     describe.each(["object", "property"] as const)("%s policy", (placement) => {
       function compilePolicy(granularPolicy: SecurityConditionDefinition) {
-        return defineOntologyV2("com.palantir.", () => {
+        return defineTestOntology(() => {
           defineObject({
             apiName: "document",
             displayName: "Document",
@@ -912,13 +950,11 @@ describe("Experimental Test Suite", () => {
       const dependencyFile = path.join(outputDir, "dependencies.json");
 
       try {
-        await defineOntologyV2(
-          "com.palantir.",
+        await defineTestOntology(
           () => {
             addDependency("com.palantir", fileURLToPath(import.meta.url));
           },
-          undefined,
-          dependencyFile,
+          { dependencyFile },
         );
 
         const packageJson = JSON.parse(
@@ -986,7 +1022,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("writes configurable descriptions to V2 block data", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       defineImportObject({
         apiName: "importedEmployee",
         displayName: "Imported Employee",
@@ -1062,7 +1098,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("materializes value type references in struct field constraints", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1116,7 +1152,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("materializes value type references in array struct constraints", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1178,8 +1214,7 @@ describe("Experimental Test Suite", () => {
   it.each([undefined, "123e4567-e89b-12d3-a456-426614174000"])(
     "materializes consumed value type identities with randomness key %s",
     async (randomnessKey) => {
-      const result = await defineOntologyV2(
-        "com.palantir.",
+      const result = await defineTestOntology(
         () => {
           const classification = defineValueType({
             apiName: "classification",
@@ -1203,10 +1238,7 @@ describe("Experimental Test Suite", () => {
             },
           });
         },
-        undefined,
-        undefined,
-        undefined,
-        randomnessKey,
+        { randomnessKey },
       );
 
       const objectType = Object.values(
@@ -1237,7 +1269,7 @@ describe("Experimental Test Suite", () => {
   );
 
   it("preserves required nullability for value-typed object properties", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1282,8 +1314,44 @@ describe("Experimental Test Suite", () => {
   });
 
   describe("defineOntologyV2 import shapes", () => {
+    function createImportedInterfaceMetadata(
+      interfaceType: Pick<
+        ExternalImportedOntologyMetadata["interfaceTypes"][string],
+        "apiName" | "rid" | "displayName"
+      >,
+    ): ExternalImportedOntologyMetadata {
+      return {
+        ontology: {
+          apiName: "source",
+          displayName: "Source",
+          description: "",
+          rid: "ri.ontology.main.ontology.source",
+        },
+        interfaceTypes: {
+          [interfaceType.apiName]: {
+            ...interfaceType,
+            allExtendsInterfaces: [],
+            extendsInterfaces: [],
+            implementedByObjectTypes: [],
+            allLinks: {},
+            links: {},
+            allProperties: {},
+            properties: {},
+            allPropertiesV2: {},
+            propertiesV2: {},
+          },
+        },
+        objectTypes: {},
+        actionTypes: {},
+        actionTypesFullMetadata: {},
+        queryTypes: {},
+        sharedPropertyTypes: {},
+        valueTypes: {},
+      };
+    }
+
     it("generates input shapes for imported object types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineImportObject({
           apiName: "importedFoo",
           properties: {
@@ -1417,16 +1485,10 @@ describe("Experimental Test Suite", () => {
         valueTypes: {},
       } as unknown as ExternalImportedOntologyMetadata;
 
-      const result = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        "00000000-0000-0000-0000-00000000002a",
-        undefined,
+      const result = await defineTestOntology(() => {}, {
+        randomnessKey: "00000000-0000-0000-0000-00000000002a",
         externalImportedMetadata,
-      );
+      });
 
       const objectReadableId =
         ReadableIdGenerator.getForObjectType("TestObject");
@@ -1535,6 +1597,11 @@ describe("Experimental Test Suite", () => {
       const objectTypeId = "source-object-type-id";
       const actionTypeVersion = "7";
       const externalImportedMetadata = {
+        ...createImportedInterfaceMetadata({
+          apiName: "importedInterface",
+          displayName: "Imported Interface",
+          rid: interfaceTypeRid,
+        }),
         actionTypes: {
           importedAction: {
             apiName: "importedAction",
@@ -1544,22 +1611,6 @@ describe("Experimental Test Suite", () => {
             parameters: {},
             rid: actionTypeRid,
             status: "ACTIVE",
-          },
-        },
-        interfaceTypes: {
-          importedInterface: {
-            allExtendsInterfaces: [],
-            allLinks: {},
-            allProperties: {},
-            allPropertiesV2: {},
-            apiName: "importedInterface",
-            displayName: "Imported Interface",
-            extendsInterfaces: [],
-            implementedByObjectTypes: [],
-            links: {},
-            properties: {},
-            propertiesV2: {},
-            rid: interfaceTypeRid,
           },
         },
         objectTypes: {
@@ -1592,13 +1643,6 @@ describe("Experimental Test Suite", () => {
             sharedPropertyTypeMapping: {},
           },
         },
-        ontology: {
-          apiName: "source",
-          description: "",
-          displayName: "Source",
-          rid: ontologyRid,
-        },
-        queryTypes: {},
         sharedPropertyTypes: {
           importedName: {
             apiName: "importedName",
@@ -1608,7 +1652,6 @@ describe("Experimental Test Suite", () => {
             typeClasses: [],
           },
         },
-        valueTypes: {},
         actionTypeVersionsByRid: {
           [actionTypeRid]: actionTypeVersion,
         },
@@ -1620,16 +1663,9 @@ describe("Experimental Test Suite", () => {
           sharedPropertyTypeRid,
         ],
       } as unknown as ExternalImportedOntologyMetadata;
-      const result = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
+      const result = await defineTestOntology(() => {}, {
         externalImportedMetadata,
-      );
+      });
 
       expect(
         result.importedInputPresets.get(
@@ -1697,16 +1733,12 @@ describe("Experimental Test Suite", () => {
         }),
       );
 
-      const ineligibleResult = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { ...externalImportedMetadata, resolvedShapePresetEntityRids: [] },
-      );
+      const ineligibleResult = await defineTestOntology(() => {}, {
+        externalImportedMetadata: {
+          ...externalImportedMetadata,
+          resolvedShapePresetEntityRids: [],
+        },
+      });
       for (const [readableId, apiName] of [
         [ReadableIdGenerator.getForObjectType("importedFoo"), "importedFoo"],
         [
@@ -1724,20 +1756,13 @@ describe("Experimental Test Suite", () => {
         );
       }
 
-      const missingEnrichmentResult = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        {
+      const missingEnrichmentResult = await defineTestOntology(() => {}, {
+        externalImportedMetadata: {
           ...externalImportedMetadata,
           actionTypeVersionsByRid: {},
           objectTypeIdsByRid: {},
         },
-      );
+      });
       expect(
         missingEnrichmentResult.importedInputPresets.get(
           ReadableIdGenerator.getForObjectType("importedFoo"),
@@ -1753,7 +1778,7 @@ describe("Experimental Test Suite", () => {
     it.each(["unreferenced", "linked"] as const)(
       "preserves identifiers for %s imported objects",
       async (reference) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           for (const apiName of ["external.Employee", "external.Office"]) {
             defineImportObject({
               apiName,
@@ -1792,6 +1817,13 @@ describe("Experimental Test Suite", () => {
         });
 
         const knownIds = result.ontologyIr.ontology.knownIdentifiers;
+        // Only the local team contributes a dataset and its two columns.
+        expect
+          .soft(Object.keys(knownIds.datasources))
+          .toHaveLength(reference === "linked" ? 1 : 0);
+        expect(Object.keys(knownIds.datasourceColumns)).toHaveLength(
+          reference === "linked" ? 2 : 0,
+        );
         const expectedObjectIds = ["external-employee", "external-office"];
         if (reference === "linked") {
           expectedObjectIds.push("com-palantir-team");
@@ -1847,7 +1879,7 @@ describe("Experimental Test Suite", () => {
     );
 
     it("handles local links referencing imported objects", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedObj = defineImportObject({
           apiName: "importedEmployee",
           properties: {
@@ -1905,8 +1937,69 @@ describe("Experimental Test Suite", () => {
       });
     });
 
+    it("resolves imported interfaces in function-backed action parameters and function shapes", async () => {
+      const apiName = "intelligenceSubject";
+      // Discovery uses Maker's temporary RID, not the source ontology's metadata RID.
+      const temporaryRid =
+        "ri.ontology-metadata.temp.interface-type.b03e1a4e596c195ad74a09a7e25fed3dd5c7d02642129e1a05b0284bf535bd2d";
+      const importedMetadata = createImportedInterfaceMetadata({
+        apiName,
+        rid: "ri.ontology.main.interface-type.imported-subject",
+        displayName: "Intelligence Subject",
+      });
+      const result = await withFunctionsIr(
+        [
+          {
+            name: "assessedEntity",
+            dataType: {
+              type: "interface",
+              interface: { interfaceTypeRid: temporaryRid },
+            },
+            required: true,
+          },
+        ],
+        (functionsIrFile) =>
+          defineTestOntology(
+            () => {
+              defineFunctionBackedAction({
+                apiName: "assess-entity",
+                functionApiName: "updateTags",
+              });
+            },
+            { functionsIrFile, externalImportedMetadata: importedMetadata },
+          ),
+      );
+
+      const interfaceShapeId =
+        result.blockDataAddOn.idToBlockShapeId[
+          ReadableIdGenerator.getForInterface(apiName)
+        ];
+      expect(interfaceShapeId).toBeDefined();
+      expect
+        .soft(
+          result.shapes.outputShapes.get(
+            ReadableIdGenerator.getForParameter(
+              "com.palantir.assess-entity",
+              "assessedEntity",
+            ),
+          ),
+        )
+        .toHaveProperty(
+          "actionParameter.type.interfaceReference.interfaceTypeRid",
+          interfaceShapeId,
+        );
+      expect(
+        result.shapes.inputShapes.get(
+          ReadableIdGenerator.getForConsumedFunction("updateTags"),
+        ),
+      ).toHaveProperty(
+        "function.inputs.0.dataType.interface.interfaceTypeReference",
+        interfaceShapeId,
+      );
+    });
+
     it("resolves imported objects in action parameter knownIdentifiers", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedObj = defineImportObject({
           apiName: "imported",
           properties: {
@@ -1955,7 +2048,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported SPTs", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         importSharedPropertyType({
           apiName: "externalId",
           packageName: "com.external.pkg",
@@ -1990,7 +2083,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported action types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedAction: ActionType = {
           apiName: "importedAction",
           displayName: "Imported Action",
@@ -2037,7 +2130,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported interface types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const spt = defineSharedPropertyType({
           apiName: "sharedName",
           type: "string",
@@ -2104,7 +2197,7 @@ describe("Experimental Test Suite", () => {
         "com.palantir.core.ontology.types.sourceSystemMetadata";
       const sptApiName =
         "com.palantir.core.ontology.types.sourceSystemMetadataList";
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const spt = importSharedPropertyType({
           apiName: "sourceSystemMetadataList",
           packageName: "com.palantir.core.ontology.types",
@@ -2212,7 +2305,7 @@ describe("Experimental Test Suite", () => {
 
   describe("Action Type Constraints", () => {
     it("includes SPT-backed properties in both interface output reference lists", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const sharedName = defineSharedPropertyType({
           apiName: "sharedName",
           type: "string",
@@ -2264,7 +2357,7 @@ describe("Experimental Test Suite", () => {
     ])(
       "preserves $state concrete-parameter requirement in output shapes and block data independently of implementation",
       async ({ parameterRequirement, requireImplementation, expected }) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           const iface = defineInterface({ apiName: "MyInterface" });
 
           defineInterfaceActionTypeConstraint({
@@ -2359,7 +2452,7 @@ describe("Experimental Test Suite", () => {
     ])(
       "preserves $state concrete-parameter requirement in imported input shapes independently of implementation",
       async ({ parameterRequirement, requireImplementation, expected }) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           const importedInterface: InterfaceType = {
             apiName: "importedInterface",
             displayMetadata: {
@@ -2443,7 +2536,7 @@ describe("Experimental Test Suite", () => {
     );
 
     it("preserves implementing-object markers through block data and output shapes", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const iface = defineInterface({ apiName: "MyInterface" });
 
         defineInterfaceActionTypeConstraint({
@@ -2544,7 +2637,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("preserves implementing-object markers in imported interface input shapes", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedInterface: InterfaceType = {
           apiName: "importedInterface",
           displayMetadata: {
@@ -2667,7 +2760,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("converts direct datasources into marketplace inputs and mappings", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       defineObject({
         apiName: "directObject",
         displayName: "Direct Object",
@@ -2744,7 +2837,7 @@ describe("Experimental Test Suite", () => {
 
   it("Fails if a derived datasource added after defineObject maps a property not on the object", async () => {
     await expect(
-      defineOntologyV2("com.palantir.", () => {
+      defineTestOntology(() => {
         const passenger = defineObject({
           displayName: "Passenger",
           pluralDisplayName: "Passengers",
@@ -2831,7 +2924,7 @@ describe("Experimental Test Suite", () => {
     };
 
     it("converts a vector object property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineObject({
           apiName: "foo",
           displayName: "Foo",
@@ -2856,7 +2949,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("converts a vector shared property type", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineSharedPropertyType({ apiName: "embedding", type: vector });
       });
 
@@ -2868,7 +2961,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("converts a vector interface-defined property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineInterface({
           apiName: "bar",
           displayName: "Bar",
@@ -2889,7 +2982,7 @@ describe("Experimental Test Suite", () => {
 
     it("rejects a vector object property declared as an array", async () => {
       await expect(
-        defineOntologyV2("com.palantir.", () => {
+        defineTestOntology(() => {
           defineObject({
             apiName: "foo",
             displayName: "Foo",
@@ -2909,7 +3002,7 @@ describe("Experimental Test Suite", () => {
 
     it("rejects a vector shared property type with a non-positive dimension", async () => {
       await expect(
-        defineOntologyV2("com.palantir.", () => {
+        defineTestOntology(() => {
           defineSharedPropertyType({
             apiName: "embedding",
             type: { ...vector, dimension: 0 },
@@ -2928,7 +3021,7 @@ describe("Experimental Test Suite", () => {
     };
 
     it("defaults precision and scale on an object property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineObject({
           apiName: "foo",
           displayName: "Foo",
@@ -2952,7 +3045,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("defaults only the missing field on a shared property type", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineSharedPropertyType({
           apiName: "amount",
           type: { type: "decimal", precision: 10 },
@@ -2969,7 +3062,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("defaults precision and scale on an interface-defined property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineInterface({
           apiName: "bar",
           displayName: "Bar",

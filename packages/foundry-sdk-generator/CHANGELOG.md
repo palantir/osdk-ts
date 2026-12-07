@@ -1,5 +1,78 @@
 # @osdk/foundry-sdk-generator
 
+## 2.100.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/generator@2.100.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-utils@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+- @osdk/client.unstable@2.99.0
+- @osdk/client@2.99.0
+- @osdk/generator-converters@2.99.0
+- @osdk/generator-utils@2.99.0
+- @osdk/generator@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+  - @osdk/generator@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/client.unstable@2.98.0
+  - @osdk/generator-utils@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/api@2.97.0
+  - @osdk/client.unstable@2.97.0
+  - @osdk/generator-converters@2.97.0
+  - @osdk/generator-utils@2.97.0
+  - @osdk/generator@2.97.0
+
+## 2.96.0
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [097e7d5]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/generator-utils@2.96.0
+  - @osdk/generator@2.96.0
+
 ## 2.95.0
 
 ### Patch Changes

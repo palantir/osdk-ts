@@ -1,5 +1,17 @@
 # @osdk/react-devtools
 
+## 0.21.0
+
+### Minor Changes
+
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+
+## 0.20.0
+
+### Minor Changes
+
+- 7123173: `applyAction` returns the value produced by a function-backed action as `{ returnValue }` (merged with edits when `$returnEdits` is set), and `ObservableClient.applyAction` types the `returnValue` of a single action. Return values are converted the same way as query results.
+
 ## 0.19.0
 
 ### Minor Changes

@@ -1,5 +1,47 @@
 # @osdk/maker
 
+## 0.98.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.97.0
+
+### Minor Changes
+
+- 595b8ee: Describe the new replace and addRequiredActionTypeConstraint interface type schema migrations in the docs.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/typescript-sdk-docs@0.29.0
+
+## 0.96.0
+
+### Minor Changes
+
+- 73a4248: Add conflict resolution strategy to defineObject
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/generator-converters.ontologyir@2.97.0
+
+## 0.95.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/api@2.96.0
+
 ## 0.94.0
 
 ### Minor Changes

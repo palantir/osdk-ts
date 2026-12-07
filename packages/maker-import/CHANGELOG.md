@@ -1,5 +1,37 @@
 # @osdk/maker-import
 
+## 0.62.0
+
+### Patch Changes
+
+- @osdk/maker@0.98.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.61.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [e11de05]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.60.0
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/maker@0.95.0
+
 ## 0.59.0
 
 ### Patch Changes

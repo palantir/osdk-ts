@@ -106,8 +106,11 @@ describe.each(["", "com.example.example-types."])(
         const snippets = readSnippets(apiName);
         for (const method of ["applyAction", "batchApplyAction"]) {
           const snippet = snippets[method];
-          expect(snippet).toContain(
-            `import { ${identifier} } from "@example/sdk";`,
+          expect(snippet).toMatch(
+            new RegExp(
+              `import \\{\\s*${identifier}\\s*\\} from "@example/sdk";`,
+              "u",
+            ),
           );
           expect(snippet).toContain(`client(${identifier}).${method}(`);
           expect(syntaxErrors(snippet)).toEqual([]);

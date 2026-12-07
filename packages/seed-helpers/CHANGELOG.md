@@ -1,5 +1,36 @@
 # @osdk/seed-helpers
 
+## 0.36.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+
+## 0.35.0
+
+### Minor Changes
+
+- 7824c2c: Add `mergeSeedData(files, metadata)` to merge ontology and Foundry seed files and return a `Promise<FoundrySeedOutput>`. `compileSeedData` accepts both input formats and writes ontology JSON by default. Pass `"foundry"` as its fourth argument or use `--format foundry` on the CLI to write the full result.
+
+  Add `AdminSeedBuilder.addAll` to merge an existing admin seed into the builder.
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/api@2.96.0
+
 ## 0.34.0
 
 ### Minor Changes

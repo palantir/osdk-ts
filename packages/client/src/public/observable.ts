@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-export type { ActionSignatureFromDef } from "../actions/applyAction.js";
+export type {
+  ActionReturnValueFromDef,
+  ActionSignatureFromDef,
+} from "../actions/applyAction.js";
 export { createObservableClient } from "../observable/ObservableClient.js";
 export type {
   CacheEntry,
@@ -24,6 +27,9 @@ export type {
   ObservableClient,
   ObservableClientLogLevel,
   ObservableClientOptions,
+  ObserveAgentSessionStateCallbackArgs,
+  ObserveAgentSessionStateOptions,
+  AgentSessionFromDef,
   ObserveAggregationArgs,
   ObserveFunctionCallbackArgs,
   ObserveFunctionOptions,
