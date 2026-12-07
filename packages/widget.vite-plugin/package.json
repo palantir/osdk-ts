@@ -48,7 +48,7 @@
     "sirv": "^3.0.2"
   },
   "peerDependencies": {
-    "vite": "^6.3.6 || ^7.3.1"
+    "vite": "^6.3.6 || ^7.3.1 || ^8.0.0"
   },
   "devDependencies": {
     "@blueprintjs/core": "^6.10.0",
