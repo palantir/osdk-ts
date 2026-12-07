@@ -123,39 +123,6 @@ Loading after `onSuccessfulSubscription`, not before, means a change made while 
 
 All subscriptions from one client share a single WebSocket. When the connection drops, the client reconnects with exponential backoff, resubscribes, and calls `onOutOfDate` on each subscription it restored. In Node.js, the client uses the `ws` package, so no polyfill is needed.
 
-### Connection lifecycle callbacks
-
-<Callout type="warn">Experimental. The name and behavior may change.</Callout>
-
-To observe the shared WebSocket, pass `__websocketLifecycleCbs` in the listener:
-
-```ts title="src/connectionStatus.ts"
-import { Employee } from "@my-app/sdk";
-import { client } from "./client";
-
-const subscription = client(Employee).subscribe({
-  __websocketLifecycleCbs: {
-    onClose(event) {
-      console.log("Disconnected", event.code, event.reason);
-    },
-    onError(event) {
-      console.error("WebSocket error", event);
-    },
-    onOpen() {
-      console.log("Connected");
-    },
-  },
-});
-```
-
-| Callback | Called when |
-| --- | --- |
-| `onClose(event)` | The shared socket emits a close event. Called once per socket with the original event, including `code`, `reason`, and `wasClean`. When the SDK replaces a socket, its replacement may open before the old socket emits this event. A failed connection attempt can emit it without a preceding `onOpen`. |
-| `onError(event)` | The shared socket emits an error. Receives the original event; `message` and `error` are available when supplied by the transport. This is separate from the subscription listener's top-level `onError`. |
-| `onOpen()` | The shared socket opens, including after a reconnect. A subscription created while the socket is already open is not called. |
-
-These callbacks describe the connection only. They do not mean the subscription is accepted or the data is current; use `onSuccessfulSubscription` and `onOutOfDate` for that. The client manages reconnection independently of these callbacks. An exception thrown in a lifecycle callback is reported to that subscription's `onError` like other callbacks, and does not affect other subscriptions or the reconnect.
-
 Call `unsubscribe` when you no longer need updates, such as when a component unmounts or a request handler finishes. An open subscription keeps the connection open.
 
 ## In React

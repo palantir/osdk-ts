@@ -1716,7 +1716,7 @@ export namespace ObjectSetSubscription {
     		P extends PropertyKeys<O> = PropertyKeys<O>,
     		R extends boolean = false
     	> {
-        		readonly __websocketLifecycleCbs?: {
+        		readonly EXPERIMENTAL__websocketLifecycleCbs?: {
             			readonly onClose?: (event: {
                 				readonly code: number
                 				readonly reason: string

@@ -32,7 +32,7 @@ export namespace ObjectSetSubscription {
      * Experimental. Shared WebSocket lifecycle notifications. They describe the
      * transport only, not subscription readiness or data freshness.
      */
-    readonly __websocketLifecycleCbs?: {
+    readonly EXPERIMENTAL__websocketLifecycleCbs?: {
       /**
        * The shared socket emitted a close event. A replacement may already be open.
        */
