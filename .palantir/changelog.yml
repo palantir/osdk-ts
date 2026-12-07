@@ -30,6 +30,7 @@ repo-type:
       - packages/maker-experimental
       - packages/maker-import
       - packages/oauth
+      - packages/ontology-explorer
       - packages/ontology-explorer-server
       - packages/osdk-docs-context
       - packages/react
