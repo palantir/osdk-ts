@@ -94,9 +94,9 @@ type ObjectUpdate<
   state: "ADDED_OR_UPDATED" | "REMOVED";
   /**
    * True when the object enters the subscribed set. False when it stays in or leaves the set.
-   * Omitted when the update does not include membership information.
+   * Undefined when the update does not include membership information.
    */
-  isObjectEnteringSet?: boolean;
+  isObjectEnteringSet?: boolean | undefined;
 };
 
 type PropertyTypesOnDefMatchesType<

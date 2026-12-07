@@ -9,7 +9,7 @@ type subscribe_listener_onChange_objectUpdate_param = {
     | Osdk.Instance<EmployeeApiTest, never, PropertyKeys<EmployeeApiTest>, {}>
     | Osdk.Instance<EmployeeApiTest, "$rid", PropertyKeys<EmployeeApiTest>, {}>;
   state: "ADDED_OR_UPDATED" | "REMOVED";
-  isObjectEnteringSet?: boolean;
+  isObjectEnteringSet?: boolean | undefined;
 };
 
 /** The argument of listener.onError — emitted on a fatal subscription failure. */

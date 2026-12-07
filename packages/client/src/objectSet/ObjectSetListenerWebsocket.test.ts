@@ -387,8 +387,9 @@ describe("ObjectSetListenerWebsocket", () => {
           sendObjectUpdateResponse(ws, `${idNum2}`);
           await listenerPromise.promise;
           expect(listener.onChange).toHaveBeenCalled();
-          expect(listener.onChange.mock.calls[0][0]).not.toHaveProperty(
+          expect(listener.onChange.mock.calls[0][0]).toHaveProperty(
             "isObjectEnteringSet",
+            undefined,
           );
           expect(updateReceived).toMatchInlineSnapshot(`
             {
@@ -431,6 +432,10 @@ describe("ObjectSetListenerWebsocket", () => {
           sendReferenceUpdatesResponse(ws, `${idNum2}`);
           await listenerPromise.promise;
           expect(listener.onChange).toHaveBeenCalled();
+          expect(listener.onChange.mock.calls[0][0]).toHaveProperty(
+            "isObjectEnteringSet",
+            undefined,
+          );
           expect(updateReceived).toMatchInlineSnapshot(`
             {
               "object": {

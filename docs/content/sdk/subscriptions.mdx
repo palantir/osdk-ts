@@ -68,7 +68,7 @@ Request only the properties you display. Without `properties`, each update can c
 | `"ADDED_OR_UPDATED"` | The object was created, was edited, or now matches the set's filter. `object` has the latest values of the subscribed properties. |
 | `"REMOVED"` | The object was deleted, or no longer matches the filter. Drop it by `$primaryKey`. |
 
-For an `"ADDED_OR_UPDATED"` update, `isObjectEnteringSet` is `true` when the object enters the set and `false` when it was already in the set. If the field is absent, the update carries no membership transition information. Use `state` to detect removals.
+For an `"ADDED_OR_UPDATED"` update, `isObjectEnteringSet` is `true` when the object enters the set and `false` when it was already in the set. If the value is `undefined`, the update carries no membership transition information. Use `state` to detect removals.
 
 Updates to a geotime series reference property arrive as separate updates that carry only the primary key and that property. Merge each update into your copy of the object rather than replacing it, so a property missing from an update keeps its last value.
 

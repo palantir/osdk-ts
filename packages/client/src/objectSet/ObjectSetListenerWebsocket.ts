@@ -368,6 +368,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
           ? {
               object: singleOsdkObject as Osdk.Instance<any, never, any>,
               state: "ADDED_OR_UPDATED" as ObjectState,
+              isObjectEnteringSet: undefined,
             }
           : undefined;
       }),
@@ -416,13 +417,14 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
         const rid = singleOsdkObject.$rid as string | undefined;
         // The field may be present on the wire before the generated type includes it.
         const isObjectEnteringSet =
-          "isObjectEnteringSet" in o ? o.isObjectEnteringSet : undefined;
+          "isObjectEnteringSet" in o &&
+          typeof o.isObjectEnteringSet === "boolean"
+            ? o.isObjectEnteringSet
+            : undefined;
         return {
           object: singleOsdkObject,
           state: o.state,
-          ...(typeof isObjectEnteringSet === "boolean" && {
-            isObjectEnteringSet,
-          }),
+          isObjectEnteringSet,
           ...(rid !== undefined && { rid }),
         };
       }),
