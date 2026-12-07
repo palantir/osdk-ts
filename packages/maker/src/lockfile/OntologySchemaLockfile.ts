@@ -141,8 +141,8 @@ export interface LockedTransition {
 
 export type LockedInstruction =
   | { type: "addRequiredProperty"; property: string }
-  | { type: "addRequiredLinkTypeConstraint"; linkTypeConstraint: string }
   | { type: "addRequiredActionTypeConstraint"; actionTypeConstraint: string }
+  | { type: "addRequiredLinkTypeConstraint"; linkTypeConstraint: string }
   | { type: "replace"; replacement: LockedInterfaceTypeReplacement };
 
 export interface LockedInterfaceTypeReplacement {

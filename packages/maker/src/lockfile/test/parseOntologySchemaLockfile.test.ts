@@ -79,8 +79,8 @@ const EVERY_PARAMETER_CONSTRAINT_FIELD = {
 } satisfies Record<keyof LockedParameterConstraint, true>;
 const EVERY_INSTRUCTION_TYPE = {
   addRequiredProperty: true,
-  addRequiredLinkTypeConstraint: true,
   addRequiredActionTypeConstraint: true,
+  addRequiredLinkTypeConstraint: true,
   replace: true,
 } satisfies Record<LockedInstruction["type"], true>;
 const EVERY_REPLACEMENT_FIELD = {

@@ -171,19 +171,19 @@ const instructionSchema = z.discriminatedUnion(
       .passthrough(),
     z
       .object({
-        type: z.literal("addRequiredLinkTypeConstraint"),
-        linkTypeConstraint: z.string({
+        type: z.literal("addRequiredActionTypeConstraint"),
+        actionTypeConstraint: z.string({
           message:
-            "Expected the api name of the link type constraint to require.",
+            "Expected the api name of the action type constraint to require.",
         }),
       })
       .passthrough(),
     z
       .object({
-        type: z.literal("addRequiredActionTypeConstraint"),
-        actionTypeConstraint: z.string({
+        type: z.literal("addRequiredLinkTypeConstraint"),
+        linkTypeConstraint: z.string({
           message:
-            "Expected the api name of the action type constraint to require.",
+            "Expected the api name of the link type constraint to require.",
         }),
       })
       .passthrough(),
