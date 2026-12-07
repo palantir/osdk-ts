@@ -19,6 +19,30 @@ import { describe, expect, it } from "vitest";
 import { remapLinksPage, remapObjectLocator } from "./fetchLinksPage.js";
 
 describe("remapObjectLocator", () => {
+  it("supports $-prefixed object identifiers", () => {
+    expect(
+      remapObjectLocator({
+        $apiName: "Foo",
+        $primaryKey: "bar",
+        prop: "BAZ",
+      }),
+    ).toEqual({ $apiName: "Foo", $primaryKey: "bar" });
+  });
+
+  it.each(["bar", 0, ""])(
+    "prefers $-prefixed object identifiers with primary key %j",
+    ($primaryKey) => {
+      expect(
+        remapObjectLocator({
+          $apiName: "Foo",
+          $primaryKey,
+          __apiName: "LegacyFoo",
+          __primaryKey: "legacyBar",
+        }),
+      ).toEqual({ $apiName: "Foo", $primaryKey });
+    },
+  );
+
   it("works", () => {
     expect(
       remapObjectLocator({
