@@ -29,7 +29,9 @@ import { throwIfError } from "./throwIfError.js";
  * @param client_id
  * @param client_secret
  * @param url the base url of your foundry server
- * @param scopes generated tokens will be limited to these scopes. If omitted, defaults to `api:read-data`, `api:write-data`, `api:use-ontologies-read`, and `api:use-ontologies-write`.
+ * @param scopes generated tokens will be limited to these scopes.
+ *  If omitted, defaults to `api:read-data`, `api:write-data`, `api:use-ontologies-read`, and `api:use-ontologies-write`.
+ *  To generate a fully unscoped token, use {@link createUnrestrictedConfidentialOauthClient}.
  * @param fetchFn
  * @param ctxPath
  * @returns which can be used as a token provider
