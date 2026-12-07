@@ -318,6 +318,44 @@ describe("ComponentQueryRegistry", () => {
     });
   });
 
+  describe("updateFromFiberDiscovery", () => {
+    it("should register one binding per distinct query in a component", () => {
+      const object = {
+        hookType: "useOsdkObject" as const,
+        objectType: "Todo",
+        primaryKey: "123",
+      };
+      const session = {
+        hookType: "useExperimentalAgentSessionState" as const,
+        objectType: "supportAgent",
+        primaryKey: "session-1",
+        agentVersion: "1.0.0",
+      };
+      const component = {
+        componentId: "comp1",
+        componentName: "TodoItem",
+        hooks: [
+          object,
+          { ...object },
+          session,
+          { ...session, agentVersion: "2.0.0" },
+        ],
+        sourceLocation: null,
+      };
+
+      registry.updateFromFiberDiscovery(
+        new Map([[component.componentId, component]]),
+      );
+      const bindings = registry.getComponentBindings(component.componentId);
+
+      expect(bindings.map((binding) => binding.querySignature).sort()).toEqual([
+        "agentSession:supportAgent:1.0.0:session-1",
+        "agentSession:supportAgent:2.0.0:session-1",
+        "object:Todo:123",
+      ]);
+    });
+  });
+
   describe("cleanupOldBindings", () => {
     it("should remove old unmounted bindings", () => {
       vi.useFakeTimers();

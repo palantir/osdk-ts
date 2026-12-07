@@ -1,5 +1,7 @@
 # @osdk/create-app.template.react-public.beta
 
+## 2.99.0
+
 ## 2.98.0
 
 ## 2.97.0
