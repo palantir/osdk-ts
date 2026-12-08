@@ -15,8 +15,9 @@
  */
 
 import { createClient } from "@osdk/client";
+import type { MarkingCategory } from "@osdk/foundry.admin";
 import { MarkingCategories } from "@osdk/foundry.admin";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +44,27 @@ function Wrapper({ children }: React.PropsWithChildren) {
     </TestOsdkProvider>
   );
 }
+
+const FIRST: MarkingCategory = {
+  id: "c1",
+  name: "Clearance",
+  description: "",
+  categoryType: "CONJUNCTIVE",
+  markingType: "CBAC",
+  markings: [],
+  deleted: false,
+  createdTime: "2026-01-01T00:00:00Z",
+};
+const SECOND: MarkingCategory = {
+  id: "c2",
+  name: "Compartments",
+  description: "",
+  categoryType: "DISJUNCTIVE",
+  markingType: "CBAC",
+  markings: [],
+  deleted: false,
+  createdTime: "2026-01-01T00:00:00Z",
+};
 
 describe("useMarkingCategories", () => {
   beforeEach(() => {
@@ -79,4 +101,45 @@ describe("useMarkingCategories", () => {
       });
     },
   );
+  it("returns only the first page to callers that do not page", async () => {
+    vi.mocked(MarkingCategories.list).mockResolvedValue({
+      data: [FIRST],
+      nextPageToken: "t1",
+    });
+    const { result } = renderHook(() => useMarkingCategories(), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.categories).toEqual([FIRST]));
+    expect(MarkingCategories.list).toHaveBeenCalledOnce();
+    expect(result.current.hasMore).toBe(true);
+  });
+
+  it("sends pageSize and the next pageToken, appending each page", async () => {
+    vi.mocked(MarkingCategories.list)
+      .mockResolvedValueOnce({ data: [FIRST], nextPageToken: "t1" })
+      .mockResolvedValueOnce({ data: [SECOND] });
+    const { result } = renderHook(() => useMarkingCategories({ pageSize: 1 }), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.categories).toEqual([FIRST]));
+    expect(MarkingCategories.list).toHaveBeenLastCalledWith(client, {
+      includeDeleted: true,
+      pageSize: 1,
+    });
+
+    await act(async () => {
+      await result.current.fetchMore?.();
+    });
+
+    expect(MarkingCategories.list).toHaveBeenLastCalledWith(client, {
+      includeDeleted: true,
+      pageSize: 1,
+      pageToken: "t1",
+    });
+    expect(result.current.categories).toEqual([FIRST, SECOND]);
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.fetchMore).toBeUndefined();
+  });
 });

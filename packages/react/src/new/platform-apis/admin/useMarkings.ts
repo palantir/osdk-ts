@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
+import type { Client } from "@osdk/client";
 import type { Marking, MarkingType } from "@osdk/foundry.admin";
 import { Markings } from "@osdk/foundry.admin";
-import React from "react";
 
-import { usePlatformQuery } from "../../../utils/usePlatformQuery.js";
-import { OsdkContext } from "../../OsdkContext.js";
+import { usePagedPlatformQuery } from "../../../utils/usePagedPlatformQuery.js";
 
 export interface UseMarkingsOptions {
   /**
@@ -49,42 +48,67 @@ export interface UseMarkingsOptions {
    * @default undefined
    */
   markingType?: MarkingType;
+
+  /**
+   * Results per page. The server maximum is 100. When omitted, the server
+   * picks the page size.
+   */
+  pageSize?: number;
 }
 
 export interface UseMarkingsResult {
+  /** The markings loaded so far. Holds the first page until `fetchMore` is called. */
   markings: Marking[] | undefined;
   isLoading: boolean;
 
   error: Error | undefined;
 
   refetch: () => void;
+
+  /** Whether the server has more pages after the ones loaded so far. */
+  hasMore: boolean;
+
+  /**
+   * Loads the next page and appends it. Undefined when there is no next page.
+   */
+  fetchMore: (() => Promise<void>) | undefined;
 }
 
 /**
- * List all markings.
+ * Lists markings one page at a time; call `fetchMore` for the next page.
  * @param options Options to control the query.
  */
 export function useMarkings({
   enabled = true,
   includeDeleted = true,
   markingType,
+  pageSize,
 }: UseMarkingsOptions = {}): UseMarkingsResult {
-  const { client } = React.useContext(OsdkContext);
-
-  const handleQuery = React.useCallback(() => {
-    return Markings.list(client, { includeDeleted, markingType });
-  }, [client, includeDeleted, markingType]);
-
-  const query = usePlatformQuery({
-    query: handleQuery,
-    enabled,
+  const query = usePagedPlatformQuery({
     queryName: "markings",
+    enabled,
+    params: { includeDeleted, markingType, pageSize },
+    fetchPage: listMarkingsPage,
   });
 
   return {
-    markings: query.data?.data,
+    markings: query.data,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
+    hasMore: query.hasMore,
+    fetchMore: query.fetchMore,
   };
+}
+
+function listMarkingsPage(
+  client: Client,
+  params: {
+    includeDeleted: boolean;
+    markingType: MarkingType | undefined;
+    pageSize: number | undefined;
+  },
+  pageToken: string | undefined,
+) {
+  return Markings.list(client, { ...params, pageToken });
 }
