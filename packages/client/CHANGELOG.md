@@ -1,5 +1,46 @@
 # @osdk/client
 
+## 2.100.0
+
+### Minor Changes
+
+- 6cdc4aa: Add support for fetching agent metadata with client.fetchMetadata.
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/shared.test@2.68.0
+  - @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+- @osdk/client.unstable@2.99.0
+- @osdk/generator-converters@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- 7123173: `applyAction` returns the value produced by a function-backed action as `{ returnValue }` (merged with edits when `$returnEdits` is set), and `ObservableClient.applyAction` types the `returnValue` of a single action. Return values are converted the same way as query results.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/shared.test@2.67.0
+  - @osdk/client.unstable@2.98.0
+
 ## 2.97.0
 
 ### Minor Changes

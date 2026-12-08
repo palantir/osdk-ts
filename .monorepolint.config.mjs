@@ -142,7 +142,7 @@ const archetypeRules = archetypes(standardPackageRules, {
       fixedDepsOnly: true,
     },
   )
-  .addArchetype("consumerCliWithSite", ["@osdk/ontology-explorer-server"], {
+  .addArchetype("consumerCliWithSite", ["@osdk/ontology-explorer"], {
     ...LIBRARY_RULES,
     output: {
       browser: undefined,
@@ -547,6 +547,11 @@ const archetypeRules = archetypes(standardPackageRules, {
     // error-level Ultracite rules its source first surfaces.
     oxc: true,
     oxcConfig: "./oxlint.config.ts",
+  })
+  .addArchetype("siteVitePlugin", ["@osdk/vite-plugin-site"], {
+    ...LIBRARY_RULES,
+    output: OUTPUT_ESM_ONLY,
+    oxc: true,
   })
   .addArchetype("vitePlugin", ["@osdk/widget.vite-plugin"], {
     ...LIBRARY_RULES,

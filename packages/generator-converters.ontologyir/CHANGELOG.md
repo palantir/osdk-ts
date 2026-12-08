@@ -1,5 +1,32 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.100.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Minor Changes
+
+- 602f966: Filter out links with missing sides in new ImportsFile format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.98.0
+
 ## 2.97.0
 
 ### Patch Changes

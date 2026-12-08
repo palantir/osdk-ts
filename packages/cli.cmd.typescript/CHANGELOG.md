@@ -1,5 +1,29 @@
 # @osdk/cli.cmd.typescript
 
+## 0.128.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/generator@2.100.0
+  - @osdk/cli.common@0.128.0
+
+## 0.127.0
+
+### Patch Changes
+
+- @osdk/generator@2.99.0
+- @osdk/cli.common@0.127.0
+
+## 0.126.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+  - @osdk/generator@2.98.0
+  - @osdk/cli.common@0.126.0
+
 ## 0.125.0
 
 ### Patch Changes

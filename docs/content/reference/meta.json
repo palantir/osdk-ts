@@ -13,6 +13,7 @@
     "react/use-object-set",
     "react/use-stable-object-set",
     "react/use-osdk-aggregation",
+    "react/use-experimental-agent-session-state",
     "react/use-osdk-function",
     "react/use-osdk-functions",
     "react/use-osdk-action",

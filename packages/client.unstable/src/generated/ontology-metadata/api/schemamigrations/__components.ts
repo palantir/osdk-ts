@@ -257,6 +257,18 @@ export interface InitializePatchesMigrationModification {
   propertyRenames: Array<RenamePropertyMigrationModification>;
 }
 /**
+ * Migration to make a link type constraint of this interface required-to-implement.
+ */
+export interface InterfaceTypeAddRequiredLinkTypeConstraintMigration {
+  linkTypeConstraintRid: _api_InterfaceLinkTypeRid;
+}
+/**
+ * See InterfaceTypeAddRequiredLinkTypeConstraintMigration.
+ */
+export interface InterfaceTypeAddRequiredLinkTypeConstraintMigrationModification {
+  linkTypeConstraint: _api_InterfaceLinkTypeRidOrIdInRequest;
+}
+/**
  * Migration making an action type constraint of this interface required-to-implement.
  */
 export interface InterfaceTypeAddRequiredActionTypeConstraintMigration {
@@ -460,6 +472,11 @@ export interface InterfaceTypeSchemaMigrationInstruction_addRequiredProperty {
   addRequiredProperty: InterfaceTypeAddRequiredPropertyMigration;
 }
 
+export interface InterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint {
+  type: "addRequiredLinkTypeConstraint";
+  addRequiredLinkTypeConstraint: InterfaceTypeAddRequiredLinkTypeConstraintMigration;
+}
+
 export interface InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint {
   type: "addRequiredActionTypeConstraint";
   addRequiredActionTypeConstraint: InterfaceTypeAddRequiredActionTypeConstraintMigration;
@@ -474,12 +491,18 @@ export interface InterfaceTypeSchemaMigrationInstruction_replace {
  */
 export type InterfaceTypeSchemaMigrationInstruction =
   | InterfaceTypeSchemaMigrationInstruction_addRequiredProperty
+  | InterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint
   | InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint
   | InterfaceTypeSchemaMigrationInstruction_replace;
 
 export interface InterfaceTypeSchemaMigrationInstructionModification_addRequiredProperty {
   type: "addRequiredProperty";
   addRequiredProperty: InterfaceTypeAddRequiredPropertyMigrationModification;
+}
+
+export interface InterfaceTypeSchemaMigrationInstructionModification_addRequiredLinkTypeConstraint {
+  type: "addRequiredLinkTypeConstraint";
+  addRequiredLinkTypeConstraint: InterfaceTypeAddRequiredLinkTypeConstraintMigrationModification;
 }
 
 export interface InterfaceTypeSchemaMigrationInstructionModification_addRequiredActionTypeConstraint {
@@ -496,6 +519,7 @@ export interface InterfaceTypeSchemaMigrationInstructionModification_replace {
  */
 export type InterfaceTypeSchemaMigrationInstructionModification =
   | InterfaceTypeSchemaMigrationInstructionModification_addRequiredProperty
+  | InterfaceTypeSchemaMigrationInstructionModification_addRequiredLinkTypeConstraint
   | InterfaceTypeSchemaMigrationInstructionModification_addRequiredActionTypeConstraint
   | InterfaceTypeSchemaMigrationInstructionModification_replace;
 
@@ -962,6 +986,12 @@ export interface OntologyIrInitializePatchesMigration {
   propertyRenames: Array<OntologyIrRenamePropertyMigration>;
 }
 /**
+ * Migration to make a link type constraint of this interface required-to-implement.
+ */
+export interface OntologyIrInterfaceTypeAddRequiredLinkTypeConstraintMigration {
+  linkTypeConstraintRid: _api_InterfaceLinkTypeApiName;
+}
+/**
  * Migration making an action type constraint of this interface required-to-implement.
  */
 export interface OntologyIrInterfaceTypeAddRequiredActionTypeConstraintMigration {
@@ -1038,6 +1068,11 @@ export interface OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredPr
   addRequiredProperty: OntologyIrInterfaceTypeAddRequiredPropertyMigration;
 }
 
+export interface OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint {
+  type: "addRequiredLinkTypeConstraint";
+  addRequiredLinkTypeConstraint: OntologyIrInterfaceTypeAddRequiredLinkTypeConstraintMigration;
+}
+
 export interface OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint {
   type: "addRequiredActionTypeConstraint";
   addRequiredActionTypeConstraint: OntologyIrInterfaceTypeAddRequiredActionTypeConstraintMigration;
@@ -1052,6 +1087,7 @@ export interface OntologyIrInterfaceTypeSchemaMigrationInstruction_replace {
  */
 export type OntologyIrInterfaceTypeSchemaMigrationInstruction =
   | OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredProperty
+  | OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint
   | OntologyIrInterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint
   | OntologyIrInterfaceTypeSchemaMigrationInstruction_replace;
 

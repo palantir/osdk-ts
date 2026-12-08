@@ -25,6 +25,7 @@ import type {
   FilesDatasourceLocator,
   GeotimeSeriesIntegrationRid,
   GroupId,
+  InputEntityIdentifier,
   InputPreset,
   InputShape,
   InputShapeMetadata,
@@ -218,6 +219,16 @@ export interface BlockShapes {
   outputShapes: Map<ReadableId, OutputShape>;
   inputShapeMetadata: Map<ReadableId, InputShapeMetadata>;
   inputMappings: InputMappingEntry[];
+}
+
+/**
+ * Shapes declared by their source identities, for Foundry CLI to materialize into shapes and
+ * presets from build metadata. The CLI rejects a readable ID that is also one of the block's
+ * shapes, so these never appear in `BlockShapes`.
+ */
+export interface ShapeSpec {
+  inputs: Map<ReadableId, InputEntityIdentifier>;
+  inputShapeMetadata: Map<ReadableId, InputShapeMetadata>;
 }
 
 /**

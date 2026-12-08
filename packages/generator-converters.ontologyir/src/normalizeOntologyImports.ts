@@ -26,6 +26,7 @@ import type { ImportsFile } from "./ImportsFile.js";
  * Legacy metadata is returned unchanged, including its additional preset fields.
  * Product imports retain ontologyRid on their cached entity payloads and use a
  * synthetic aggregate ontology, which must not be used for resolved presets.
+ * Their object types keep only links to other imported object types.
  */
 export function normalizeOntologyImports(
   input: ImportsFile | Ontologies.OntologyFullMetadata,
@@ -134,6 +135,18 @@ export function normalizeOntologyImports(
       default:
         cached satisfies never;
     }
+  }
+
+  // Cached object types keep every link Gateway returned, but generators need
+  // both ends of a link, so keep only links between imported object types.
+  const importedObjectTypes = new Set(Object.keys(metadata.objectTypes));
+  for (const [apiName, objectType] of Object.entries(metadata.objectTypes)) {
+    metadata.objectTypes[apiName] = {
+      ...objectType,
+      linkTypes: objectType.linkTypes.filter((link) =>
+        importedObjectTypes.has(link.objectTypeApiName)
+      ),
+    };
   }
 
   return { format: "imports", metadata };

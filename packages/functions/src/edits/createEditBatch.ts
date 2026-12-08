@@ -17,16 +17,14 @@
 import type { Client } from "@osdk/client";
 
 import type {
-  AddLinkApiNames,
-  AddLinkSources,
-  AddLinkTargets,
+  AddInterfaceLinkArgs,
+  AddLinkArgs,
   CreatableObjectOrInterfaceTypeProperties,
   CreatableObjectOrInterfaceTypes,
   DeletableObjectOrInterfaceLocators,
   EditBatch,
-  RemoveLinkApiNames,
-  RemoveLinkSources,
-  RemoveLinkTargets,
+  RemoveInterfaceLinkArgs,
+  RemoveLinkArgs,
   UpdatableObjectOrInterfaceLocatorProperties,
   UpdatableObjectOrInterfaceLocators,
 } from "./EditBatch.js";
@@ -37,14 +35,13 @@ import { isInterfaceLocator } from "./types.js";
 class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
   private edits: X[] = [];
 
-  public link<SOL extends AddLinkSources<X>, A extends AddLinkApiNames<X, SOL>>(
-    source: SOL,
-    apiName: A,
-    target: AddLinkTargets<X, SOL, A>,
+  public link(
+    ...[source, apiName, target]: AddLinkArgs<X> | AddInterfaceLinkArgs<X>
   ): void {
+    const type = isInterfaceLocator(source) ? "addInterfaceLink" : "addLink";
     if (!Array.isArray(target)) {
       this.edits.push({
-        type: "addLink",
+        type,
         source,
         apiName,
         target,
@@ -54,7 +51,7 @@ class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
 
     for (const elem of target) {
       this.edits.push({
-        type: "addLink",
+        type,
         source,
         apiName,
         target: elem,
@@ -62,13 +59,15 @@ class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
     }
   }
 
-  public unlink<
-    SOL extends RemoveLinkSources<X>,
-    A extends RemoveLinkApiNames<X, SOL>,
-  >(source: SOL, apiName: A, target: RemoveLinkTargets<X, SOL, A>): void {
+  public unlink(
+    ...[source, apiName, target]: RemoveLinkArgs<X> | RemoveInterfaceLinkArgs<X>
+  ): void {
+    const type = isInterfaceLocator(source)
+      ? "removeInterfaceLink"
+      : "removeLink";
     if (!Array.isArray(target)) {
       this.edits.push({
-        type: "removeLink",
+        type,
         source,
         apiName,
         target,
@@ -78,7 +77,7 @@ class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
 
     for (const elem of target) {
       this.edits.push({
-        type: "removeLink",
+        type,
         source,
         apiName,
         target: elem,

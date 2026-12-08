@@ -116,18 +116,7 @@ describe(generatePerActionDataFiles, () => {
           apiName: interfaceApiName,
         },
       });
-      const source = files["/foo/ontology/actions/updateTargets.ts"];
-      expect(source).toContain(
-        "import type { SomeInterface } from '../interfaces/SomeInterface';",
-      );
-      expect(source).toContain(
-        "ActionMetadata.DataType.InterfaceObjectSet<SomeInterface>",
-      );
-      expect(source).toContain(
-        isArray
-          ? "readonly targets: ReadonlyArray<ActionParam.ObjectSetType<SomeInterface>>;"
-          : "readonly targets: ActionParam.ObjectSetType<SomeInterface>;",
-      );
+      expect(files["/foo/ontology/actions/updateTargets.ts"]).toMatchSnapshot();
     },
   );
 
@@ -143,6 +132,14 @@ describe(generatePerActionDataFiles, () => {
             ...parameter,
             required: true,
             dataType: { type: "geotimeSeriesReference" },
+          },
+          references: {
+            ...parameter,
+            required: false,
+            dataType: {
+              type: "array",
+              subType: { type: "geotimeSeriesReference" },
+            },
           },
           locations: {
             ...parameter,
@@ -165,14 +162,7 @@ describe(generatePerActionDataFiles, () => {
         },
       },
     });
-    const source = files["/foo/ontology/actions/recordLocation.ts"];
-    expect(source).toContain(
-      "readonly reference: ActionParam.PrimitiveType<'geotimeSeriesReference'>;",
-    );
-    expect(source).toContain("location: { type: 'geohash'; nullable: false }");
-    expect(source).toContain(
-      "destination: { type: 'geohash'; nullable: true }",
-    );
+    expect(files["/foo/ontology/actions/recordLocation.ts"]).toMatchSnapshot();
   });
 
   describe("return values", () => {
