@@ -27,8 +27,9 @@ import type {
   FooInterface,
   Office,
 } from "@osdk/client.test.ontology";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import type { WriteableClient } from "../transactions/WriteableClient.js";
 import { createEditBatch } from "./createEditBatch.js";
 import type {
   AddInterfaceLink,
@@ -324,6 +325,82 @@ describe("interface link edits", () => {
     batch.link(source, "manyObjects", employee);
     // @ts-expect-error OtherSource's manyObjects constraint targets Employee.
     batch.unlink(otherSource, "manyObjects", objectTarget);
+  });
+
+  it("requires targets to match every possible interface link name", () => {
+    const batch = createEditBatch<LinkEdits>(client);
+
+    for (const apiName of ["oneObject", "oneInterface"] as const) {
+      // @ts-expect-error An Office cannot be the target of oneInterface.
+      batch.link(source, apiName, objectTarget);
+      // @ts-expect-error BarInterface cannot be the target of oneObject.
+      batch.unlink(source, apiName, interfaceTarget);
+
+      if (apiName === "oneObject") {
+        batch.link(source, apiName, objectTarget);
+        batch.unlink(source, apiName, objectTarget);
+      } else {
+        batch.link(source, apiName, interfaceTarget);
+        batch.unlink(source, apiName, interfaceTarget);
+      }
+    }
+  });
+
+  it("keeps direct interface edit types with multiple names correlated", () => {
+    const batch = createEditBatch<
+      | AddInterfaceLink<LinkSource, "oneObject" | "oneInterface">
+      | RemoveInterfaceLink<LinkSource, "oneObject" | "oneInterface">
+    >(client);
+
+    batch.link(source, "oneObject", objectTarget);
+    batch.unlink(source, "oneInterface", interfaceTarget);
+    // @ts-expect-error oneInterface requires an interface target.
+    batch.link(source, "oneInterface", objectTarget);
+    // @ts-expect-error oneObject requires an object target.
+    batch.unlink(source, "oneObject", interfaceTarget);
+  });
+
+  it("allows shared targets but requires arrays to match every possible cardinality", () => {
+    const batch = createEditBatch<LinkEdits>(client);
+
+    for (const apiName of ["oneObject", "manyObjects"] as const) {
+      batch.link(source, apiName, objectTarget);
+      batch.unlink(source, apiName, objectTarget);
+      // @ts-expect-error The name may refer to a ONE constraint.
+      batch.link(source, apiName, [objectTarget]);
+      // @ts-expect-error The name may refer to a ONE constraint.
+      batch.unlink(source, apiName, [objectTarget]);
+    }
+  });
+
+  it("keeps interface links unavailable on writeable clients", () => {
+    const writeable: Pick<
+      WriteableClient<LinkEdits | Edits.Link<Employee, "visitedOffices">>,
+      "link" | "unlink"
+    > = {
+      link: vi.fn<() => Promise<void>>(),
+      unlink: vi.fn<() => Promise<void>>(),
+    };
+    const employee: ObjectLocator<Employee> = {
+      $apiName: "Employee",
+      $primaryKey: 1,
+    };
+
+    void writeable.link(employee, "visitedOffices", objectTarget);
+    void writeable.unlink(employee, "visitedOffices", [objectTarget]);
+    // @ts-expect-error Transaction edits do not support interface links.
+    void writeable.link(source, "oneObject", objectTarget);
+    // @ts-expect-error Transaction edits do not support interface links.
+    void writeable.unlink(source, "manyInterfaces", [interfaceTarget]);
+
+    const interfaceOnly: Pick<
+      WriteableClient<LinkEdits>,
+      "link" | "unlink"
+    > = writeable;
+    // @ts-expect-error An interface-only scope has no supported link edits.
+    void interfaceOnly.link(source, "oneObject", objectTarget);
+    // @ts-expect-error An interface-only scope has no supported link edits.
+    void interfaceOnly.unlink(source, "oneObject", objectTarget);
   });
 
   it("respects add-only and remove-only scopes", () => {

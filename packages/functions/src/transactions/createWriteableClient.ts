@@ -18,15 +18,11 @@ import type { Client, createClient } from "@osdk/client";
 import { createClientWithTransaction } from "@osdk/client/unstable-do-not-use";
 
 import type {
-  AddLinkApiNames,
-  AddLinkSources,
-  AddLinkTargets,
+  AddLinkArgs,
   CreatableObjectOrInterfaceTypeProperties,
   CreatableObjectOrInterfaceTypes,
   DeletableObjectOrInterfaceLocators,
-  RemoveLinkApiNames,
-  RemoveLinkSources,
-  RemoveLinkTargets,
+  RemoveLinkArgs,
   UpdatableObjectOrInterfaceLocatorProperties,
   UpdatableObjectOrInterfaceLocators,
 } from "../edits/EditBatch.js";
@@ -61,10 +57,10 @@ export function createWriteableClient<X extends AnyEdit = never>(
   // We use define properties because the client has non-enumerable properties that we want to preserve.
   const writeableClient = Object.defineProperties<Client>(client, {
     link: {
-      value<SOL extends AddLinkSources<X>, A extends AddLinkApiNames<X, SOL>>(
-        source: SOL,
-        apiName: A,
-        target: AddLinkTargets<X, SOL, A>,
+      value(
+        ...[source, apiName, target]: AddLinkArgs<
+          Extract<X, { type: "addLink" }>
+        >
       ): Promise<void> {
         if (!Array.isArray(target)) {
           return editRequestManager.postEdit({
@@ -92,13 +88,10 @@ export function createWriteableClient<X extends AnyEdit = never>(
       },
     },
     unlink: {
-      value<
-        SOL extends RemoveLinkSources<X>,
-        A extends RemoveLinkApiNames<X, SOL>,
-      >(
-        source: SOL,
-        apiName: A,
-        target: RemoveLinkTargets<X, SOL, A>,
+      value(
+        ...[source, apiName, target]: RemoveLinkArgs<
+          Extract<X, { type: "removeLink" }>
+        >
       ): Promise<void> {
         if (!Array.isArray(target)) {
           return editRequestManager.postEdit({

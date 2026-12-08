@@ -40,100 +40,43 @@ import type {
   UpdateObjectInputProps,
 } from "./types.js";
 
-// Helper type for literal "apiName" values without resorting to expensive type inference.
-interface ObjectTypeDefinitionForLocator<
-  OL extends ObjectLocator<any>,
-> extends ObjectTypeDefinition {
-  apiName: OL["$apiName"];
-}
+// Keep each link name paired with its source, target, and cardinality.
+// Separate parameter unions would accept a target valid for only one possible name.
+type LinkArgs<X extends AnyEdit> = X extends
+  | AddLink<infer OTD, infer L>
+  | RemoveLink<infer OTD, infer L>
+  ? {
+      [K in L]: [
+        source: ObjectLocator<OTD>,
+        apiName: K,
+        target: CompileTimeMetadata<OTD>["links"][K]["multiplicity"] extends true
+          ? AddLink<OTD, K>["target"] | Array<AddLink<OTD, K>["target"]>
+          : AddLink<OTD, K>["target"],
+      ];
+    }[L]
+  : X extends
+        | AddInterfaceLink<infer ID, infer L>
+        | RemoveInterfaceLink<infer ID, infer L>
+    ? {
+        [K in L]: [
+          source: InterfaceLocator<ID>,
+          apiName: K,
+          target: CompileTimeMetadata<ID>["links"][K]["multiplicity"] extends true
+            ?
+                | AddInterfaceLink<ID, K>["target"]
+                | Array<AddInterfaceLink<ID, K>["target"]>
+            : AddInterfaceLink<ID, K>["target"],
+        ];
+      }[L]
+    : never;
 
-interface InterfaceDefinitionForLocator<
-  IL extends InterfaceLocator,
-> extends InterfaceDefinition {
-  apiName: IL["$apiName"];
-}
+export type AddLinkArgs<X extends AnyEdit> = LinkArgs<
+  Extract<X, { type: "addLink" | "addInterfaceLink" }>
+>;
 
-// AddLink helper types
-export type AddLinkSources<X extends AnyEdit> =
-  X extends AddLink<infer OTD, any>
-    ? ObjectLocator<OTD>
-    : X extends AddInterfaceLink<infer ID, string>
-      ? InterfaceLocator<ID>
-      : never;
-
-export type AddLinkApiNames<X extends AnyEdit, SOL extends ObjectLocator<any>> =
-  X extends AddLink<ObjectTypeDefinitionForLocator<SOL>, infer A>
-    ? A
-    : SOL extends InterfaceLocator
-      ? X extends AddInterfaceLink<InterfaceDefinitionForLocator<SOL>, infer A>
-        ? A
-        : never
-      : never;
-
-export type AddLinkTargets<
-  X extends AnyEdit,
-  SOL extends ObjectLocator<any>,
-  A extends string,
-> =
-  X extends AddLink<ObjectTypeDefinitionForLocator<SOL>, A>
-    ? X extends AddLink<infer OTD, A>
-      ? CompileTimeMetadata<OTD>["links"][A]["multiplicity"] extends true
-        ? Array<X["target"]> | X["target"]
-        : X["target"]
-      : never
-    : SOL extends InterfaceLocator
-      ? X extends AddInterfaceLink<InterfaceDefinitionForLocator<SOL>, A>
-        ? X extends AddInterfaceLink<infer ID, A>
-          ? CompileTimeMetadata<ID>["links"][A]["multiplicity"] extends true
-            ? Array<X["target"]> | X["target"]
-            : X["target"]
-          : never
-        : never
-      : never;
-
-// RemoveLink helper types
-export type RemoveLinkSources<X extends AnyEdit> =
-  X extends RemoveLink<infer OTD, any>
-    ? ObjectLocator<OTD>
-    : X extends RemoveInterfaceLink<infer ID, string>
-      ? InterfaceLocator<ID>
-      : never;
-
-export type RemoveLinkApiNames<
-  X extends AnyEdit,
-  SOL extends ObjectLocator<any>,
-> =
-  X extends RemoveLink<ObjectTypeDefinitionForLocator<SOL>, infer L>
-    ? L
-    : SOL extends InterfaceLocator
-      ? X extends RemoveInterfaceLink<
-          InterfaceDefinitionForLocator<SOL>,
-          infer L
-        >
-        ? L
-        : never
-      : never;
-
-export type RemoveLinkTargets<
-  X extends AnyEdit,
-  SOL extends ObjectLocator<any>,
-  A extends string,
-> =
-  X extends RemoveLink<ObjectTypeDefinitionForLocator<SOL>, A>
-    ? X extends RemoveLink<infer OTD, A>
-      ? CompileTimeMetadata<OTD>["links"][A]["multiplicity"] extends true
-        ? Array<X["target"]> | X["target"]
-        : X["target"]
-      : never
-    : SOL extends InterfaceLocator
-      ? X extends RemoveInterfaceLink<InterfaceDefinitionForLocator<SOL>, A>
-        ? X extends RemoveInterfaceLink<infer ID, A>
-          ? CompileTimeMetadata<ID>["links"][A]["multiplicity"] extends true
-            ? Array<X["target"]> | X["target"]
-            : X["target"]
-          : never
-        : never
-      : never;
+export type RemoveLinkArgs<X extends AnyEdit> = LinkArgs<
+  Extract<X, { type: "removeLink" | "removeInterfaceLink" }>
+>;
 
 // CreateObject helper types
 export type CreatableObjectOrInterfaceTypes<X extends AnyEdit> =
@@ -197,20 +140,9 @@ export type UpdatableObjectOrInterfaceLocatorProperties<
   : never;
 
 export interface EditBatch<X extends AnyEdit = never> {
-  link: <SOL extends AddLinkSources<X>, A extends AddLinkApiNames<X, SOL>>(
-    source: SOL,
-    apiName: A,
-    target: AddLinkTargets<X, SOL, A>,
-  ) => void;
+  link: (...args: AddLinkArgs<X>) => void;
 
-  unlink: <
-    SOL extends RemoveLinkSources<X>,
-    A extends RemoveLinkApiNames<X, SOL>,
-  >(
-    source: SOL,
-    apiName: A,
-    target: RemoveLinkTargets<X, SOL, A>,
-  ) => void;
+  unlink: (...args: RemoveLinkArgs<X>) => void;
 
   create: <OI extends CreatableObjectOrInterfaceTypes<X>>(
     objectOrInterfaceType: OI,
