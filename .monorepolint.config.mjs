@@ -548,6 +548,11 @@ const archetypeRules = archetypes(standardPackageRules, {
     oxc: true,
     oxcConfig: "./oxlint.config.ts",
   })
+  .addArchetype("siteVitePlugin", ["@osdk/vite-plugin-site"], {
+    ...LIBRARY_RULES,
+    output: OUTPUT_ESM_ONLY,
+    oxc: true,
+  })
   .addArchetype("vitePlugin", ["@osdk/widget.vite-plugin"], {
     ...LIBRARY_RULES,
     react: true,
