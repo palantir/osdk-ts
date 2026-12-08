@@ -81,6 +81,9 @@ export function CbacPicker({
     requiredMarkingGroups,
     isValid,
     isLoading,
+    hasMoreMarkings,
+    hasMoreCategories,
+    loadMore,
     error,
   } = useCbacSelection(initialMarkingIds, { includeDeleted });
 
@@ -124,6 +127,9 @@ export function CbacPicker({
       isValid={isValid}
       readOnly={readOnly}
       isLoading={isLoading}
+      hasMoreMarkings={hasMoreMarkings}
+      hasMoreCategories={hasMoreCategories}
+      onLoadMore={loadMore}
       error={error}
       validationCallouts={constraintCallout}
       className={className}

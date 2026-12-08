@@ -125,4 +125,66 @@ describe("BaseCbacPicker", () => {
     renderPicker({ showInfoBanner: true });
     expect(screen.getByText(/Implied markings are/u)).toBeDefined();
   });
+
+  describe("load more", () => {
+    it.each([
+      {
+        hasMoreMarkings: true,
+        hasMoreCategories: false,
+        message: "Not all markings are loaded.",
+      },
+      {
+        hasMoreMarkings: false,
+        hasMoreCategories: true,
+        message: "Not all categories are loaded.",
+      },
+      {
+        hasMoreMarkings: true,
+        hasMoreCategories: true,
+        message: "Not all markings and categories are loaded.",
+      },
+    ])("says $message", ({ hasMoreMarkings, hasMoreCategories, message }) => {
+      renderPicker({ hasMoreMarkings, hasMoreCategories, onLoadMore: vi.fn() });
+      expect(screen.getByText(message)).toBeDefined();
+      expect(screen.getByRole("button", { name: "Load more" })).toBeDefined();
+    });
+
+    it("calls onLoadMore when the button is clicked", () => {
+      const onLoadMore = vi.fn();
+      renderPicker({ hasMoreMarkings: true, onLoadMore });
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      expect(onLoadMore).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the markings and disables the button while more are loading", () => {
+      renderPicker({
+        hasMoreMarkings: true,
+        isLoading: true,
+        onLoadMore: vi.fn(),
+      });
+      const button = screen.getByRole("button", { name: "Loading…" });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(button.getAttribute("aria-busy")).toBe("true");
+      expect(screen.getByRole("button", { name: "Alpha" })).toBeDefined();
+    });
+
+    it("hides the button without onLoadMore", () => {
+      renderPicker({ hasMoreMarkings: true });
+      expect(screen.queryByRole("button", { name: /Load more/u })).toBeNull();
+    });
+
+    it("hides the button when there is nothing more to load", () => {
+      renderPicker({ onLoadMore: vi.fn() });
+      expect(screen.queryByRole("button", { name: /Load more/u })).toBeNull();
+    });
+
+    it("hides the button when an error replaces the markings", () => {
+      renderPicker({
+        hasMoreMarkings: true,
+        onLoadMore: vi.fn(),
+        error: new Error("boom"),
+      });
+      expect(screen.queryByRole("button", { name: /Load more/u })).toBeNull();
+    });
+  });
 });
