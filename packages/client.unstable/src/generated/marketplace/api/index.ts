@@ -74,6 +74,7 @@ export type {
   AdditionalInputShapeResult,
   AdditionalOutputShapeResult,
   AddRequiredInterfaceActionTypeConstraintMigration,
+  AddRequiredInterfaceLinkTypeConstraintMigration,
   AddRequiredInterfacePropertyMigration,
   ReplaceInterfaceMigration,
   AddToDraftGroupRequest,
