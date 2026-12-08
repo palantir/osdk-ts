@@ -671,7 +671,7 @@ describe("agents", () => {
       );
     });
 
-    it("rejects a different installed agent RID even when ontology and API name match", async () => {
+    it("rejects a different installed agent RID even if public metadata is modified", async () => {
       const session = stubData.weatherAgentResponse;
       const definition = {
         ...stubData.weatherAgentVersion,
@@ -679,8 +679,8 @@ describe("agents", () => {
       };
       const fetch = vi
         .fn<typeof globalThis.fetch>()
-        .mockResolvedValueOnce(Response.json(session))
-        .mockResolvedValueOnce(Response.json(definition));
+        .mockResolvedValueOnce(Response.json(definition))
+        .mockResolvedValueOnce(Response.json(session));
       const widgetClient = createClient(
         baseUrl,
         fauxFoundry.defaultOntologyRid,
@@ -688,6 +688,9 @@ describe("agents", () => {
         {},
         fetch,
       );
+
+      const publicMetadata = await widgetClient.fetchMetadata(weatherAgent);
+      publicMetadata.rid = session.agentRid;
 
       const reopened = widgetClient(weatherAgent).experimental_getSession(
         session.id,
@@ -698,17 +701,29 @@ describe("agents", () => {
       );
     });
 
-    it("rejects sessions belonging to another agent", async () => {
-      const created = await client(weatherAgent).experimental_createSession({
-        city: "London",
-      });
-      const result = client(noArgumentsAgent).experimental_getSession(
-        created.id,
-      );
-      await expect(result).rejects.toThrow(
-        "Agent session does not belong to the specified agent and ontology",
-      );
-    });
+    it.each([weatherAgent.version, "9.9.9"])(
+      "rejects another agent's session at version %s",
+      async (agentVersion) => {
+        const impl = fauxFoundry
+          .getOntology(fauxFoundry.defaultOntologyRid)
+          .getAgentImpl(weatherAgent.apiName, weatherAgent.version);
+        vi.spyOn(impl, "createSession").mockReturnValueOnce({
+          ...stubData.weatherAgentResponse,
+          agentVersion,
+        });
+        const created = await client(weatherAgent).experimental_createSession({
+          city: "London",
+        });
+
+        const result = client(noArgumentsAgent).experimental_getSession(
+          created.id,
+        );
+
+        await expect(result).rejects.toThrow(
+          "Agent session does not belong to the specified agent and ontology",
+        );
+      },
+    );
 
     it("rejects sessions belonging to another ontology", async () => {
       const impl = fauxFoundry
