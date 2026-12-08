@@ -44,6 +44,10 @@ const rootPackageJson = JSON.parse(
 
 const LATEST_TYPESCRIPT_DEP = "~5.5.4";
 
+// Shipped to new apps through the template packages' devDependencies. Stays on
+// ~ because typescript-eslint, which the templates lint with, only supports <6.1.
+const TEMPLATE_TYPESCRIPT_DEP = "~6.0.3";
+
 const DELETE_SCRIPT_ENTRY = { options: [undefined], fixValue: undefined };
 
 const OUTPUT_NORMAL =
@@ -189,15 +193,37 @@ const archetypeRules = archetypes(standardPackageRules, {
     "oxc migrated internal libraries / templates",
     [
       "@osdk/client.test.ontology",
-      // These are the create-app / create-widget template *packages* (their own
-      // 1-file src). The shipped scaffolding under each package's templates/ dir is
-      // ignored by oxlint + oxfmt and migrates separately.
-      "@osdk/create-app.react.beta.common",
-      "@osdk/create-app.template.*",
-      "@osdk/create-widget.template.*",
+      // Expo's toolchain expects TypeScript 5.x, so it stays on LATEST_TYPESCRIPT_DEP.
+      "@osdk/create-app.template.expo.v2",
     ],
     {
       ...INTERNAL_LIBRARY_RULES,
+      oxc: true,
+    },
+  )
+  .addArchetype(
+    "oxc migrated templates",
+    [
+      // These are the create-app / create-widget template *packages* (their own
+      // 1-file src). The shipped scaffolding under each package's templates/ dir is
+      // ignored by oxlint + oxfmt and migrates separately. Their devDependencies
+      // ship to new apps, so they carry the templates' TypeScript version.
+      "@osdk/create-app.react.beta.common",
+      "@osdk/create-app.template.react",
+      "@osdk/create-app.template.react.beta",
+      "@osdk/create-app.template.react-public.beta",
+      "@osdk/create-app.template.tutorial-todo-aip-app",
+      "@osdk/create-app.template.tutorial-todo-aip-app.beta",
+      "@osdk/create-app.template.tutorial-todo-app",
+      "@osdk/create-app.template.tutorial-todo-app.beta",
+      "@osdk/create-app.template.typescript-library.beta",
+      "@osdk/create-app.template.vue",
+      "@osdk/create-app.template.vue.v2",
+      "@osdk/create-widget.template.react.v2",
+    ],
+    {
+      ...INTERNAL_LIBRARY_RULES,
+      tsVersion: TEMPLATE_TYPESCRIPT_DEP,
       oxc: true,
     },
   )
@@ -1111,7 +1137,7 @@ function minimalPackageRules(shared, options) {
  * @property { string } repositoryUrl
  * @property { boolean } private
  * @property { string[] =} customTsconfigExcludes
- * @property { typeof LATEST_TYPESCRIPT_DEP | "^4.9.5"=} tsVersion
+ * @property { typeof LATEST_TYPESCRIPT_DEP | typeof TEMPLATE_TYPESCRIPT_DEP | "^4.9.5"=} tsVersion
  * @property { boolean } [react]
  * @property { string[] } [extraPublishFiles]
  * * @property { boolean } [skipBuildInFiles]
