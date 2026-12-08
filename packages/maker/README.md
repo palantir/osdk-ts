@@ -1035,6 +1035,8 @@ const flight = defineObject({
 
 > [!NOTE]
 > Interface schema migrations are in the [beta](https://www.palantir.com/docs/foundry/platform-overview/development-life-cycle) phase of development and may not be available on your enrollment. Functionality may change during active development.
+>
+> Interface schema migrations are only supported when the ontology is defined with SuperRepo.
 
 Every object type that implements an interface must satisfy its contract. Changing a published
 interface can therefore break existing object types and cause installation to fail.
@@ -1166,3 +1168,191 @@ defineInterface({
 Run `maker --write-locks` to confirm `FINALIZE requireShippedAt`. To abandon the transition, remove
 the transition but leave the property optional (maker will flag this as `DELETE requireShippedAt` for
 confirmation).
+
+##### `addRequiredActionTypeConstraint`
+
+Makes a new or currently-optional interface action type constraint required after the grace period.
+
+**Declare it.** Define the constraint on the interface with `defineInterfaceActionTypeConstraint` and
+`requireImplementation: false` while the migration is active. The constraint must be declared on the
+interface that owns the transition; constraints inherited from an extended interface must be migrated
+by a transition on the interface that declares them.
+
+```typescript
+import {
+  defineInterface,
+  defineInterfaceActionTypeConstraint,
+} from "@osdk/maker";
+
+// Release N: `cancelOrder` is optional, and a migration announces it becoming required.
+const orderInterface = defineInterface({
+  apiName: "Order",
+  displayName: "Order",
+  properties: {
+    orderId: { type: "string" },
+  },
+  schemaMigrations: {
+    transitions: [
+      {
+        id: "requireCancelOrder",
+        title: "Require cancel order",
+        description: "Every order must be cancellable.",
+        gracePeriod: { type: "afterInstall", days: 45 },
+        instructions: [
+          {
+            type: "addRequiredActionTypeConstraint",
+            actionTypeConstraint: "cancelOrder",
+          },
+        ],
+      },
+    ],
+  },
+});
+
+defineInterfaceActionTypeConstraint({
+  interfaceType: orderInterface,
+  apiName: "cancelOrder",
+  displayName: "Cancel order",
+  description: "Cancels an order.",
+  requireImplementation: false,
+  parameters: [
+    {
+      apiName: "reason",
+      displayName: "Reason",
+      type: { type: "string", string: {} },
+      requireImplementation: true,
+    },
+  ],
+});
+```
+
+**Finalize it.** After the grace period, remove the transition and set the constraint to
+`requireImplementation: true` in the same release:
+
+```typescript
+// Release N+1: the migration is finalized, and `cancelOrder` is now enforced.
+const orderInterface = defineInterface({
+  apiName: "Order",
+  displayName: "Order",
+  properties: {
+    orderId: { type: "string" },
+  },
+  // Still opted in, with nothing in flight.
+  schemaMigrations: { transitions: [] },
+});
+
+defineInterfaceActionTypeConstraint({
+  interfaceType: orderInterface,
+  apiName: "cancelOrder",
+  displayName: "Cancel order",
+  description: "Cancels an order.",
+  // Finalizing the transition moves the constraint to `requireImplementation: true`.
+  requireImplementation: true,
+  parameters: [
+    {
+      apiName: "reason",
+      displayName: "Reason",
+      type: { type: "string", string: {} },
+      requireImplementation: true,
+    },
+  ],
+});
+```
+
+Run `maker --write-locks` to confirm `FINALIZE requireCancelOrder`. To abandon the transition, remove
+the transition but leave the constraint at `requireImplementation: false` (maker will flag this as
+`DELETE requireCancelOrder` for confirmation).
+
+##### `replace`
+
+Moves every object type implementing this interface onto a replacement interface. During the grace
+period, object type owners switch their implementations to the replacement themselves; once it elapses,
+any object type still implementing this interface is switched automatically using the mappings below.
+Use it when an interface is redefined under new API names, for example after moving it to another
+project. Object types switch over one at a time, so consumers must support both interfaces during the
+grace period.
+
+**Declare it.** Name the replacement interface and map this interface's schema onto it. Pass the object
+returned by `defineInterface`, or the API name of an interface declared as an input to this project.
+Every property, link type constraint, and action type constraint that the replacement requires must be
+the target of a mapping, and each mapped pair must be compatible.
+
+```typescript
+// Release N: `Order` announces that `PurchaseOrder` replaces it.
+const purchaseOrderInterface = defineInterface({
+  apiName: "PurchaseOrder",
+  displayName: "Purchase Order",
+  properties: {
+    purchaseOrderId: { type: "string" },
+    shippedAt: { type: "timestamp", required: false },
+  },
+});
+
+defineInterface({
+  apiName: "Order",
+  displayName: "Order",
+  properties: {
+    orderId: { type: "string" },
+    shippedAt: { type: "timestamp", required: false },
+  },
+  schemaMigrations: {
+    transitions: [
+      {
+        id: "replaceWithPurchaseOrder",
+        title: "Replace with purchase order",
+        description: "Order is superseded by PurchaseOrder.",
+        gracePeriod: { type: "afterInstall", days: 90 },
+        instructions: [
+          {
+            type: "replace",
+            replacement: {
+              interfaceType: purchaseOrderInterface,
+              propertyMappings: {
+                orderId: "purchaseOrderId",
+                shippedAt: "shippedAt",
+              },
+            },
+          },
+        ],
+      },
+    ],
+  },
+});
+```
+
+The replacement accepts the following mappings:
+
+| Field                          | Description                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `propertyMappings`             | Maps property API names. A struct property maps to `{ property, structFieldMappings }`  |
+| `linkTypeConstraintMappings`   | Maps link type constraint API names                                                     |
+| `actionTypeConstraintMappings` | Maps action type constraint API names to `{ actionTypeConstraint, parameterMappings? }` |
+
+Struct fields and action type constraint parameters follow the same rule: every field or parameter the
+replacement requires must be a target. Each target may be mapped from at most one source.
+
+```typescript
+propertyMappings: {
+  shippingAddress: {
+    property: "deliveryAddress",
+    structFieldMappings: { street: "line1", city: "city" },
+  },
+},
+actionTypeConstraintMappings: {
+  cancelOrder: {
+    actionTypeConstraint: "cancelPurchaseOrder",
+    parameterMappings: { reason: "cancellationReason" },
+  },
+},
+```
+
+A `replace` has the following restrictions:
+
+- It must be the only instruction of the only transition on the interface.
+- No other interface may extend the replaced interface.
+- The replacement must be a different interface, and neither interface may extend the other.
+
+**Keep it declared.** A replacement changes nothing about this interface's own schema and is never
+finalized. Keep the transition declared as a tombstone until you remove the interface itself. Removing
+the transition while keeping the interface cancels the replacement, and maker will flag this as
+`DELETE replaceWithPurchaseOrder` for confirmation.

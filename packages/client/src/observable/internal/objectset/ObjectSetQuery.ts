@@ -23,6 +23,7 @@ import { getWireObjectSet } from "../../../objectSet/createObjectSet.js";
 import { extractRdpDefinition } from "../../../util/extractRdpDefinition.js";
 import type { ObjectSetPayload } from "../../ObjectSetPayload.js";
 import type { Status } from "../../ObservableClient/common.js";
+import type { CollectionConnectableParams } from "../base-list/BaseCollectionQuery.js";
 import { BaseListQuery } from "../base-list/BaseListQuery.js";
 import {
   getListMembershipChanges,
@@ -38,7 +39,6 @@ import type { Entry } from "../Layer.js";
 import { API_NAME_IDX as OBJECT_API_NAME_IDX } from "../object/ObjectCacheKey.js";
 import type { OptimisticId } from "../OptimisticId.js";
 import type { Rdp } from "../RdpCanonicalizer.js";
-import type { SimpleWhereClause } from "../SimpleWhereClause.js";
 import { OrderBySortingStrategy } from "../sorting/SortingStrategy.js";
 import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
@@ -54,7 +54,7 @@ export class ObjectSetQuery extends BaseListQuery<
   ObjectSetQueryOptions
 > {
   #baseObjectSetWire: string;
-  #operations: Canonical<ObjectSetOperations>;
+  #operations: ObjectSetOperations;
   #composedObjectSet: ObjectSet<any, any>;
   #objectTypes: Set<string>;
   #requiresServerEvaluation: boolean;
@@ -68,7 +68,7 @@ export class ObjectSetQuery extends BaseListQuery<
     store: Store,
     subject: Observable<SubjectPayload<ObjectSetCacheKey>>,
     baseObjectSetWire: string,
-    operations: Canonical<ObjectSetOperations>,
+    operations: ObjectSetOperations,
     cacheKey: ObjectSetCacheKey,
     opts: ObjectSetQueryOptions,
   ) {
@@ -380,11 +380,9 @@ export class ObjectSetQuery extends BaseListQuery<
     changes: Changes,
     optimisticId: OptimisticId | undefined,
   ): Promise<void> | undefined {
-    const whereClause = this.#operations.where as
-      | Canonical<SimpleWhereClause>
-      | undefined;
     const effectiveWhere =
-      whereClause ?? this.store.whereCanonicalizer.canonicalize({ $and: [] });
+      this.#operations.where ??
+      this.store.whereCanonicalizer.canonicalize({ $and: [] });
 
     const relevant = this.#getRelevantChanges(changes);
     if (!relevant) {
@@ -482,13 +480,9 @@ export class ObjectSetQuery extends BaseListQuery<
     return Promise.resolve();
   };
 
-  protected createPayload(params: {
-    resolvedData: any[] | undefined;
-    isOptimistic: boolean;
-    status: Status;
-    lastUpdated: number;
-    totalCount?: string;
-  }): ObjectSetPayload {
+  protected createPayload(
+    params: CollectionConnectableParams,
+  ): ObjectSetPayload {
     return {
       resolvedList: params.resolvedData,
       isOptimistic: params.isOptimistic,

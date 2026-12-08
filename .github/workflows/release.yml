@@ -85,4 +85,5 @@ jobs:
         run: pnpm exec turbo run build
 
       - name: Publish results
-        run: pnpm exec changeset publish --no-git-tag --tag next-${GITHUB_REF_NAME//\//__}
+        # @osdk/oauth snapshots are published from CircleCI
+        run: pnpm publish -r --filter '!@osdk/oauth' --no-git-checks --tag "next-${GITHUB_REF_NAME//\//__}"

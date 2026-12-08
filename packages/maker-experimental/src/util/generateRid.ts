@@ -403,6 +403,16 @@ export class ReadableIdGenerator {
     return `interface-schema-transition-${interfaceApiName}-${transitionId}` as ReadableId;
   }
 
+  static getForSchemaMigrationInputs(): ReadableId {
+    return "schema-migration-inputs" as ReadableId;
+  }
+
+  static getForSchemaMigrationCandidateMarkingsInput(
+    propertyReadableId: ReadableId,
+  ): ReadableId {
+    return `migration-${propertyReadableId}-backfill-marking-ref` as ReadableId;
+  }
+
   static getForInterfaceParameterConstraint(
     interfaceApiName: string,
     constraintApiName: string,

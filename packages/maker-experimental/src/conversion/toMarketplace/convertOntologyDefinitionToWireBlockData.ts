@@ -318,6 +318,17 @@ function buildKnownIdentifiers(
     ),
   );
 
+  // Function IR can reference imported interfaces by temporary RID without
+  // registering their API names during parameter conversion.
+  for (const candidate of ontologiesToScan) {
+    for (const apiName of Object.keys(candidate.INTERFACE_TYPE)) {
+      interfaceMappings[ridGenerator.generateRidForInterface(apiName)] =
+        ridGenerator.toBlockInternalId(
+          ReadableIdGenerator.getForInterface(apiName),
+        );
+    }
+  }
+
   // Shared property types: SharedPropertyTypeRid -> BlockInternalId
   const sharedPropertyMappings = Object.fromEntries(
     Array.from(
@@ -685,6 +696,9 @@ function buildKnownIdentifiers(
     sharedPropertyTypes: sharedPropertyMappings,
     shapeIdForOntologyAllowSchemaMigrations: ridGenerator.toBlockInternalId(
       MIGRATION_SHAPE_READABLE_ID,
+    ),
+    shapeIdForOntologySchemaMigrationInputs: ridGenerator.toBlockInternalId(
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
     shapeIdForInstallPrefix: null,
     structFieldRidsToApiNames,

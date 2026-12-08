@@ -1,5 +1,61 @@
 # @osdk/widget.client-react
 
+## 3.100.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/widget.client@3.100.0
+
+## 3.99.0
+
+### Patch Changes
+
+- @osdk/client@2.99.0
+- @osdk/widget.client@3.99.0
+
+## 3.98.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/client@2.98.0
+  - @osdk/widget.client@3.98.0
+
+## 3.97.0
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/widget.client@3.97.0
+
+## 3.96.0
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/widget.client@3.96.0
+
+## 3.95.0
+
+### Patch Changes
+
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/client@2.95.0
+  - @osdk/widget.client@3.95.0
+
 ## 3.94.0
 
 ### Patch Changes

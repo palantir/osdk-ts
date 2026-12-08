@@ -15,6 +15,7 @@
  */
 
 import type { Logger } from "@osdk/api";
+import pDefer from "p-defer";
 import type {
   Connectable,
   Observable,
@@ -196,28 +197,34 @@ export abstract class Query<
       logger?.debug("Starting actual revalidate");
     }
 
-    this.store.batch({}, (batch) => {
-      // make sure the truth layer knows we are loading
-
-      // this will not trigger an update to `changes` so it cannot trigger an
-      // update of a list either. This may not be the behavior we want.
-      this.setStatus("loading", batch);
-    });
-
-    this._preFetch();
-
-    this.lastFetchStarted = Date.now();
-
-    if (process.env.NODE_ENV !== "production") {
-      logger?.debug("calling _fetchAndStore()");
-    }
-    this.pendingFetch = this._fetchAndStore().finally(() => {
+    // A loading observer can synchronously request another refresh.
+    const fetch = pDefer<void>();
+    this.pendingFetch = fetch.promise.finally(() => {
       logger?.debug("promise's finally for _fetchAndStore()");
       this.pendingFetch = undefined;
     });
+    try {
+      this.store.batch({}, (batch) => {
+        // make sure the truth layer knows we are loading
+        // this will not trigger an update to `changes` so it cannot trigger an
+        // update of a list either. This may not be the behavior we want
+        this.setStatus("loading", batch);
+      });
 
-    await this.pendingFetch;
-    return;
+      this._preFetch();
+
+      this.lastFetchStarted = Date.now();
+
+      if (process.env.NODE_ENV !== "production") {
+        logger?.debug("calling _fetchAndStore()");
+      }
+
+      fetch.resolve(this._fetchAndStore());
+    } catch (error) {
+      fetch.reject(error);
+    }
+
+    return this.pendingFetch;
   }
 
   protected _preFetch(): void {}

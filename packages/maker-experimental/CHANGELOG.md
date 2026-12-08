@@ -1,5 +1,123 @@
 # @osdk/maker-experimental
 
+## 0.96.0
+
+### Minor Changes
+
+- 6899597: Fix imported actions referencing locally defined object types by including local types when resolving imported parameter shapes.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/maker@0.98.0
+  - @osdk/generator-converters.preview@0.70.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+  - @osdk/maker-import@0.62.0
+
+## 0.95.0
+
+### Minor Changes
+
+- 3ced2e7: Resolve imported interface references in function-backed action parameters and function shapes before snapshotting known identifiers.
+
+### Patch Changes
+
+- Updated dependencies [602f966]
+  - @osdk/generator-converters.ontologyir@2.99.0
+  - @osdk/api@2.99.0
+  - @osdk/client.unstable@2.99.0
+
+## 0.94.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/generator-converters.preview@0.69.0
+  - @osdk/maker-import@0.61.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.93.0
+
+### Minor Changes
+
+- 4e25f2a: Reconcile the functions block before action types that use its functions
+- 73a4248: Add conflict resolution strategy to defineObject
+
+### Patch Changes
+
+- Updated dependencies [73a4248]
+  - @osdk/maker@0.96.0
+  - @osdk/api@2.97.0
+  - @osdk/client.unstable@2.97.0
+  - @osdk/generator-converters.ontologyir@2.97.0
+
+## 0.92.0
+
+### Minor Changes
+
+- 097e7d5: emit OntologySchemaMigrationInputs backfill candidates and markings inputs
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+- Updated dependencies [097e7d5]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/generator-converters.preview@0.68.0
+  - @osdk/maker@0.95.0
+  - @osdk/api@2.96.0
+  - @osdk/maker-import@0.60.0
+
+## 0.91.0
+
+### Minor Changes
+
+- f7e7797: Move interface edit validation and action type implementation reference checks into `validateOntology`.
+- 0f1892a: Update the interface schema migration API bindings.
+- 2a61bb4: Clean ups to the interface schema migration code paths.
+- 7b5ed14: End to end test the `addRequiredActionTypeConstraint` and `replace` migrations through the CLI's `--write-locks` flow.
+- c0c2712: Convert `addRequiredActionTypeConstraint` interface schema migrations to Marketplace block data.
+- 2e9c64b: Add validation for the `addRequiredActionTypeConstraint` interface schema migration.
+- 8f5182b: Convert `replace` interface schema migrations to block data.
+- 5c5709f: Map struct fields in `replace` interface schema migrations.
+- 468e9ad: Support parameterConfiguration, nonParameterMappings, sections, parameterOrdering, actionLevelValidation and tableConfiguration on function-backed actions
+
+### Patch Changes
+
+- Updated dependencies [f7e7797]
+- Updated dependencies [6df3a72]
+- Updated dependencies [0f1892a]
+- Updated dependencies [2a61bb4]
+- Updated dependencies [cf66559]
+- Updated dependencies [c0c2712]
+- Updated dependencies [2e9c64b]
+- Updated dependencies [8e0c9b1]
+- Updated dependencies [1cb70cb]
+- Updated dependencies [cb205d9]
+- Updated dependencies [5c5709f]
+- Updated dependencies [e2ed62d]
+- Updated dependencies [a5bdff2]
+- Updated dependencies [468e9ad]
+  - @osdk/maker@0.94.0
+  - @osdk/client.unstable@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/maker-import@0.59.0
+  - @osdk/generator-converters.ontologyir@2.95.0
+  - @osdk/generator-converters.preview@0.67.0
+
 ## 0.90.0
 
 ### Minor Changes

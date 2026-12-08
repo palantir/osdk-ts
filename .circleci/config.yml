@@ -14,6 +14,7 @@ aliases:
     --filter=!@psdk/examples.*
     --filter=!@osdk/e2e.sandbox.todowidget
     --filter=!@osdk/ontology-explorer-app
+    --filter=!@osdk/ontology-explorer
     --filter=!@osdk/react-components-storybook
     --filter=!@osdk/e2e.sandbox.catchall
 
@@ -502,6 +503,69 @@ jobs:
           path: /tmp/test-results
       - verify-working-tree-clean
 
+  release-dry-run:
+    executor:
+      name: node
+      resource-class: xlarge
+    environment:
+      # Safety net, so we never really publish even if `--dry-run` gets dropped
+      npm_config_dry_run: "true"
+    steps:
+      - prepare
+      # prePublish runs a full build + lint, these 3 caches cover all of it
+      - restore-turbo-cache:
+          scope: apps
+      - restore-turbo-cache:
+          scope: storybook
+      - restore-turbo-cache:
+          scope: lint
+      - run:
+          name: Publish packages (dry run)
+          command: pnpm ci:publish --dry-run
+      - store_artifacts:
+          path: pnpm-publish-summary.json
+
+  snapshot:
+    executor:
+      name: node
+      resource-class: xlarge
+    steps:
+      - prepare
+      - restore-turbo-cache:
+          scope: apps
+      - run:
+          name: Update versions for snapshots
+          command: pnpm exec changeset version --snapshot "${CIRCLE_BRANCH//\//-}"
+      - run:
+          name: Skip unless @osdk/oauth has a snapshot version
+          command: |
+            version="$(jq -r .version packages/oauth/package.json)"
+            if [[ "$version" != *"-${CIRCLE_BRANCH//\//-}-$CIRCLE_SHA1" ]]; then
+              echo "@osdk/oauth is $version, nothing to snapshot."
+              circleci-agent step halt
+            fi
+      - run:
+          name: Make sure code is up to date
+          command: pnpm exec turbo run postVersioning
+      - run:
+          name: Build @osdk/oauth
+          command: pnpm exec turbo run build --filter=@osdk/oauth
+      - run:
+          name: Skip if a newer commit has landed
+          command: |
+            tip="$(git ls-remote origin "refs/heads/$CIRCLE_BRANCH" | cut -f1)"
+            if [ "$tip" != "$CIRCLE_SHA1" ]; then
+              echo "$CIRCLE_BRANCH has moved on to $tip, skipping publish."
+              circleci-agent step halt
+            fi
+      - run:
+          name: Publish @osdk/oauth snapshot
+          command: |
+            NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
+            export NPM_ID_TOKEN
+            pnpm -r --filter @osdk/oauth publish --no-git-checks \
+              --tag "next-${CIRCLE_BRANCH//\//__}"
+
   ci-all:
     executor:
       name: node
@@ -556,3 +620,20 @@ workflows:
             - test
             - e2e
             - storybook-interaction-tests
+      - release-dry-run:
+          requires: [ci-all]
+          serial-group: << pipeline.project.slug >>/release-<< pipeline.git.branch >>
+          filters:
+            branches:
+              only:
+                - main
+                - /release\/.*/
+      - snapshot:
+          requires: [ci-all]
+          context: trusted-publishing-guard
+          serial-group: << pipeline.project.slug >>/snapshot-<< pipeline.git.branch >>
+          filters:
+            branches:
+              only:
+                - main
+                - /release\/.*/

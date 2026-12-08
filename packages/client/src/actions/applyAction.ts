@@ -20,6 +20,7 @@ import type {
   ActionMetadata,
   ActionParam,
   ActionReturnTypeForOptions,
+  ActionReturnValue,
   ApplyActionOptions,
   ApplyBatchActionOptions,
   CompileTimeMetadata as CompileTimeActionMetadata,
@@ -34,6 +35,10 @@ import * as Actions from "@osdk/foundry.ontologies/Action";
 import invariant from "tiny-invariant";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
+import {
+  getRequiredDefinitions,
+  remapQueryResponse,
+} from "../queries/applyQuery.js";
 import { addUserAgentHeader } from "../util/addUserAgentHeader.js";
 import type { NOOP } from "../util/NOOP.js";
 import type { NullableProps } from "../util/NullableProps.js";
@@ -78,6 +83,23 @@ export type ActionSignatureFromDef<T extends ActionDefinition<any>> = {
     : CompileTimeActionMetadata<T>["signatures"]["batchApplyAction"];
 };
 
+export type ActionReturnValueFromDef<T extends ActionDefinition<any>> =
+  ActionSignatureFromDef<T>["applyAction"] extends <
+    OP extends ApplyActionOptions,
+  >(
+    args: any,
+    options?: OP,
+  ) => Promise<ActionReturnTypeForOptions<OP>>
+    ? never
+    : ActionSignatureFromDef<T>["applyAction"] extends <
+          OP extends ApplyActionOptions,
+        >(
+          args: any,
+          options?: OP,
+        ) => Promise<ActionReturnTypeForOptions<OP, infer R>>
+      ? R
+      : never;
+
 type ActionParametersDefinition = Record<any, ActionMetadata.Parameter<any>>;
 
 export type ActionSignature<
@@ -112,7 +134,7 @@ export async function applyAction<
   action: AD,
   parameters?: P,
   options: Op = {} as Op,
-): Promise<ActionReturnTypeForOptions<Op>> {
+): Promise<ActionReturnTypeForOptions<Op> | ActionReturnValue<unknown>> {
   const clientWithHeaders = addUserAgentHeader(client, action);
   if (Array.isArray(parameters)) {
     invariant(
@@ -153,6 +175,9 @@ export async function applyAction<
         : undefined
     ) as ActionReturnTypeForOptions<Op>;
   } else {
+    const actionMetadata = await client.ontologyProvider.getActionDefinition(
+      action.unsanitizedApiName ?? action.apiName,
+    );
     const response = await Actions.apply(
       clientWithHeaders,
       await client.ontologyRid,
@@ -163,13 +188,7 @@ export async function applyAction<
             CompileTimeActionMetadata<AD>["parameters"]
           >,
           client,
-          // We make this call because, at the time of writing this,
-          // decimal parameters require knowing the parameter type to
-          // serialize their data over the wire. We can remove this call
-          // if we allow the wire to accept JSON Numbers directly.
-          await client.ontologyProvider.getActionDefinition(
-            action.unsanitizedApiName ?? action.apiName,
-          ),
+          actionMetadata,
         ),
         options: {
           mode: (options as ApplyActionOptions)?.$validateOnly
@@ -195,13 +214,27 @@ export async function applyAction<
     }
 
     const edits = response.edits;
-    return (
-      options?.$returnEdits
-        ? edits?.type === "edits"
-          ? remapActionResponse(response)
-          : edits
-        : undefined
-    ) as ActionReturnTypeForOptions<Op>;
+    const editsResult = options?.$returnEdits
+      ? edits?.type === "edits"
+        ? remapActionResponse(response)
+        : edits
+      : undefined;
+
+    if (actionMetadata.returnType == null) {
+      return editsResult as ActionReturnTypeForOptions<Op>;
+    }
+
+    return {
+      ...editsResult,
+      // Unsupported return types are rejected when the SDK is generated, so
+      // this converts like a query result.
+      returnValue: await remapQueryResponse(
+        client,
+        actionMetadata.returnType,
+        response.returnValue,
+        await getRequiredDefinitions(actionMetadata.returnType, client),
+      ),
+    };
   }
 }
 

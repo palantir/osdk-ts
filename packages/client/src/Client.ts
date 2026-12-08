@@ -29,6 +29,7 @@ import type {
 } from "@osdk/api";
 import type {
   AgentDefinition,
+  AgentMetadata,
   Experiment,
   ExperimentFns,
   MinimalObjectSet,
@@ -170,6 +171,12 @@ export interface Client extends SharedClient, OldSharedClient {
             : never
   >;
 
+  /**
+   * Fetches runtime metadata for the given agent version.
+   * @beta
+   */
+  fetchMetadata<Q extends AgentDefinition<any>>(o: Q): Promise<AgentMetadata>;
+
   /** @internal */
   [additionalContext]: MinimalClient;
 }
@@ -179,7 +186,7 @@ export interface Client extends SharedClient, OldSharedClient {
 export const additionalContext: unique symbol = Symbol("additionalContext");
 
 // BEGIN: THIS IS GENERATED CODE. DO NOT EDIT.
-const MaxOsdkVersion = "2.94.0";
+const MaxOsdkVersion = "2.100.0";
 // END: THIS IS GENERATED CODE. DO NOT EDIT.
 export type MaxOsdkVersion = typeof MaxOsdkVersion;
 const ErrorMessage: unique symbol = Symbol("ErrorMessage");
