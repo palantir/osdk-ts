@@ -48,6 +48,7 @@ repo-type:
       - packages/vite-plugin-branch
       - packages/vite-plugin-code-workspace-preview
       - packages/vite-plugin-oac
+      - packages/vite-plugin-site
       - packages/vite-plugin-status-reporter
       - packages/vite-plugin-superrepo
       - packages/widget.api
