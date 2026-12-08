@@ -42,7 +42,6 @@ import type {
   ObjectSet as WireObjectSet,
   PropertyApiName,
 } from "@osdk/foundry.ontologies";
-import invariant from "tiny-invariant";
 
 import { createWithPropertiesObjectSet } from "../derivedProperties/createWithPropertiesObjectSet.js";
 import { modernToLegacyWhereClause } from "../internal/conversions/modernToLegacyWhereClause.js";
@@ -54,7 +53,10 @@ import {
 } from "../object/fetchPage.js";
 import { fetchSingle, fetchSingleWithErrors } from "../object/fetchSingle.js";
 import { extractObjectOrInterfaceType } from "../util/extractObjectOrInterfaceType.js";
-import { resolveBaseObjectSetType } from "../util/objectSetUtils.js";
+import {
+  registerNarrowTypeMapping,
+  resolveBaseObjectSetType,
+} from "../util/objectSetUtils.js";
 import { isWireObjectSet } from "../util/WireObjectSet.js";
 import { fetchLinksPage } from "./fetchLinksPage.js";
 
@@ -290,14 +292,7 @@ export function createObjectSet<Q extends ObjectOrInterfaceDefinition>(
     narrowToType: (
       objectTypeDef: ObjectTypeDefinition | InterfaceDefinition,
     ) => {
-      const existingMapping =
-        clientCtx.narrowTypeInterfaceOrObjectMapping[objectTypeDef.apiName];
-      invariant(
-        !existingMapping || existingMapping === objectTypeDef.type,
-        `${objectTypeDef.apiName} was previously used as an ${existingMapping}, but now used as a ${objectTypeDef.type}.`,
-      );
-      clientCtx.narrowTypeInterfaceOrObjectMapping[objectTypeDef.apiName] =
-        objectTypeDef.type;
+      registerNarrowTypeMapping(clientCtx, objectTypeDef);
 
       return clientCtx.objectSetFactory(objectTypeDef, clientCtx, {
         type: "asType",

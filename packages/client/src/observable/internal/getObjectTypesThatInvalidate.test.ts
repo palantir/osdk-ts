@@ -26,6 +26,8 @@ import { additionalContext } from "../../Client.js";
 import { createClient } from "../../createClient.js";
 import { TestLogger } from "../../logger/TestLogger.js";
 import { objectSetDefinitions } from "../../objectSet/createObjectSet.js";
+import { hydrateObjectSetFromObjectRids } from "../../public-utils/hydrateObjectSetFromObjectRids.js";
+import { hydrateObjectSetFromRid } from "../../public-utils/hydrateObjectSetFromRid.js";
 import { getObjectTypesThatInvalidate } from "./getObjectTypesThatInvalidate.js";
 
 function setupOntology(fauxFoundry: FauxFoundry) {
@@ -236,6 +238,31 @@ describe(getObjectTypesThatInvalidate, () => {
     expect(resultType).toEqual("FooInterface");
     // Should bump counts for all implementing types
     expect(Object.keys(counts).length).toBeGreaterThan(0);
+  });
+
+  it("supports hydrated interface asType object sets from RID and object RIDs", async () => {
+    const fromRid = hydrateObjectSetFromRid(
+      client,
+      FooInterface,
+      "ri.object-set.main.object-set.hydrated-interface",
+    );
+    const fromRidResult = await helper(fromRid);
+    expect(fromRidResult.resultType).toEqual("FooInterface");
+    expect(Object.keys(fromRidResult.counts).length).toBeGreaterThan(0);
+
+    const fromRids = hydrateObjectSetFromObjectRids(client, FooInterface, [
+      "ri.phonograph2-objects.main.object.1",
+    ]);
+    const fromRidsResult = await helper(fromRids);
+    expect(fromRidsResult.resultType).toEqual("FooInterface");
+    expect(Object.keys(fromRidsResult.counts).length).toBeGreaterThan(0);
+  });
+
+  it("supports narrowToType from interface to concrete object type", async () => {
+    const narrowed = client(FooInterface).narrowToType(Employee);
+    const { resultType, invalidationSet } = await helper(narrowed);
+    expect(resultType).toEqual("Employee");
+    expect([...invalidationSet]).toContain("Employee");
   });
 
   it.skip("supports interface link search around", async () => {

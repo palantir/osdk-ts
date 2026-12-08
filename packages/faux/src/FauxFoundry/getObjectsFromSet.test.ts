@@ -275,4 +275,120 @@ describe(getObjectsFromSet, () => {
       'NOT_FOUND ObjectSetNotFound {"objectSetRid":"ri.object-set.missing"}',
     );
   });
+
+  it("filters and projects objects for asType", () => {
+    const workerStatusSharedProp: OntologiesV2.SharedPropertyType & {
+      required: boolean;
+    } = {
+      apiName: "workerStatus",
+      dataType: { type: "string" },
+      description: "status",
+      displayName: "status",
+      required: true,
+      rid: "ri.spt.workerStatus",
+      typeClasses: [],
+    };
+    fauxDataStore.ontology.registerInterfaceType({
+      allExtendsInterfaces: [],
+      allLinks: {},
+      allProperties: {
+        workerStatus: workerStatusSharedProp,
+      },
+      allPropertiesV2: {},
+      apiName: "Worker",
+      description: "Worker",
+      displayName: "Worker",
+      extendsInterfaces: [],
+      implementedByObjectTypes: ["Technician"],
+      links: {},
+      properties: {
+        workerStatus: workerStatusSharedProp,
+      },
+      propertiesV2: {},
+      rid: "ri.interface.Worker",
+    });
+    fauxDataStore.ontology.registerObjectType({
+      implementsInterfaces: ["Worker"],
+      implementsInterfaces2: {
+        Worker: {
+          actionTypes: {},
+          links: {},
+          properties: {
+            workerStatus: "status",
+          },
+          propertiesV2: {},
+        },
+      },
+      linkTypes: [],
+      objectType: {
+        apiName: "Technician",
+        description: "Technician",
+        displayName: "Technician",
+        aliases: [],
+        datasources: [],
+        rid: "ri.Technician",
+        icon: {
+          color: "#000000",
+          name: "whoCares",
+          type: "blueprint",
+        },
+        pluralDisplayName: "Technicians",
+        primaryKey: "id",
+        properties: {
+          id: {
+            dataType: { type: "string" },
+            rid: "ri.technician.id",
+            displayName: "id",
+            description: "id",
+            typeClasses: [],
+          },
+          status: {
+            dataType: { type: "string" },
+            rid: "ri.technician.status",
+            displayName: "status",
+            description: "status",
+            typeClasses: [],
+          },
+        },
+        status: "ACTIVE",
+        titleProperty: "id",
+      },
+      sharedPropertyTypeMapping: {},
+    });
+    fauxDataStore.registerObject({
+      __apiName: "Technician",
+      __primaryKey: "t1",
+      __rid: "ri.technician.t1",
+      id: "t1",
+      status: "ASSIGNED",
+    });
+
+    const mixedSet: OntologiesV2.ObjectSet = {
+      type: "static",
+      objects: ["ri.employee.a", "ri.technician.t1"],
+    };
+
+    const asInterface = getObjectsFromSet(
+      fauxDataStore,
+      {
+        type: "asType",
+        entityType: "Worker",
+        objectSet: mixedSet,
+      },
+      undefined,
+    );
+    expect(asInterface.map((o) => o.__primaryKey)).toEqual(["t1"]);
+    expect(asInterface[0].workerStatus).toBe("ASSIGNED");
+
+    const asObject = getObjectsFromSet(
+      fauxDataStore,
+      {
+        type: "asType",
+        entityType: "Employee",
+        objectSet: mixedSet,
+      },
+      undefined,
+    );
+    expect(asObject.map((o) => o.__primaryKey)).toEqual(["a"]);
+  });
 });
