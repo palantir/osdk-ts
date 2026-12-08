@@ -1,5 +1,6 @@
 ---
 "@osdk/create-app.react.beta.common": patch
+"@osdk/create-app.template.expo.v2": patch
 "@osdk/create-app.template.react": patch
 "@osdk/create-app.template.react.beta": patch
 "@osdk/create-app.template.react-public.beta": patch

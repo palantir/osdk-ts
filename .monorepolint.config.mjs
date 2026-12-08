@@ -190,12 +190,8 @@ const archetypeRules = archetypes(standardPackageRules, {
     },
   )
   .addArchetype(
-    "oxc migrated internal libraries / templates",
-    [
-      "@osdk/client.test.ontology",
-      // Expo's toolchain expects TypeScript 5.x, so it stays on LATEST_TYPESCRIPT_DEP.
-      "@osdk/create-app.template.expo.v2",
-    ],
+    "oxc migrated internal libraries",
+    ["@osdk/client.test.ontology"],
     {
       ...INTERNAL_LIBRARY_RULES,
       oxc: true,
@@ -209,17 +205,8 @@ const archetypeRules = archetypes(standardPackageRules, {
       // ignored by oxlint + oxfmt and migrates separately. Their devDependencies
       // ship to new apps, so they carry the templates' TypeScript version.
       "@osdk/create-app.react.beta.common",
-      "@osdk/create-app.template.react",
-      "@osdk/create-app.template.react.beta",
-      "@osdk/create-app.template.react-public.beta",
-      "@osdk/create-app.template.tutorial-todo-aip-app",
-      "@osdk/create-app.template.tutorial-todo-aip-app.beta",
-      "@osdk/create-app.template.tutorial-todo-app",
-      "@osdk/create-app.template.tutorial-todo-app.beta",
-      "@osdk/create-app.template.typescript-library.beta",
-      "@osdk/create-app.template.vue",
-      "@osdk/create-app.template.vue.v2",
-      "@osdk/create-widget.template.react.v2",
+      "@osdk/create-app.template.*",
+      "@osdk/create-widget.template.*",
     ],
     {
       ...INTERNAL_LIBRARY_RULES,
