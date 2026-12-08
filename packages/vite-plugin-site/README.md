@@ -34,7 +34,7 @@ The plugin lets you configure `Cache-Control` response headers for your site's f
 }
 ```
 
-During `vite build`, the plugin reads `site.headers` from `foundry.config.json` and writes it to `.palantir/headers.config.json` in the build output. `osdk site deploy` uploads that file with the rest of your site, and Foundry applies the rules when serving it.
+During `vite build`, the plugin reads `site.headers` from `foundry.config.json` and writes it to `.palantir/headers.config.json` in the build output. `osdk site deploy` uploads that file with the rest of your site, and Foundry applies the rules when serving site assets.
 
 Run `npm run build` before `npx @osdk/cli site deploy`. The file is written under Vite's `build.outDir` (`dist` by default). Keep `site.directory` aligned with that directory.
 
