@@ -19,17 +19,22 @@ export default defineConfig({
 
 ## Response headers
 
-The plugin generates `.palantir/headers.config.json` during builds. Configure `site.headers` in your existing `foundry.config.json`:
+The plugin lets you configure `Cache-Control` response headers for your site's files in your existing `foundry.config.json`. Add rules under `site.headers`:
 
 ```json
 {
   "site": {
     "headers": {
-      "Cache-Control": [{ "path": "/index.html", "value": "no-cache" }]
+      "Cache-Control": [
+        { "path": "/index.html", "value": "no-cache" },
+        { "path": "/assets/**", "value": "max-age=604800, immutable" }
+      ]
     }
   }
 }
 ```
+
+During `vite build`, the plugin reads `site.headers` from `foundry.config.json` and writes it to `.palantir/headers.config.json` in the build output. `osdk site deploy` uploads that file with the rest of your site, and Foundry applies the rules when serving it.
 
 Run `npm run build` before `npx @osdk/cli site deploy`. The file is written under Vite's `build.outDir` (`dist` by default). Keep `site.directory` aligned with that directory.
 
