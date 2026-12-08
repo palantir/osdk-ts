@@ -1300,6 +1300,7 @@ describe("Experimental Test Suite", () => {
       return {
         ontology: {
           apiName: "source",
+          defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
           displayName: "Source",
           description: "",
           rid: "ri.ontology.main.ontology.source",
