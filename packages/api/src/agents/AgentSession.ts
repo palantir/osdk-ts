@@ -58,7 +58,7 @@ export interface AgentGetStateOptions {
    * Defaults to 1 second.
    */
   $pollIntervalMs?: number;
-  
+
   /**
    * Abort to cancel the polling.
    */
