@@ -71,10 +71,11 @@ export const fetchMetadataInternal = async <
       definition.isFixedVersion ? definition.version : undefined,
     ) as any;
   } else if (definition.type === "agent") {
-    return client.ontologyProvider.getAgentDefinition(
+    const metadata = await client.ontologyProvider.getAgentDefinition(
       definition.apiName,
       definition.version,
-    ) as any;
+    );
+    return { ...metadata } as any;
   } else {
     throw new Error("Not implemented for given definition");
   }
