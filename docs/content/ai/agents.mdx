@@ -166,7 +166,7 @@ export async function lookUp(sessionId: string) {
 | `experimental_sendEvent(event, options?)` | Sends one event, keyed by its event type. Generated agents type the key and payload. |
 | `experimental_getState(options?)` | Resolves to the session's `status` (`"live"`, `"completed"`, `"failed"`, or `"canceled"`), `arguments`, `agentState`, and context items. |
 
-Both methods take `$timeoutMs` (default 30 seconds) and `$pollIntervalMs` (default 1 second), and throw `AgentSendEventTimeoutError` or `AgentGetStateTimeoutError` from `@osdk/client/experimental` when they run out of time.
+Both methods take `$timeoutMs` (default 30 seconds) and `$pollIntervalMs` (default 1 second), and throw `AgentSendEventTimeoutError` or `AgentGetStateTimeoutError` from `@osdk/client/experimental` when they run out of time. Use `$signal` if you need to abort the polling before it finishes.
 
 To subscribe to changes in a session, use [`useExperimentalAgentSessionState`](../reference/react/use-experimental-agent-session-state.mdx) in React or [`experimental_observeAgentSessionState`](../reference/react/use-experimental-agent-session-state.mdx#observe-a-session-outside-react) outside React.
 

@@ -51,12 +51,18 @@ export interface AgentGetStateOptions {
    * Defaults to 30 seconds.
    */
   $timeoutMs?: number;
+
   /**
    * The delay in milliseconds between reads when the session has not caught up.
    *
    * Defaults to 1 second.
    */
   $pollIntervalMs?: number;
+  
+  /**
+   * Abort to cancel the polling.
+   */
+  $signal?: AbortSignal;
 }
 
 /** @beta */
@@ -92,4 +98,9 @@ export interface AgentSendEventOptions {
    * Defaults to 1 second.
    */
   $pollIntervalMs?: number;
+
+  /**
+   * Abort to cancel the polling.
+   */
+  $signal?: AbortSignal;
 }
