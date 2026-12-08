@@ -25,6 +25,9 @@ export function wireAgentDefinitionVersionToSdkAgentMetadata(
   return {
     type: "agent",
     apiName,
+    ...("agentRid" in input && typeof input.agentRid === "string"
+      ? { rid: input.agentRid }
+      : {}),
     version: input.version,
     createdTime: input.createdTime,
     createdBy: input.createdBy,

@@ -35,10 +35,6 @@ export interface FetchedObjectTypeDefinition extends ObjectMetadata {
   };
 }
 
-export interface FetchedAgentMetadata extends AgentMetadata {
-  agentRid?: string;
-}
-
 export interface OntologyProvider {
   /**
    * Returns the current known definition for the object.
@@ -68,7 +64,7 @@ export interface OntologyProvider {
   getAgentDefinition: (
     apiName: string,
     version: string,
-  ) => Promise<FetchedAgentMetadata>;
+  ) => Promise<AgentMetadata>;
 
   getActionDefinition: (apiName: string) => Promise<ActionMetadata>;
 }

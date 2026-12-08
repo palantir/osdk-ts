@@ -38,14 +38,14 @@ export async function getAgentSession(
       response.agentVersion,
     );
   const identifier = response.agentApiNameIdentifier;
-  if (sessionAgentDefinition.agentRid == null && identifier == null) {
+  if (sessionAgentDefinition.rid == null && identifier == null) {
     throw new Error(
       "Cannot validate agent identity: session has no ontology/API-name identifier",
     );
   }
   const matchesAgent =
-    sessionAgentDefinition.agentRid != null
-      ? sessionAgentDefinition.agentRid === response.agentRid
+    sessionAgentDefinition.rid != null
+      ? sessionAgentDefinition.rid === response.agentRid
       : identifier?.ontology === (await client.ontologyRid) &&
         identifier?.agentApiName === agent.apiName;
   if (!matchesAgent) {
