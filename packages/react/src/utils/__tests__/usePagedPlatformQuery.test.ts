@@ -215,6 +215,34 @@ describe("usePagedPlatformQuery", () => {
     expect(result.current.hasMore).toBe(false);
     expect(result.current.fetchMore).toBeUndefined();
   });
+
+  it("loads the first page when enabled switches from false to true", async () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }) =>
+        usePagedPlatformQuery({
+          queryName: "test",
+          enabled,
+          params: { filter: "a" },
+          fetchPage,
+        }),
+      { initialProps: { enabled: false } },
+    );
+    expect(fetchPage).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+
+    expect(fetchPage).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      { filter: "a" },
+      undefined,
+    );
+    expect(result.current.isLoading).toBe(true);
+
+    await respond(0, { data: ["a"] });
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.data).toEqual(["a"]);
+  });
 });
 
 function request(index: number): PendingRequest {

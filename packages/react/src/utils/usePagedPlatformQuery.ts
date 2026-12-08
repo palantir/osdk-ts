@@ -45,7 +45,13 @@ export interface UsePagedPlatformQueryOptions<P extends PagedQueryParams, T> {
   params: P;
   /**
    * Fetches one page for `params`. `pageToken` is undefined for the first page.
-   * Pass a module-level function so it never closes over render state.
+   *
+   * Must keep the same identity across renders, so pass a module-level
+   * function rather than an inline one. Each new function creates a new store.
+   * If the new function arrives on a re-render caused by the store's own
+   * update, the hook never subscribes to the new store and stays loading with
+   * no data. If it arrives on a parent re-render, the hook loads the first page
+   * again and drops the pages loaded by `fetchMore`.
    */
   fetchPage: (
     client: Client,
@@ -90,6 +96,7 @@ export function usePagedPlatformQuery<P extends PagedQueryParams, T>({
         (pageToken) => fetchPage(client, stableParams, pageToken),
         enabled,
       ),
+    // fetchPage must keep its identity; see UsePagedPlatformQueryOptions.fetchPage.
     [client, enabled, queryName, stableParams, fetchPage],
   );
 
@@ -134,25 +141,27 @@ function createPagedStore<T>(
 
   const loadPage = (pageToken: string | undefined): Promise<void> => {
     const requestGeneration = generation;
-    const previous = pageToken == null ? undefined : state;
+    // Pages already loaded: this load appends to them, or keeps them if it
+    // fails. None when it loads the first page.
+    const keptPages = pageToken == null ? undefined : state;
     publish({
-      data: previous?.data,
-      nextPageToken: previous?.nextPageToken,
+      data: keptPages?.data,
+      nextPageToken: keptPages?.nextPageToken,
       isFetching: true,
-      error: previous?.error,
+      error: keptPages?.error,
     });
     inFlight = fetchPage(pageToken).then(
       (page) =>
         settle(requestGeneration, {
-          data: [...(previous?.data ?? []), ...page.data],
+          data: [...(keptPages?.data ?? []), ...page.data],
           nextPageToken: page.nextPageToken,
           isFetching: false,
           error: undefined,
         }),
       (error: unknown) =>
         settle(requestGeneration, {
-          data: previous?.data,
-          nextPageToken: previous?.nextPageToken,
+          data: keptPages?.data,
+          nextPageToken: keptPages?.nextPageToken,
           isFetching: false,
           error:
             error instanceof Error
