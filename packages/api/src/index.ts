@@ -15,9 +15,11 @@
  */
 
 export type { ActionReturnTypeForOptions } from "./actions/ActionReturnTypeForOptions.js";
+export type { ActionReturnValue } from "./actions/ActionResults.js";
 export type {
   ActionEditResponse,
   ActionParam,
+  ActionResult,
   ActionValidationResponse,
   ApplyActionOptions,
   ApplyBatchActionOptions,
@@ -165,6 +167,7 @@ export type {
   MinimalDirectedObjectLinkInstance,
 } from "./objectSet/ObjectSetLinks.js";
 export type { ObjectSetSubscription } from "./objectSet/ObjectSetListener.js";
+export type { ActionDataTypeDefinition } from "./ontology/ActionDataTypeDefinition.js";
 export type {
   ActionDefinition,
   ActionMetadata,
@@ -271,6 +274,7 @@ export type {
   TimeSeriesPoint,
   TimeSeriesProperty,
   TimeSeriesQuery,
+  TimeSeriesReference,
 } from "./timeseries/timeseries.js";
 export type { LinkedType, LinkNames } from "./util/LinkUtils.js";
 export {};

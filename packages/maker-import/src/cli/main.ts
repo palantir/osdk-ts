@@ -17,6 +17,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { normalizeOntologyImports } from "@osdk/generator-converters.ontologyir";
 import { consola } from "consola";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
@@ -34,7 +35,7 @@ export default async function main(
     .options({
       input: {
         alias: "i",
-        describe: "Path to OntologyFullMetadata JSON file",
+        describe: "Path to imports.json or legacy OntologyFullMetadata JSON",
         type: "string",
         demandOption: true,
         coerce: path.resolve,
@@ -49,10 +50,10 @@ export default async function main(
     })
     .parseAsync();
 
-  consola.info(`Reading OntologyFullMetadata from ${commandLineOpts.input}`);
+  consola.info(`Reading ontology imports from ${commandLineOpts.input}`);
 
   const jsonContent = await fs.readFile(commandLineOpts.input, "utf-8");
-  const metadata = JSON.parse(jsonContent);
+  const { metadata } = normalizeOntologyImports(JSON.parse(jsonContent));
 
   consola.info(`Writing generated imports to ${commandLineOpts.output}`);
 

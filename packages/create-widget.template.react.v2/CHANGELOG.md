@@ -1,5 +1,45 @@
 # @osdk/create-widget.template.react.v2
 
+## 3.100.0
+
+## 3.99.0
+
+## 3.98.0
+
+## 3.97.0
+
+## 3.96.0
+
+## 3.95.0
+
+## 3.94.0
+
+## 3.93.0
+
+### Minor Changes
+
+- 2f414e9: Bump vite in create-app and create-widget templates to ^7.3.8 to patch the dev server remote code execution advisory (https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+## 3.92.0
+
+## 3.91.0
+
+## 3.90.0
+
+## 3.89.0
+
+## 3.88.0
+
+## 3.87.0
+
+## 3.86.0
+
+### Minor Changes
+
+- 65dcc11: Bump widget library versions in create-widget templates to ^3.85.0 to pick up hotkey forwarding support.
+
+## 3.85.0
+
 ## 3.84.0
 
 ## 3.83.0

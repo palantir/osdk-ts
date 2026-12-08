@@ -1,5 +1,141 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.100.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Minor Changes
+
+- 602f966: Filter out links with missing sides in new ImportsFile format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- fe6f8e1: Convert `decimal`, `decimalList` and `timeSeriesReference` action parameters instead of throwing, and omit geotime series action parameters like the Ontology API does
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+  - @osdk/client.unstable@2.95.0
+
+## 2.94.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.94.0
+
+## 2.93.0
+
+### Minor Changes
+
+- f1d12b0: Add spt mappings for non-interface object props
+
+### Patch Changes
+
+- @osdk/client.unstable@2.93.0
+
+## 2.92.0
+
+### Minor Changes
+
+- 3282ead: Support TSv2 query/FBA source importing for Preview
+
+### Patch Changes
+
+- @osdk/client.unstable@2.92.0
+
+## 2.91.0
+
+### Minor Changes
+
+- 1fd4023: Resolve interface API names for interface fields inside function struct types.
+- 406d3b6: Preserve markingType on marking properties when converting to full metadata.
+- d13bd9f: Support geo point and geo shape function inputs and outputs during local SDK generation, and use exhaustive discovery type conversion.
+
+### Patch Changes
+
+- @osdk/client.unstable@2.91.0
+
+## 2.90.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.90.0
+
+## 2.89.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.89.0
+
+## 2.88.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.88.0
+
+## 2.87.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.87.0
+
+## 2.86.0
+
+### Minor Changes
+
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- Updated dependencies [6b9b2c0]
+  - @osdk/client.unstable@2.86.0
+
+## 2.85.0
+
+### Minor Changes
+
+- 8f34b57: Extract action parameter validation logic and ensure it matches Foundry backend logic
+
+### Patch Changes
+
+- Updated dependencies [646d01d]
+  - @osdk/client.unstable@2.85.0
+
 ## 2.84.0
 
 ### Patch Changes

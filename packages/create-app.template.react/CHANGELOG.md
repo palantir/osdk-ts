@@ -1,5 +1,41 @@
 # @osdk/create-app.template.react
 
+## 2.100.0
+
+## 2.99.0
+
+## 2.98.0
+
+## 2.97.0
+
+## 2.96.0
+
+## 2.95.0
+
+## 2.94.0
+
+## 2.93.0
+
+### Minor Changes
+
+- 2f414e9: Bump vite in create-app and create-widget templates to ^7.3.8 to patch the dev server remote code execution advisory (https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+## 2.92.0
+
+## 2.91.0
+
+## 2.90.0
+
+## 2.89.0
+
+## 2.88.0
+
+## 2.87.0
+
+## 2.86.0
+
+## 2.85.0
+
 ## 2.84.0
 
 ## 2.83.0

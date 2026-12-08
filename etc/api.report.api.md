@@ -9,6 +9,15 @@ import type { Point } from 'geojson';
 import type { Polygon } from 'geojson';
 import type { SingleKeyObject } from 'type-fest';
 
+// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionArrayDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionSetDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionMapDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionStructDataType" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type ActionDataTypeDefinition = ActionPrimitiveDataType | ActionArrayDataType | ActionSetDataType | ActionMapDataType | ActionStructDataType;
+
 // @public (undocumented)
 export interface ActionDefinition<T_signatures = never> {
     	// Warning: (ae-forgotten-export) The symbol "ActionCompileTimeMetadata" needs to be exported by the entry point index.d.ts
@@ -30,7 +39,7 @@ export interface ActionDefinition<T_signatures = never> {
 // Warning: (ae-forgotten-export) The symbol "ActionResults" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type ActionEditResponse = ActionResults;
+export type ActionEditResponse<ReturnValue = never> = ActionResults<ReturnValue>;
 
 // @public (undocumented)
 export interface ActionMetadata {
@@ -48,6 +57,8 @@ export interface ActionMetadata {
     	// (undocumented)
     parameters: Record<any, ActionMetadata.Parameter<any>>;
     	// (undocumented)
+    returnType?: ActionDataTypeDefinition;
+    	// (undocumented)
     rid: string;
     	// Warning: (ae-forgotten-export) The symbol "ReleaseStatus" needs to be exported by the entry point index.d.ts
     //
@@ -64,7 +75,7 @@ export namespace ActionMetadata {
     	// (undocumented)
     export namespace DataType {
         		// (undocumented)
-        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "objectType" | "geoshape" | "geohash";
+        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "timeSeriesReference" | "objectType" | "geoshape" | "geohash";
         		// (undocumented)
         export interface Interface<T_Target extends InterfaceDefinition = never> {
             			// (undocumented)
@@ -161,11 +172,27 @@ export namespace ActionParam {
 }
 
 // @public (undocumented)
-export type ActionReturnTypeForOptions<Op extends ApplyActionOptions | ApplyBatchActionOptions> = Op extends {
+export namespace ActionResult {
+    	// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataTypes" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    export type PrimitiveType<T extends ActionPrimitiveDataTypes> = DataValueWireToClient[T];
+}
+
+// @public (undocumented)
+export type ActionReturnTypeForOptions<
+	Op extends ApplyActionOptions | ApplyBatchActionOptions,
+	ReturnValue = never
+> = Op extends {
     	$validateOnly: true
 } ? ActionValidationResponse : Op extends {
     	$returnEdits: true
-} ? ActionEditResponse : undefined;
+} ? ActionEditResponse<ReturnValue> : [ReturnValue] extends [never] ? undefined : ActionReturnValue<ReturnValue>;
+
+// @public
+export type ActionReturnValue<ReturnValue> = {
+    	returnValue: ReturnValue
+};
 
 // Warning: (ae-forgotten-export) The symbol "ValidateActionResponseV2" needs to be exported by the entry point index.d.ts
 //
@@ -303,7 +330,7 @@ export interface AsyncIterArgs<
 	PROPERTY_SECURITIES extends boolean = false,
 	MODIFIERS extends ApplyModifiersArg<Q> = {}
 > extends SelectArg<Q, K, R, S, RDP_KEYS, PROPERTY_SECURITIES>, OrderByArg<Q, PropertyKeys<Q> | RDP_KEYS, ORDER_BY_OPTIONS> {
-    $applyModifiers?: ApplyModifiersArg<Q> & MODIFIERS & { [P in Exclude<keyof MODIFIERS, PropertyKeys<Q>>] : never };
+    	$applyModifiers?: ApplyModifiersArg<Q> & MODIFIERS & { [P in Exclude<keyof MODIFIERS, PropertyKeys<Q>>] : never };
     	// (undocumented)
     $includeAllBaseObjectProperties?: PropertyKeys<Q> extends K ? T : never;
 }
@@ -517,6 +544,8 @@ export interface DataValueClientToWire {
             		}[]
         	}[];
     	// (undocumented)
+    timeSeriesReference: TimeSeriesReference;
+    	// (undocumented)
     timestamp: string;
     	// (undocumented)
     twoDimensionalAggregation: {
@@ -577,6 +606,8 @@ export interface DataValueWireToClient {
             			value: AllowedBucketTypes
             		}[]
         	}[];
+    	// (undocumented)
+    timeSeriesReference: TimeSeriesReference;
     	// (undocumented)
     timestamp: string;
     	// (undocumented)
@@ -869,7 +900,7 @@ export interface FetchPageArgs<
 	MODIFIERS extends ApplyModifiersArg<Q> = {},
 	DEFAULT_LOAD_LEVEL extends PropertyModifierValue | undefined = PropertyModifierValue
 > extends AsyncIterArgs<Q, K, R, A, S, T, RDP_KEYS, ORDER_BY_OPTIONS, PROPERTY_SECURITIES, MODIFIERS> {
-    $applyModifiers?: ApplyModifiersArg<Q> & MODIFIERS & { [P in Exclude<keyof MODIFIERS, PropertyKeys<Q>>] : never };
+    	$applyModifiers?: ApplyModifiersArg<Q> & MODIFIERS & { [P in Exclude<keyof MODIFIERS, PropertyKeys<Q>>] : never };
     	$EXPERIMENTAL_defaultLoadLevel?: DEFAULT_LOAD_LEVEL;
     	// (undocumented)
     $nextPageToken?: string;
@@ -1680,7 +1711,7 @@ export namespace ObjectSetArgs {
     		L extends string = never
     	> {
         		// (undocumented)
-        $orderBy?: ORDER_BY_OPTIONS;
+        $orderBy?: ORDER_BY_OPTIONS & (ORDER_BY_OPTIONS | OrderByOptions<L>);
         	}
     	// (undocumented)
     export type OrderByOptions<L extends string> = { [K in L]? : "asc" | "desc" } | "relevance";
@@ -2419,6 +2450,19 @@ export type TimeSeriesQuery = {
     	$before?: never
     	$after?: never
     	$unit?: never
+};
+
+// @public
+export type TimeSeriesReference = {
+    	$seriesId: string
+    	$syncRid?: string
+    	$templateRid?: never
+    	$templateVersion?: never
+} | {
+    	$templateRid: string
+    	$templateVersion?: string
+    	$seriesId?: never
+    	$syncRid?: never
 };
 
 // @public (undocumented)

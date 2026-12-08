@@ -30,10 +30,11 @@ import type {
   WhereClause,
   WirePropertyTypes,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import { Subscription } from "rxjs";
 
 import type { ActionSignatureFromDef } from "../../actions/applyAction.js";
-import { additionalContext } from "../../Client.js";
+import { additionalContext, type Client } from "../../Client.js";
 import {
   getWireObjectSet,
   isObjectSet,
@@ -49,6 +50,9 @@ import type {
   CanonicalizedOptions,
   CanonicalizeOptionsInput,
   ObservableClient,
+  ObserveAgentSessionStateCallbackArgs,
+  ObserveAgentSessionStateOptions,
+  AgentSessionFromDef,
   ObserveAggregationArgs,
   ObserveAggregationOptions,
   ObserveAggregationOptionsWithObjectSet,
@@ -68,6 +72,7 @@ import type {
 } from "../ObservableClient/MediaObservableTypes.js";
 import type { MediaPropertyLocation } from "../ObservableClient/MediaTypes.js";
 import type { ObserveLinks } from "../ObservableClient/ObserveLink.js";
+import type { AgentSessionPayload } from "./agent/AgentSessionQuery.js";
 import type { AggregationPayloadBase } from "./aggregation/AggregationQuery.js";
 import type { Canonical } from "./Canonical.js";
 import type { ObserveObjectSetOptions } from "./objectset/ObjectSetQueryOptions.js";
@@ -90,11 +95,28 @@ export class ObservableClientImpl implements ObservableClient {
   #intersectCache = new WeakMap<Canonical<string[]>, ReadonlyArray<any>>();
   #subtractCache = new WeakMap<Canonical<string[]>, ReadonlyArray<any>>();
 
-  constructor(store: Store) {
+  constructor(
+    store: Store,
+    private readonly userAgents = new Map<symbol, string>(),
+  ) {
     this.__experimentalStore = store;
 
-    this.applyAction = store.applyAction.bind(store);
+    this.applyAction = store.applyAction.bind(
+      store,
+    ) as ObservableClient["applyAction"];
     this.validateAction = store.validateAction.bind(store);
+  }
+
+  getClient(): Client {
+    return this.__experimentalStore.client;
+  }
+
+  registerUserAgent(agent: string): () => void {
+    const registration = Symbol();
+    this.userAgents.set(registration, agent);
+    return () => {
+      this.userAgents.delete(registration);
+    };
   }
 
   public observeObject: <T extends ObjectOrInterfaceDefinition>(
@@ -165,6 +187,25 @@ export class ObservableClientImpl implements ObservableClient {
       subFn as Observer<AggregationPayloadBase>,
     );
   }
+
+  public experimental_observeAgentSessionState: <
+    D extends AgentDefinition<unknown>,
+  >(
+    agentDef: D,
+    session: string | AgentSessionFromDef<D>,
+    options: ObserveAgentSessionStateOptions,
+    subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
+  ) => Unsubscribable = (
+    agentDef,
+    session,
+    { mode, pollIntervalMs },
+    subFn,
+  ) => {
+    return this.__experimentalStore.agentSessions.observe(
+      { agentDef, session, mode, pollIntervalMs },
+      subFn as Observer<AgentSessionPayload>,
+    );
+  };
 
   public observeFunction: <Q extends QueryDefinition<unknown>>(
     queryDef: Q,
@@ -255,11 +296,7 @@ export class ObservableClientImpl implements ObservableClient {
         );
   };
 
-  public applyAction: <Q extends ActionDefinition<any>>(
-    action: Q,
-    args: Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0],
-    opts?: ObservableClient.ApplyActionOptions,
-  ) => Promise<ActionEditResponse>;
+  public applyAction: ObservableClient["applyAction"];
 
   public validateAction: <Q extends ActionDefinition<any>>(
     action: Q,
@@ -300,6 +337,13 @@ export class ObservableClientImpl implements ObservableClient {
     type: T | T["apiName"],
   ): Promise<void> {
     return this.__experimentalStore.invalidateObjectType(type, undefined);
+  }
+
+  public experimental_invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
+  ): Promise<void> {
+    return this.__experimentalStore.invalidateAgentSession(agent, sessionId);
   }
 
   public invalidateFunction(

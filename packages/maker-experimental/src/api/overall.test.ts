@@ -20,13 +20,18 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type {
+  FunctionDiscovery,
   OntologyIrSecurityGroupGranularCondition,
   SecurityGroupComparisonValue,
 } from "@osdk/client.unstable";
-import type { ResolvedBlockSetInputShape } from "@osdk/client.unstable/api";
+import type {
+  BaseParameterConstraintType,
+  ResolvedBlockSetInputShape,
+} from "@osdk/client.unstable/api";
 import type {
   ActionType,
   InterfaceType,
+  ObjectTypeDatasourceMarkingConstraints,
   PropertyTypeTypeVector,
   SecurityConditionDefinition,
 } from "@osdk/maker";
@@ -54,6 +59,32 @@ import { defineFunctionBackedAction } from "./defineFunctionBackedAction.js";
 import type { FunctionsIr } from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
 import { defineImportObject } from "./importObjectType.js";
+
+function defineTestOntology(
+  body: Parameters<typeof defineOntologyV2>[1],
+  {
+    dependencyFile,
+    functionsIrFile,
+    randomnessKey,
+    externalImportedMetadata,
+  }: {
+    dependencyFile?: string;
+    functionsIrFile?: string;
+    randomnessKey?: string;
+    externalImportedMetadata?: ExternalImportedOntologyMetadata;
+  } = {},
+) {
+  return defineOntologyV2(
+    "com.palantir.",
+    body,
+    undefined,
+    dependencyFile,
+    functionsIrFile,
+    randomnessKey,
+    undefined,
+    externalImportedMetadata,
+  );
+}
 
 function apiNamePreset(apiName: string) {
   return {
@@ -89,17 +120,49 @@ function resolvedShapePreset(resolvedShape: ResolvedBlockSetInputShape) {
   };
 }
 
+async function withFunctionsIr<T>(
+  inputs: FunctionsIr["discoveredFunctions"][number]["inputs"],
+  run: (functionsIrFile: string) => Promise<T>,
+): Promise<T> {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "maker-fba-"));
+  const functionsIrFile = path.join(outputDir, "functions-ir.json");
+  const functionsIr: FunctionsIr = {
+    discoveredFunctions: [
+      {
+        locator: {
+          type: "typescript",
+          typescript: { functionName: "updateTags" },
+        },
+        inputs,
+        output: { type: "void" },
+        customTypes: {},
+        ontologyProvenance: {
+          editedObjects: { "com.palantir.TaggedObject": {} },
+          editedLinks: {},
+          editedInterfaces: {},
+        },
+      },
+    ],
+  };
+  try {
+    fs.writeFileSync(functionsIrFile, JSON.stringify(functionsIr));
+    return await run(functionsIrFile);
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
+}
+
 describe("Experimental Test Suite", () => {
   beforeEach(async () => {
     await defineOntology("com.palantir.", () => {}, undefined);
   });
 
   describe("Function-backed action parameter requirements", () => {
-    const stringList = {
+    const stringList: FunctionDiscovery.DataType = {
       type: "list",
-      list: { elementsType: { type: "string" } },
+      list: { elementsType: { type: "string", string: {} } },
     };
-    const objectList = {
+    const objectList: FunctionDiscovery.DataType = {
       type: "list",
       list: {
         elementsType: {
@@ -108,11 +171,11 @@ describe("Experimental Test Suite", () => {
         },
       },
     };
-    const optionalStringList = {
+    const optionalStringList: FunctionDiscovery.DataType = {
       type: "optionalType",
       optionalType: { wrappedType: stringList },
     };
-    const geoPointList = {
+    const geoPointList: FunctionDiscovery.DataType = {
       type: "list",
       list: {
         elementsType: {
@@ -123,8 +186,8 @@ describe("Experimental Test Suite", () => {
     };
 
     it.each([
-      ["string", { type: "string" }, true, "required"],
-      ["string", { type: "string" }, false, "notRequired"],
+      ["string", { type: "string", string: {} }, true, "required"],
+      ["string", { type: "string", string: {} }, false, "notRequired"],
       ["stringList", stringList, true, "listLengthValidation"],
       ["stringList", stringList, false, "listLengthValidation"],
       ["stringList", stringList, undefined, "listLengthValidation"],
@@ -134,33 +197,45 @@ describe("Experimental Test Suite", () => {
     ] as const)(
       "uses %s-compatible requirements for %j with required=%s",
       async (parameterType, dataType, required, requirementType) => {
-        const outputDir = fs.mkdtempSync(
-          path.join(os.tmpdir(), "maker-function-action-requirements-"),
+        const result = await withFunctionsIr(
+          [{ name: "tags", dataType, required }],
+          (functionsIrFile) =>
+            defineTestOntology(
+              () => {
+                defineObject({
+                  apiName: "TaggedObject",
+                  displayName: "Tagged object",
+                  pluralDisplayName: "Tagged objects",
+                  titlePropertyApiName: "id",
+                  primaryKeyPropertyApiName: "id",
+                  properties: {
+                    id: { type: "string" },
+                    tags: { type: "string", array: true },
+                  },
+                });
+                defineFunctionBackedAction({ functionApiName: "updateTags" });
+              },
+              { functionsIrFile },
+            ),
         );
-        const functionsIrFile = path.join(outputDir, "functions-ir.json");
-        const functionsIr: FunctionsIr = {
-          discoveredFunctions: [
-            {
-              locator: {
-                type: "typescript",
-                typescript: { functionName: "updateTags" },
-              },
-              inputs: [{ name: "tags", dataType, required }],
-              output: { type: "void" },
-              customTypes: {},
-              ontologyProvenance: {
-                editedObjects: { "com.palantir.TaggedObject": {} },
-                editedLinks: {},
-                editedInterfaces: {},
-              },
-            },
-          ],
-        };
+        const actions = Object.values(result.ontologyIr.ontology.actionTypes);
+        expect(actions).toHaveLength(1);
+        const action = actions[0].actionType;
+        expect(action.metadata.parameters.tags.type.type).toBe(parameterType);
+        expect(
+          action.actionTypeLogic.validation.parameterValidations.tags
+            .defaultValidation.validation.required,
+        ).toEqual({ type: requirementType, [requirementType]: {} });
+      },
+    );
+  });
 
-        try {
-          fs.writeFileSync(functionsIrFile, JSON.stringify(functionsIr));
-          const result = await defineOntologyV2(
-            "com.palantir.",
+  describe("Function-backed action configuration", () => {
+    it("passes display, permission and isolation settings through", async () => {
+      const result = await withFunctionsIr(
+        [{ name: "tag", dataType: { type: "string", string: {} } }],
+        (functionsIrFile) =>
+          defineTestOntology(
             () => {
               defineObject({
                 apiName: "TaggedObject",
@@ -168,35 +243,260 @@ describe("Experimental Test Suite", () => {
                 pluralDisplayName: "Tagged objects",
                 titlePropertyApiName: "id",
                 primaryKeyPropertyApiName: "id",
-                properties: {
-                  id: { type: "string" },
-                  tags: { type: "string", array: true },
+                properties: { id: { type: "string" } },
+              });
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                isolationSettings: {
+                  isolationMode: {
+                    type: "snapshotIsolation",
+                    snapshotIsolation: {},
+                  },
+                  retrySettings: { type: "default", default: {} },
+                },
+                defaultFormat: "TABLE",
+                enableLayoutSwitch: true,
+                submissionMetadata: {
+                  successMessage: "Tags updated",
+                  undoButtonConfiguration: true,
+                },
+                permission: "publicProject",
+                icon: { locator: "tag", color: "#2D72D2" },
+              });
+            },
+            { functionsIrFile },
+          ),
+      );
+      const [[actionRid, { actionType }]] = Object.entries(
+        result.ontologyIr.ontology.actionTypes,
+      );
+      const { displayMetadata } = actionType.metadata;
+      expect(actionType.metadata.isolationSettings).toEqual({
+        isolationMode: { type: "snapshotIsolation", snapshotIsolation: {} },
+        retrySettings: { type: "default", default: {} },
+      });
+      expect(displayMetadata.configuration).toMatchObject({
+        defaultLayout: "TABLE",
+        enableLayoutUserSwitch: true,
+      });
+      expect(displayMetadata.icon).toEqual({
+        type: "blueprint",
+        blueprint: { locator: "tag", color: "#2D72D2" },
+      });
+      expect(displayMetadata.successMessage).toEqual([
+        { type: "message", message: "Tags updated" },
+      ]);
+      expect(displayMetadata.undoButtonConfiguration).toBe(true);
+      expect(
+        result.ontologyIr.ontology.blockPermissionInformation?.actionTypes[
+          actionRid
+        ],
+      ).toMatchInlineSnapshot(`
+        {
+          "restrictionStatus": {
+            "hasRolesApplied": true,
+            "ontologyPackageRid": null,
+            "publicProject": true,
+          },
+        }
+      `);
+    });
+  });
+
+  describe("Function-backed action input configuration", () => {
+    const defineTaggedObject = () =>
+      defineObject({
+        apiName: "TaggedObject",
+        displayName: "Tagged object",
+        pluralDisplayName: "Tagged objects",
+        titlePropertyApiName: "id",
+        primaryKeyPropertyApiName: "id",
+        properties: { id: { type: "string" } },
+      });
+    const inputs: FunctionsIr["discoveredFunctions"][number]["inputs"] = [
+      { name: "tag", dataType: { type: "string", string: {} } },
+      { name: "note", dataType: { type: "string", string: {} } },
+      { name: "editor", dataType: { type: "string", string: {} } },
+    ];
+
+    it("applies parameter, mapping, form and validation settings", async () => {
+      const result = await withFunctionsIr(inputs, (functionsIrFile) =>
+        defineTestOntology(
+          () => {
+            defineTaggedObject();
+            defineFunctionBackedAction({
+              functionApiName: "updateTags",
+              parameterConfiguration: {
+                tag: {
+                  displayName: "Tag name",
+                  description: "The tag to apply",
+                  required: false,
+                },
+              },
+              nonParameterMappings: { editor: { type: "currentUser" } },
+              parameterOrdering: ["note", "tag"],
+              sections: [
+                { id: "details", displayName: "Details", parameters: ["tag"] },
+              ],
+              actionLevelValidation: [
+                {
+                  condition: {
+                    type: "parameter",
+                    parameterId: "tag",
+                    matches: {
+                      type: "staticValue",
+                      staticValue: { type: "string", string: "valid" },
+                    },
+                  },
+                  displayMetadata: {
+                    failureMessage: "Tag must be valid",
+                    typeClasses: [],
+                  },
+                },
+              ],
+            });
+          },
+          { functionsIrFile },
+        ),
+      );
+      const [{ actionType }] = Object.values(
+        result.ontologyIr.ontology.actionTypes,
+      );
+      const rule = actionType.actionTypeLogic.logic.rules[0];
+      expect(
+        rule.type === "functionRule" && rule.functionRule.functionInputValues,
+      ).toEqual({
+        tag: { type: "parameterId", parameterId: "tag" },
+        note: { type: "parameterId", parameterId: "note" },
+        editor: { type: "currentUser", currentUser: {} },
+      });
+      expect(Object.keys(actionType.metadata.parameters)).toEqual([
+        "tag",
+        "note",
+      ]);
+      expect(actionType.metadata.parameterOrdering).toEqual(["note", "tag"]);
+      expect(actionType.metadata.parameters.tag.displayMetadata).toMatchObject({
+        displayName: "Tag name",
+        description: "The tag to apply",
+      });
+      expect(
+        actionType.actionTypeLogic.validation.parameterValidations.tag
+          .defaultValidation.validation.required,
+      ).toEqual({ type: "notRequired", notRequired: {} });
+      expect(Object.keys(actionType.metadata.sections)).toEqual(["details"]);
+      expect(JSON.stringify(actionType.actionTypeLogic.validation)).toContain(
+        "Tag must be valid",
+      );
+    });
+
+    it("rejects settings for inputs the function does not have", async () => {
+      await expect(
+        withFunctionsIr(inputs, (functionsIrFile) =>
+          defineTestOntology(
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                parameterConfiguration: { missing: { displayName: "Missing" } },
+              });
+            },
+            { functionsIrFile },
+          ),
+        ),
+      ).rejects.toThrow(
+        "missing, which is not an input of function updateTags",
+      );
+    });
+
+    it("keeps generated validations for struct fields left out of the configuration", async () => {
+      const result = await withFunctionsIr(
+        [
+          {
+            name: "address",
+            dataType: {
+              type: "anonymousCustomType",
+              anonymousCustomType: {
+                fields: {
+                  street: { type: "string", string: {} },
+                  city: { type: "string", string: {} },
+                },
+              },
+            },
+          },
+        ],
+        (functionsIrFile) =>
+          defineTestOntology(
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                parameterConfiguration: {
+                  address: {
+                    structFieldValidations: {
+                      street: { defaultVisibility: "hidden" },
+                    },
+                  },
                 },
               });
-              defineFunctionBackedAction({ functionApiName: "updateTags" });
             },
-            undefined,
-            undefined,
-            functionsIrFile,
-          );
-          const actions = Object.values(result.ontologyIr.ontology.actionTypes);
-          expect(actions).toHaveLength(1);
-          const action = actions[0].actionType;
-          expect(action.metadata.parameters.tags.type.type).toBe(parameterType);
-          expect(
-            action.actionTypeLogic.validation.parameterValidations.tags
-              .defaultValidation.validation.required,
-          ).toEqual({ type: requirementType, [requirementType]: {} });
-        } finally {
-          fs.rmSync(outputDir, { recursive: true, force: true });
-        }
-      },
-    );
+            { functionsIrFile },
+          ),
+      );
+      const [{ actionType }] = Object.values(
+        result.ontologyIr.ontology.actionTypes,
+      );
+      const fields =
+        actionType.actionTypeLogic.validation.parameterValidations.address
+          .structFieldValidations;
+      expect(fields.street.defaultValidation).toMatchObject({
+        display: { visibility: { type: "hidden", hidden: {} } },
+        validation: { required: { type: "required", required: {} } },
+      });
+      expect(fields.city.defaultValidation.validation.required).toEqual({
+        type: "required",
+        required: {},
+      });
+    });
+
+    it("rejects mappings that reference undefined parameters", async () => {
+      await expect(
+        withFunctionsIr(inputs, (functionsIrFile) =>
+          defineTestOntology(
+            () => {
+              defineTaggedObject();
+              defineFunctionBackedAction({
+                functionApiName: "updateTags",
+                nonParameterMappings: {
+                  note: { type: "parameterId", parameterId: "missing" },
+                },
+              });
+            },
+            { functionsIrFile },
+          ),
+        ),
+      ).rejects.toThrow(
+        'Parameters ["missing"] were referenced but not defined',
+      );
+    });
+
+    it("ignores input settings before functions are discovered", async () => {
+      const result = await defineTestOntology(() => {
+        defineTaggedObject();
+        defineFunctionBackedAction({
+          functionApiName: "updateTags",
+          parameterConfiguration: { tag: { displayName: "Tag name" } },
+          sections: [
+            { id: "details", displayName: "Details", parameters: ["tag"] },
+          ],
+        });
+      });
+      expect(result.ontologyIr.ontology.actionTypes).toEqual({});
+    });
   });
 
   describe("Empty backing Media Sets", () => {
     it("requires opted-in Media Sets to exist before reconciliation", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineObject({
           apiName: "Document",
           displayName: "Document",
@@ -245,7 +545,7 @@ describe("Experimental Test Suite", () => {
     it.each(["CBAC", "MANDATORY"] as const)(
       "registers the combined %s datasource marking group as a known identifier",
       async (markingType) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           defineObject({
             apiName: "document",
             displayName: "Document",
@@ -294,6 +594,156 @@ describe("Experimental Test Suite", () => {
         ).toEqual([[combinedMarkingId]]);
       },
     );
+
+    describe("datasource markingConstraints allowEmptyMarkings", () => {
+      function defineDocument(
+        markingConstraints: ObjectTypeDatasourceMarkingConstraints | undefined,
+        markingTypes: Array<"CBAC" | "MANDATORY"> = ["CBAC", "MANDATORY"],
+      ) {
+        return defineObject({
+          apiName: "document",
+          displayName: "Document",
+          pluralDisplayName: "Documents",
+          titlePropertyApiName: "id",
+          primaryKeyPropertyApiName: "id",
+          properties: {
+            id: { type: "string" },
+            ...(markingTypes.includes("CBAC") && {
+              classification: {
+                type: {
+                  type: "marking",
+                  markingType: "CBAC",
+                  markingInputGroupName: "classificationGroup",
+                },
+              },
+            }),
+            ...(markingTypes.includes("MANDATORY") && {
+              mandatory: {
+                type: {
+                  type: "marking",
+                  markingType: "MANDATORY",
+                  markingInputGroupName: "mandatoryGroup",
+                },
+              },
+            }),
+          },
+          datasources: [{ type: "dataset", markingConstraints }],
+        });
+      }
+
+      async function getDataSecurity(
+        markingConstraints: ObjectTypeDatasourceMarkingConstraints | undefined,
+      ) {
+        const result = await defineTestOntology(() => {
+          defineDocument(markingConstraints);
+        });
+        const document = Object.values(
+          result.ontologyIr.ontology.objectTypes,
+        )[0];
+        const datasources = document.datasources;
+        expect(datasources).toHaveLength(1);
+        return datasources[0].dataSecurity;
+      }
+
+      it("emits allowEmptyMarkings on the mandatory constraint", async () => {
+        expect(
+          await getDataSecurity({ mandatory: { allowEmptyMarkings: true } }),
+        ).toEqual({
+          classificationConstraint: { markings: ["classificationGroup"] },
+          markingConstraint: {
+            markingIds: ["mandatoryGroup"],
+            allowEmptyMarkings: true,
+          },
+        });
+      });
+
+      it("emits allowEmptyMarkings on the classification constraint", async () => {
+        expect(
+          await getDataSecurity({ cbac: { allowEmptyMarkings: true } }),
+        ).toEqual({
+          classificationConstraint: {
+            markings: ["classificationGroup"],
+            allowEmptyMarkings: true,
+          },
+          markingConstraint: { markingIds: ["mandatoryGroup"] },
+        });
+      });
+
+      it("emits allowEmptyMarkings on both constraints independently", async () => {
+        expect(
+          await getDataSecurity({
+            mandatory: { allowEmptyMarkings: true },
+            cbac: { allowEmptyMarkings: false },
+          }),
+        ).toEqual({
+          classificationConstraint: {
+            markings: ["classificationGroup"],
+            allowEmptyMarkings: false,
+          },
+          markingConstraint: {
+            markingIds: ["mandatoryGroup"],
+            allowEmptyMarkings: true,
+          },
+        });
+      });
+
+      it("emits an explicit false", async () => {
+        const dataSecurity = await getDataSecurity({
+          mandatory: { allowEmptyMarkings: false },
+          cbac: { allowEmptyMarkings: false },
+        });
+        expect(dataSecurity?.markingConstraint).toHaveProperty(
+          "allowEmptyMarkings",
+          false,
+        );
+        expect(dataSecurity?.classificationConstraint).toHaveProperty(
+          "allowEmptyMarkings",
+          false,
+        );
+      });
+
+      it.each([
+        ["no markingConstraints", undefined],
+        ["empty markingConstraints", {}],
+        ["empty constraint settings", { mandatory: {}, cbac: {} }],
+      ])("leaves allowEmptyMarkings unset with %s", async (_, input) => {
+        const dataSecurity = await getDataSecurity(input);
+        expect(dataSecurity).toEqual({
+          classificationConstraint: { markings: ["classificationGroup"] },
+          markingConstraint: { markingIds: ["mandatoryGroup"] },
+        });
+        expect(
+          dataSecurity?.markingConstraint?.allowEmptyMarkings,
+        ).toBeUndefined();
+        expect(
+          dataSecurity?.classificationConstraint?.allowEmptyMarkings,
+        ).toBeUndefined();
+      });
+
+      it("throws when markingConstraints.mandatory is set without a MANDATORY marking property", async () => {
+        await defineTestOntology(() => {
+          expect(() =>
+            defineDocument({ mandatory: { allowEmptyMarkings: true } }, [
+              "CBAC",
+            ]),
+          ).toThrowErrorMatchingInlineSnapshot(
+            `[MakerValidationError: [validation_error] Object "document" sets datasource markingConstraints.mandatory but has no MANDATORY marking property. Add a MANDATORY marking property or remove markingConstraints.mandatory.]`,
+          );
+        });
+      });
+
+      it("throws when markingConstraints.cbac is set without a CBAC marking property", async () => {
+        await defineTestOntology(() => {
+          expect(() =>
+            defineDocument({ cbac: { allowEmptyMarkings: true } }, [
+              "MANDATORY",
+            ]),
+          ).toThrowErrorMatchingInlineSnapshot(
+            `[MakerValidationError: [validation_error] Object "document" sets datasource markingConstraints.cbac but has no CBAC marking property. Add a CBAC marking property or remove markingConstraints.cbac.]`,
+          );
+        });
+      });
+    });
   });
 
   describe("Security group dependencies", () => {
@@ -398,7 +848,7 @@ describe("Experimental Test Suite", () => {
 
     describe.each(["object", "property"] as const)("%s policy", (placement) => {
       function compilePolicy(granularPolicy: SecurityConditionDefinition) {
-        return defineOntologyV2("com.palantir.", () => {
+        return defineTestOntology(() => {
           defineObject({
             apiName: "document",
             displayName: "Document",
@@ -470,13 +920,11 @@ describe("Experimental Test Suite", () => {
       const dependencyFile = path.join(outputDir, "dependencies.json");
 
       try {
-        await defineOntologyV2(
-          "com.palantir.",
+        await defineTestOntology(
           () => {
             addDependency("com.palantir", fileURLToPath(import.meta.url));
           },
-          undefined,
-          dependencyFile,
+          { dependencyFile },
         );
 
         const packageJson = JSON.parse(
@@ -538,652 +986,13 @@ describe("Experimental Test Suite", () => {
           },
         },
       });
-      expect(dumpOntologyFullMetadata().ontology).toMatchInlineSnapshot(`
-        {
-          "actionTypes": {
-            "com.palantir.create-object-foo": {
-              "actionType": {
-                "actionTypeLogic": {
-                  "logic": {
-                    "rules": [
-                      {
-                        "addObjectRule": {
-                          "objectTypeId": "com.palantir.foo",
-                          "propertyValues": {
-                            "date": {
-                              "parameterId": "date",
-                              "type": "parameterId",
-                            },
-                            "id": {
-                              "parameterId": "id",
-                              "type": "parameterId",
-                            },
-                            "team": {
-                              "parameterId": "team",
-                              "type": "parameterId",
-                            },
-                          },
-                          "structFieldValues": {},
-                        },
-                        "type": "addObjectRule",
-                      },
-                    ],
-                  },
-                  "validation": {
-                    "actionTypeLevelValidation": {
-                      "rules": {
-                        "0": {
-                          "condition": {
-                            "true": {},
-                            "type": "true",
-                          },
-                          "displayMetadata": {
-                            "failureMessage": "",
-                            "typeClasses": [],
-                          },
-                        },
-                      },
-                    },
-                    "parameterValidations": {
-                      "date": {
-                        "conditionalOverrides": [],
-                        "defaultValidation": {
-                          "display": {
-                            "renderHint": {
-                              "dateTimePicker": {},
-                              "type": "dateTimePicker",
-                            },
-                            "visibility": {
-                              "editable": {},
-                              "type": "editable",
-                            },
-                          },
-                          "validation": {
-                            "allowedValues": {
-                              "datetime": {
-                                "datetime": {
-                                  "maximum": undefined,
-                                  "minimum": undefined,
-                                },
-                                "type": "datetime",
-                              },
-                              "type": "datetime",
-                            },
-                            "required": {
-                              "notRequired": {},
-                              "type": "notRequired",
-                            },
-                          },
-                        },
-                      },
-                      "id": {
-                        "conditionalOverrides": [],
-                        "defaultValidation": {
-                          "display": {
-                            "renderHint": {
-                              "textInput": {},
-                              "type": "textInput",
-                            },
-                            "visibility": {
-                              "editable": {},
-                              "type": "editable",
-                            },
-                          },
-                          "validation": {
-                            "allowedValues": {
-                              "text": {
-                                "text": {},
-                                "type": "text",
-                              },
-                              "type": "text",
-                            },
-                            "required": {
-                              "notRequired": {},
-                              "type": "notRequired",
-                            },
-                          },
-                        },
-                      },
-                      "ref": {
-                        "conditionalOverrides": [],
-                        "defaultValidation": {
-                          "display": {
-                            "renderHint": {
-                              "dropdown": {},
-                              "type": "dropdown",
-                            },
-                            "visibility": {
-                              "editable": {},
-                              "type": "editable",
-                            },
-                          },
-                          "validation": {
-                            "allowedValues": {
-                              "objectQuery": {
-                                "objectQuery": {},
-                                "type": "objectQuery",
-                              },
-                              "type": "objectQuery",
-                            },
-                            "required": {
-                              "notRequired": {},
-                              "type": "notRequired",
-                            },
-                          },
-                        },
-                      },
-                      "team": {
-                        "conditionalOverrides": [],
-                        "defaultValidation": {
-                          "display": {
-                            "prefill": {
-                              "objectParameterPropertyValue": {
-                                "parameterId": "ref",
-                                "propertyTypeId": "foo",
-                              },
-                              "type": "objectParameterPropertyValue",
-                            },
-                            "renderHint": {
-                              "textInput": {},
-                              "type": "textInput",
-                            },
-                            "visibility": {
-                              "editable": {},
-                              "type": "editable",
-                            },
-                          },
-                          "validation": {
-                            "allowedValues": {
-                              "text": {
-                                "text": {},
-                                "type": "text",
-                              },
-                              "type": "text",
-                            },
-                            "required": {
-                              "notRequired": {},
-                              "type": "notRequired",
-                            },
-                          },
-                        },
-                      },
-                    },
-                    "sectionValidations": {},
-                  },
-                },
-                "metadata": {
-                  "apiName": "com.palantir.create-object-foo",
-                  "displayMetadata": {
-                    "applyingMessage": [],
-                    "configuration": {
-                      "defaultLayout": "FORM",
-                      "displayAndFormat": {
-                        "table": {
-                          "columnWidthByParameterRid": {},
-                          "enableFileImport": true,
-                          "fitHorizontally": false,
-                          "frozenColumnCount": 0,
-                          "rowHeightInLines": 1,
-                        },
-                      },
-                      "enableLayoutUserSwitch": false,
-                    },
-                    "description": "",
-                    "displayName": "Create Foo",
-                    "icon": {
-                      "blueprint": {
-                        "color": "#000000",
-                        "locator": "edit",
-                      },
-                      "type": "blueprint",
-                    },
-                    "successMessage": [],
-                    "typeClasses": [],
-                  },
-                  "entities": {
-                    "affectedInterfaceTypes": [],
-                    "affectedLinkTypes": [],
-                    "affectedObjectTypes": [
-                      "com.palantir.foo",
-                    ],
-                    "typeGroups": [],
-                  },
-                  "formContentOrdering": [],
-                  "parameterOrdering": [
-                    "ref",
-                    "team",
-                    "id",
-                    "date",
-                  ],
-                  "parameters": {
-                    "date": {
-                      "displayMetadata": {
-                        "description": "",
-                        "displayName": "Date",
-                        "typeClasses": [],
-                      },
-                      "id": "date",
-                      "type": {
-                        "date": {},
-                        "type": "date",
-                      },
-                    },
-                    "id": {
-                      "displayMetadata": {
-                        "description": "",
-                        "displayName": "Id",
-                        "typeClasses": [],
-                      },
-                      "id": "id",
-                      "type": {
-                        "string": {},
-                        "type": "string",
-                      },
-                    },
-                    "ref": {
-                      "displayMetadata": {
-                        "description": "",
-                        "displayName": "Ref",
-                        "typeClasses": [],
-                      },
-                      "id": "ref",
-                      "type": {
-                        "objectReference": {
-                          "objectTypeId": "myImport",
-                        },
-                        "type": "objectReference",
-                      },
-                    },
-                    "team": {
-                      "displayMetadata": {
-                        "description": "",
-                        "displayName": "Team",
-                        "typeClasses": [],
-                      },
-                      "id": "team",
-                      "type": {
-                        "string": {},
-                        "type": "string",
-                      },
-                    },
-                  },
-                  "sections": {},
-                  "status": {
-                    "active": {},
-                    "type": "active",
-                  },
-                },
-              },
-            },
-          },
-          "blockPermissionInformation": {
-            "actionTypes": {},
-            "interfaceTypes": {},
-            "linkTypes": {},
-            "objectTypes": {},
-            "sharedPropertyTypes": {},
-          },
-          "interfaceTypes": {},
-          "linkTypes": {},
-          "objectTypes": {
-            "com.palantir.foo": {
-              "datasources": [
-                {
-                  "datasource": {
-                    "datasetV2": {
-                      "datasetRid": "com.palantir.foo",
-                      "propertyMapping": {
-                        "date": {
-                          "column": "date",
-                          "type": "column",
-                        },
-                        "id": {
-                          "column": "id",
-                          "type": "column",
-                        },
-                        "team": {
-                          "column": "team",
-                          "type": "column",
-                        },
-                      },
-                    },
-                    "type": "datasetV2",
-                  },
-                  "datasourceName": "com.palantir.foo",
-                  "editsConfiguration": {
-                    "onlyAllowPrivilegedEdits": false,
-                  },
-                  "redacted": false,
-                },
-              ],
-              "entityMetadata": {
-                "aliases": [],
-                "arePatchesEnabled": false,
-                "editsHistory": undefined,
-              },
-              "objectType": {
-                "allImplementsInterfaces": {},
-                "apiName": "com.palantir.foo",
-                "displayMetadata": {
-                  "description": undefined,
-                  "displayName": "Foo",
-                  "groupDisplayName": undefined,
-                  "icon": {
-                    "blueprint": {
-                      "color": "#2D72D2",
-                      "locator": "cube",
-                    },
-                    "type": "blueprint",
-                  },
-                  "pluralDisplayName": "Foos",
-                  "visibility": "NORMAL",
-                },
-                "implementsInterfaces2": [],
-                "primaryKeys": [
-                  "id",
-                ],
-                "propertyTypes": {
-                  "date": {
-                    "apiName": "date",
-                    "baseFormatter": undefined,
-                    "dataConstraints": undefined,
-                    "displayMetadata": {
-                      "description": undefined,
-                      "displayName": "Date",
-                      "visibility": "NORMAL",
-                    },
-                    "indexedForSearch": true,
-                    "inlineAction": undefined,
-                    "ruleSetBinding": undefined,
-                    "sharedPropertyTypeApiName": undefined,
-                    "sharedPropertyTypeRid": undefined,
-                    "status": {
-                      "active": {},
-                      "type": "active",
-                    },
-                    "type": {
-                      "date": {},
-                      "type": "date",
-                    },
-                    "typeClasses": [
-                      {
-                        "kind": "render_hint",
-                        "name": "SELECTABLE",
-                      },
-                      {
-                        "kind": "render_hint",
-                        "name": "SORTABLE",
-                      },
-                    ],
-                    "valueType": undefined,
-                  },
-                  "id": {
-                    "apiName": "id",
-                    "baseFormatter": undefined,
-                    "dataConstraints": undefined,
-                    "displayMetadata": {
-                      "description": undefined,
-                      "displayName": "Id",
-                      "visibility": "NORMAL",
-                    },
-                    "indexedForSearch": true,
-                    "inlineAction": undefined,
-                    "ruleSetBinding": undefined,
-                    "sharedPropertyTypeApiName": undefined,
-                    "sharedPropertyTypeRid": undefined,
-                    "status": {
-                      "active": {},
-                      "type": "active",
-                    },
-                    "type": {
-                      "string": {
-                        "analyzerOverride": undefined,
-                        "enableAsciiFolding": undefined,
-                        "isLongText": false,
-                        "supportsEfficientLeadingWildcard": false,
-                        "supportsExactMatching": true,
-                      },
-                      "type": "string",
-                    },
-                    "typeClasses": [
-                      {
-                        "kind": "render_hint",
-                        "name": "SELECTABLE",
-                      },
-                      {
-                        "kind": "render_hint",
-                        "name": "SORTABLE",
-                      },
-                    ],
-                    "valueType": undefined,
-                  },
-                  "team": {
-                    "apiName": "team",
-                    "baseFormatter": undefined,
-                    "dataConstraints": undefined,
-                    "displayMetadata": {
-                      "description": undefined,
-                      "displayName": "Team",
-                      "visibility": "NORMAL",
-                    },
-                    "indexedForSearch": true,
-                    "inlineAction": undefined,
-                    "ruleSetBinding": undefined,
-                    "sharedPropertyTypeApiName": undefined,
-                    "sharedPropertyTypeRid": undefined,
-                    "status": {
-                      "active": {},
-                      "type": "active",
-                    },
-                    "type": {
-                      "string": {
-                        "analyzerOverride": undefined,
-                        "enableAsciiFolding": undefined,
-                        "isLongText": false,
-                        "supportsEfficientLeadingWildcard": false,
-                        "supportsExactMatching": true,
-                      },
-                      "type": "string",
-                    },
-                    "typeClasses": [
-                      {
-                        "kind": "render_hint",
-                        "name": "SELECTABLE",
-                      },
-                      {
-                        "kind": "render_hint",
-                        "name": "SORTABLE",
-                      },
-                    ],
-                    "valueType": undefined,
-                  },
-                },
-                "redacted": false,
-                "status": {
-                  "active": {},
-                  "type": "active",
-                },
-                "titlePropertyTypeRid": "id",
-              },
-              "propertySecurityGroupPackagingVersion": {
-                "type": "v2",
-                "v2": {},
-              },
-            },
-          },
-          "sharedPropertyTypes": {},
-        }
-      `);
-      expect(dumpOntologyFullMetadata().importedOntology).toMatchInlineSnapshot(
-        `
-        {
-          "actionTypes": {},
-          "blockPermissionInformation": {
-            "actionTypes": {},
-            "interfaceTypes": {},
-            "linkTypes": {},
-            "objectTypes": {},
-            "sharedPropertyTypes": {},
-          },
-          "interfaceTypes": {},
-          "linkTypes": {},
-          "objectTypes": {
-            "myImport": {
-              "datasources": [
-                {
-                  "datasource": {
-                    "datasetV2": {
-                      "datasetRid": "myImport",
-                      "propertyMapping": {
-                        "id": {
-                          "column": "id",
-                          "type": "column",
-                        },
-                        "name": {
-                          "column": "name",
-                          "type": "column",
-                        },
-                      },
-                    },
-                    "type": "datasetV2",
-                  },
-                  "datasourceName": "myImport",
-                  "editsConfiguration": {
-                    "onlyAllowPrivilegedEdits": false,
-                  },
-                  "redacted": false,
-                },
-              ],
-              "entityMetadata": {
-                "aliases": [],
-                "arePatchesEnabled": false,
-                "editsHistory": undefined,
-              },
-              "objectType": {
-                "allImplementsInterfaces": {},
-                "apiName": "myImport",
-                "displayMetadata": {
-                  "description": undefined,
-                  "displayName": "MyImport",
-                  "groupDisplayName": undefined,
-                  "icon": {
-                    "blueprint": {
-                      "color": "#2D72D2",
-                      "locator": "cube",
-                    },
-                    "type": "blueprint",
-                  },
-                  "pluralDisplayName": "MyImports",
-                  "visibility": "NORMAL",
-                },
-                "implementsInterfaces2": [],
-                "primaryKeys": [
-                  "id",
-                ],
-                "propertyTypes": {
-                  "id": {
-                    "apiName": "id",
-                    "baseFormatter": undefined,
-                    "dataConstraints": undefined,
-                    "displayMetadata": {
-                      "description": undefined,
-                      "displayName": "Id",
-                      "visibility": "NORMAL",
-                    },
-                    "indexedForSearch": true,
-                    "inlineAction": undefined,
-                    "ruleSetBinding": undefined,
-                    "sharedPropertyTypeApiName": undefined,
-                    "sharedPropertyTypeRid": undefined,
-                    "status": {
-                      "active": {},
-                      "type": "active",
-                    },
-                    "type": {
-                      "string": {
-                        "analyzerOverride": undefined,
-                        "enableAsciiFolding": undefined,
-                        "isLongText": false,
-                        "supportsEfficientLeadingWildcard": false,
-                        "supportsExactMatching": true,
-                      },
-                      "type": "string",
-                    },
-                    "typeClasses": [
-                      {
-                        "kind": "render_hint",
-                        "name": "SELECTABLE",
-                      },
-                      {
-                        "kind": "render_hint",
-                        "name": "SORTABLE",
-                      },
-                    ],
-                    "valueType": undefined,
-                  },
-                  "name": {
-                    "apiName": "name",
-                    "baseFormatter": undefined,
-                    "dataConstraints": undefined,
-                    "displayMetadata": {
-                      "description": undefined,
-                      "displayName": "Name",
-                      "visibility": "NORMAL",
-                    },
-                    "indexedForSearch": true,
-                    "inlineAction": undefined,
-                    "ruleSetBinding": undefined,
-                    "sharedPropertyTypeApiName": undefined,
-                    "sharedPropertyTypeRid": undefined,
-                    "status": {
-                      "active": {},
-                      "type": "active",
-                    },
-                    "type": {
-                      "string": {
-                        "analyzerOverride": undefined,
-                        "enableAsciiFolding": undefined,
-                        "isLongText": false,
-                        "supportsEfficientLeadingWildcard": false,
-                        "supportsExactMatching": true,
-                      },
-                      "type": "string",
-                    },
-                    "typeClasses": [
-                      {
-                        "kind": "render_hint",
-                        "name": "SELECTABLE",
-                      },
-                      {
-                        "kind": "render_hint",
-                        "name": "SORTABLE",
-                      },
-                    ],
-                    "valueType": undefined,
-                  },
-                },
-                "redacted": false,
-                "status": {
-                  "active": {},
-                  "type": "active",
-                },
-                "titlePropertyTypeRid": "id",
-              },
-              "propertySecurityGroupPackagingVersion": {
-                "type": "v2",
-                "v2": {},
-              },
-            },
-          },
-          "sharedPropertyTypes": {},
-        }
-      `,
-      );
+      expect(dumpOntologyFullMetadata().ontology).toMatchSnapshot();
+      expect(dumpOntologyFullMetadata().importedOntology).toMatchSnapshot();
     });
   });
 
   it("writes configurable descriptions to V2 block data", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       defineImportObject({
         apiName: "importedEmployee",
         displayName: "Imported Employee",
@@ -1259,7 +1068,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("materializes value type references in struct field constraints", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1313,7 +1122,7 @@ describe("Experimental Test Suite", () => {
   });
 
   it("materializes value type references in array struct constraints", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1375,8 +1184,7 @@ describe("Experimental Test Suite", () => {
   it.each([undefined, "123e4567-e89b-12d3-a456-426614174000"])(
     "materializes consumed value type identities with randomness key %s",
     async (randomnessKey) => {
-      const result = await defineOntologyV2(
-        "com.palantir.",
+      const result = await defineTestOntology(
         () => {
           const classification = defineValueType({
             apiName: "classification",
@@ -1400,10 +1208,7 @@ describe("Experimental Test Suite", () => {
             },
           });
         },
-        undefined,
-        undefined,
-        undefined,
-        randomnessKey,
+        { randomnessKey },
       );
 
       const objectType = Object.values(
@@ -1434,7 +1239,7 @@ describe("Experimental Test Suite", () => {
   );
 
   it("preserves required nullability for value-typed object properties", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       const classification = defineValueType({
         apiName: "classification",
         displayName: "Classification",
@@ -1479,8 +1284,44 @@ describe("Experimental Test Suite", () => {
   });
 
   describe("defineOntologyV2 import shapes", () => {
+    function createImportedInterfaceMetadata(
+      interfaceType: Pick<
+        ExternalImportedOntologyMetadata["interfaceTypes"][string],
+        "apiName" | "rid" | "displayName"
+      >,
+    ): ExternalImportedOntologyMetadata {
+      return {
+        ontology: {
+          apiName: "source",
+          displayName: "Source",
+          description: "",
+          rid: "ri.ontology.main.ontology.source",
+        },
+        interfaceTypes: {
+          [interfaceType.apiName]: {
+            ...interfaceType,
+            allExtendsInterfaces: [],
+            extendsInterfaces: [],
+            implementedByObjectTypes: [],
+            allLinks: {},
+            links: {},
+            allProperties: {},
+            properties: {},
+            allPropertiesV2: {},
+            propertiesV2: {},
+          },
+        },
+        objectTypes: {},
+        actionTypes: {},
+        actionTypesFullMetadata: {},
+        queryTypes: {},
+        sharedPropertyTypes: {},
+        valueTypes: {},
+      };
+    }
+
     it("generates input shapes for imported object types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineImportObject({
           apiName: "importedFoo",
           properties: {
@@ -1614,16 +1455,10 @@ describe("Experimental Test Suite", () => {
         valueTypes: {},
       } as unknown as ExternalImportedOntologyMetadata;
 
-      const result = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        "00000000-0000-0000-0000-00000000002a",
-        undefined,
+      const result = await defineTestOntology(() => {}, {
+        randomnessKey: "00000000-0000-0000-0000-00000000002a",
         externalImportedMetadata,
-      );
+      });
 
       const objectReadableId =
         ReadableIdGenerator.getForObjectType("TestObject");
@@ -1732,6 +1567,11 @@ describe("Experimental Test Suite", () => {
       const objectTypeId = "source-object-type-id";
       const actionTypeVersion = "7";
       const externalImportedMetadata = {
+        ...createImportedInterfaceMetadata({
+          apiName: "importedInterface",
+          displayName: "Imported Interface",
+          rid: interfaceTypeRid,
+        }),
         actionTypes: {
           importedAction: {
             apiName: "importedAction",
@@ -1741,22 +1581,6 @@ describe("Experimental Test Suite", () => {
             parameters: {},
             rid: actionTypeRid,
             status: "ACTIVE",
-          },
-        },
-        interfaceTypes: {
-          importedInterface: {
-            allExtendsInterfaces: [],
-            allLinks: {},
-            allProperties: {},
-            allPropertiesV2: {},
-            apiName: "importedInterface",
-            displayName: "Imported Interface",
-            extendsInterfaces: [],
-            implementedByObjectTypes: [],
-            links: {},
-            properties: {},
-            propertiesV2: {},
-            rid: interfaceTypeRid,
           },
         },
         objectTypes: {
@@ -1789,13 +1613,6 @@ describe("Experimental Test Suite", () => {
             sharedPropertyTypeMapping: {},
           },
         },
-        ontology: {
-          apiName: "source",
-          description: "",
-          displayName: "Source",
-          rid: ontologyRid,
-        },
-        queryTypes: {},
         sharedPropertyTypes: {
           importedName: {
             apiName: "importedName",
@@ -1805,7 +1622,6 @@ describe("Experimental Test Suite", () => {
             typeClasses: [],
           },
         },
-        valueTypes: {},
         actionTypeVersionsByRid: {
           [actionTypeRid]: actionTypeVersion,
         },
@@ -1817,16 +1633,9 @@ describe("Experimental Test Suite", () => {
           sharedPropertyTypeRid,
         ],
       } as unknown as ExternalImportedOntologyMetadata;
-      const result = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
+      const result = await defineTestOntology(() => {}, {
         externalImportedMetadata,
-      );
+      });
 
       expect(
         result.importedInputPresets.get(
@@ -1894,16 +1703,12 @@ describe("Experimental Test Suite", () => {
         }),
       );
 
-      const ineligibleResult = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { ...externalImportedMetadata, resolvedShapePresetEntityRids: [] },
-      );
+      const ineligibleResult = await defineTestOntology(() => {}, {
+        externalImportedMetadata: {
+          ...externalImportedMetadata,
+          resolvedShapePresetEntityRids: [],
+        },
+      });
       for (const [readableId, apiName] of [
         [ReadableIdGenerator.getForObjectType("importedFoo"), "importedFoo"],
         [
@@ -1921,20 +1726,13 @@ describe("Experimental Test Suite", () => {
         );
       }
 
-      const missingEnrichmentResult = await defineOntologyV2(
-        "com.palantir.",
-        () => {},
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        {
+      const missingEnrichmentResult = await defineTestOntology(() => {}, {
+        externalImportedMetadata: {
           ...externalImportedMetadata,
           actionTypeVersionsByRid: {},
           objectTypeIdsByRid: {},
         },
-      );
+      });
       expect(
         missingEnrichmentResult.importedInputPresets.get(
           ReadableIdGenerator.getForObjectType("importedFoo"),
@@ -1950,7 +1748,7 @@ describe("Experimental Test Suite", () => {
     it.each(["unreferenced", "linked"] as const)(
       "preserves identifiers for %s imported objects",
       async (reference) => {
-        const result = await defineOntologyV2("com.palantir.", () => {
+        const result = await defineTestOntology(() => {
           for (const apiName of ["external.Employee", "external.Office"]) {
             defineImportObject({
               apiName,
@@ -1989,6 +1787,13 @@ describe("Experimental Test Suite", () => {
         });
 
         const knownIds = result.ontologyIr.ontology.knownIdentifiers;
+        // Only the local team contributes a dataset and its two columns.
+        expect
+          .soft(Object.keys(knownIds.datasources))
+          .toHaveLength(reference === "linked" ? 1 : 0);
+        expect(Object.keys(knownIds.datasourceColumns)).toHaveLength(
+          reference === "linked" ? 2 : 0,
+        );
         const expectedObjectIds = ["external-employee", "external-office"];
         if (reference === "linked") {
           expectedObjectIds.push("com-palantir-team");
@@ -2044,7 +1849,7 @@ describe("Experimental Test Suite", () => {
     );
 
     it("handles local links referencing imported objects", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedObj = defineImportObject({
           apiName: "importedEmployee",
           properties: {
@@ -2102,8 +1907,69 @@ describe("Experimental Test Suite", () => {
       });
     });
 
+    it("resolves imported interfaces in function-backed action parameters and function shapes", async () => {
+      const apiName = "intelligenceSubject";
+      // Discovery uses Maker's temporary RID, not the source ontology's metadata RID.
+      const temporaryRid =
+        "ri.ontology-metadata.temp.interface-type.b03e1a4e596c195ad74a09a7e25fed3dd5c7d02642129e1a05b0284bf535bd2d";
+      const importedMetadata = createImportedInterfaceMetadata({
+        apiName,
+        rid: "ri.ontology.main.interface-type.imported-subject",
+        displayName: "Intelligence Subject",
+      });
+      const result = await withFunctionsIr(
+        [
+          {
+            name: "assessedEntity",
+            dataType: {
+              type: "interface",
+              interface: { interfaceTypeRid: temporaryRid },
+            },
+            required: true,
+          },
+        ],
+        (functionsIrFile) =>
+          defineTestOntology(
+            () => {
+              defineFunctionBackedAction({
+                apiName: "assess-entity",
+                functionApiName: "updateTags",
+              });
+            },
+            { functionsIrFile, externalImportedMetadata: importedMetadata },
+          ),
+      );
+
+      const interfaceShapeId =
+        result.blockDataAddOn.idToBlockShapeId[
+          ReadableIdGenerator.getForInterface(apiName)
+        ];
+      expect(interfaceShapeId).toBeDefined();
+      expect
+        .soft(
+          result.shapes.outputShapes.get(
+            ReadableIdGenerator.getForParameter(
+              "com.palantir.assess-entity",
+              "assessedEntity",
+            ),
+          ),
+        )
+        .toHaveProperty(
+          "actionParameter.type.interfaceReference.interfaceTypeRid",
+          interfaceShapeId,
+        );
+      expect(
+        result.shapes.inputShapes.get(
+          ReadableIdGenerator.getForConsumedFunction("updateTags"),
+        ),
+      ).toHaveProperty(
+        "function.inputs.0.dataType.interface.interfaceTypeReference",
+        interfaceShapeId,
+      );
+    });
+
     it("resolves imported objects in action parameter knownIdentifiers", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedObj = defineImportObject({
           apiName: "imported",
           properties: {
@@ -2152,7 +2018,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported SPTs", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         importSharedPropertyType({
           apiName: "externalId",
           packageName: "com.external.pkg",
@@ -2187,7 +2053,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported action types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const importedAction: ActionType = {
           apiName: "importedAction",
           displayName: "Imported Action",
@@ -2234,7 +2100,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("generates input shapes for imported interface types", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const spt = defineSharedPropertyType({
           apiName: "sharedName",
           type: "string",
@@ -2301,7 +2167,7 @@ describe("Experimental Test Suite", () => {
         "com.palantir.core.ontology.types.sourceSystemMetadata";
       const sptApiName =
         "com.palantir.core.ontology.types.sourceSystemMetadataList";
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const spt = importSharedPropertyType({
           apiName: "sourceSystemMetadataList",
           packageName: "com.palantir.core.ontology.types",
@@ -2409,7 +2275,7 @@ describe("Experimental Test Suite", () => {
 
   describe("Action Type Constraints", () => {
     it("includes SPT-backed properties in both interface output reference lists", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         const sharedName = defineSharedPropertyType({
           apiName: "sharedName",
           type: "string",
@@ -2439,8 +2305,208 @@ describe("Experimental Test Suite", () => {
       });
     });
 
-    it("produces output shapes for interface with action type constraints", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+    it.each([
+      {
+        state: "absent",
+        parameterRequirement: {},
+        requireImplementation: true,
+        expected: undefined,
+      },
+      {
+        state: "false",
+        parameterRequirement: { isRequiredParameterOnConcreteAction: false },
+        requireImplementation: true,
+        expected: false,
+      },
+      {
+        state: "true",
+        parameterRequirement: { isRequiredParameterOnConcreteAction: true },
+        requireImplementation: false,
+        expected: true,
+      },
+    ])(
+      "preserves $state concrete-parameter requirement in output shapes and block data independently of implementation",
+      async ({ parameterRequirement, requireImplementation, expected }) => {
+        const result = await defineTestOntology(() => {
+          const iface = defineInterface({ apiName: "MyInterface" });
+
+          defineInterfaceActionTypeConstraint({
+            interfaceType: iface,
+            apiName: "myConstraint",
+            displayName: "My Constraint",
+            description: "A constraint",
+            requireImplementation: false,
+            parameters: [
+              {
+                apiName: "boolParam",
+                displayName: "Bool Param",
+                type: { type: "boolean", boolean: {} },
+                requireImplementation,
+                ...parameterRequirement,
+              },
+            ],
+          });
+        });
+
+        const constraintOutputShapes = Array.from(
+          result.shapes.outputShapes.entries(),
+        ).filter(
+          ([_, shape]) => shape.type === "interfaceActionTypeConstraint",
+        );
+        expect(constraintOutputShapes).toHaveLength(1);
+        expect(constraintOutputShapes[0][1]).toMatchObject({
+          type: "interfaceActionTypeConstraint",
+          interfaceActionTypeConstraint: {
+            about: { fallbackTitle: "My Constraint" },
+            requireImplementation: false,
+          },
+        });
+
+        const paramOutputShapes = Array.from(
+          result.shapes.outputShapes.entries(),
+        ).filter(([_, shape]) => shape.type === "interfaceParameterConstraint");
+        expect(paramOutputShapes).toHaveLength(1);
+        const paramShape = paramOutputShapes[0][1];
+        expect(paramShape).toMatchObject({
+          type: "interfaceParameterConstraint",
+          interfaceParameterConstraint: {
+            about: { fallbackTitle: "Bool Param" },
+            requireImplementation,
+          },
+        });
+        invariant(paramShape.type === "interfaceParameterConstraint");
+        expect(
+          paramShape.interfaceParameterConstraint
+            .isRequiredParameterOnConcreteAction,
+        ).toBe(expected);
+
+        const interfaceBlockData = Object.values(
+          result.ontologyIr.ontology.interfaceTypes,
+        )[0];
+        const blockParameters = Object.values(
+          interfaceBlockData.interfaceType.actionTypeConstraints[0].parameters,
+        );
+        expect(blockParameters).toEqual([
+          {
+            displayMetadata: {
+              displayName: "Bool Param",
+              apiName: "boolParam",
+            },
+            type: { type: "boolean", boolean: {} },
+            requireImplementation,
+            isRequiredParameterOnConcreteAction: expected,
+          },
+        ]);
+      },
+    );
+
+    it.each([
+      {
+        state: "absent",
+        parameterRequirement: {},
+        requireImplementation: true,
+        expected: undefined,
+      },
+      {
+        state: "false",
+        parameterRequirement: { isRequiredParameterOnConcreteAction: false },
+        requireImplementation: true,
+        expected: false,
+      },
+      {
+        state: "true",
+        parameterRequirement: { isRequiredParameterOnConcreteAction: true },
+        requireImplementation: false,
+        expected: true,
+      },
+    ])(
+      "preserves $state concrete-parameter requirement in imported input shapes independently of implementation",
+      async ({ parameterRequirement, requireImplementation, expected }) => {
+        const result = await defineTestOntology(() => {
+          const importedInterface: InterfaceType = {
+            apiName: "importedInterface",
+            displayMetadata: {
+              displayName: "Imported Interface",
+              description: "An imported interface",
+            },
+            propertiesV2: {},
+            propertiesV3: {},
+            extendsInterfaces: [],
+            actionTypeConstraints: [
+              {
+                metadata: {
+                  apiName: "importedConstraint",
+                  displayName: "Imported Constraint",
+                  description: "An imported constraint",
+                },
+                parameters: {
+                  boolParam: {
+                    displayMetadata: {
+                      displayName: "Bool Param",
+                      apiName: "boolParam",
+                    },
+                    type: { type: "boolean", boolean: {} },
+                    requireImplementation,
+                    ...parameterRequirement,
+                  },
+                },
+                requireImplementation: false,
+              },
+            ],
+            status: { type: "active", active: {} },
+            links: [],
+            __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+          };
+          importOntologyEntity(importedInterface);
+
+          defineObject({
+            apiName: "localObj",
+            displayName: "Local Obj",
+            pluralDisplayName: "Local Objs",
+            titlePropertyApiName: "id",
+            primaryKeyPropertyApiName: "id",
+            properties: {
+              id: { type: "string" },
+            },
+          });
+        });
+
+        const constraintInputShapes = Array.from(
+          result.shapes.inputShapes.entries(),
+        ).filter(
+          ([_, shape]) => shape.type === "interfaceActionTypeConstraint",
+        );
+        expect(constraintInputShapes).toHaveLength(1);
+        expect(constraintInputShapes[0][1]).toMatchObject({
+          type: "interfaceActionTypeConstraint",
+          interfaceActionTypeConstraint: {
+            about: { fallbackTitle: "Imported Constraint" },
+            requireImplementation: false,
+          },
+        });
+
+        const paramInputShapes = Array.from(
+          result.shapes.inputShapes.entries(),
+        ).filter(([_, shape]) => shape.type === "interfaceParameterConstraint");
+        expect(paramInputShapes).toHaveLength(1);
+        const paramShape = paramInputShapes[0][1];
+        expect(paramShape).toMatchObject({
+          type: "interfaceParameterConstraint",
+          interfaceParameterConstraint: {
+            about: { fallbackTitle: "Bool Param" },
+            requireImplementation,
+          },
+        });
+        invariant(paramShape.type === "interfaceParameterConstraint");
+        expect(
+          paramShape.interfaceParameterConstraint
+            .isRequiredParameterOnConcreteAction,
+        ).toBe(expected);
+      },
+    );
+
+    it("preserves implementing-object markers through block data and output shapes", async () => {
+      const result = await defineTestOntology(() => {
         const iface = defineInterface({ apiName: "MyInterface" });
 
         defineInterfaceActionTypeConstraint({
@@ -2454,6 +2520,24 @@ describe("Experimental Test Suite", () => {
               apiName: "boolParam",
               displayName: "Bool Param",
               type: { type: "boolean", boolean: {} },
+              requireImplementation: false,
+            },
+            {
+              apiName: "objectParam",
+              displayName: "Object Param",
+              type: {
+                type: "implementingObjectReference",
+                implementingObjectReference: {},
+              },
+              requireImplementation: false,
+            },
+            {
+              apiName: "objectsParam",
+              displayName: "Objects Param",
+              type: {
+                type: "implementingObjectReferenceList",
+                implementingObjectReferenceList: {},
+              },
               requireImplementation: false,
             },
           ],
@@ -2475,7 +2559,7 @@ describe("Experimental Test Suite", () => {
       const paramOutputShapes = Array.from(
         result.shapes.outputShapes.entries(),
       ).filter(([_, shape]) => shape.type === "interfaceParameterConstraint");
-      expect(paramOutputShapes).toHaveLength(1);
+      expect(paramOutputShapes).toHaveLength(3);
       expect(paramOutputShapes[0][1]).toMatchObject({
         type: "interfaceParameterConstraint",
         interfaceParameterConstraint: {
@@ -2483,10 +2567,47 @@ describe("Experimental Test Suite", () => {
           requireImplementation: false,
         },
       });
+
+      const expectedMarkerTypes: Record<string, BaseParameterConstraintType> = {
+        objectParam: {
+          type: "implementingObjectReference",
+          implementingObjectReference: {},
+        },
+        objectsParam: {
+          type: "implementingObjectReferenceList",
+          implementingObjectReferenceList: {},
+        },
+      };
+      const blockInterface = Object.values(
+        result.ontologyIr.ontology.interfaceTypes,
+      )[0].interfaceType;
+      const blockParameters = Object.values(
+        blockInterface.actionTypeConstraints[0].parameters,
+      );
+      for (const [apiName, expectedType] of Object.entries(
+        expectedMarkerTypes,
+      )) {
+        expect(
+          blockParameters.find(
+            (param) => param.displayMetadata.apiName === apiName,
+          )?.type,
+        ).toStrictEqual(expectedType);
+        const shape = result.shapes.outputShapes.get(
+          ReadableIdGenerator.getForInterfaceParameterConstraint(
+            "com.palantir.MyInterface",
+            "com.palantir.myConstraint",
+            apiName,
+          ),
+        );
+        invariant(shape?.type === "interfaceParameterConstraint");
+        expect(shape.interfaceParameterConstraint.type).toStrictEqual(
+          expectedType,
+        );
+      }
     });
 
-    it("produces input shapes for imported interface with action type constraints", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+    it("preserves implementing-object markers in imported interface input shapes", async () => {
+      const result = await defineTestOntology(() => {
         const importedInterface: InterfaceType = {
           apiName: "importedInterface",
           displayMetadata: {
@@ -2510,6 +2631,28 @@ describe("Experimental Test Suite", () => {
                     apiName: "boolParam",
                   },
                   type: { type: "boolean", boolean: {} },
+                  requireImplementation: false,
+                },
+                objectParam: {
+                  displayMetadata: {
+                    displayName: "Object Param",
+                    apiName: "objectParam",
+                  },
+                  type: {
+                    type: "implementingObjectReference",
+                    implementingObjectReference: {},
+                  },
+                  requireImplementation: false,
+                },
+                objectsParam: {
+                  displayMetadata: {
+                    displayName: "Objects Param",
+                    apiName: "objectsParam",
+                  },
+                  type: {
+                    type: "implementingObjectReferenceList",
+                    implementingObjectReferenceList: {},
+                  },
                   requireImplementation: false,
                 },
               },
@@ -2549,7 +2692,7 @@ describe("Experimental Test Suite", () => {
       const paramInputShapes = Array.from(
         result.shapes.inputShapes.entries(),
       ).filter(([_, shape]) => shape.type === "interfaceParameterConstraint");
-      expect(paramInputShapes).toHaveLength(1);
+      expect(paramInputShapes).toHaveLength(3);
       expect(paramInputShapes[0][1]).toMatchObject({
         type: "interfaceParameterConstraint",
         interfaceParameterConstraint: {
@@ -2557,11 +2700,37 @@ describe("Experimental Test Suite", () => {
           requireImplementation: false,
         },
       });
+
+      const expectedMarkerTypes: Record<string, BaseParameterConstraintType> = {
+        objectParam: {
+          type: "implementingObjectReference",
+          implementingObjectReference: {},
+        },
+        objectsParam: {
+          type: "implementingObjectReferenceList",
+          implementingObjectReferenceList: {},
+        },
+      };
+      for (const [apiName, expectedType] of Object.entries(
+        expectedMarkerTypes,
+      )) {
+        const shape = result.shapes.inputShapes.get(
+          ReadableIdGenerator.getForInterfaceParameterConstraint(
+            "importedInterface",
+            "importedConstraint",
+            apiName,
+          ),
+        );
+        invariant(shape?.type === "interfaceParameterConstraint");
+        expect(shape.interfaceParameterConstraint.type).toStrictEqual(
+          expectedType,
+        );
+      }
     });
   });
 
   it("converts direct datasources into marketplace inputs and mappings", async () => {
-    const result = await defineOntologyV2("com.palantir.", () => {
+    const result = await defineTestOntology(() => {
       defineObject({
         apiName: "directObject",
         displayName: "Direct Object",
@@ -2638,7 +2807,7 @@ describe("Experimental Test Suite", () => {
 
   it("Fails if a derived datasource added after defineObject maps a property not on the object", async () => {
     await expect(
-      defineOntologyV2("com.palantir.", () => {
+      defineTestOntology(() => {
         const passenger = defineObject({
           displayName: "Passenger",
           pluralDisplayName: "Passengers",
@@ -2725,7 +2894,7 @@ describe("Experimental Test Suite", () => {
     };
 
     it("converts a vector object property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineObject({
           apiName: "foo",
           displayName: "Foo",
@@ -2750,7 +2919,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("converts a vector shared property type", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineSharedPropertyType({ apiName: "embedding", type: vector });
       });
 
@@ -2762,7 +2931,7 @@ describe("Experimental Test Suite", () => {
     });
 
     it("converts a vector interface-defined property", async () => {
-      const result = await defineOntologyV2("com.palantir.", () => {
+      const result = await defineTestOntology(() => {
         defineInterface({
           apiName: "bar",
           displayName: "Bar",
@@ -2783,7 +2952,7 @@ describe("Experimental Test Suite", () => {
 
     it("rejects a vector object property declared as an array", async () => {
       await expect(
-        defineOntologyV2("com.palantir.", () => {
+        defineTestOntology(() => {
           defineObject({
             apiName: "foo",
             displayName: "Foo",
@@ -2803,7 +2972,7 @@ describe("Experimental Test Suite", () => {
 
     it("rejects a vector shared property type with a non-positive dimension", async () => {
       await expect(
-        defineOntologyV2("com.palantir.", () => {
+        defineTestOntology(() => {
           defineSharedPropertyType({
             apiName: "embedding",
             type: { ...vector, dimension: 0 },
@@ -2812,6 +2981,71 @@ describe("Experimental Test Suite", () => {
       ).rejects.toThrow(
         "Vector property 'com.palantir.embedding' must have an integer 'dimension' of at least 1, but got 0",
       );
+    });
+  });
+
+  describe("Decimal properties", () => {
+    const defaultedIr = {
+      type: "decimal",
+      decimal: { precision: 5, scale: 2 },
+    };
+
+    it("defaults precision and scale on an object property", async () => {
+      const result = await defineTestOntology(() => {
+        defineObject({
+          apiName: "foo",
+          displayName: "Foo",
+          pluralDisplayName: "Foos",
+          titlePropertyApiName: "bar",
+          primaryKeyPropertyApiName: "bar",
+          properties: {
+            bar: { type: "string" },
+            amount: { type: "decimal" },
+          },
+        });
+      });
+
+      const objectType = Object.values(
+        result.ontologyIr.ontology.objectTypes,
+      )[0].objectType;
+      const amount = Object.values(objectType.propertyTypes).find(
+        (p) => p.apiName === "amount",
+      )!;
+      expect(amount.type).toEqual(defaultedIr);
+    });
+
+    it("defaults only the missing field on a shared property type", async () => {
+      const result = await defineTestOntology(() => {
+        defineSharedPropertyType({
+          apiName: "amount",
+          type: { type: "decimal", precision: 10 },
+        });
+      });
+
+      const spt = Object.values(
+        result.ontologyIr.ontology.sharedPropertyTypes,
+      )[0].sharedPropertyType;
+      expect(spt.type).toEqual({
+        type: "decimal",
+        decimal: { precision: 10, scale: 2 },
+      });
+    });
+
+    it("defaults precision and scale on an interface-defined property", async () => {
+      const result = await defineTestOntology(() => {
+        defineInterface({
+          apiName: "bar",
+          displayName: "Bar",
+          properties: { amount: { type: { type: "decimal" } } },
+        });
+      });
+
+      const interfaceType = Object.values(
+        result.ontologyIr.ontology.interfaceTypes,
+      )[0].interfaceType;
+      const prop = Object.values(interfaceType.propertiesV3)[0];
+      invariant(prop.type === "interfaceDefinedPropertyType");
+      expect(prop.interfaceDefinedPropertyType.type).toEqual(defaultedIr);
     });
   });
 });

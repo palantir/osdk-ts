@@ -1,5 +1,82 @@
 # @osdk/seed-helpers
 
+## 0.36.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+
+## 0.35.0
+
+### Minor Changes
+
+- 7824c2c: Add `mergeSeedData(files, metadata)` to merge ontology and Foundry seed files and return a `Promise<FoundrySeedOutput>`. `compileSeedData` accepts both input formats and writes ontology JSON by default. Pass `"foundry"` as its fourth argument or use `--format foundry` on the CLI to write the full result.
+
+  Add `AdminSeedBuilder.addAll` to merge an existing admin seed into the builder.
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/api@2.96.0
+
+## 0.34.0
+
+### Minor Changes
+
+- 1fb1034: Add admin user seeding through `AdminSeedBuilder` and `createFoundrySeed`, including selection of the current user.
+
+  Rename the ontology seed helpers to `createOntologySeedWithMetadata` and `OntologySeed*`. The original exports remain available as deprecated aliases.
+
+  Use the new ontology seed exports in the seed compiler and integration-testing client. The integration-testing client now requires `@osdk/seed-helpers` 0.34.0 or later within 0.x.
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/api@2.95.0
+  - @osdk/client@2.95.0
+
+## 0.33.0
+
+### Minor Changes
+
+- 7a6dfaa: Allow undefined for any non-primary-key seed property, including properties marked required in ontology metadata. On create, undefined leaves the property empty. On update, undefined clears the property while omitted properties keep their values.
+
+### Patch Changes
+
+- Updated dependencies [358fbfa]
+- Updated dependencies [1d0b110]
+- Updated dependencies [eb1fc8f]
+- Updated dependencies [e1ca298]
+  - @osdk/client@2.88.0
+  - @osdk/api@2.88.0
+
+## 0.32.0
+
+### Minor Changes
+
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- Updated dependencies [af66ef0]
+- Updated dependencies [f7333d4]
+  - @osdk/client@2.86.0
+  - @osdk/api@2.86.0
+
 ## 0.31.0
 
 ### Minor Changes

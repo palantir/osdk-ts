@@ -129,6 +129,10 @@ class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
     properties: UpdatableObjectOrInterfaceLocatorProperties<X, OL>,
   ): void {
     const wireProperties = toFunctionEditValue(properties);
+    if (Object.keys(wireProperties).length === 0) {
+      return;
+    }
+
     if (isInterfaceLocator(obj)) {
       this.edits.push({
         type: "updateObjectForInterface",

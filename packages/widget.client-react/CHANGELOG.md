@@ -1,5 +1,167 @@
 # @osdk/widget.client-react
 
+## 3.100.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/widget.client@3.100.0
+
+## 3.99.0
+
+### Patch Changes
+
+- @osdk/client@2.99.0
+- @osdk/widget.client@3.99.0
+
+## 3.98.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/client@2.98.0
+  - @osdk/widget.client@3.98.0
+
+## 3.97.0
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/widget.client@3.97.0
+
+## 3.96.0
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/widget.client@3.96.0
+
+## 3.95.0
+
+### Patch Changes
+
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/client@2.95.0
+  - @osdk/widget.client@3.95.0
+
+## 3.94.0
+
+### Patch Changes
+
+- Updated dependencies [4ebde4f]
+  - @osdk/client@2.94.0
+  - @osdk/widget.client@3.94.0
+
+## 3.93.0
+
+### Patch Changes
+
+- Updated dependencies [4ca8bbe]
+- Updated dependencies [f5e52d1]
+  - @osdk/client@2.93.0
+  - @osdk/widget.client@3.93.0
+
+## 3.92.0
+
+### Patch Changes
+
+- @osdk/client@2.92.0
+- @osdk/widget.client@3.92.0
+
+## 3.91.0
+
+### Patch Changes
+
+- Updated dependencies [5fade0a]
+- Updated dependencies [a37fdfc]
+- Updated dependencies [5d80e0f]
+- Updated dependencies [0bcfdc9]
+- Updated dependencies [f1a74a8]
+- Updated dependencies [2e21fee]
+- Updated dependencies [a37fdfc]
+  - @osdk/client@2.91.0
+  - @osdk/widget.client@3.91.0
+
+## 3.90.0
+
+### Patch Changes
+
+- Updated dependencies [b8cfd7c]
+  - @osdk/client@2.90.0
+  - @osdk/widget.client@3.90.0
+
+## 3.89.0
+
+### Patch Changes
+
+- Updated dependencies [62ebddd]
+  - @osdk/client@2.89.0
+  - @osdk/widget.client@3.89.0
+
+## 3.88.0
+
+### Patch Changes
+
+- Updated dependencies [358fbfa]
+- Updated dependencies [1d0b110]
+- Updated dependencies [eb1fc8f]
+- Updated dependencies [e1ca298]
+  - @osdk/client@2.88.0
+  - @osdk/widget.client@3.88.0
+
+## 3.87.0
+
+### Minor Changes
+
+- 1fd9dc4: Forward host theme updates to widgets and expose the theme through the React provider.
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [3c3014d]
+- Updated dependencies [e674a83]
+- Updated dependencies [8300415]
+- Updated dependencies [1fd9dc4]
+- Updated dependencies [9c93e57]
+  - @osdk/client@2.87.0
+  - @osdk/widget.client@3.87.0
+
+## 3.86.0
+
+### Patch Changes
+
+- Updated dependencies [af66ef0]
+- Updated dependencies [f7333d4]
+  - @osdk/client@2.86.0
+  - @osdk/widget.client@3.86.0
+
+## 3.85.0
+
+### Minor Changes
+
+- a3e7101: Forward hotkeys from custom widget to host
+
+### Patch Changes
+
+- Updated dependencies [396ffce]
+- Updated dependencies [a0c6e14]
+- Updated dependencies [a3e7101]
+  - @osdk/client@2.85.0
+  - @osdk/widget.client@3.85.0
+
 ## 3.84.0
 
 ### Patch Changes

@@ -1,5 +1,112 @@
 # @osdk/client.test.ontology
 
+## 2.100.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+
+## 2.98.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+  - @osdk/api@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+
+## 2.96.0
+
+### Patch Changes
+
+- @osdk/api@2.96.0
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+
+## 2.94.0
+
+### Patch Changes
+
+- @osdk/api@2.94.0
+
+## 2.93.0
+
+### Patch Changes
+
+- @osdk/api@2.93.0
+
+## 2.92.0
+
+### Patch Changes
+
+- Updated dependencies [749af7f]
+  - @osdk/api@2.92.0
+
+## 2.91.0
+
+### Patch Changes
+
+- @osdk/api@2.91.0
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated dependencies [b8cfd7c]
+  - @osdk/api@2.90.0
+
+## 2.89.0
+
+### Patch Changes
+
+- @osdk/api@2.89.0
+
+## 2.88.0
+
+### Patch Changes
+
+- Updated dependencies [eb1fc8f]
+  - @osdk/api@2.88.0
+
+## 2.87.0
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [8300415]
+  - @osdk/api@2.87.0
+
+## 2.86.0
+
+### Patch Changes
+
+- Updated dependencies [f7333d4]
+  - @osdk/api@2.86.0
+
+## 2.85.0
+
+### Patch Changes
+
+- Updated dependencies [a0c6e14]
+  - @osdk/api@2.85.0
+
 ## 2.84.0
 
 ### Patch Changes

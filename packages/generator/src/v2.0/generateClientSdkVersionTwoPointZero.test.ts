@@ -1033,13 +1033,64 @@ describe("generator", () => {
         ",
           "/foo/ontology/agents.ts": "export { weatherAgent } from './agents/weatherAgent.js';
         ",
-          "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound } from '@osdk/client';
-        import type { AgentDefinition } from '@osdk/client/experimental';
+          "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+        import type {
+          AgentDefinition as $AgentDefinition,
+          AgentParam as $AgentParam,
+          AgentResult as $AgentResult,
+          AgentSession as $AgentSession,
+          AgentSessionState as $AgentSessionState,
+          AgentGetStateOptions as $AgentGetStateOptions,
+          AgentSendEventOptions as $AgentSendEventOptions,
+        } from '@osdk/client/experimental';
         import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
         import { $osdkMetadata } from '../../OntologyMetadata.js';
 
         /** @beta */
-        export interface weatherAgent extends AgentDefinition, VersionBound<$ExpectedClientVersion> {
+        export namespace weatherAgent {
+          export interface Signatures {
+            experimental_createSession(args: weatherAgent.CreateSessionArguments): Promise<weatherAgent.Session>;
+            experimental_getSession(sessionId: string): Promise<weatherAgent.Session>;
+          }
+
+          export interface Session extends $AgentSession {
+            experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+            experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+          }
+
+          export interface SessionState extends $AgentSessionState {
+            arguments: { city: $AgentResult.PrimitiveType<'string'> };
+            agentState: { data: Record<string, never> };
+            contextItems: Record<string, ContextItem>;
+          }
+
+          export type ContextItem = never;
+
+          export type ContextItems = Record<never, never>;
+
+          export type SendEventArguments = never;
+
+          export type Events = Record<never, never>;
+
+          export interface CreateSessionArguments {
+            readonly city: $AgentParam.PrimitiveType<'string'>;
+          }
+        }
+
+        /** @beta */
+        export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
+          __DefinitionMetadata?: {
+            apiName: 'weatherAgent';
+            createdBy: 'user';
+            createdTime: '2026-01-01T00:00:00Z';
+            type: 'agent';
+            version: '1.2.3';
+            arguments: { city: { nullable: false; type: 'string' } };
+            events: {};
+            agentState: { nullable: false; struct: {}; type: 'struct' };
+            contextItems: {};
+            signatures: weatherAgent.Signatures;
+          };
           type: 'agent';
           apiName: 'weatherAgent';
           version: '1.2.3';
@@ -1493,7 +1544,7 @@ describe("generator", () => {
         };
         ",
         }
-        `);
+      `);
     },
   );
 
@@ -1762,13 +1813,64 @@ describe("generator", () => {
         ",
           "/foo/ontology/agents.ts": "export { weatherAgent } from './agents/weatherAgent.js';
         ",
-          "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound } from '@osdk/api';
-        import type { AgentDefinition } from '@osdk/api/unstable';
+          "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+        import type {
+          AgentDefinition as $AgentDefinition,
+          AgentParam as $AgentParam,
+          AgentResult as $AgentResult,
+          AgentSession as $AgentSession,
+          AgentSessionState as $AgentSessionState,
+          AgentGetStateOptions as $AgentGetStateOptions,
+          AgentSendEventOptions as $AgentSendEventOptions,
+        } from '@osdk/api/unstable';
         import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
         import { $osdkMetadata } from '../../OntologyMetadata.js';
 
         /** @beta */
-        export interface weatherAgent extends AgentDefinition, VersionBound<$ExpectedClientVersion> {
+        export namespace weatherAgent {
+          export interface Signatures {
+            experimental_createSession(args: weatherAgent.CreateSessionArguments): Promise<weatherAgent.Session>;
+            experimental_getSession(sessionId: string): Promise<weatherAgent.Session>;
+          }
+
+          export interface Session extends $AgentSession {
+            experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+            experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+          }
+
+          export interface SessionState extends $AgentSessionState {
+            arguments: { city: $AgentResult.PrimitiveType<'string'> };
+            agentState: { data: Record<string, never> };
+            contextItems: Record<string, ContextItem>;
+          }
+
+          export type ContextItem = never;
+
+          export type ContextItems = Record<never, never>;
+
+          export type SendEventArguments = never;
+
+          export type Events = Record<never, never>;
+
+          export interface CreateSessionArguments {
+            readonly city: $AgentParam.PrimitiveType<'string'>;
+          }
+        }
+
+        /** @beta */
+        export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
+          __DefinitionMetadata?: {
+            apiName: 'foo.bar.weatherAgent';
+            createdBy: 'user';
+            createdTime: '2026-01-01T00:00:00Z';
+            type: 'agent';
+            version: '1.2.3';
+            arguments: { city: { nullable: false; type: 'string' } };
+            events: {};
+            agentState: { nullable: false; struct: {}; type: 'struct' };
+            contextItems: {};
+            signatures: weatherAgent.Signatures;
+          };
           type: 'agent';
           apiName: 'foo.bar.weatherAgent';
           version: '1.2.3';
@@ -2354,19 +2456,23 @@ describe("generator", () => {
       expect(json).toContain("\n    \"ontology\": {");
     });
 
-    it("declares the shim as a default export for esm and export = for cjs", async () => {
+    it("declares unknown metadata without imports for esm and cjs", async () => {
       const files = await generate(true);
 
       expect(
         files[`${BASE_PATH}/experimental/ontology-metadata.d.mts`],
-      ).toContain("export default ontologyFullMetadata;");
+      ).toBe(
+        "declare const ontologyFullMetadata: unknown;\n\nexport default ontologyFullMetadata;\n",
+      );
 
       // .d.ts is the fallback for resolvers that ignore the mts/cts split, so
       // it has to keep the `export =` form.
       for (const ext of ["d.cts", "d.ts"]) {
         expect(
           files[`${BASE_PATH}/experimental/ontology-metadata.${ext}`],
-        ).toContain("export = ontologyFullMetadata;");
+        ).toBe(
+          "declare const ontologyFullMetadata: unknown;\n\nexport = ontologyFullMetadata;\n",
+        );
       }
     });
   });
@@ -2681,6 +2787,42 @@ describe("generator", () => {
           };
           "
         `);
+    });
+  });
+
+  describe("agents with versions", () => {
+    it("can generate agents with requested and resolved versions", async () => {
+      const agent = TodoWireOntology.agents!.weatherAgent;
+      const ontology: WireOntologyDefinition = {
+        ...TodoWireOntology,
+        agents: {
+          weatherAgent: agent,
+          otherAgent: { ...agent, apiName: "otherAgent", version: "2.3.4" },
+        },
+      };
+
+      await generateClientSdkVersionTwoPointZero(
+        ontology,
+        "typescript-sdk/0.0.0 osdk-cli/0.0.0",
+        helper.minimalFiles,
+        BASE_PATH,
+        "module",
+        new Map(),
+        new Map(),
+        new Map(),
+        false,
+        [],
+        false,
+        new Map(),
+        new Map([["weatherAgent", "1.x"]]),
+      );
+      const files = helper.getFiles();
+      const agents = {
+        weatherAgent: files[`${BASE_PATH}/ontology/agents/weatherAgent.ts`],
+        otherAgent: files[`${BASE_PATH}/ontology/agents/otherAgent.ts`],
+      };
+
+      expect(agents).toMatchSnapshot();
     });
   });
 

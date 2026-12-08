@@ -1,5 +1,75 @@
 # @osdk/api
 
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
+## 2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+
+## 2.97.0
+
+## 2.96.0
+
+## 2.95.0
+
+### Minor Changes
+
+- a5bdff2: Add primitive type helpers for agent parameters and results.
+
+## 2.94.0
+
+## 2.93.0
+
+## 2.92.0
+
+### Minor Changes
+
+- 749af7f: Restore property name suggestions inside `$orderBy` objects while preserving relevance ordering.
+
+## 2.91.0
+
+## 2.90.0
+
+### Minor Changes
+
+- b8cfd7c: Add static typing for agent session state returned by `experimental_getState`.
+
+## 2.89.0
+
+## 2.88.0
+
+### Minor Changes
+
+- eb1fc8f: Add experimental support for reading agent session state.
+
+## 2.87.0
+
+### Minor Changes
+
+- 093d27c: Add experimental support for sending events to agent sessions.
+- ff00439: Adding support for phonetic search
+- 8300415: Add generated argument types for agent session creation.
+
+## 2.86.0
+
+### Minor Changes
+
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+## 2.85.0
+
+### Minor Changes
+
+- a0c6e14: New TimeSeriesReference action parameter
+
 ## 2.84.0
 
 ## 2.83.0

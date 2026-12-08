@@ -407,6 +407,8 @@ async function fetchInterfacePage<
       false,
       result.interfaceToObjectTypeMappings,
       result.interfaceToObjectTypeMappingsV2,
+      undefined,
+      args.$includeAllBaseObjectProperties,
     ),
     nextPageToken: result.nextPageToken,
     totalCount: result.totalCount,
@@ -699,6 +701,8 @@ async function applyFetchArgs<
   if (args?.$UNSTABLE_loadOntologyDefinedDerivedProperties != null) {
     body.loadOntologyDefinedDerivedProperties =
       args.$UNSTABLE_loadOntologyDefinedDerivedProperties;
+  } else if (args?.$includeAllBaseObjectProperties) {
+    body.loadOntologyDefinedDerivedProperties = true;
   }
 
   const orderBy = args?.$orderBy;

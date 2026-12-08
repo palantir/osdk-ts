@@ -24,8 +24,6 @@ import type { KnownCacheKey } from "./KnownCacheKey.js";
 import type { Query } from "./Query.js";
 import { UnsubscribableWrapper } from "./UnsubscribableWrapper.js";
 
-let subscriptionIdCounter = 0;
-
 /** @internal */
 export class QuerySubscription<
   TQuery extends Query<
@@ -43,11 +41,15 @@ export class QuerySubscription<
   /** @internal */
   subscriptionId: string;
 
-  constructor(query: TQuery, subscription: Subscription) {
+  constructor(
+    query: TQuery,
+    subscription: Subscription,
+    subscriptionId: string,
+  ) {
     super(subscription);
     this.query = query;
     this.subscription = subscription;
-    this.subscriptionId = `sub_${++subscriptionIdCounter}`;
+    this.subscriptionId = subscriptionId;
 
     // hide these from introspection
     Object.defineProperties(this, {

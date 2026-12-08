@@ -1,5 +1,109 @@
 # @osdk/cli
 
+## 0.128.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.100.0
+
+## 0.127.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.99.0
+
+## 0.126.0
+
+### Minor Changes
+
+- de78e6b: Bump ajv from 8.13.0 to 8.18.0 to pick up the fix for CVE-2025-69873
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
+## 0.125.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
+## 0.124.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.96.0
+
+## 0.123.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.95.0
+
+## 0.122.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.94.0
+
+## 0.121.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.93.0
+
+## 0.120.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.92.0
+
+## 0.119.0
+
+### Patch Changes
+
+- Updated dependencies [ee09000]
+- Updated dependencies [3371bee]
+  - @osdk/widget.api@3.91.0
+
+## 0.118.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.90.0
+
+## 0.117.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.89.0
+
+## 0.116.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.88.0
+
+## 0.115.0
+
+### Patch Changes
+
+- Updated dependencies [1fd9dc4]
+  - @osdk/widget.api@3.87.0
+
+## 0.114.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.86.0
+
+## 0.113.0
+
+### Patch Changes
+
+- Updated dependencies [a3e7101]
+  - @osdk/widget.api@3.85.0
+
 ## 0.112.0
 
 ### Patch Changes

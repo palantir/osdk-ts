@@ -23,7 +23,10 @@ import * as path from "node:path";
 
 import { generatePackage } from "@osdk/foundry-sdk-generator";
 import type { OntologyFullMetadata } from "@osdk/foundry.ontologies";
-import { OntologyIrToFullMetadataConverter } from "@osdk/generator-converters.ontologyir";
+import {
+  normalizeOntologyImports,
+  OntologyIrToFullMetadataConverter,
+} from "@osdk/generator-converters.ontologyir";
 import { consola } from "consola";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
@@ -43,6 +46,14 @@ const PYTHON_SDK_PACKAGE_NAME = "ontology_sdk";
 function toSdkMetadata(
   previewMetadata: PreviewOntologyFullMetadata,
 ): OntologyFullMetadata {
+  const actionFunctionRids = new Set(
+    Object.values(previewMetadata.actionTypes).flatMap((action) =>
+      action.fullLogicRules.flatMap((rule) =>
+        rule.type === "function" ? [rule.functionRid] : []
+      )
+    ),
+  );
+
   return {
     ...previewMetadata,
     actionTypes: Object.fromEntries(
@@ -50,6 +61,13 @@ function toSdkMetadata(
         key,
         fullMeta.actionType,
       ]),
+    ),
+    // Local preview only needs these queries to resolve actions to functions.
+    // They should not be exposed via the package.
+    queryTypes: Object.fromEntries(
+      Object.entries(previewMetadata.queryTypes).filter(
+        ([, query]) => !actionFunctionRids.has(query.rid),
+      ),
     ),
   };
 }
@@ -231,7 +249,7 @@ async function main(): Promise<void> {
       },
       "import-json": {
         describe:
-          "Path to the import JSON file (ontology-full-metadata.json) produced by 'foundry import ontology'. Imported entities are merged into the generated SDK.",
+          "Path to imports.json or legacy ontology metadata produced by 'foundry import ontology'. Cached ontology entities are merged into the generated SDK.",
         type: "string",
         coerce: path.resolve,
       },
@@ -249,7 +267,9 @@ async function main(): Promise<void> {
   consola.info(`Converting ${argv.input ?? argv.blockResultsInput}...`);
 
   const importJson = argv.importJson
-    ? JSON.parse(await fs.readFile(argv.importJson, "utf-8"))
+    ? normalizeOntologyImports(
+      JSON.parse(await fs.readFile(argv.importJson, "utf-8")),
+    ).metadata
     : undefined;
 
   const previewMetadata = PreviewOntologyIrConverter
@@ -293,7 +313,10 @@ async function main(): Promise<void> {
 
     const functionNames = Object.keys(queryTypes);
     if (functionNames.length > 0) {
-      previewMetadata.queryTypes = queryTypes;
+      previewMetadata.queryTypes = {
+        ...previewMetadata.queryTypes,
+        ...queryTypes,
+      };
       consola.info(
         `Discovered ${functionNames.length} function(s): ${
           functionNames.join(

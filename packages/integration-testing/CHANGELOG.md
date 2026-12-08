@@ -1,5 +1,129 @@
 # @osdk/integration-testing
 
+## 0.21.0
+
+### Minor Changes
+
+- 1fb1034: Add admin user seeding through `AdminSeedBuilder` and `createFoundrySeed`, including selection of the current user.
+
+  Rename the ontology seed helpers to `createOntologySeedWithMetadata` and `OntologySeed*`. The original exports remain available as deprecated aliases.
+
+  Use the new ontology seed exports in the seed compiler and integration-testing client. The integration-testing client now requires `@osdk/seed-helpers` 0.34.0 or later within 0.x.
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/api@2.95.0
+  - @osdk/client@2.95.0
+  - @osdk/generator-converters.preview@0.67.0
+  - @osdk/unit-testing@1.1.0
+
+## 0.20.0
+
+### Minor Changes
+
+- ee1136a: Less noisy logging for non-imported interface types
+
+### Patch Changes
+
+- Updated dependencies [4ebde4f]
+  - @osdk/client@2.94.0
+  - @osdk/api@2.94.0
+
+## 0.19.0
+
+### Patch Changes
+
+- Updated dependencies [749af7f]
+- Updated dependencies [3282ead]
+  - @osdk/api@2.92.0
+  - @osdk/generator-converters.preview@0.66.0
+  - @osdk/client@2.92.0
+  - @osdk/unit-testing@1.1.0
+
+## 0.18.0
+
+### Minor Changes
+
+- 7fd2775: Declare generated experimental ontology metadata as `unknown` without importing `@osdk/foundry.ontologies` or adding a generated dependency. Integration-testing also accepts metadata as `unknown`, avoiding type mismatches between platform SDK versions.
+
+### Patch Changes
+
+- Updated dependencies [5fade0a]
+- Updated dependencies [a37fdfc]
+- Updated dependencies [5d80e0f]
+- Updated dependencies [0bcfdc9]
+- Updated dependencies [f1a74a8]
+- Updated dependencies [2e21fee]
+- Updated dependencies [a37fdfc]
+  - @osdk/client@2.91.0
+  - @osdk/generator-converters.preview@0.65.0
+  - @osdk/api@2.91.0
+  - @osdk/unit-testing@1.1.0
+
+## 0.17.0
+
+### Minor Changes
+
+- 0bd74bb: Drop unimported interfaces in integration testing server startup
+
+### Patch Changes
+
+- Updated dependencies [358fbfa]
+- Updated dependencies [1d0b110]
+- Updated dependencies [eb1fc8f]
+- Updated dependencies [e1ca298]
+  - @osdk/client@2.88.0
+  - @osdk/api@2.88.0
+  - @osdk/unit-testing@1.1.0
+  - @osdk/generator-converters.preview@0.62.0
+
+## 0.16.0
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [ef3e772]
+- Updated dependencies [3c3014d]
+- Updated dependencies [e674a83]
+- Updated dependencies [8300415]
+- Updated dependencies [9c93e57]
+  - @osdk/api@2.87.0
+  - @osdk/client@2.87.0
+  - @osdk/generator-converters.preview@0.61.0
+  - @osdk/unit-testing@1.1.0
+
+## 0.15.0
+
+### Minor Changes
+
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- Updated dependencies [af66ef0]
+- Updated dependencies [f7333d4]
+  - @osdk/client@2.86.0
+  - @osdk/api@2.86.0
+  - @osdk/generator-converters.preview@0.60.0
+  - @osdk/unit-testing@1.1.0
+
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies [396ffce]
+- Updated dependencies [a0c6e14]
+- Updated dependencies [34c76cd]
+- Updated dependencies [d0f3019]
+  - @osdk/client@2.85.0
+  - @osdk/api@2.85.0
+  - @osdk/generator-converters.preview@0.59.0
+  - @osdk/unit-testing@1.1.0
+
 ## 0.13.0
 
 ### Patch Changes

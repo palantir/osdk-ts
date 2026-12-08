@@ -15,10 +15,15 @@
  */
 
 import type {
+  ActionTypeBlockDataV2,
+  ConditionalValidationBlock,
   InterfaceTypeBlockDataV2,
   LinkTypeBlockDataV2,
   ObjectTypeBlockDataV2,
   OntologyBlockDataV2,
+  Parameter,
+  ParameterFreeText,
+  ParameterRequiredConfiguration,
   PropertyType,
 } from "@osdk/client.unstable";
 import { describe, expect, it } from "vitest";
@@ -537,6 +542,35 @@ describe("links involving imported objects", () => {
 });
 
 describe(OntologyBlockDataToFullMetadataConverter, () => {
+  it.each([false, true])(
+    "preserves direct shared property mappings with interfaces: %s",
+    (withInterface) => {
+      const blockData = createBlockData({ interface: withInterface });
+      const objectType = blockData.objectTypes[objectRid].objectType;
+      if (!withInterface) {
+        objectType.implementsInterfaces = [];
+        objectType.implementsInterfaces2 = [];
+      }
+      objectType.propertyTypes[objectPropertyRid("taskTitle")]
+        .sharedPropertyTypeApiName = "com.example.title";
+      objectType.propertyTypes[objectPropertyRid("taskStatus")]
+        .sharedPropertyTypeApiName = "com.example.status";
+      objectType.propertyTypes[objectPropertyRid("taskStatus")]
+        .sharedPropertyTypeRid = statusSharedPropertyRid;
+
+      const result = OntologyBlockDataToFullMetadataConverter
+        .getFullMetadataFromBlockData(blockData);
+
+      expect(result.objectTypes[objectApiName].sharedPropertyTypeMapping)
+        .toEqual({
+          "com.example.title": "taskTitle",
+          "com.example.status": "taskStatus",
+        });
+      expect(result.objectTypes[objectApiName].objectType.properties)
+        .toHaveProperty("id");
+    },
+  );
+
   it.each(
     [
       ["manyToMany", "Target"],
@@ -812,5 +846,269 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
     expect(result.interfaceTypes[interfaceApiName]).not.toBe(importedInterface);
     expect(result.interfaceTypes[interfaceApiName].implementedByObjectTypes)
       .not.toBe(importedInterface.implementedByObjectTypes);
+  });
+
+  it("preserves markingType on marking and array-of-marking properties", () => {
+    const blockData = createBlockData();
+    const sptRid = "ri.ontology.main.shared-property-type.classification";
+    blockData.sharedPropertyTypes = {
+      [sptRid]: {
+        sharedPropertyType: {
+          rid: sptRid,
+          apiName: "classification",
+          displayMetadata: {
+            displayName: "Classification",
+            visibility: "NORMAL",
+          },
+          type: { type: "marking", marking: { markingType: "CBAC" } },
+          aliases: [],
+          indexedForSearch: true,
+          typeClasses: [],
+        },
+      },
+    };
+    const markings: PropertyType = {
+      ...createProperty("taskMarkings"),
+      type: {
+        type: "array",
+        array: {
+          subtype: { type: "marking", marking: { markingType: "CBAC" } },
+          reducers: [],
+        },
+      },
+    };
+    blockData.objectTypes[objectRid].objectType.propertyTypes[markings.rid] =
+      markings;
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getFullMetadataFromBlockData(blockData);
+
+    expect(result.sharedPropertyTypes.classification.dataType).toEqual({
+      type: "marking",
+      markingType: "CBAC",
+    });
+    expect(
+      result.objectTypes[objectApiName].objectType.properties.taskMarkings
+        .dataType,
+    ).toEqual({
+      type: "array",
+      subType: { type: "marking", markingType: "CBAC" },
+      reducers: [],
+    });
+  });
+
+  it("converts action parameter text and list length validation", () => {
+    const parameter = (
+      id: string,
+      type: Parameter["type"],
+    ): Parameter => ({
+      id,
+      rid: `${id}-rid`,
+      displayMetadata: {
+        displayName: id,
+        description: "",
+        structFields: {},
+        structFieldsV2: [],
+        typeClasses: [],
+      },
+      type,
+    });
+    const validation = (
+      required: ParameterRequiredConfiguration,
+      text: ParameterFreeText,
+    ): ConditionalValidationBlock => ({
+      conditionalOverrides: [],
+      structFieldValidations: {},
+      defaultValidation: {
+        display: {
+          renderHint: { type: "textInput", textInput: {} },
+          visibility: { type: "editable", editable: {} },
+        },
+        validation: {
+          required,
+          allowedValues: { type: "text", text: { type: "text", text } },
+        },
+      },
+    });
+    const action: ActionTypeBlockDataV2 = {
+      parameterIds: { title: "title", tags: "tags" },
+      actionType: {
+        metadata: {
+          rid: "action-rid",
+          apiName: "createItem",
+          version: "1.0.0",
+          displayMetadata: {
+            displayName: "Create item",
+            description: "",
+            applyingMessage: [],
+            successMessage: [],
+            typeClasses: [],
+          },
+          status: { type: "active", active: {} },
+          parameters: {
+            title: parameter("title", { type: "string", string: {} }),
+            tags: parameter("tags", { type: "stringList", stringList: {} }),
+          },
+          parameterOrdering: ["title", "tags"],
+          formContentOrdering: [],
+          sections: {},
+        },
+        actionTypeLogic: {
+          logic: { rules: [] },
+          notifications: [],
+          validation: {
+            actionTypeLevelValidation: { ordering: [], rules: {} },
+            parameterValidations: {
+              title: validation({ type: "required", required: {} }, {
+                minLength: 3,
+                maxLength: 20,
+                regex: { regex: "^[A-Za-z].*", failureMessage: "Invalid" },
+              }),
+              tags: validation({
+                type: "listLengthValidation",
+                listLengthValidation: { minLength: 1, maxLength: 2 },
+              }, {}),
+            },
+            sectionValidations: {},
+          },
+        },
+      },
+    };
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getOsdkActionParametersFromBlockData(action, undefined, undefined);
+
+    expect(result).toEqual({
+      title: {
+        displayName: "title",
+        description: "",
+        required: true,
+        dataType: { type: "string" },
+        typeClasses: [],
+        validation: {
+          defaultValidation: {
+            allowedValues: {
+              type: "text",
+              gte: 3,
+              lte: 20,
+              regex: "^[A-Za-z].*",
+              configuredFailureMessage: "Invalid",
+            },
+          },
+        },
+      },
+      tags: {
+        displayName: "tags",
+        description: "",
+        required: true,
+        dataType: { type: "array", subType: { type: "string" } },
+        typeClasses: [],
+        validation: { defaultValidation: { arraySize: { gte: 1, lte: 2 } } },
+      },
+    });
+  });
+
+  it("converts decimal and time series action parameters and omits geotime series ones", () => {
+    const parameters: Record<string, Parameter["type"]> = {
+      amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
+      amounts: { type: "decimalList", decimalList: {} },
+      series: { type: "timeSeriesReference", timeSeriesReference: {} },
+      track: { type: "geotimeSeriesReference", geotimeSeriesReference: {} },
+      tracks: {
+        type: "geotimeSeriesReferenceList",
+        geotimeSeriesReferenceList: {},
+      },
+    };
+    const action: ActionTypeBlockDataV2 = {
+      parameterIds: Object.fromEntries(
+        Object.keys(parameters).map((id) => [id, id]),
+      ),
+      actionType: {
+        metadata: {
+          rid: "action-rid",
+          apiName: "recordReading",
+          version: "1.0.0",
+          displayMetadata: {
+            displayName: "Record reading",
+            description: "",
+            applyingMessage: [],
+            successMessage: [],
+            typeClasses: [],
+          },
+          status: { type: "active", active: {} },
+          parameters: Object.fromEntries(
+            Object.entries(parameters).map(([id, type]) => [id, {
+              id,
+              rid: `${id}-rid`,
+              displayMetadata: {
+                displayName: id,
+                description: "",
+                structFields: {},
+                structFieldsV2: [],
+                typeClasses: [],
+              },
+              type,
+            }]),
+          ),
+          parameterOrdering: Object.keys(parameters),
+          formContentOrdering: [],
+          sections: {},
+        },
+        actionTypeLogic: {
+          logic: { rules: [] },
+          notifications: [],
+          validation: {
+            actionTypeLevelValidation: { ordering: [], rules: {} },
+            parameterValidations: Object.fromEntries(
+              Object.keys(parameters).map((id) => [id, {
+                conditionalOverrides: [],
+                structFieldValidations: {},
+                defaultValidation: {
+                  display: {
+                    renderHint: { type: "dropdown", dropdown: {} },
+                    visibility: { type: "editable", editable: {} },
+                  },
+                  validation: {
+                    required: { type: "required", required: {} },
+                    allowedValues: {
+                      type: "redacted",
+                      redacted: {},
+                    },
+                  },
+                },
+              }]),
+            ),
+            sectionValidations: {},
+          },
+        },
+      },
+    };
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getOsdkActionParametersFromBlockData(action, undefined, undefined);
+
+    expect(result).toEqual({
+      amount: {
+        displayName: "amount",
+        description: "",
+        required: true,
+        dataType: { type: "decimal", precision: 10, scale: 2 },
+        typeClasses: [],
+      },
+      amounts: {
+        displayName: "amounts",
+        description: "",
+        required: true,
+        dataType: { type: "array", subType: { type: "decimal" } },
+        typeClasses: [],
+      },
+      series: {
+        displayName: "series",
+        description: "",
+        required: true,
+        dataType: { type: "timeSeriesReference" },
+        typeClasses: [],
+      },
+    });
   });
 });

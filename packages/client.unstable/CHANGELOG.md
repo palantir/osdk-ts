@@ -1,5 +1,54 @@
 # @osdk/client.unstable
 
+## 2.100.0
+
+## 2.99.0
+
+## 2.98.0
+
+## 2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 097e7d5: emit OntologySchemaMigrationInputs backfill candidates and markings inputs
+
+## 2.95.0
+
+### Minor Changes
+
+- 0f1892a: Update the interface schema migration API bindings.
+- 5c5709f: Map struct fields in `replace` interface schema migrations.
+
+## 2.94.0
+
+## 2.93.0
+
+## 2.92.0
+
+## 2.91.0
+
+## 2.90.0
+
+## 2.89.0
+
+## 2.88.0
+
+## 2.87.0
+
+## 2.86.0
+
+### Minor Changes
+
+- 6b9b2c0: Preserve `isRequiredParameterOnConcreteAction` in Maker and Marketplace shapes. When the flag is true, check that mapped Action parameters are required.
+
+## 2.85.0
+
+### Minor Changes
+
+- 646d01d: Expose implementing-object reference and reference-list parameter constraints for interface action types in the generated Marketplace API.
+
 ## 2.84.0
 
 ## 2.83.0

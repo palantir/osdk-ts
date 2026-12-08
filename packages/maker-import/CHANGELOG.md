@@ -1,5 +1,154 @@
 # @osdk/maker-import
 
+## 0.62.0
+
+### Patch Changes
+
+- @osdk/maker@0.98.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.61.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [e11de05]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.60.0
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/maker@0.95.0
+
+## 0.59.0
+
+### Patch Changes
+
+- Updated dependencies [f7e7797]
+- Updated dependencies [6df3a72]
+- Updated dependencies [0f1892a]
+- Updated dependencies [2a61bb4]
+- Updated dependencies [cf66559]
+- Updated dependencies [c0c2712]
+- Updated dependencies [2e9c64b]
+- Updated dependencies [8e0c9b1]
+- Updated dependencies [1cb70cb]
+- Updated dependencies [cb205d9]
+- Updated dependencies [5c5709f]
+- Updated dependencies [e2ed62d]
+- Updated dependencies [468e9ad]
+  - @osdk/maker@0.94.0
+  - @osdk/client.unstable@2.95.0
+
+## 0.58.0
+
+### Patch Changes
+
+- Updated dependencies [367cd32]
+- Updated dependencies [2b42dc7]
+  - @osdk/maker@0.93.0
+  - @osdk/client.unstable@2.94.0
+
+## 0.57.0
+
+### Patch Changes
+
+- Updated dependencies [b1658a9]
+- Updated dependencies [1987502]
+- Updated dependencies [6b847a0]
+- Updated dependencies [1e58a90]
+- Updated dependencies [e726b2a]
+- Updated dependencies [f1d12b0]
+  - @osdk/maker@0.92.0
+  - @osdk/client.unstable@2.93.0
+
+## 0.56.0
+
+### Patch Changes
+
+- Updated dependencies [f4d94ba]
+- Updated dependencies [8aa522d]
+  - @osdk/maker@0.91.0
+  - @osdk/client.unstable@2.92.0
+
+## 0.55.0
+
+### Patch Changes
+
+- Updated dependencies [c331bfd]
+- Updated dependencies [c740c26]
+  - @osdk/maker@0.90.0
+  - @osdk/client.unstable@2.91.0
+
+## 0.54.0
+
+### Patch Changes
+
+- Updated dependencies [7fed367]
+  - @osdk/maker@0.89.0
+  - @osdk/client.unstable@2.90.0
+
+## 0.53.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.89.0
+- @osdk/maker@0.88.0
+
+## 0.52.0
+
+### Patch Changes
+
+- @osdk/maker@0.87.0
+- @osdk/client.unstable@2.88.0
+
+## 0.51.0
+
+### Patch Changes
+
+- Updated dependencies [e837c76]
+  - @osdk/maker@0.86.0
+  - @osdk/client.unstable@2.87.0
+
+## 0.50.0
+
+### Minor Changes
+
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- Updated dependencies [6b9b2c0]
+  - @osdk/client.unstable@2.86.0
+  - @osdk/maker@0.85.0
+
+## 0.49.0
+
+### Minor Changes
+
+- a0c6e14: New TimeSeriesReference action parameter
+
+### Patch Changes
+
+- Updated dependencies [d583566]
+- Updated dependencies [646d01d]
+- Updated dependencies [a0c6e14]
+- Updated dependencies [050417c]
+  - @osdk/maker@0.84.0
+  - @osdk/client.unstable@2.85.0
+
 ## 0.48.0
 
 ### Minor Changes

@@ -1,5 +1,154 @@
 # @osdk/react-components
 
+## 0.75.0
+
+### Minor Changes
+
+- 498b172: Allow ActionForm `formFieldDefinitions` and `formContentDefinitions` to be `undefined`, so optional values can be forwarded directly
+- b19a5f6: Fix the CbacPicker overflow and banner popovers rendering without a background or shadow by pointing them at defined surface tokens
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/react@2.97.0
+  - @osdk/api@2.97.0
+
+## 0.74.0
+
+### Minor Changes
+
+- bbd337b: ActionForm no longer converts values to match parameter types on submit, so pass correctly typed defaults and controlled values. A field that can't display its stored value shows a message such as "Expected a number, received: string" with a Clear button; these values don't block submit. Integer and long fields still truncate the user's edits on blur.
+
+  Serialize date-only action parameters as the selected local calendar date (YYYY-MM-DD), while preserving ISO timestamps for timestamp parameters.
+
+- 718be7c: Rebuild the docs site with Markdown versions of every page for AI tools, correct hook and OAuth doc comments, and ship the rewritten React guides in the @osdk/react package
+
+### Patch Changes
+
+- Updated dependencies [718be7c]
+- Updated dependencies [a5bdff2]
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/react@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/client@2.95.0
+  - @osdk/aip-core@0.13.0
+
+## 0.73.0
+
+### Minor Changes
+
+- 064d65c: Fix coerceFieldValue destroying array values for multiplicity parameters on submit
+
+### Patch Changes
+
+- Updated dependencies [4ca8bbe]
+- Updated dependencies [f5e52d1]
+  - @osdk/client@2.93.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/react@2.93.0
+  - @osdk/api@2.93.0
+
+## 0.72.0
+
+### Minor Changes
+
+- bccff2b: Stop rethrowing submission errors so they no longer appear on the submit button tooltip
+
+### Patch Changes
+
+- Updated dependencies [5fade0a]
+- Updated dependencies [a37fdfc]
+- Updated dependencies [5d80e0f]
+- Updated dependencies [0bcfdc9]
+- Updated dependencies [f1a74a8]
+- Updated dependencies [2e21fee]
+- Updated dependencies [a37fdfc]
+  - @osdk/client@2.91.0
+  - @osdk/react@2.91.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.91.0
+
+## 0.71.0
+
+### Minor Changes
+
+- 0899055: Fix ActionForm validation: change error message to match Foundry, fix stuck submit button after validation error, add debounced server-side validation on field change
+
+### Patch Changes
+
+- Updated dependencies [62ebddd]
+  - @osdk/client@2.89.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/react@2.89.0
+  - @osdk/api@2.89.0
+
+## 0.70.0
+
+### Minor Changes
+
+- 7b2dcff: Update PDF.js to the latest 4.x release to remove the optional `canvas` dependency from the published package tree.
+
+### Patch Changes
+
+- Updated dependencies [358fbfa]
+- Updated dependencies [1d0b110]
+- Updated dependencies [eb1fc8f]
+- Updated dependencies [e1ca298]
+  - @osdk/client@2.88.0
+  - @osdk/api@2.88.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/react@2.88.0
+
+## 0.69.0
+
+### Minor Changes
+
+- e479175: Add section support to ActionForm via formContentDefinitions prop
+- a0703ee: Add markingType filtering to marking hooks and request only CBAC markings and categories in CbacPicker and CbacPickerDialog, ordering categories by descending priority and markings by common, uncommon, then unspecified prominence with descending priority within each group. Apply the same ordering to CbacBannerPopover. Honor markingType filters in FauxFoundry's marking and category handlers.
+- 960ecf0: Restore workspace-derived OSDK peer requirements and stop release tooling from replacing them with older versions inferred from changelog history. Published peer ranges now require at least the workspace versions used to build these packages.
+- 9c93e57: Export getClientBranch from @osdk/client/internal. Inherit the OSDK client's global branch in WorkshopModule and support an explicit branchRid in BaseWorkshopModule, including navigation back to main.
+- 15340f7: Inherit the initial OsdkThemeProvider theme in WorkshopModule and allow an explicit initial theme in BaseWorkshopModule, resolving the system preference before loading the iframe.
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [a0703ee]
+- Updated dependencies [3c3014d]
+- Updated dependencies [960ecf0]
+- Updated dependencies [e674a83]
+- Updated dependencies [8300415]
+- Updated dependencies [9c93e57]
+  - @osdk/api@2.87.0
+  - @osdk/client@2.87.0
+  - @osdk/react@2.87.0
+  - @osdk/aip-core@0.13.0
+
+## 0.68.0
+
+### Minor Changes
+
+- c804188: Add an experimental WorkshopModule component to embed the latest or published version of a Workshop module by RID.
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- @osdk/aip-core@0.13.0
+
+## 0.67.0
+
+### Minor Changes
+
+- a0c6e14: New TimeSeriesReference action parameter
+
+### Patch Changes
+
+- @osdk/aip-core@0.13.0
+
 ## 0.66.0
 
 ### Minor Changes

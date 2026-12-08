@@ -19,6 +19,7 @@ import type {
   InterfaceActionTypeConstraint,
   InterfaceParameterConstraint,
   InterfaceTypeBlockDataV2,
+  InterfaceTypeReplacement,
   InterfaceTypeSchemaMigrationInstruction,
   InterfaceTypeSchemaTransition,
   KnownMarketplaceIdentifiers,
@@ -39,6 +40,7 @@ import type {
   InterfaceParameterConstraintShape,
   InterfacePropertyTypeOutputShape,
   InterfaceTypeOutputShape,
+  InterfaceTypeReplacement as MarketplaceInterfaceTypeReplacement,
   InterfaceTypeSchemaTransitionOutputShape,
   InterfaceTypeSchemaMigrationInstruction as MarketplaceInterfaceTypeSchemaMigrationInstruction,
   LocalizedTitleAndDescription,
@@ -57,11 +59,13 @@ import {
   ReadableIdGenerator,
 } from "../../../util/generateRid.js";
 import {
+  getMarkingType,
   typeToMarketplaceBaseType,
   typeToMarketplaceObjectPropertyType,
 } from "../typeVisitors.js";
 import { LinkTypeShapeExtractor } from "./LinkTypeShapeExtractor.js";
 import { ObjectTypeShapeExtractor } from "./ObjectTypeShapeExtractor.js";
+import { getSchemaMigrationCandidates } from "./SchemaMigrationCandidatesExtractor.js";
 
 export const MIGRATION_SHAPE_READABLE_ID: ReadableId =
   "migration-input" as ReadableId;
@@ -94,8 +98,9 @@ function createLocalizedAbout(
 export async function getShapes(
   ontologyBlockDataV2: OntologyBlockDataV2,
   ridGenerator: OntologyRidGenerator,
-  functionsIr?: FunctionsIr,
-  randomnessKey?: string,
+  functionsIr: FunctionsIr | undefined,
+  randomnessKey: string | undefined,
+  packageSchemaMigrationInputs: boolean,
 ): Promise<BlockShapes> {
   const allBlockShapes: BlockShapes = {
     inputShapes: new Map(),
@@ -197,9 +202,15 @@ export async function getShapes(
     consumeBlockShapes(allBlockShapes, groupShapes);
   }
 
-  // Migration shape
+  // Migration shapes
   const migrationShapes = getMigrationShape();
   consumeBlockShapes(allBlockShapes, migrationShapes);
+  if (packageSchemaMigrationInputs) {
+    consumeBlockShapes(
+      allBlockShapes,
+      getSchemaMigrationInputsShapes(ontologyBlockDataV2, ridGenerator),
+    );
+  }
 
   // Direct datasource blocks publish the same shapes under produced-* IDs.
   // Recommend those outputs for the ontology block's direct datasource inputs.
@@ -419,6 +430,7 @@ function extractInterfaceType(
           knownMarketplaceIdentifiers,
           interfaceType,
           transition,
+          schemaMigrations?.interfaceStructFieldRidsToApiNames ?? {},
         ),
       },
     );
@@ -435,6 +447,7 @@ function getInterfaceSchemaTransitionOutputShape(
   knownMarketplaceIdentifiers: KnownMarketplaceIdentifiers,
   interfaceType: MarketplaceInterfaceType,
   transition: InterfaceTypeSchemaTransition,
+  structFieldApiNames: StructFieldApiNames,
 ): InterfaceTypeSchemaTransitionOutputShape {
   return {
     transitionId: transition.id,
@@ -451,14 +464,19 @@ function getInterfaceSchemaTransitionOutputShape(
       toMarketplaceSchemaMigrationInstruction(
         instruction,
         knownMarketplaceIdentifiers,
+        structFieldApiNames,
       ),
     ),
   };
 }
 
+/** Interface property rid -> struct field rid -> struct field API name. */
+type StructFieldApiNames = Record<string, Record<string, string>>;
+
 function toMarketplaceSchemaMigrationInstruction(
   instruction: InterfaceTypeSchemaMigrationInstruction,
   knownMarketplaceIdentifiers: KnownMarketplaceIdentifiers,
+  structFieldApiNames: StructFieldApiNames,
 ): MarketplaceInterfaceTypeSchemaMigrationInstruction {
   switch (instruction.type) {
     case "addRequiredProperty":
@@ -472,12 +490,125 @@ function toMarketplaceSchemaMigrationInstruction(
           ),
         },
       };
-    default:
-      // TODO: add a never exhaustiveness check once there's more than one instruction type
+    case "addRequiredActionTypeConstraint":
+      return {
+        type: "addRequiredActionTypeConstraint",
+        addRequiredActionTypeConstraint: {
+          actionTypeConstraint: requireKnownIdentifier(
+            knownMarketplaceIdentifiers.interfaceActionTypeConstraints,
+            instruction.addRequiredActionTypeConstraint.actionTypeConstraintRid,
+            "interface action type constraint",
+          ),
+        },
+      };
+    case "replace":
+      return {
+        type: "replace",
+        replace: {
+          replacement: toMarketplaceInterfaceTypeReplacement(
+            instruction.replace.replacement,
+            knownMarketplaceIdentifiers,
+            structFieldApiNames,
+          ),
+        },
+      };
+    default: {
+      const unhandled: never = instruction;
       throw new Error(
-        `Unknown schema migration instruction type: ${instruction.type}`,
+        `Unknown schema migration instruction type: ${
+          (unhandled as InterfaceTypeSchemaMigrationInstruction).type
+        }`,
       );
+    }
   }
+}
+
+function toMarketplaceInterfaceTypeReplacement(
+  replacement: InterfaceTypeReplacement,
+  knownMarketplaceIdentifiers: KnownMarketplaceIdentifiers,
+  structFieldApiNames: StructFieldApiNames,
+): MarketplaceInterfaceTypeReplacement {
+  const toReferences = (
+    mappings: Record<string, string>,
+    identifiers: Record<string, string> | undefined,
+    kind: string,
+  ) =>
+    Object.fromEntries(
+      Object.entries(mappings).map(([from, to]) => [
+        requireKnownIdentifier(identifiers, from, kind),
+        requireKnownIdentifier(identifiers, to, kind),
+      ]),
+    );
+  return {
+    interfaceType: requireKnownIdentifier(
+      knownMarketplaceIdentifiers.interfaceTypes,
+      replacement.interfaceTypeRid,
+      "interface type",
+    ),
+    propertyMappings: Object.fromEntries(
+      Object.entries(replacement.propertyMappings).map(
+        ([from, { interfacePropertyTypeRid, structFieldMappings }]) => [
+          requireKnownIdentifier(
+            knownMarketplaceIdentifiers.interfacePropertyTypes,
+            from,
+            "interface property type",
+          ),
+          {
+            interfaceProperty: requireKnownIdentifier(
+              knownMarketplaceIdentifiers.interfacePropertyTypes,
+              interfacePropertyTypeRid,
+              "interface property type",
+            ),
+            // Struct fields have no shapes of their own, so are referenced by API name
+            structFieldMappings: Object.fromEntries(
+              Object.entries(structFieldMappings).map(
+                ([fromField, toField]) => [
+                  requireKnownIdentifier(
+                    structFieldApiNames[from],
+                    fromField,
+                    "interface struct field",
+                  ),
+                  requireKnownIdentifier(
+                    structFieldApiNames[interfacePropertyTypeRid],
+                    toField,
+                    "interface struct field",
+                  ),
+                ],
+              ),
+            ),
+          },
+        ],
+      ),
+    ),
+    linkTypeConstraintMappings: toReferences(
+      replacement.linkTypeConstraintMappings,
+      knownMarketplaceIdentifiers.interfaceLinkTypes,
+      "interface link type",
+    ),
+    actionTypeConstraintMappings: Object.fromEntries(
+      Object.entries(replacement.actionTypeConstraintMappings).map(
+        ([from, { actionTypeConstraintRid, parameterMappings }]) => [
+          requireKnownIdentifier(
+            knownMarketplaceIdentifiers.interfaceActionTypeConstraints,
+            from,
+            "interface action type constraint",
+          ),
+          {
+            actionTypeConstraint: requireKnownIdentifier(
+              knownMarketplaceIdentifiers.interfaceActionTypeConstraints,
+              actionTypeConstraintRid,
+              "interface action type constraint",
+            ),
+            parameterMappings: toReferences(
+              parameterMappings,
+              knownMarketplaceIdentifiers.interfaceParameterConstraints,
+              "interface parameter constraint",
+            ),
+          },
+        ],
+      ),
+    ),
+  };
 }
 
 /**
@@ -698,6 +829,8 @@ function getInterfaceParameterConstraintOutputShape(
     ),
     actionTypeConstraint: actionTypeConstraintRef,
     requireImplementation: paramConstraint.requireImplementation,
+    isRequiredParameterOnConcreteAction:
+      paramConstraint.isRequiredParameterOnConcreteAction,
     type: convertParameterConstraintTypeReferencesToShape(
       paramConstraint.type,
       knownMarketplaceIdentifiers,
@@ -950,6 +1083,52 @@ function getMigrationShape(): BlockShapes {
   };
 }
 
+function getSchemaMigrationInputsShapes(
+  ontologyBlockDataV2: OntologyBlockDataV2,
+  ridGenerator: OntologyRidGenerator,
+): BlockShapes {
+  const { candidates, markingsInputs } = getSchemaMigrationCandidates(
+    ontologyBlockDataV2.objectTypes,
+    ridGenerator,
+  );
+  const blockShapes: BlockShapes = {
+    inputShapes: new Map(),
+    outputShapes: new Map(),
+    inputShapeMetadata: new Map(),
+    inputMappings: [],
+  };
+  if (Object.keys(candidates).length === 0) {
+    return blockShapes;
+  }
+
+  const metadata: InputShapeMetadata = {
+    isOptional: true,
+    isAccessedInReconcile: false,
+  };
+  for (const [readableId, markings] of markingsInputs) {
+    blockShapes.inputShapes.set(readableId, { type: "markings", markings });
+    blockShapes.inputShapeMetadata.set(readableId, metadata);
+  }
+  blockShapes.inputShapes.set(
+    ReadableIdGenerator.getForSchemaMigrationInputs(),
+    {
+      type: "ontologySchemaMigrationInputs",
+      ontologySchemaMigrationInputs: {
+        about: createLocalizedAbout(
+          "Ontology schema migration inputs",
+          "Values required by schema migrations inferred at install time.",
+        ),
+        candidates,
+      },
+    },
+  );
+  blockShapes.inputShapeMetadata.set(
+    ReadableIdGenerator.getForSchemaMigrationInputs(),
+    metadata,
+  );
+  return blockShapes;
+}
+
 const MAX_CLASS_DESC =
   "The maximum classification for data under mandatory control property types and/or the max classification" +
   " allowed on an action type classification parameter.";
@@ -1029,13 +1208,6 @@ function getPropertiesForDatasource(datasourceDef: {
   }
 
   return new Set(propertyMapping ? Object.keys(propertyMapping) : []);
-}
-
-function getMarkingType(type: Type): "CBAC" | "MANDATORY" | undefined {
-  if (type.type === "array") {
-    return getMarkingType(type.array.subtype);
-  }
-  return type.type === "marking" ? type.marking.markingType : undefined;
 }
 
 /**
@@ -1255,6 +1427,12 @@ function getMarkingShapes(
  * Consume (merge) block shapes into the target
  */
 function consumeBlockShapes(target: BlockShapes, source: BlockShapes): void {
+  if (source.inputPresets?.size) {
+    target.inputPresets ??= new Map();
+    for (const [key, value] of source.inputPresets) {
+      target.inputPresets.set(key, value);
+    }
+  }
   for (const [key, value] of source.inputShapes.entries()) {
     target.inputShapes.set(key, value);
   }

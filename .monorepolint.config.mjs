@@ -142,7 +142,7 @@ const archetypeRules = archetypes(standardPackageRules, {
       fixedDepsOnly: true,
     },
   )
-  .addArchetype("consumerCliWithSite", ["@osdk/ontology-explorer-server"], {
+  .addArchetype("consumerCliWithSite", ["@osdk/ontology-explorer"], {
     ...LIBRARY_RULES,
     output: {
       browser: undefined,
@@ -305,7 +305,13 @@ const archetypeRules = archetypes(standardPackageRules, {
   // off to keep the migration a reformat, not a rewrite.
   .addArchetype(
     "oxc migrated libraries with check-api",
-    ["@osdk/api", "@osdk/functions", "@osdk/agents", "@osdk/unit-testing"],
+    [
+      "@osdk/api",
+      "@osdk/functions",
+      "@osdk/agents",
+      "@osdk/unit-testing",
+      "@osdk/workshop-embed",
+    ],
     {
       ...LIBRARY_RULES,
       oxc: true,
@@ -542,6 +548,11 @@ const archetypeRules = archetypes(standardPackageRules, {
     oxc: true,
     oxcConfig: "./oxlint.config.ts",
   })
+  .addArchetype("siteVitePlugin", ["@osdk/vite-plugin-site"], {
+    ...LIBRARY_RULES,
+    output: OUTPUT_ESM_ONLY,
+    oxc: true,
+  })
   .addArchetype("vitePlugin", ["@osdk/widget.vite-plugin"], {
     ...LIBRARY_RULES,
     react: true,
@@ -585,6 +596,7 @@ const archetypeRules = archetypes(standardPackageRules, {
         "./experimental/theme",
         "./experimental/tiff-renderer",
         "./experimental/video-viewer",
+        "./experimental/workshop-module",
         "./experimental/xml-viewer",
       ],
       setupFiles: ["./src/test/setupPolyfills.ts"],

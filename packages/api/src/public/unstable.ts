@@ -14,8 +14,25 @@
  * limitations under the License.
  */
 
-export type { AgentDefinition } from "../agents/AgentDefinition.js";
-export type { AgentSession } from "../agents/AgentSession.js";
+export type { AgentParam } from "../agents/AgentParam.js";
+export type { AgentResult } from "../agents/AgentResult.js";
+export type {
+  AgentDataTypeDefinition,
+  AgentDefinition,
+  AgentMetadata,
+  ObjectAgentDataType,
+  ObjectSetAgentDataType,
+} from "../agents/AgentDefinition.js";
+export { AgentGetStateTimeoutError } from "../agents/AgentGetStateTimeoutError.js";
+export { AgentSendEventTimeoutError } from "../agents/AgentSendEventTimeoutError.js";
+export type {
+  AgentContextItem,
+  AgentGetStateOptions,
+  AgentSessionState,
+  AgentSessionStatus,
+  AgentSendEventOptions,
+  AgentSession,
+} from "../agents/AgentSession.js";
 export type { Experiment, ExperimentFns } from "../experimental/Experiment.js";
 
 export { __EXPERIMENTAL__NOT_SUPPORTED_YET__executeStreamingFunction } from "../experimental/executeStreamingFunction.js";

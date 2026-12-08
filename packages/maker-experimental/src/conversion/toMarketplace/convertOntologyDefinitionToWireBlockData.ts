@@ -43,6 +43,7 @@ import {
 import type { FunctionsIr } from "../../api/defineOntologyV2.js";
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { ReadableIdGenerator } from "../../util/generateRid.js";
+import { getMediaSetMarkings } from "../../util/mediaSetMarkings.js";
 import { convertAction } from "./convertActionHelpers.js";
 import { convertInterface } from "./convertInterface.js";
 import { convertInterfaceSchemaMigrations } from "./convertInterfaceSchemaMigrations.js";
@@ -147,7 +148,11 @@ export function convertOntologyDefinitionToWireBlockData(
       return [
         ridGenerator.generateRidForInterface(apiName),
         {
-          interfaceType: convertInterface(interfaceType, ridGenerator),
+          interfaceType: convertInterface(
+            interfaceType,
+            ridGenerator,
+            ontologiesToScan,
+          ),
           ...(schemaMigrations !== undefined ? { schemaMigrations } : {}),
         },
       ];
@@ -312,6 +317,17 @@ function buildKnownIdentifiers(
       ([rid, readableId]) => [rid, ridGenerator.toBlockInternalId(readableId)],
     ),
   );
+
+  // Function IR can reference imported interfaces by temporary RID without
+  // registering their API names during parameter conversion.
+  for (const candidate of ontologiesToScan) {
+    for (const apiName of Object.keys(candidate.INTERFACE_TYPE)) {
+      interfaceMappings[ridGenerator.generateRidForInterface(apiName)] =
+        ridGenerator.toBlockInternalId(
+          ReadableIdGenerator.getForInterface(apiName),
+        );
+    }
+  }
 
   // Shared property types: SharedPropertyTypeRid -> BlockInternalId
   const sharedPropertyMappings = Object.fromEntries(
@@ -638,6 +654,21 @@ function buildKnownIdentifiers(
     markingsMappings[blockInternalId] = [markingId];
   });
 
+  // The installer resolves each assumed-marking set through one input, including mixed marking types.
+  for (const object of Object.values(
+    ontology[OntologyEntityTypeEnum.OBJECT_TYPE],
+  )) {
+    for (const property of object.properties ?? []) {
+      const markings = property.backingMediaSetMarkings ?? {};
+      if (Object.keys(markings).length > 0) {
+        const { readableId, placeholderMarkings } =
+          getMediaSetMarkings(markings);
+        markingsMappings[ridGenerator.toBlockInternalId(readableId)] =
+          placeholderMarkings;
+      }
+    }
+  }
+
   return {
     actionParameterIds: actionParameterIdMappings,
     actionParameters: actionParameterMappings,
@@ -665,6 +696,9 @@ function buildKnownIdentifiers(
     sharedPropertyTypes: sharedPropertyMappings,
     shapeIdForOntologyAllowSchemaMigrations: ridGenerator.toBlockInternalId(
       MIGRATION_SHAPE_READABLE_ID,
+    ),
+    shapeIdForOntologySchemaMigrationInputs: ridGenerator.toBlockInternalId(
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
     shapeIdForInstallPrefix: null,
     structFieldRidsToApiNames,

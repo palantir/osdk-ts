@@ -116,6 +116,34 @@ describe("FunctionQuery", () => {
     subscription.unsubscribe();
   });
 
+  it("shares a refresh requested synchronously from a loading notification", async () => {
+    const observer = mockFunctionSubCallback();
+
+    const subscription = store.functions.observe(
+      { queryDef: addOne, params: { n: 2 }, mode: "offline" },
+      observer,
+    );
+
+    const fetch = vi.spyOn(subscription.query, "_fetchAndStore");
+
+    let nestedRefresh: Promise<void> | undefined;
+    observer.next.mockImplementation((payload) => {
+      if (payload?.status === "loading") {
+        nestedRefresh = subscription.query.revalidate(true);
+      }
+    });
+
+    const refresh = subscription.query.revalidate(true);
+    await Promise.all([refresh, nestedRefresh]);
+    subscription.unsubscribe();
+
+    expect(nestedRefresh).toBeDefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(observer.next).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "loaded", result: 3 }),
+    );
+  });
+
   it("invalidates function and re-fetches", async () => {
     const subFn = mockFunctionSubCallback();
 

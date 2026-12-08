@@ -1,5 +1,196 @@
 # @osdk/maker
 
+## 0.98.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.97.0
+
+### Minor Changes
+
+- 595b8ee: Describe the new replace and addRequiredActionTypeConstraint interface type schema migrations in the docs.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/typescript-sdk-docs@0.29.0
+
+## 0.96.0
+
+### Minor Changes
+
+- 73a4248: Add conflict resolution strategy to defineObject
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/generator-converters.ontologyir@2.97.0
+
+## 0.95.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/api@2.96.0
+
+## 0.94.0
+
+### Minor Changes
+
+- f7e7797: Move interface edit validation and action type implementation reference checks into `validateOntology`.
+- 6df3a72: Generate Zod schemas for every component from the declarative IR.
+- 2a61bb4: Clean ups to the interface schema migration code paths.
+- cf66559: Add the `addRequiredActionTypeConstraint` and `replace` interface schema migration instruction types to the DSL
+- c0c2712: Convert `addRequiredActionTypeConstraint` interface schema migrations to Marketplace block data.
+- 2e9c64b: Add validation for the `addRequiredActionTypeConstraint` interface schema migration.
+- 8e0c9b1: Lock an interface's directly-declared action type constraints in the ontology lockfile.
+- 1cb70cb: Record addRequiredActionTypeConstraint transitions in the ontology schema lockfile and classify their finalization or deletion
+- cb205d9: Record replace transitions in the ontology schema lockfile.
+- 5c5709f: Map struct fields in `replace` interface schema migrations.
+- e2ed62d: Validate `replace` interface schema migrations.
+- 468e9ad: Support parameterConfiguration, nonParameterMappings, sections, parameterOrdering, actionLevelValidation and tableConfiguration on function-backed actions
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+  - @osdk/generator-converters.ontologyir@2.95.0
+
+## 0.93.0
+
+### Minor Changes
+
+- 367cd32: Support marking input groups on generated backing media sets and assume the same markings on their ontology datasources.
+- 2b42dc7: Collect independent action definition and convenience-action validation issues before registration. Return a boolean from validation collector checks so callers can reuse each result.
+
+### Patch Changes
+
+- @osdk/api@2.94.0
+- @osdk/generator-converters.ontologyir@2.94.0
+
+## 0.92.0
+
+### Minor Changes
+
+- b1658a9: Add support for edit validations in interface action type constraints.
+- 1987502: Add `interfaceActionsEnabled` to `defineObject` to set an object type's interface action settings
+- 6b847a0: Collect validation issues in a single error when defining links, shared property types, value types, and interface link constraints.
+- 1e58a90: Collect independent validation issues in interface, interface action-type constraint, folder, and interface-link action helper definitions. Rename the collecting method to `check`, add `assert` for terminal checks that narrow types, and update downstream collector usage.
+- e726b2a: expose action isolation settings
+- f1d12b0: Add spt mappings for non-interface object props
+
+### Patch Changes
+
+- Updated dependencies [f1d12b0]
+  - @osdk/generator-converters.ontologyir@2.93.0
+  - @osdk/api@2.93.0
+
+## 0.91.0
+
+### Minor Changes
+
+- f4d94ba: Support multiple named media-set inputs and explicit upload destinations on scalar media properties.
+- 8aa522d: Use SDK identifiers in generated snippets for namespaced objects, interfaces, and actions, and for hyphenated action names.
+
+### Patch Changes
+
+- Updated dependencies [749af7f]
+- Updated dependencies [3282ead]
+  - @osdk/api@2.92.0
+  - @osdk/generator-converters.ontologyir@2.92.0
+
+## 0.90.0
+
+### Minor Changes
+
+- c331bfd: Fix the CommonJS declaration build by collecting datasource marking constraint validation errors with the other object validation issues.
+- c740c26: Add structured Maker validation errors and an issue collector. Integrate the new validation errors into `defineObject`.
+
+### Patch Changes
+
+- Updated dependencies [1fd4023]
+- Updated dependencies [406d3b6]
+- Updated dependencies [d13bd9f]
+  - @osdk/generator-converters.ontologyir@2.91.0
+  - @osdk/api@2.91.0
+
+## 0.89.0
+
+### Minor Changes
+
+- 7fed367: Add datasource-scoped `markingConstraints` with `mandatory.allowEmptyMarkings` and `cbac.allowEmptyMarkings` so installers can supply empty allowed marking sets independently for mandatory and classification constraints.
+
+### Patch Changes
+
+- Updated dependencies [b8cfd7c]
+  - @osdk/api@2.90.0
+  - @osdk/generator-converters.ontologyir@2.90.0
+
+## 0.88.0
+
+### Patch Changes
+
+- @osdk/api@2.89.0
+- @osdk/generator-converters.ontologyir@2.89.0
+
+## 0.87.0
+
+### Patch Changes
+
+- Updated dependencies [eb1fc8f]
+  - @osdk/api@2.88.0
+  - @osdk/generator-converters.ontologyir@2.88.0
+
+## 0.86.0
+
+### Minor Changes
+
+- e837c76: Default decimal properties to precision 5 and scale 2 when unspecified, matching OMS defaults.
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [8300415]
+  - @osdk/api@2.87.0
+  - @osdk/generator-converters.ontologyir@2.87.0
+
+## 0.85.0
+
+### Minor Changes
+
+- 6b9b2c0: Preserve `isRequiredParameterOnConcreteAction` in Maker and Marketplace shapes. When the flag is true, check that mapped Action parameters are required.
+
+### Patch Changes
+
+- Updated dependencies [f7333d4]
+  - @osdk/api@2.86.0
+  - @osdk/generator-converters.ontologyir@2.86.0
+
+## 0.84.0
+
+### Minor Changes
+
+- d583566: Emit derived `avg`, `sum`, `min`, `max`, `approximateCardinality` and `exactCardinality` aggregations with the property type identifier directly under the aggregation key, so packaging no longer fails with "missing field `type`".
+- a0c6e14: New TimeSeriesReference action parameter
+- 050417c: Exclude derived properties from auto-generated modify object action parameters and logic rule, matching create and create-or-modify actions
+
+### Patch Changes
+
+- Updated dependencies [a0c6e14]
+- Updated dependencies [8f34b57]
+  - @osdk/api@2.85.0
+  - @osdk/generator-converters.ontologyir@2.85.0
+
 ## 0.83.0
 
 ### Minor Changes

@@ -8,9 +8,12 @@ import { ActionDefinition } from '@osdk/api';
 import { ActionEditResponse } from '@osdk/api';
 import { ActionMetadata } from '@osdk/api';
 import { ActionParam } from '@osdk/api';
+import { ActionResult } from '@osdk/api';
 import { ActionReturnTypeForOptions } from '@osdk/api';
+import { ActionReturnValue } from '@osdk/api';
 import { ActionValidationResponse } from '@osdk/api';
 import type { AgentDefinition } from '@osdk/api/unstable';
+import type { AgentMetadata } from '@osdk/api/unstable';
 import type { AgentSession } from '@osdk/api/unstable';
 import { ApplyActionOptions } from '@osdk/api';
 import { ApplyBatchActionOptions } from '@osdk/api';
@@ -29,6 +32,7 @@ import { InterfaceDefinition } from '@osdk/api';
 import { InterfaceMetadata } from '@osdk/api';
 import type { InterfaceQueryDataType } from '@osdk/api';
 import { isOk } from '@osdk/api';
+import type { LinkTypeApiNamesFor } from '@osdk/api';
 import { Logger } from '@osdk/api';
 import { Media } from '@osdk/api';
 import { MediaFullMetadata } from '@osdk/api';
@@ -36,7 +40,9 @@ import { MediaItemMetadata } from '@osdk/api';
 import { MediaMetadata as MediaMetadata_2 } from '@osdk/api';
 import { MediaReference } from '@osdk/api';
 import { MediaUpload } from '@osdk/api';
+import type { MinimalDirectedObjectLinkInstance } from '@osdk/api';
 import type { MinimalObjectSet } from '@osdk/api/unstable';
+import type { ObjectIdentifiers } from '@osdk/api';
 import { ObjectMetadata } from '@osdk/api';
 import type { ObjectOrInterfaceDefinition } from '@osdk/api';
 import type { ObjectQueryDataType } from '@osdk/api';
@@ -85,7 +91,11 @@ export { ActionMetadata }
 
 export { ActionParam }
 
+export { ActionResult }
+
 export { ActionReturnTypeForOptions }
+
+export { ActionReturnValue }
 
 // @public (undocumented)
 export class ActionValidationError extends Error {
@@ -128,6 +138,8 @@ export interface Client extends SharedClient, OldSharedClient {
     	// (undocumented)
     <Q extends Experiment<"2.0.8"> | Experiment<"2.1.0"> | Experiment<"2.59.0"> | Experiment<"2.2.0"> | Experiment<"2.8.0"> | Experiment<"2.19.0">>(experiment: Q): ExperimentFns<Q>;
     	fetchMetadata<Q extends ObjectTypeDefinition | InterfaceDefinition | ActionDefinition<any> | QueryDefinition<any>>(o: Q): Promise<Q extends ObjectTypeDefinition ? ObjectMetadata : Q extends InterfaceDefinition ? InterfaceMetadata : Q extends ActionDefinition<any> ? ActionMetadata : Q extends QueryDefinition<any> ? QueryMetadata : never>;
+    	// @beta
+    fetchMetadata<Q extends AgentDefinition<any>>(o: Q): Promise<AgentMetadata>;
 }
 
 export { CompileTimeMetadata }
@@ -150,7 +162,47 @@ export function createObjectSpecifierFromPrimaryKey<Q extends ObjectTypeDefiniti
 // @public
 export function createPlatformClient(baseUrl: string, tokenProvider: () => Promise<string>, options?: undefined, fetchFn?: typeof globalThis.fetch): PlatformClient;
 
+// @public
+export function createScenario(client: Client, options?: {
+    	expireAfter?: Date
+}): Promise<ScenarioClient>;
+
 export { DerivedProperty }
+
+// @public
+export interface EditedLinksForObjectType {
+    	// (undocumented)
+    linkTypes: string[];
+    	// (undocumented)
+    objectTypeApiName: string;
+}
+
+// @public
+export interface EditedLinksPage<
+	Q extends ObjectOrInterfaceDefinition,
+	LINK_TYPE_API_NAME extends LinkTypeApiNamesFor<Q>
+> {
+    	// (undocumented)
+    data: MinimalDirectedObjectLinkInstance<Q, LINK_TYPE_API_NAME>[];
+    	// (undocumented)
+    nextPageToken?: string;
+}
+
+// @public
+export interface EditedObjectsPage<Q extends ObjectTypeDefinition> {
+    	// (undocumented)
+    data: ObjectIdentifiers<Q>[];
+    	// (undocumented)
+    nextPageToken?: string;
+}
+
+// @beta
+export interface EXPERIMENTAL_DO_NOT_USE_ConflictingObjectsPage<Q extends ObjectTypeDefinition> {
+    	// (undocumented)
+    data: ObjectIdentifiers<Q>[];
+    	// (undocumented)
+    nextPageToken?: string;
+}
 
 // @public
 export const extractDate: (dateTime: string) => string;
@@ -245,6 +297,51 @@ export type ResultOrError<T extends object> = ({
     	err?: unknown
 };
 
+// @public
+export interface ScenarioClient extends Client {
+    	editedLinksAsyncIter<
+    		Q extends ObjectOrInterfaceDefinition,
+    		LINK_TYPE_API_NAME extends LinkTypeApiNamesFor<Q>
+    	>(sourceObjectType: Q, linkType: LINK_TYPE_API_NAME, options?: {
+        		pageSize?: number
+        	}): AsyncIterableIterator<MinimalDirectedObjectLinkInstance<Q, LINK_TYPE_API_NAME>>;
+    	editedObjectsAsyncIter<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
+        		pageSize?: number
+        	}): AsyncIterableIterator<ObjectIdentifiers<Q>>;
+    	// @beta
+    EXPERIMENTAL_DO_NOT_USE_conflictingObjectsAsyncIter<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
+        		pageSize?: number
+        	}): AsyncIterableIterator<ObjectIdentifiers<Q>>;
+    	// @beta
+    EXPERIMENTAL_DO_NOT_USE_getConflictingObjects<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
+        		pageSize?: number
+        		pageToken?: string
+        	}): Promise<EXPERIMENTAL_DO_NOT_USE_ConflictingObjectsPage<Q>>;
+    	// @beta
+    EXPERIMENTAL_DO_NOT_USE_rebase(): Promise<void>;
+    	getEditedEntityTypes(): Promise<ScenarioEditedEntityTypes>;
+    	getEditedLinks<
+    		Q extends ObjectOrInterfaceDefinition,
+    		LINK_TYPE_API_NAME extends LinkTypeApiNamesFor<Q>
+    	>(sourceObjectType: Q, linkType: LINK_TYPE_API_NAME, options?: {
+        		pageSize?: number
+        		pageToken?: string
+        	}): Promise<EditedLinksPage<Q, LINK_TYPE_API_NAME>>;
+    	getEditedObjects<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
+        		pageSize?: number
+        		pageToken?: string
+        	}): Promise<EditedObjectsPage<Q>>;
+    	getScenarioReference(): string;
+}
+
+// @public
+export interface ScenarioEditedEntityTypes {
+    	// (undocumented)
+    linkTypes: EditedLinksForObjectType[];
+    	// (undocumented)
+    objectTypes: string[];
+}
+
 export { SingleLinkAccessor }
 
 export { ThreeDimensionalAggregation }
@@ -260,6 +357,9 @@ export { VersionBound }
 export { WhereClause }
 
 export { WireObjectSet }
+
+// @public
+export function withScenario(client: Client, scenarioRid: string): ScenarioClient;
 
 // (No @packageDocumentation comment for this package)
 

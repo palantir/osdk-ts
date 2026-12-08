@@ -405,6 +405,11 @@ export interface NumberInputFieldProps extends BaseFormFieldProps<number> {
    * Placeholder text shown when the input is empty.
    */
   placeholder?: string;
+
+  /**
+   * Called when focus leaves a descendant of the input and stepper container.
+   */
+  onBlur?: React.FocusEventHandler<HTMLDivElement>;
 }
 
 /**
@@ -648,6 +653,7 @@ export type FieldType =
   | "geoshape"
   | "geohash"
   | "scenarioReference"
+  | "timeSeriesReference"
   | { type: "object"; object: string }
   | { type: "objectSet"; objectSet: string }
   | { type: "interface"; interface: string }
@@ -722,6 +728,8 @@ export type ValidFormFieldForPropertyType<P extends FieldDescriptorType> =
                           | "geohash"
                           | "geoshape"
                           | "objectType"
+                          | "scenarioReference"
+                          | "timeSeriesReference"
                       ? "UNSUPPORTED"
                       : P extends
                             | "double"

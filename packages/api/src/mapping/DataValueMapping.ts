@@ -16,6 +16,7 @@
 
 import type { Attachment, AttachmentUpload } from "../object/Attachment.js";
 import type { Media, MediaReference, MediaUpload } from "../object/Media.js";
+import type { TimeSeriesReference } from "../timeseries/timeseries.js";
 
 /**
  * Map from the DataValue type to the typescript type that we return
@@ -51,6 +52,7 @@ export interface DataValueWireToClient {
   geohash: GeoJSON.Point;
   geoshape: GeoJSON.GeoJSON;
   scenarioReference: never;
+  timeSeriesReference: TimeSeriesReference;
 }
 
 /**
@@ -75,11 +77,12 @@ export interface DataValueClientToWire {
   set: Set<any>;
   mediaReference: MediaReference | MediaUpload | Media;
   /**
-   * Structurally typed as the object that exposes `getScenarioReference()` — matches the `EXPERIMENTAL_ScenarioClient`
-   * returned by `withScenario` / `createScenario` in `@osdk/client/unstable-do-not-use`. Defined inline to
+   * Structurally typed as the object that exposes `getScenarioReference()` — matches the `ScenarioClient`
+   * returned by `withScenario` / `createScenario` in `@osdk/client`. Defined inline to
    * avoid a circular dependency on `@osdk/client`.
    */
   scenarioReference: { getScenarioReference(): string };
+  timeSeriesReference: TimeSeriesReference;
   twoDimensionalAggregation: {
     key: AllowedBucketKeyTypes;
     value: AllowedBucketTypes;

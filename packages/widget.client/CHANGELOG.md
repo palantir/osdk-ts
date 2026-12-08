@@ -1,5 +1,113 @@
 # @osdk/widget.client
 
+## 3.100.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.100.0
+
+## 3.99.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.99.0
+
+## 3.98.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
+## 3.97.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
+## 3.96.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.96.0
+
+## 3.95.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.95.0
+
+## 3.94.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.94.0
+
+## 3.93.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.93.0
+
+## 3.92.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.92.0
+
+## 3.91.0
+
+### Patch Changes
+
+- Updated dependencies [ee09000]
+- Updated dependencies [3371bee]
+  - @osdk/widget.api@3.91.0
+
+## 3.90.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.90.0
+
+## 3.89.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.89.0
+
+## 3.88.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.88.0
+
+## 3.87.0
+
+### Minor Changes
+
+- 1fd9dc4: Forward host theme updates to widgets and expose the theme through the React provider.
+
+### Patch Changes
+
+- Updated dependencies [1fd9dc4]
+  - @osdk/widget.api@3.87.0
+
+## 3.86.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.86.0
+
+## 3.85.0
+
+### Minor Changes
+
+- a3e7101: Forward hotkeys from custom widget to host
+
+### Patch Changes
+
+- Updated dependencies [a3e7101]
+  - @osdk/widget.api@3.85.0
+
 ## 3.84.0
 
 ### Patch Changes

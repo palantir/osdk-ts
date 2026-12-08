@@ -29,11 +29,12 @@ import { OntologyMetadataResolver } from "./ontologyMetadataResolver.js";
 describe("Load Ontologies Metadata", () => {
   let ontologyMetadataResolver: OntologyMetadataResolver;
   let apiServer: SetupServerApi;
+  let fauxFoundry: LegacyFauxFoundry;
 
   beforeAll(async () => {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
 
-    ({ apiServer } = testSetup);
+    ({ apiServer, fauxFoundry } = testSetup);
     ontologyMetadataResolver = new OntologyMetadataResolver(
       await testSetup.auth(),
       testSetup.fauxFoundry.baseUrl,
@@ -336,6 +337,68 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.queryTypes)).toHaveLength(0);
   });
 
+  it("Fails on actions with unsupported return types", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsAttachment",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsAttachment",
+      status: "ACTIVE",
+      operations: [],
+      returnType: { type: "attachment" },
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsAttachment"],
+        },
+      );
+
+    if (ontologyDefinitions.isOk()) {
+      throw new Error();
+    }
+    expect(errorDetails(ontologyDefinitions.error)).toEqual([
+      {
+        message:
+          "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+        params: undefined,
+        unsafeParams: {
+          actionApiName: "returnsAttachment",
+          actionReturnType: "{\"type\":\"attachment\"}",
+        },
+      },
+    ]);
+  });
+
+  it("Loads actions without a return type", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsNothing",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsNothing",
+      status: "ACTIVE",
+      operations: [],
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsNothing"],
+        },
+      );
+
+    if (ontologyDefinitions.isErr()) {
+      console.error(ontologyDefinitions.error);
+      throw new Error();
+    }
+    const { actionTypes } = ontologyDefinitions.value.requestedMetadata;
+    expect(Object.keys(actionTypes)).toEqual(["returnsNothing"]);
+    expect(actionTypes.returnsNothing).not.toHaveProperty("returnType");
+  });
+
   it("Loads object, action, interface types without link types", async () => {
     const ontologyMetadataResolver = new OntologyMetadataResolver(
       "myAccessToken",
@@ -491,8 +554,8 @@ describe("Load Ontologies Metadata", () => {
       weatherAgentApiName,
       weatherAgentVersion,
       weatherAgentOtherVersion,
-      noArgsAgentApiName,
-      noArgsAgentVersion,
+      noArgumentsAgentApiName,
+      noArgumentsAgentVersion,
     } = stubData;
     const ontologyRid =
       "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
@@ -503,7 +566,7 @@ describe("Load Ontologies Metadata", () => {
         {
           agentApiNamesToLoad: [
             `${weatherAgentApiName}:${weatherAgentOtherVersion.version}`,
-            `${noArgsAgentApiName}:${noArgsAgentVersion.version}`,
+            `${noArgumentsAgentApiName}:${noArgumentsAgentVersion.version}`,
           ],
         },
       );
@@ -512,46 +575,17 @@ describe("Load Ontologies Metadata", () => {
       }
       expect(result.value.requestedMetadata.agents).toMatchInlineSnapshot(`
         {
-          "noArgsAgent": {
+          "noArgumentsAgent": {
             "agentStateType": {
-              "fields": [
-                {
-                  "dataType": {
-                    "type": "integer",
-                  },
-                  "name": "temperature",
-                },
-              ],
+              "fields": [],
               "type": "struct",
             },
-            "apiName": "noArgsAgent",
+            "apiName": "noArgumentsAgent",
             "argumentDefinitions": [],
-            "contextItemDefinitions": [
-              {
-                "contextItemType": "weather-result",
-                "dataType": {
-                  "type": "string",
-                },
-              },
-            ],
+            "contextItemDefinitions": [],
             "createdBy": "user",
             "createdTime": "2026-01-01T00:00:00Z",
-            "eventDefinitions": [
-              {
-                "eventType": "LookupWeather",
-                "payloadType": {
-                  "fields": [
-                    {
-                      "dataType": {
-                        "type": "string",
-                      },
-                      "name": "city",
-                    },
-                  ],
-                  "type": "struct",
-                },
-              },
-            ],
+            "eventDefinitions": [],
             "version": "1.2.3",
           },
           "weatherAgent": {
@@ -582,6 +616,15 @@ describe("Load Ontologies Metadata", () => {
                   "type": "string",
                 },
               },
+              {
+                "contextItemType": "temperature",
+                "dataType": {
+                  "type": "nullable",
+                  "wrappedType": {
+                    "type": "integer",
+                  },
+                },
+              },
             ],
             "createdBy": "user",
             "createdTime": "2026-01-01T00:00:00Z",
@@ -600,6 +643,15 @@ describe("Load Ontologies Metadata", () => {
                   "type": "struct",
                 },
               },
+              {
+                "eventType": "SetTemperature",
+                "payloadType": {
+                  "type": "nullable",
+                  "wrappedType": {
+                    "type": "double",
+                  },
+                },
+              },
             ],
             "version": "2.0.0",
           },
@@ -608,7 +660,7 @@ describe("Load Ontologies Metadata", () => {
       expect(result.value.agentVersionReferences).toEqual(
         new Map([
           [weatherAgentApiName, weatherAgentOtherVersion.version],
-          [noArgsAgentApiName, noArgsAgentVersion.version],
+          [noArgumentsAgentApiName, noArgumentsAgentVersion.version],
         ]),
       );
       expect(result.value.requestedMetadata.objectTypes).toEqual({});

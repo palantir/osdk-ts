@@ -14,11 +14,23 @@
  * limitations under the License.
  */
 
-export type { AgentDefinition, AgentSession } from "@osdk/api/unstable";
+export type {
+  AgentDefinition,
+  AgentParam,
+  AgentResult,
+  AgentContextItem,
+  AgentGetStateOptions,
+  AgentSessionState,
+  AgentSessionStatus,
+  AgentSendEventOptions,
+  AgentSession,
+} from "@osdk/api/unstable";
+
+export {
+  AgentGetStateTimeoutError,
+  AgentSendEventTimeoutError,
+} from "@osdk/api/unstable";
 
 export { createClientWithTransaction } from "../createClient.js";
 export { createClientFromWriteableClient } from "../createClientFromWriteableClient.js";
-
-export { createScenario } from "../scenarios/createScenario.js";
-export type { EXPERIMENTAL_ScenarioClient } from "../scenarios/ScenarioClient.js";
 export { withScenario } from "../scenarios/withScenario.js";

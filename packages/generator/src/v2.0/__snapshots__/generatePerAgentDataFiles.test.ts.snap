@@ -1,26 +1,174 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`generatePerAgentDataFiles > generates an agent with forInternalUse=false 1`] = `
+exports[`generatePerAgentDataFiles > escapes field names and discriminator strings 1`] = `
 {
-  "/foo/ontology/agents.ts": "export { weatherAgent } from './agents/weatherAgent.js';
+  "/foo/ontology/agents.ts": "export { escapingAgent } from './agents/escapingAgent.js';
 ",
-  "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound } from '@osdk/client';
-import type { AgentDefinition } from '@osdk/client/experimental';
+  "/foo/ontology/agents/escapingAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
 /** @beta */
-export interface weatherAgent extends AgentDefinition, VersionBound<$ExpectedClientVersion> {
+export namespace escapingAgent {
+  export interface Signatures {
+    experimental_createSession(args: escapingAgent.CreateSessionArguments): Promise<escapingAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<escapingAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: {
+      'escaped"argument': { 'escaped"key': 'escaped"value'; 'escaped"field': $AgentResult.PrimitiveType<'string'> };
+    };
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = { type: 'escaped"context'; data: ContextItems['escaped"context'] };
+
+  export interface ContextItems {
+    'escaped"context': $AgentResult.PrimitiveType<'string'>;
+  }
+
+  export type SendEventArguments = { readonly 'escaped"event': Events['escaped"event'] };
+
+  export interface Events {
+    readonly 'escaped"event': $AgentParam.PrimitiveType<'string'>;
+  }
+
+  export interface CreateSessionArguments {
+    readonly 'escaped"argument': {
+      readonly 'escaped"key': 'escaped"value';
+      readonly 'escaped"field': $AgentParam.PrimitiveType<'string'>;
+    };
+  }
+}
+
+/** @beta */
+export interface escapingAgent
+  extends $AgentDefinition<escapingAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'escapingAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {
+      'escaped"argument': {
+        discriminatorKey: 'escaped"key';
+        members: { 'escaped"value': { 'escaped"field': { nullable: false; type: 'string' } } };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+    };
+    events: { 'escaped"event': { nullable: false; type: 'string' } };
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: { 'escaped"context': { nullable: false; type: 'string' } };
+    signatures: escapingAgent.Signatures;
+  };
   type: 'agent';
-  apiName: 'com.example.weatherAgent';
+  apiName: 'escapingAgent';
   version: '1.2.3';
   osdkMetadata: typeof $osdkMetadata;
 }
 
 /** @beta */
-export const weatherAgent: weatherAgent = {
+export const escapingAgent: escapingAgent = {
   type: 'agent',
-  apiName: 'com.example.weatherAgent',
+  apiName: 'escapingAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates an agent with forInternalUse=false 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
   version: '1.2.3',
   osdkMetadata: $osdkMetadata,
 };
@@ -30,17 +178,565 @@ export const weatherAgent: weatherAgent = {
 
 exports[`generatePerAgentDataFiles > generates an agent with forInternalUse=true 1`] = `
 {
-  "/foo/ontology/agents.ts": "export { weatherAgent } from './agents/weatherAgent.js';
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
 ",
-  "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound } from '@osdk/api';
-import type { AgentDefinition } from '@osdk/api/unstable';
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/api/unstable';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
 /** @beta */
-export interface weatherAgent extends AgentDefinition, VersionBound<$ExpectedClientVersion> {
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: noArgumentsAgent.Signatures;
+  };
   type: 'agent';
-  apiName: 'com.example.weatherAgent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates definitions for objectArgumentsAgent 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { objectArgumentsAgent } from './agents/objectArgumentsAgent.js';
+",
+  "/foo/ontology/agents/objectArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/api/unstable';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+
+/** @beta */
+export namespace objectArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(
+      args: objectArgumentsAgent.CreateSessionArguments,
+    ): Promise<objectArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<objectArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: { employee: $AgentResult.ObjectType<Employee>; employees: $AgentResult.ObjectSetType<Employee> };
+    agentState: {
+      data: { employee: $AgentResult.ObjectType<Employee>; employees: $AgentResult.ObjectSetType<Employee> };
+    };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = { type: 'selection'; data: ContextItems['selection'] };
+
+  export interface ContextItems {
+    selection: { employee: $AgentResult.ObjectType<Employee>; employees: $AgentResult.ObjectSetType<Employee> };
+  }
+
+  export type SendEventArguments = { readonly SelectEmployees: Events['SelectEmployees'] };
+
+  export interface Events {
+    readonly SelectEmployees: $AgentParam.ObjectSetType<Employee>;
+  }
+
+  export interface CreateSessionArguments {
+    readonly employee: $AgentParam.ObjectType<Employee>;
+    readonly employees: $AgentParam.ObjectSetType<Employee>;
+  }
+}
+
+/** @beta */
+export interface objectArgumentsAgent
+  extends $AgentDefinition<objectArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'objectArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {
+      employee: {
+        nullable: false;
+        object: 'Employee';
+        ontologyApiName: 'default-ontology';
+        type: 'object';
+        __OsdkTargetType?: Employee;
+      };
+      employees: {
+        nullable: false;
+        objectSet: 'Employee';
+        ontologyApiName: 'default-ontology';
+        type: 'objectSet';
+        __OsdkTargetType?: Employee;
+      };
+    };
+    events: {
+      SelectEmployees: {
+        nullable: false;
+        objectSet: 'Employee';
+        ontologyApiName: 'default-ontology';
+        type: 'objectSet';
+        __OsdkTargetType?: Employee;
+      };
+    };
+    agentState: {
+      nullable: false;
+      struct: {
+        employee: {
+          nullable: false;
+          object: 'Employee';
+          ontologyApiName: 'default-ontology';
+          type: 'object';
+          __OsdkTargetType?: Employee;
+        };
+        employees: {
+          nullable: false;
+          objectSet: 'Employee';
+          ontologyApiName: 'default-ontology';
+          type: 'objectSet';
+          __OsdkTargetType?: Employee;
+        };
+      };
+      type: 'struct';
+    };
+    contextItems: {
+      selection: {
+        nullable: false;
+        struct: {
+          employee: {
+            nullable: false;
+            object: 'Employee';
+            ontologyApiName: 'default-ontology';
+            type: 'object';
+            __OsdkTargetType?: Employee;
+          };
+          employees: {
+            nullable: false;
+            objectSet: 'Employee';
+            ontologyApiName: 'default-ontology';
+            type: 'objectSet';
+            __OsdkTargetType?: Employee;
+          };
+        };
+        type: 'struct';
+      };
+    };
+    signatures: objectArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'objectArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const objectArgumentsAgent: objectArgumentsAgent = {
+  type: 'agent',
+  apiName: 'objectArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates definitions for optionalArgumentsAgent 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { optionalArgumentsAgent } from './agents/optionalArgumentsAgent.js';
+",
+  "/foo/ontology/agents/optionalArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/api/unstable';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+
+/** @beta */
+export namespace optionalArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(
+      args?: optionalArgumentsAgent.CreateSessionArguments,
+    ): Promise<optionalArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<optionalArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: { city?: $AgentResult.PrimitiveType<'string'> | null };
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export interface CreateSessionArguments {
+    readonly city?: $AgentParam.PrimitiveType<'string'> | null;
+  }
+}
+
+/** @beta */
+export interface optionalArgumentsAgent
+  extends $AgentDefinition<optionalArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'optionalArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: { city: { nullable: true; type: 'string' } };
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: optionalArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'optionalArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const optionalArgumentsAgent: optionalArgumentsAgent = {
+  type: 'agent',
+  apiName: 'optionalArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates definitions for structuredArgumentsAgent 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { structuredArgumentsAgent } from './agents/structuredArgumentsAgent.js';
+",
+  "/foo/ontology/agents/structuredArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/api/unstable';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+
+/** @beta */
+export namespace structuredArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(
+      args: structuredArgumentsAgent.CreateSessionArguments,
+    ): Promise<structuredArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<structuredArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: {
+      nested: {
+        count: $AgentResult.PrimitiveType<'integer'>;
+        date: $AgentResult.PrimitiveType<'date'>;
+        empty: Record<string, never>;
+        enabled: $AgentResult.PrimitiveType<'boolean'>;
+        float: $AgentResult.PrimitiveType<'float'>;
+        label: $AgentResult.PrimitiveType<'string'> | null;
+        long: $AgentResult.PrimitiveType<'long'>;
+        scores: Record<string, $AgentResult.PrimitiveType<'double'>>;
+        short: $AgentResult.PrimitiveType<'short'>;
+        tags: Array<$AgentResult.PrimitiveType<'string'>>;
+        timestamp: $AgentResult.PrimitiveType<'timestamp'>;
+      };
+      optionalText?: $AgentResult.PrimitiveType<'string'> | null;
+      requiredText: $AgentResult.PrimitiveType<'string'>;
+      selection:
+        | { kind: 'employee'; employee: $AgentResult.ObjectType<Employee> }
+        | { kind: 'employees'; employees: $AgentResult.ObjectSetType<Employee> };
+    };
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export interface CreateSessionArguments {
+    readonly nested: {
+      readonly count: $AgentParam.PrimitiveType<'integer'>;
+      readonly date: $AgentParam.PrimitiveType<'date'>;
+      readonly empty: Record<string, never>;
+      readonly enabled: $AgentParam.PrimitiveType<'boolean'>;
+      readonly float: $AgentParam.PrimitiveType<'float'>;
+      readonly label: $AgentParam.PrimitiveType<'string'> | null;
+      readonly long: $AgentParam.PrimitiveType<'long'>;
+      readonly scores: Readonly<Record<string, $AgentParam.PrimitiveType<'double'>>>;
+      readonly short: $AgentParam.PrimitiveType<'short'>;
+      readonly tags: ReadonlyArray<$AgentParam.PrimitiveType<'string'>>;
+      readonly timestamp: $AgentParam.PrimitiveType<'timestamp'>;
+    };
+    readonly optionalText?: $AgentParam.PrimitiveType<'string'> | null;
+    readonly requiredText: $AgentParam.PrimitiveType<'string'>;
+    readonly selection:
+      | { readonly kind: 'employee'; readonly employee: $AgentParam.ObjectType<Employee> }
+      | { readonly kind: 'employees'; readonly employees: $AgentParam.ObjectSetType<Employee> };
+  }
+}
+
+/** @beta */
+export interface structuredArgumentsAgent
+  extends $AgentDefinition<structuredArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'structuredArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {
+      nested: {
+        nullable: false;
+        struct: {
+          count: { nullable: false; type: 'integer' };
+          date: { nullable: false; type: 'date' };
+          empty: { nullable: false; struct: {}; type: 'struct' };
+          enabled: { nullable: false; type: 'boolean' };
+          float: { nullable: false; type: 'float' };
+          label: { nullable: true; type: 'string' };
+          long: { nullable: false; type: 'long' };
+          scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+          short: { nullable: false; type: 'short' };
+          tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+          timestamp: { nullable: false; type: 'timestamp' };
+        };
+        type: 'struct';
+      };
+      optionalText: { nullable: true; type: 'string' };
+      requiredText: { nullable: false; type: 'string' };
+      selection: {
+        discriminatorKey: 'kind';
+        members: {
+          employee: {
+            employee: {
+              nullable: false;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+          };
+          employees: {
+            employees: {
+              nullable: false;
+              objectSet: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Employee;
+            };
+          };
+        };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+    };
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: structuredArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'structuredArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const structuredArgumentsAgent: structuredArgumentsAgent = {
+  type: 'agent',
+  apiName: 'structuredArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates definitions for weatherAgent 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { weatherAgent } from './agents/weatherAgent.js';
+",
+  "/foo/ontology/agents/weatherAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/api';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/api/unstable';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+
+/** @beta */
+export namespace weatherAgent {
+  export interface Signatures {
+    experimental_createSession(args: weatherAgent.CreateSessionArguments): Promise<weatherAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<weatherAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: { city: $AgentResult.PrimitiveType<'string'> };
+    agentState: { data: { temperature: $AgentResult.PrimitiveType<'integer'> } };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem =
+    | { type: 'weather-result'; data: ContextItems['weather-result'] }
+    | { type: 'temperature'; data: ContextItems['temperature'] };
+
+  export interface ContextItems {
+    temperature: $AgentResult.PrimitiveType<'integer'> | null;
+    'weather-result': $AgentResult.PrimitiveType<'string'>;
+  }
+
+  export type SendEventArguments =
+    | { readonly LookupWeather: Events['LookupWeather']; readonly SetTemperature?: never }
+    | { readonly LookupWeather?: never; readonly SetTemperature: Events['SetTemperature'] };
+
+  export interface Events {
+    readonly LookupWeather: { readonly city: $AgentParam.PrimitiveType<'string'> };
+    readonly SetTemperature: $AgentParam.PrimitiveType<'double'> | null;
+  }
+
+  export interface CreateSessionArguments {
+    readonly city: $AgentParam.PrimitiveType<'string'>;
+  }
+}
+
+/** @beta */
+export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'weatherAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: { city: { nullable: false; type: 'string' } };
+    events: {
+      LookupWeather: { nullable: false; struct: { city: { nullable: false; type: 'string' } }; type: 'struct' };
+      SetTemperature: { nullable: true; type: 'double' };
+    };
+    agentState: { nullable: false; struct: { temperature: { nullable: false; type: 'integer' } }; type: 'struct' };
+    contextItems: {
+      temperature: { nullable: true; type: 'integer' };
+      'weather-result': { nullable: false; type: 'string' };
+    };
+    signatures: weatherAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'weatherAgent';
   version: '1.2.3';
   osdkMetadata: typeof $osdkMetadata;
 }
@@ -48,8 +744,1000 @@ export interface weatherAgent extends AgentDefinition, VersionBound<$ExpectedCli
 /** @beta */
 export const weatherAgent: weatherAgent = {
   type: 'agent',
-  apiName: 'com.example.weatherAgent',
+  apiName: 'weatherAgent',
   version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates nested arrays and object containers for agents 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+import type { Office } from '../objects/Office.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: {
+      nestedListField: Array<Array<$AgentResult.PrimitiveType<'string'>>>;
+      objectArray?: Array<$AgentResult.ObjectType<Employee> | null> | null;
+      objectRecord?: Record<string, $AgentResult.ObjectType<Employee> | null> | null;
+      objectSetArray?: Array<$AgentResult.ObjectSetType<Office> | null> | null;
+      objectSetRecord?: Record<string, $AgentResult.ObjectSetType<Office> | null> | null;
+    };
+    agentState: {
+      data: {
+        nestedListField: Array<Array<$AgentResult.PrimitiveType<'string'>>>;
+        objectArray: Array<$AgentResult.ObjectType<Employee> | null> | null;
+        objectRecord: Record<string, $AgentResult.ObjectType<Employee> | null> | null;
+        objectSetArray: Array<$AgentResult.ObjectSetType<Office> | null> | null;
+        objectSetRecord: Record<string, $AgentResult.ObjectSetType<Office> | null> | null;
+      };
+    };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = { type: 'result'; data: ContextItems['result'] };
+
+  export interface ContextItems {
+    result: {
+      nestedListField: Array<Array<$AgentResult.PrimitiveType<'string'>>>;
+      objectArray: Array<$AgentResult.ObjectType<Employee> | null> | null;
+      objectRecord: Record<string, $AgentResult.ObjectType<Employee> | null> | null;
+      objectSetArray: Array<$AgentResult.ObjectSetType<Office> | null> | null;
+      objectSetRecord: Record<string, $AgentResult.ObjectSetType<Office> | null> | null;
+    };
+  }
+
+  export type SendEventArguments = { readonly update: Events['update'] };
+
+  export interface Events {
+    readonly update: {
+      readonly nestedListField: ReadonlyArray<ReadonlyArray<$AgentParam.PrimitiveType<'string'>>>;
+      readonly objectArray: ReadonlyArray<$AgentParam.ObjectType<Employee> | null> | null;
+      readonly objectRecord: Readonly<Record<string, $AgentParam.ObjectType<Employee> | null>> | null;
+      readonly objectSetArray: ReadonlyArray<$AgentParam.ObjectSetType<Office> | null> | null;
+      readonly objectSetRecord: Readonly<Record<string, $AgentParam.ObjectSetType<Office> | null>> | null;
+    };
+  }
+
+  export interface CreateSessionArguments {
+    readonly nestedListField: ReadonlyArray<ReadonlyArray<$AgentParam.PrimitiveType<'string'>>>;
+    readonly objectArray?: ReadonlyArray<$AgentParam.ObjectType<Employee> | null> | null;
+    readonly objectRecord?: Readonly<Record<string, $AgentParam.ObjectType<Employee> | null>> | null;
+    readonly objectSetArray?: ReadonlyArray<$AgentParam.ObjectSetType<Office> | null> | null;
+    readonly objectSetRecord?: Readonly<Record<string, $AgentParam.ObjectSetType<Office> | null>> | null;
+  }
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {
+      nestedListField: {
+        array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+        nullable: false;
+        type: 'array';
+      };
+      objectArray: {
+        array: {
+          nullable: true;
+          object: 'Employee';
+          ontologyApiName: 'default-ontology';
+          type: 'object';
+          __OsdkTargetType?: Employee;
+        };
+        nullable: true;
+        type: 'array';
+      };
+      objectRecord: {
+        nullable: true;
+        type: 'record';
+        valueType: {
+          nullable: true;
+          object: 'Employee';
+          ontologyApiName: 'default-ontology';
+          type: 'object';
+          __OsdkTargetType?: Employee;
+        };
+      };
+      objectSetArray: {
+        array: {
+          nullable: true;
+          objectSet: 'Office';
+          ontologyApiName: 'default-ontology';
+          type: 'objectSet';
+          __OsdkTargetType?: Office;
+        };
+        nullable: true;
+        type: 'array';
+      };
+      objectSetRecord: {
+        nullable: true;
+        type: 'record';
+        valueType: {
+          nullable: true;
+          objectSet: 'Office';
+          ontologyApiName: 'default-ontology';
+          type: 'objectSet';
+          __OsdkTargetType?: Office;
+        };
+      };
+    };
+    events: {
+      update: {
+        nullable: false;
+        struct: {
+          nestedListField: {
+            array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+            nullable: false;
+            type: 'array';
+          };
+          objectArray: {
+            array: {
+              nullable: true;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+            nullable: true;
+            type: 'array';
+          };
+          objectRecord: {
+            nullable: true;
+            type: 'record';
+            valueType: {
+              nullable: true;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+          };
+          objectSetArray: {
+            array: {
+              nullable: true;
+              objectSet: 'Office';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Office;
+            };
+            nullable: true;
+            type: 'array';
+          };
+          objectSetRecord: {
+            nullable: true;
+            type: 'record';
+            valueType: {
+              nullable: true;
+              objectSet: 'Office';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Office;
+            };
+          };
+        };
+        type: 'struct';
+      };
+    };
+    agentState: {
+      nullable: false;
+      struct: {
+        nestedListField: {
+          array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+          nullable: false;
+          type: 'array';
+        };
+        objectArray: {
+          array: {
+            nullable: true;
+            object: 'Employee';
+            ontologyApiName: 'default-ontology';
+            type: 'object';
+            __OsdkTargetType?: Employee;
+          };
+          nullable: true;
+          type: 'array';
+        };
+        objectRecord: {
+          nullable: true;
+          type: 'record';
+          valueType: {
+            nullable: true;
+            object: 'Employee';
+            ontologyApiName: 'default-ontology';
+            type: 'object';
+            __OsdkTargetType?: Employee;
+          };
+        };
+        objectSetArray: {
+          array: {
+            nullable: true;
+            objectSet: 'Office';
+            ontologyApiName: 'default-ontology';
+            type: 'objectSet';
+            __OsdkTargetType?: Office;
+          };
+          nullable: true;
+          type: 'array';
+        };
+        objectSetRecord: {
+          nullable: true;
+          type: 'record';
+          valueType: {
+            nullable: true;
+            objectSet: 'Office';
+            ontologyApiName: 'default-ontology';
+            type: 'objectSet';
+            __OsdkTargetType?: Office;
+          };
+        };
+      };
+      type: 'struct';
+    };
+    contextItems: {
+      result: {
+        nullable: false;
+        struct: {
+          nestedListField: {
+            array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+            nullable: false;
+            type: 'array';
+          };
+          objectArray: {
+            array: {
+              nullable: true;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+            nullable: true;
+            type: 'array';
+          };
+          objectRecord: {
+            nullable: true;
+            type: 'record';
+            valueType: {
+              nullable: true;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+          };
+          objectSetArray: {
+            array: {
+              nullable: true;
+              objectSet: 'Office';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Office;
+            };
+            nullable: true;
+            type: 'array';
+          };
+          objectSetRecord: {
+            nullable: true;
+            type: 'record';
+            valueType: {
+              nullable: true;
+              objectSet: 'Office';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Office;
+            };
+          };
+        };
+        type: 'struct';
+      };
+    };
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates payload types and imports objects used by events 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments =
+    | {
+        readonly requiredText: Events['requiredText'];
+        readonly optionalText?: never;
+        readonly nested?: never;
+        readonly selection?: never;
+      }
+    | {
+        readonly requiredText?: never;
+        readonly optionalText: Events['optionalText'];
+        readonly nested?: never;
+        readonly selection?: never;
+      }
+    | {
+        readonly requiredText?: never;
+        readonly optionalText?: never;
+        readonly nested: Events['nested'];
+        readonly selection?: never;
+      }
+    | {
+        readonly requiredText?: never;
+        readonly optionalText?: never;
+        readonly nested?: never;
+        readonly selection: Events['selection'];
+      };
+
+  export interface Events {
+    readonly nested: {
+      readonly count: $AgentParam.PrimitiveType<'integer'>;
+      readonly date: $AgentParam.PrimitiveType<'date'>;
+      readonly empty: Record<string, never>;
+      readonly enabled: $AgentParam.PrimitiveType<'boolean'>;
+      readonly float: $AgentParam.PrimitiveType<'float'>;
+      readonly label: $AgentParam.PrimitiveType<'string'> | null;
+      readonly long: $AgentParam.PrimitiveType<'long'>;
+      readonly scores: Readonly<Record<string, $AgentParam.PrimitiveType<'double'>>>;
+      readonly short: $AgentParam.PrimitiveType<'short'>;
+      readonly tags: ReadonlyArray<$AgentParam.PrimitiveType<'string'>>;
+      readonly timestamp: $AgentParam.PrimitiveType<'timestamp'>;
+    };
+    readonly optionalText: $AgentParam.PrimitiveType<'string'> | null;
+    readonly requiredText: $AgentParam.PrimitiveType<'string'>;
+    readonly selection:
+      | { readonly kind: 'employee'; readonly employee: $AgentParam.ObjectType<Employee> }
+      | { readonly kind: 'employees'; readonly employees: $AgentParam.ObjectSetType<Employee> };
+  }
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {
+      nested: {
+        nullable: false;
+        struct: {
+          count: { nullable: false; type: 'integer' };
+          date: { nullable: false; type: 'date' };
+          empty: { nullable: false; struct: {}; type: 'struct' };
+          enabled: { nullable: false; type: 'boolean' };
+          float: { nullable: false; type: 'float' };
+          label: { nullable: true; type: 'string' };
+          long: { nullable: false; type: 'long' };
+          scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+          short: { nullable: false; type: 'short' };
+          tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+          timestamp: { nullable: false; type: 'timestamp' };
+        };
+        type: 'struct';
+      };
+      optionalText: { nullable: true; type: 'string' };
+      requiredText: { nullable: false; type: 'string' };
+      selection: {
+        discriminatorKey: 'kind';
+        members: {
+          employee: {
+            employee: {
+              nullable: false;
+              object: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'object';
+              __OsdkTargetType?: Employee;
+            };
+          };
+          employees: {
+            employees: {
+              nullable: false;
+              objectSet: 'Employee';
+              ontologyApiName: 'default-ontology';
+              type: 'objectSet';
+              __OsdkTargetType?: Employee;
+            };
+          };
+        };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+    };
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates result types and imports objects used by agent state 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: {
+      data: {
+        nested: {
+          count: $AgentResult.PrimitiveType<'integer'>;
+          date: $AgentResult.PrimitiveType<'date'>;
+          empty: Record<string, never>;
+          enabled: $AgentResult.PrimitiveType<'boolean'>;
+          float: $AgentResult.PrimitiveType<'float'>;
+          label: $AgentResult.PrimitiveType<'string'> | null;
+          long: $AgentResult.PrimitiveType<'long'>;
+          scores: Record<string, $AgentResult.PrimitiveType<'double'>>;
+          short: $AgentResult.PrimitiveType<'short'>;
+          tags: Array<$AgentResult.PrimitiveType<'string'>>;
+          timestamp: $AgentResult.PrimitiveType<'timestamp'>;
+        };
+        optionalText: $AgentResult.PrimitiveType<'string'> | null;
+        requiredText: $AgentResult.PrimitiveType<'string'>;
+        selection:
+          | { kind: 'employee'; employee: $AgentResult.ObjectType<Employee> }
+          | { kind: 'employees'; employees: $AgentResult.ObjectSetType<Employee> };
+      };
+    };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {};
+    agentState: {
+      nullable: false;
+      struct: {
+        nested: {
+          nullable: false;
+          struct: {
+            count: { nullable: false; type: 'integer' };
+            date: { nullable: false; type: 'date' };
+            empty: { nullable: false; struct: {}; type: 'struct' };
+            enabled: { nullable: false; type: 'boolean' };
+            float: { nullable: false; type: 'float' };
+            label: { nullable: true; type: 'string' };
+            long: { nullable: false; type: 'long' };
+            scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+            short: { nullable: false; type: 'short' };
+            tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+            timestamp: { nullable: false; type: 'timestamp' };
+          };
+          type: 'struct';
+        };
+        optionalText: { nullable: true; type: 'string' };
+        requiredText: { nullable: false; type: 'string' };
+        selection: {
+          discriminatorKey: 'kind';
+          members: {
+            employee: {
+              employee: {
+                nullable: false;
+                object: 'Employee';
+                ontologyApiName: 'default-ontology';
+                type: 'object';
+                __OsdkTargetType?: Employee;
+              };
+            };
+            employees: {
+              employees: {
+                nullable: false;
+                objectSet: 'Employee';
+                ontologyApiName: 'default-ontology';
+                type: 'objectSet';
+                __OsdkTargetType?: Employee;
+              };
+            };
+          };
+          nullable: false;
+          type: 'discriminatedUnion';
+        };
+      };
+      type: 'struct';
+    };
+    contextItems: {};
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates result types and imports objects used by context items 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+import type { Employee } from '../objects/Employee.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = { type: 'result'; data: ContextItems['result'] };
+
+  export interface ContextItems {
+    result: {
+      nested: {
+        count: $AgentResult.PrimitiveType<'integer'>;
+        date: $AgentResult.PrimitiveType<'date'>;
+        empty: Record<string, never>;
+        enabled: $AgentResult.PrimitiveType<'boolean'>;
+        float: $AgentResult.PrimitiveType<'float'>;
+        label: $AgentResult.PrimitiveType<'string'> | null;
+        long: $AgentResult.PrimitiveType<'long'>;
+        scores: Record<string, $AgentResult.PrimitiveType<'double'>>;
+        short: $AgentResult.PrimitiveType<'short'>;
+        tags: Array<$AgentResult.PrimitiveType<'string'>>;
+        timestamp: $AgentResult.PrimitiveType<'timestamp'>;
+      };
+      optionalText: $AgentResult.PrimitiveType<'string'> | null;
+      requiredText: $AgentResult.PrimitiveType<'string'>;
+      selection:
+        | { kind: 'employee'; employee: $AgentResult.ObjectType<Employee> }
+        | { kind: 'employees'; employees: $AgentResult.ObjectSetType<Employee> };
+    };
+  }
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {
+      result: {
+        nullable: false;
+        struct: {
+          nested: {
+            nullable: false;
+            struct: {
+              count: { nullable: false; type: 'integer' };
+              date: { nullable: false; type: 'date' };
+              empty: { nullable: false; struct: {}; type: 'struct' };
+              enabled: { nullable: false; type: 'boolean' };
+              float: { nullable: false; type: 'float' };
+              label: { nullable: true; type: 'string' };
+              long: { nullable: false; type: 'long' };
+              scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+              short: { nullable: false; type: 'short' };
+              tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+              timestamp: { nullable: false; type: 'timestamp' };
+            };
+            type: 'struct';
+          };
+          optionalText: { nullable: true; type: 'string' };
+          requiredText: { nullable: false; type: 'string' };
+          selection: {
+            discriminatorKey: 'kind';
+            members: {
+              employee: {
+                employee: {
+                  nullable: false;
+                  object: 'Employee';
+                  ontologyApiName: 'default-ontology';
+                  type: 'object';
+                  __OsdkTargetType?: Employee;
+                };
+              };
+              employees: {
+                employees: {
+                  nullable: false;
+                  objectSet: 'Employee';
+                  ontologyApiName: 'default-ontology';
+                  type: 'objectSet';
+                  __OsdkTargetType?: Employee;
+                };
+              };
+            };
+            nullable: false;
+            type: 'discriminatedUnion';
+          };
+        };
+        type: 'struct';
+      };
+    };
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > generates special schema keys 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
+import { $osdkMetadata } from '../../OntologyMetadata.js';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: {
+      __proto__: { kind: '__proto__'; __proto__: $AgentResult.PrimitiveType<'string'> };
+      constructor: { kind: 'constructor'; constructor: $AgentResult.PrimitiveType<'string'> };
+      toString: { kind: 'toString'; toString: $AgentResult.PrimitiveType<'string'> };
+    };
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = { type: 'constructor'; data: ContextItems['constructor'] };
+
+  export interface ContextItems {
+    constructor: $AgentResult.PrimitiveType<'string'>;
+  }
+
+  export type SendEventArguments = { readonly __proto__: Events['__proto__'] };
+
+  export interface Events {
+    readonly __proto__: $AgentParam.PrimitiveType<'string'>;
+  }
+
+  export interface CreateSessionArguments {
+    readonly __proto__: { readonly kind: '__proto__'; readonly __proto__: $AgentParam.PrimitiveType<'string'> };
+    readonly constructor: { readonly kind: 'constructor'; readonly constructor: $AgentParam.PrimitiveType<'string'> };
+    readonly toString: { readonly kind: 'toString'; readonly toString: $AgentParam.PrimitiveType<'string'> };
+  }
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {
+      __proto__: {
+        discriminatorKey: 'kind';
+        members: { __proto__: { __proto__: { nullable: false; type: 'string' } } };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+      constructor: {
+        discriminatorKey: 'kind';
+        members: { constructor: { constructor: { nullable: false; type: 'string' } } };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+      toString: {
+        discriminatorKey: 'kind';
+        members: { toString: { toString: { nullable: false; type: 'string' } } };
+        nullable: false;
+        type: 'discriminatedUnion';
+      };
+    };
+    events: { __proto__: { nullable: false; type: 'string' } };
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: { constructor: { nullable: false; type: 'string' } };
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '1.2.3';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '1.2.3',
+  osdkMetadata: $osdkMetadata,
+};
+",
+}
+`;
+
+exports[`generatePerAgentDataFiles > preserves requested version references 1`] = `
+{
+  "/foo/ontology/agents.ts": "export { noArgumentsAgent } from './agents/noArgumentsAgent.js';
+",
+  "/foo/ontology/agents/noArgumentsAgent.ts": "import type { VersionBound as $VersionBound } from '@osdk/client';
+import type {
+  AgentDefinition as $AgentDefinition,
+  AgentParam as $AgentParam,
+  AgentResult as $AgentResult,
+  AgentSession as $AgentSession,
+  AgentSessionState as $AgentSessionState,
+  AgentGetStateOptions as $AgentGetStateOptions,
+  AgentSendEventOptions as $AgentSendEventOptions,
+} from '@osdk/client/experimental';
+import type { $ExpectedClientVersion } from '../../OntologyMetadata';
+import { $osdkMetadata } from '../../OntologyMetadata';
+
+/** @beta */
+export namespace noArgumentsAgent {
+  export interface Signatures {
+    experimental_createSession(args?: noArgumentsAgent.CreateSessionArguments): Promise<noArgumentsAgent.Session>;
+    experimental_getSession(sessionId: string): Promise<noArgumentsAgent.Session>;
+  }
+
+  export interface Session extends $AgentSession {
+    experimental_getState($options?: $AgentGetStateOptions): Promise<SessionState>;
+    experimental_sendEvent(event: SendEventArguments, $options?: $AgentSendEventOptions): Promise<void>;
+  }
+
+  export interface SessionState extends $AgentSessionState {
+    arguments: Record<string, never>;
+    agentState: { data: Record<string, never> };
+    contextItems: Record<string, ContextItem>;
+  }
+
+  export type ContextItem = never;
+
+  export type ContextItems = Record<never, never>;
+
+  export type SendEventArguments = never;
+
+  export type Events = Record<never, never>;
+
+  export type CreateSessionArguments = Record<string, never>;
+}
+
+/** @beta */
+export interface noArgumentsAgent
+  extends $AgentDefinition<noArgumentsAgent.Signatures>,
+    $VersionBound<$ExpectedClientVersion> {
+  __DefinitionMetadata?: {
+    apiName: 'noArgumentsAgent';
+    createdBy: 'user';
+    createdTime: '2026-01-01T00:00:00Z';
+    type: 'agent';
+    version: '1.2.3';
+    arguments: {};
+    events: {};
+    agentState: { nullable: false; struct: {}; type: 'struct' };
+    contextItems: {};
+    signatures: noArgumentsAgent.Signatures;
+  };
+  type: 'agent';
+  apiName: 'noArgumentsAgent';
+  version: '^1.0.0';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+/** @beta */
+export const noArgumentsAgent: noArgumentsAgent = {
+  type: 'agent',
+  apiName: 'noArgumentsAgent',
+  version: '^1.0.0',
   osdkMetadata: $osdkMetadata,
 };
 ",

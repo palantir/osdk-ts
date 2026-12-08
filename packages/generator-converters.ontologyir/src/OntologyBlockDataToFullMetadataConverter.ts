@@ -35,6 +35,10 @@ import type * as Ontologies from "@osdk/foundry.ontologies";
 
 import invariant from "tiny-invariant";
 import type { ApiName } from "./ApiName.js";
+import {
+  convertActionParameterValidation,
+  isActionParameterRequired,
+} from "./convertActionParameterValidation.js";
 import { convertValueType } from "./convertValueType.js";
 import { OntologyIrToFullMetadataConverter } from "./OntologyIrToFullMetadataConverter.js";
 
@@ -153,6 +157,7 @@ export class OntologyBlockDataToFullMetadataConverter {
       blockData,
       objectTypeLookup,
       interfaceTypeLookup,
+      valueTypes,
     );
 
     return {
@@ -161,7 +166,7 @@ export class OntologyBlockDataToFullMetadataConverter {
         ? { ...sharedPropertyTypes, ...importedTypes.sharedPropertyTypes }
         : sharedPropertyTypes,
       objectTypes,
-      queryTypes: {},
+      queryTypes: importedTypes?.queryTypes ?? {},
       actionTypes: importedTypes
         ? { ...actionTypes, ...importedTypes.actionTypes }
         : actionTypes,
@@ -337,6 +342,17 @@ export class OntologyBlockDataToFullMetadataConverter {
         };
       }
 
+      for (const property of Object.values(object.propertyTypes)) {
+        if (
+          property.sharedPropertyTypeApiName != null
+          && property.apiName != null
+          && properties[property.apiName] != null
+        ) {
+          sharedPropertyTypeMappings[property.sharedPropertyTypeApiName] =
+            property.apiName;
+        }
+      }
+
       const objectApiName = object.apiName!;
       result[objectApiName] = {
         objectType: objectTypeV2,
@@ -475,6 +491,7 @@ export class OntologyBlockDataToFullMetadataConverter {
     blockData: OntologyBlockDataV2,
     objectTypeLookup: BlockDataApiNameLookup | undefined,
     interfaceTypeLookup: BlockDataApiNameLookup | undefined,
+    valueTypes: Record<string, ValueTypeBlockData> = {},
   ): Record<ApiName, Ontologies.ActionTypeV2> {
     const result: Record<ApiName, Ontologies.ActionTypeV2> = {};
 
@@ -489,6 +506,7 @@ export class OntologyBlockDataToFullMetadataConverter {
           action,
           objectTypeLookup,
           interfaceTypeLookup,
+          valueTypes,
         ),
         operations: this.getOsdkActionOperationsFromBlockData(
           action,
@@ -646,6 +664,7 @@ export class OntologyBlockDataToFullMetadataConverter {
     action: ActionTypeBlockDataV2,
     objectTypeLookup: BlockDataApiNameLookup | undefined,
     interfaceTypeLookup: BlockDataApiNameLookup | undefined,
+    valueTypes: Record<string, ValueTypeBlockData> = {},
   ): Record<string, Ontologies.ActionParameterV2> {
     const result: Record<string, Ontologies.ActionParameterV2> = {};
 
@@ -684,9 +703,22 @@ export class OntologyBlockDataToFullMetadataConverter {
           };
           break;
         case "decimal":
-          throw new Error("Decimal type not supported");
+          dataType = {
+            type: "decimal",
+            precision: irParameter.type.decimal.precision ?? undefined,
+            scale: irParameter.type.decimal.scale ?? undefined,
+          };
+          break;
         case "decimalList":
-          throw new Error("Decimal list type not supported");
+          dataType = {
+            type: "array",
+            subType: {
+              type: "decimal",
+              precision: irParameter.type.decimalList.precision ?? undefined,
+              scale: irParameter.type.decimalList.scale ?? undefined,
+            },
+          };
+          break;
         case "double":
           dataType = { type: "double" };
           break;
@@ -714,10 +746,11 @@ export class OntologyBlockDataToFullMetadataConverter {
             subType: { type: "geoshape" },
           };
           break;
+        // OSDK has no geotime series action parameter type. The Ontology API
+        // omits these parameters too, so the action stays usable without them.
         case "geotimeSeriesReference":
-          throw new Error("Geotime series reference type not supported");
         case "geotimeSeriesReferenceList":
-          throw new Error("Geotime series reference list type not supported");
+          continue;
         case "integer":
           dataType = { type: "integer" };
           break;
@@ -855,7 +888,8 @@ export class OntologyBlockDataToFullMetadataConverter {
           break;
         }
         case "timeSeriesReference":
-          throw new Error("Time series reference type not supported");
+          dataType = { type: "timeSeriesReference" };
+          break;
         case "timestamp":
           dataType = { type: "timestamp" };
           break;
@@ -869,12 +903,19 @@ export class OntologyBlockDataToFullMetadataConverter {
           throw new Error("Unknown parameter type");
       }
 
+      const { validation } = action.actionType.actionTypeLogic.validation
+        .parameterValidations[paramKey].defaultValidation;
+      const convertedValidation = convertActionParameterValidation(
+        validation,
+        valueTypes,
+      );
       result[paramKey] = {
         displayName: irParameter.displayMetadata.displayName,
         description: irParameter.displayMetadata.description,
-        required: isBlockDataParameterRequired(action, paramKey),
+        required: isActionParameterRequired(validation.required),
         dataType,
         typeClasses: [],
+        ...(convertedValidation && { validation: convertedValidation }),
       };
     }
 
@@ -1273,15 +1314,6 @@ function getAllAncestorInterfaceTypes(
   return ancestors;
 }
 
-function isBlockDataParameterRequired(
-  action: ActionTypeBlockDataV2,
-  paramKey: string,
-): boolean {
-  return action.actionType.actionTypeLogic.validation
-    .parameterValidations[paramKey].defaultValidation.validation.required.type
-    === "required";
-}
-
 function getOsdkActionStructFieldsFromBlockData(
   action: ActionTypeBlockDataV2,
   paramKey: string,
@@ -1346,10 +1378,10 @@ function isBlockDataStructFieldRequired(
   paramKey: string,
   fieldApiName: string,
 ): boolean {
-  return action.actionType.actionTypeLogic.validation.parameterValidations[
-    paramKey
-  ]?.structFieldValidations[fieldApiName]?.defaultValidation.validation.required
-    .type === "required";
+  const required = action.actionType.actionTypeLogic.validation
+    .parameterValidations[paramKey]?.structFieldValidations[fieldApiName]
+    ?.defaultValidation.validation.required;
+  return required != null && isActionParameterRequired(required);
 }
 
 export interface BlockDataApiNameLookup {

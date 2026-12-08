@@ -236,11 +236,6 @@ describe(createEditBatch, () => {
         properties: { name: "My Very New Task Name" },
       },
       {
-        type: "updateObject",
-        obj: { $apiName: "Task", $primaryKey: 3 },
-        properties: {},
-      },
-      {
         type: "createObject",
         obj: Task,
         properties: { id: 0, name: "My Task Name" },
@@ -502,6 +497,33 @@ describe(createEditBatch, () => {
       $apiName: "Todo",
       $primaryKey: 0,
     }); // Using Task link
+  });
+
+  it("does not create an update edit when properties are empty", () => {
+    editBatch.update({ $apiName: "Task", $primaryKey: 3 }, {});
+    editBatch.update(taskInstance, {});
+    editBatch.update(fooInterfaceInstance, {});
+    editBatch.update(
+      {
+        $apiName: "FooInterface",
+        $objectType: "FooObjectType",
+        $primaryKey: 22,
+      },
+      {},
+    );
+
+    expect(editBatch.getEdits()).toEqual([]);
+
+    editBatch.update(taskInstance, { name: "My Task Name" });
+    editBatch.update(taskInstance, {});
+
+    expect(editBatch.getEdits()).toEqual([
+      {
+        type: "updateObject",
+        obj: taskInstance,
+        properties: { name: "My Task Name" },
+      },
+    ]);
   });
 
   it("prevents bad update edits", () => {

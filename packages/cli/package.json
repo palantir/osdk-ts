@@ -1,6 +1,6 @@
 {
   "name": "@osdk/cli",
-  "version": "0.112.0",
+  "version": "0.128.0",
   "description": "",
   "access": "public",
   "license": "Apache-2.0",
@@ -42,7 +42,7 @@
     "@osdk/shared.net.errors": "workspace:*",
     "@osdk/shared.net.fetch": "workspace:*",
     "@osdk/widget.api": "workspace:*",
-    "ajv": "8.13.0",
+    "ajv": "8.18.0",
     "archiver": "7.0.1",
     "consola": "3.4.2",
     "execa": "9.6.0",

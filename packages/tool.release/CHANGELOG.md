@@ -1,5 +1,11 @@
 # @osdk/tool.release
 
+## 0.19.0
+
+### Minor Changes
+
+- 599ca85: Add a `--dry-run` flag to `ciPublish` that packs every publishable package without publishing.
+
 ## 0.18.0
 
 ### Minor Changes

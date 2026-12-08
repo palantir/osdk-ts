@@ -1,5 +1,247 @@
 # @osdk/client
 
+## 2.100.0
+
+### Minor Changes
+
+- 6cdc4aa: Add support for fetching agent metadata with client.fetchMetadata.
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/shared.test@2.68.0
+  - @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+- @osdk/client.unstable@2.99.0
+- @osdk/generator-converters@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- 7123173: `applyAction` returns the value produced by a function-backed action as `{ returnValue }` (merged with edits when `$returnEdits` is set), and `ObservableClient.applyAction` types the `returnValue` of a single action. Return values are converted the same way as query results.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/shared.test@2.67.0
+  - @osdk/client.unstable@2.98.0
+
+## 2.97.0
+
+### Minor Changes
+
+- 07d9262: Require ws 8.23.0 or newer to fix CVE-2026-140009.
+- dbdad58: Restore the `withScenario` export from `@osdk/client/experimental` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/client.unstable@2.97.0
+- @osdk/generator-converters@2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 696bac6: Reuse the in-flight request when an observable query is refreshed from its loading callback.
+- 730df0d: Fire `onSuccessfulSubscription` only on the initial subscribe response, not on every heartbeat response, and ignore responses for subscriptions cancelled before the response arrived
+- 0bfdfd7: Share consistency keys across handles for the same agent session within a client, so a state read through one handle uses the key returned by a read or event sent through another.
+- 8ae7abf: Move scenario APIs to `@osdk/client`, rename `EXPERIMENTAL_ScenarioClient` to `ScenarioClient`, and rename `getEditedEntities`, `editedEntitiesAsyncIter`, and `EditedEntitiesPage` to `getEditedObjects`, `editedObjectsAsyncIter`, and `EditedObjectsPage`. Keep rebase, conflict methods, and the conflict page type in beta with an `EXPERIMENTAL_DO_NOT_USE_` prefix. Remove `getEditedLinkTypes`; use the `linkTypes` field from `getEditedEntityTypes()` instead.
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/shared.test@2.66.0
+
+## 2.95.0
+
+### Minor Changes
+
+- 9a1c66b: Omit unresolved and deleted objects from observable lists before emitting them.
+- 7a3917d: Allow OsdkProvider's client prop to accept an existing ObservableClient so React and non-React consumers can share a cache. Allow creation options only with a plain client. Add ObservableClient.getClient() to access the store's underlying client and registerUserAgent() to preserve request attribution.
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+- Updated dependencies [a5bdff2]
+  - @osdk/client.unstable@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/generator-converters@2.95.0
+  - @osdk/shared.test@2.65.0
+
+## 2.94.0
+
+### Minor Changes
+
+- 4ebde4f: Hydrate interface object sets, interfaces, and arrays nested in query struct responses.
+
+### Patch Changes
+
+- @osdk/api@2.94.0
+- @osdk/client.unstable@2.94.0
+- @osdk/generator-converters@2.94.0
+
+## 2.93.0
+
+### Minor Changes
+
+- 4ca8bbe: Allow casting interface instances with non-local property implementations back to their object type unless a selected property has a reduced implementation, or a struct implementation loaded without `$includeAllBaseObjectProperties: true`.
+- f5e52d1: Reject interface to object type `$as` casts when struct-backed properties were loaded with `$select`, since the server ignores `$includeAllBaseObjectProperties` for selected loads and returns partial structs
+
+### Patch Changes
+
+- @osdk/api@2.93.0
+- @osdk/client.unstable@2.93.0
+- @osdk/generator-converters@2.93.0
+
+## 2.92.0
+
+### Patch Changes
+
+- Updated dependencies [749af7f]
+  - @osdk/api@2.92.0
+  - @osdk/client.unstable@2.92.0
+  - @osdk/generator-converters@2.92.0
+  - @osdk/shared.test@2.64.0
+
+## 2.91.0
+
+### Minor Changes
+
+- 5fade0a: Keep observable lists loading until their requested derived-property cache entries are available, so a plain query cannot cause useOsdkObjects to return undefined entries or finish loading before the RDP response arrives.
+- a37fdfc: Batch cached object refreshes with the same runtime-derived properties when invalidating an object type, reducing per-object requests.
+- 5d80e0f: Follow all pages and resolve batched objects as each page arrives, including RDP and interface object loads.
+- 0bcfdc9: Fix observed object sets with intersect, subtract, or union options using only their where clause for cache updates. These sets now refresh from the server when related objects change in the cache, preserving the complete set operation.
+- f1a74a8: Apply linked-object filters and expose automatic pagination through useLinks.
+
+  Preserve filters on nested operands in shape link set operations.
+
+- 2e21fee: Remove the unused collection update path and use the sorting strategy directly in list updates.
+- a37fdfc: Reuse matching list refreshes during object type and full-cache invalidation. Wait briefly for list members, including pages being refilled, and batch remaining object loads when rows are absent or the list refresh fails or takes too long.
+
+### Patch Changes
+
+- @osdk/api@2.91.0
+- @osdk/client.unstable@2.91.0
+- @osdk/generator-converters@2.91.0
+- @osdk/shared.test@2.63.0
+
+## 2.90.0
+
+### Minor Changes
+
+- b8cfd7c: Add static typing for agent session state returned by `experimental_getState`.
+
+### Patch Changes
+
+- Updated dependencies [b8cfd7c]
+  - @osdk/api@2.90.0
+  - @osdk/generator-converters@2.90.0
+  - @osdk/shared.test@2.62.0
+  - @osdk/client.unstable@2.90.0
+
+## 2.89.0
+
+### Minor Changes
+
+- 62ebddd: Add typed event names and payloads to agent sessions.
+
+### Patch Changes
+
+- @osdk/api@2.89.0
+- @osdk/client.unstable@2.89.0
+- @osdk/generator-converters@2.89.0
+- @osdk/shared.test@2.61.0
+
+## 2.88.0
+
+### Minor Changes
+
+- 358fbfa: Add experimental support for looking up agent sessions by ID.
+- 1d0b110: Convert objects and object sets in agent session state to OSDK object identifiers and object sets.
+- eb1fc8f: Add experimental support for reading agent session state.
+- e1ca298: Preserve PalantirApiError type and metadata when re-throwing agent conversion errors.
+
+### Patch Changes
+
+- Updated dependencies [eb1fc8f]
+  - @osdk/api@2.88.0
+  - @osdk/generator-converters@2.88.0
+  - @osdk/shared.test@2.60.0
+  - @osdk/client.unstable@2.88.0
+
+## 2.87.0
+
+### Minor Changes
+
+- 093d27c: Add experimental support for sending events to agent sessions.
+- ff00439: Adding support for phonetic search
+- 3c3014d: Read sizeBytes from sizeBytesLong so basic and full media metadata report sizes above 2 GiB.
+- e674a83: Share local list membership and row updates between list and object-set queries. Revalidate uncertain additions so queries do not remain loading.
+- 8300415: Add generated argument types for agent session creation.
+- 9c93e57: Export getClientBranch from @osdk/client/internal. Inherit the OSDK client's global branch in WorkshopModule and support an explicit branchRid in BaseWorkshopModule, including navigation back to main.
+
+### Patch Changes
+
+- Updated dependencies [093d27c]
+- Updated dependencies [ff00439]
+- Updated dependencies [8300415]
+  - @osdk/api@2.87.0
+  - @osdk/generator-converters@2.87.0
+  - @osdk/shared.test@2.59.0
+  - @osdk/client.unstable@2.87.0
+
+## 2.86.0
+
+### Minor Changes
+
+- af66ef0: Load ontology-defined derived properties by default when fetching all base object properties from an interface, while preserving an explicit opt-out.
+- f7333d4: Add support for rebase to scenario clients, support `geoshape` query types, and update `@osdk/foundry.ontologies` to 2.86.0.
+
+### Patch Changes
+
+- Updated dependencies [6b9b2c0]
+- Updated dependencies [f7333d4]
+  - @osdk/client.unstable@2.86.0
+  - @osdk/api@2.86.0
+  - @osdk/generator-converters@2.86.0
+  - @osdk/shared.test@2.58.0
+
+## 2.85.0
+
+### Minor Changes
+
+- 396ffce: Refetch observable lists and object sets when their websocket subscription reports it is out of date
+- a0c6e14: New TimeSeriesReference action parameter
+
+### Patch Changes
+
+- Updated dependencies [646d01d]
+- Updated dependencies [a0c6e14]
+  - @osdk/client.unstable@2.85.0
+  - @osdk/generator-converters@2.85.0
+  - @osdk/api@2.85.0
+  - @osdk/shared.test@2.57.0
+
 ## 2.84.0
 
 ### Patch Changes

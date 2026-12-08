@@ -392,6 +392,12 @@ export interface AdditionalOutputShapeResult {
   shape: OutputShape;
 }
 /**
+ * Migration instruction to make an action type constraint of an interface type required.
+ */
+export interface AddRequiredInterfaceActionTypeConstraintMigration {
+  actionTypeConstraint: InterfaceActionTypeConstraintReference;
+}
+/**
  * Migration instruction to add a required property to an interface type.
  */
 export interface AddRequiredInterfacePropertyMigration {
@@ -1241,6 +1247,16 @@ export interface BaseParameterConstraintType_anyStructList {
   type: "anyStructList";
   anyStructList: AnyStructListType;
 }
+
+export interface BaseParameterConstraintType_implementingObjectReference {
+  type: "implementingObjectReference";
+  implementingObjectReference: ImplementingObjectReferenceType;
+}
+
+export interface BaseParameterConstraintType_implementingObjectReferenceList {
+  type: "implementingObjectReferenceList";
+  implementingObjectReferenceList: ImplementingObjectReferenceListType;
+}
 /**
  * All possible types for parameter constraints on InterfaceActionTypeConstraints.
  * Mirrors com.palantir.ontology.metadata.api.types.BaseParameterConstraintType from the
@@ -1299,7 +1315,9 @@ export type BaseParameterConstraintType =
   | BaseParameterConstraintType_anyInterfaceReferenceList
   | BaseParameterConstraintType_anyInterfaceObjectSetRid
   | BaseParameterConstraintType_anyStruct
-  | BaseParameterConstraintType_anyStructList;
+  | BaseParameterConstraintType_anyStructList
+  | BaseParameterConstraintType_implementingObjectReference
+  | BaseParameterConstraintType_implementingObjectReferenceList;
 
 export interface BaseParameterType_boolean {
   type: "boolean";
@@ -10095,6 +10113,16 @@ export type ImageryDecodeFormat =
 export interface ImagerySchema {
   format: ImageryDecodeFormat;
 }
+
+/**
+ * A parameter constraint type requiring a list of references to implementing object types.
+ */
+export interface ImplementingObjectReferenceListType {}
+/**
+ * A parameter constraint type requiring a reference to an implementing object type.
+ */
+export interface ImplementingObjectReferenceType {}
+
 export interface ImportBlockSetResponse {
   blockSetId: BlockSetId;
   blockSetVersionId: BlockSetVersionId;
@@ -11344,6 +11372,11 @@ export interface InputShape_ontologyDatasourceRetention {
   ontologyDatasourceRetention: OntologyDatasourceRetentionShape;
 }
 
+export interface InputShape_ontologySchemaMigrationInputs {
+  type: "ontologySchemaMigrationInputs";
+  ontologySchemaMigrationInputs: OntologySchemaMigrationInputsShape;
+}
+
 export interface InputShape_ontologySdk {
   type: "ontologySdk";
   ontologySdk: OntologySdkShape;
@@ -11587,6 +11620,7 @@ export type InputShape =
   | InputShape_objectViewTab
   | InputShape_ontologyDatasource
   | InputShape_ontologyDatasourceRetention
+  | InputShape_ontologySchemaMigrationInputs
   | InputShape_ontologySdk
   | InputShape_overrideOntologyEntityApiNames
   | InputShape_parameter
@@ -13395,6 +13429,7 @@ export interface InterfaceParameterConstraintRidIdentifier {
 export interface InterfaceParameterConstraintShape {
   about: LocalizedTitleAndDescription;
   actionTypeConstraint: InterfaceActionTypeConstraintReference;
+  isRequiredParameterOnConcreteAction?: boolean | null | undefined;
   requireImplementation: boolean;
   type: BaseParameterConstraintType;
 }
@@ -13497,15 +13532,60 @@ export interface InterfaceTypeReferenceUnresolvable {
   expected: InterfaceTypeReference;
 }
 export type InterfaceTypeRid = string;
+/**
+ * Migration instruction to replace an interface type with another interface type.
+ */
+export interface ReplaceInterfaceMigration {
+  replacement: InterfaceTypeReplacement;
+}
 export interface InterfaceTypeSchemaMigrationInstruction_addRequiredProperty {
   type: "addRequiredProperty";
   addRequiredProperty: AddRequiredInterfacePropertyMigration;
+}
+
+export interface InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint {
+  type: "addRequiredActionTypeConstraint";
+  addRequiredActionTypeConstraint: AddRequiredInterfaceActionTypeConstraintMigration;
+}
+
+export interface InterfaceTypeSchemaMigrationInstruction_replace {
+  type: "replace";
+  replace: ReplaceInterfaceMigration;
 }
 /**
  * A single migration instruction within an interface type schema transition.
  */
 export type InterfaceTypeSchemaMigrationInstruction =
-  InterfaceTypeSchemaMigrationInstruction_addRequiredProperty;
+  | InterfaceTypeSchemaMigrationInstruction_addRequiredProperty
+  | InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint
+  | InterfaceTypeSchemaMigrationInstruction_replace;
+
+export interface InterfaceActionTypeConstraintReplacement {
+  actionTypeConstraint: InterfaceActionTypeConstraintReference;
+  parameterMappings: Record<
+    InterfaceParameterConstraintReference,
+    InterfaceParameterConstraintReference
+  >;
+}
+export interface InterfaceTypeReplacement {
+  actionTypeConstraintMappings: Record<
+    InterfaceActionTypeConstraintReference,
+    InterfaceActionTypeConstraintReplacement
+  >;
+  interfaceType: InterfaceTypeReference;
+  linkTypeConstraintMappings: Record<
+    InterfaceLinkTypeReference,
+    InterfaceLinkTypeReference
+  >;
+  propertyMappings: Record<
+    InterfacePropertyTypeReference,
+    InterfacePropertyTypeReplacement
+  >;
+}
+export interface InterfacePropertyTypeReplacement {
+  interfaceProperty: InterfacePropertyTypeReference;
+  structFieldMappings: Record<ObjectTypeFieldApiName, ObjectTypeFieldApiName>;
+}
 
 export type InterfaceTypeSchemaTransitionId = string;
 
@@ -14720,6 +14800,11 @@ export interface MarkingSizeConstraintsNotSatisfied {
   maxNumberInclusive: number;
   minNumberInclusive: number;
 }
+/**
+ * A reference to a MarkingsShape within the same block, used when another input shape sources part of its
+ * value from a marking input.
+ */
+export type MarkingsReference = BlockInternalId;
 export interface MarkingsShape {
   about: LocalizedTitleAndDescription;
   affectedShapes: Array<BlockInternalId>;
@@ -15934,7 +16019,53 @@ export type OntologyProjectAssociation =
   | OntologyProjectAssociation_useProject
   | OntologyProjectAssociation_useOntologyPackage;
 
+export interface OntologyPropertyValueSource_literal {
+  type: "literal";
+  literal: Void;
+}
+
+export interface OntologyPropertyValueSource_markings {
+  type: "markings";
+  markings: MarkingsReference;
+}
+/**
+ * Where the resolved value will come from.
+ */
+export type OntologyPropertyValueSource =
+  | OntologyPropertyValueSource_literal
+  | OntologyPropertyValueSource_markings;
+
 export type OntologyRid = string;
+export interface OntologySchemaMigration_setPropertyValueIfUnset {
+  type: "setPropertyValueIfUnset";
+  setPropertyValueIfUnset: OntologySetPropertyValueIfUnsetSchemaMigration;
+}
+export type OntologySchemaMigration =
+  OntologySchemaMigration_setPropertyValueIfUnset;
+
+export interface OntologySchemaMigrationCandidate {
+  about: LocalizedTitleAndDescription;
+  migration: OntologySchemaMigration;
+}
+/**
+ * Stable, cross-stack identifier for a potentially-inferrable migration.
+ */
+export type OntologySchemaMigrationCandidateId = string;
+
+/**
+ * Per-(OT, property, migration) inputs OMS may require at installation time when schema changes infer migrations
+ * whose execution varies by stack (e.g. setting a default value for a newly-introduced non-nullable property).
+ *
+ * OMS contributes this shape at packaging time for any potentially-inferrable migration; whether individual
+ * candidates must be resolved is determined at install time by schema migration inference.
+ */
+export interface OntologySchemaMigrationInputsShape {
+  about: LocalizedTitleAndDescription;
+  candidates: Record<
+    OntologySchemaMigrationCandidateId,
+    OntologySchemaMigrationCandidate
+  >;
+}
 export interface OntologySdkCreateBlockRequest {
   ontologySdkRid: string;
   ontologySdkVersion?: string | null | undefined;
@@ -15966,6 +16097,10 @@ export interface OntologySdkV2EntityIdentifier {
   repositoryRid: ArtifactsRepositoryRid;
 }
 export type OntologySdkVersion = string;
+export interface OntologySetPropertyValueIfUnsetSchemaMigration {
+  property: ObjectTypePropertyReference;
+  valueSource: OntologyPropertyValueSource;
+}
 export type OntologyVersion = string;
 export interface OpusFormat {}
 /**

@@ -25,7 +25,7 @@ import {
 import React, { useCallback, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { FormContentItem } from "../ActionFormApi.js";
+import type { FormContentItem, FormErrorEntry } from "../ActionFormApi.js";
 import { BaseForm } from "../BaseForm.js";
 import type { RendererFieldDefinition } from "../FormFieldApi.js";
 
@@ -227,7 +227,76 @@ describe("BaseForm", () => {
     });
   });
 
-  // TODO: expand this test to cover all field types
+  describe("number field", () => {
+    it.each([
+      { fieldType: "integer", expected: -3 },
+      { fieldType: "long", expected: -3 },
+      { fieldType: "double", expected: -3.7 },
+      { fieldType: undefined, expected: -3.7 },
+    ] as const)(
+      "$fieldType: keeps decimals while editing, then submits $expected after blur",
+      async ({ fieldType, expected }) => {
+        const onSubmit = vi.fn();
+        render(
+          <BaseForm
+            formContent={[
+              field({
+                fieldKey: "count",
+                fieldComponent: "NUMBER_INPUT",
+                fieldType,
+                label: "count",
+                fieldComponentProps: {},
+              }),
+            ]}
+            onSubmit={onSubmit}
+          />,
+        );
+        const input = screen.getByRole("textbox", {
+          name: "count",
+        }) as HTMLInputElement;
+
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: "-3.7" } });
+        expect(input.value).toBe("-3.7");
+        fireEvent.blur(input);
+        expect(input.value).toBe(String(expected));
+
+        fireEvent.click(screen.getByRole("button", { name: /submit/iu }));
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith({ count: expected }),
+        );
+      },
+    );
+
+    it("preserves fractions when focus moves from the input to its stepper", () => {
+      const onFieldValueChange = vi.fn();
+      render(
+        <BaseForm
+          formContent={[
+            field({
+              fieldKey: "count",
+              fieldComponent: "NUMBER_INPUT",
+              fieldType: "integer",
+              label: "count",
+              fieldComponentProps: {},
+            }),
+          ]}
+          onFieldValueChange={onFieldValueChange}
+          onSubmit={vi.fn()}
+        />,
+      );
+      const input = screen.getByRole("textbox", { name: "count" });
+      const increment = screen.getByRole("button", { name: "Increment" });
+
+      fireEvent.change(input, { target: { value: "3.7" } });
+      fireEvent.blur(input, { relatedTarget: increment });
+      expect(onFieldValueChange).toHaveBeenCalledTimes(1);
+      expect(onFieldValueChange).toHaveBeenLastCalledWith("count", 3.7);
+      fireEvent.blur(increment);
+      expect(onFieldValueChange).toHaveBeenLastCalledWith("count", 3);
+    });
+  });
+
   describe("dropdown field", () => {
     it("renders dropdown from formContent", () => {
       render(
@@ -838,6 +907,69 @@ describe("BaseForm", () => {
         expect(onSubmit).toHaveBeenCalledWith(
           expect.objectContaining({ name: "Alice" }),
         );
+      });
+    });
+  });
+
+  describe("validationErrors", () => {
+    it("shows error count for validation errors without labels", async () => {
+      const validationErrors: FormErrorEntry[] = [
+        { message: "Employee must belong to a team" },
+        { message: "Department must match manager" },
+      ];
+
+      render(
+        <BaseForm
+          formContent={[field(makeDef("name"))]}
+          onSubmit={vi.fn()}
+          validationErrors={validationErrors}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /submit/iu }));
+
+      await waitFor(() => {
+        expect(screen.getByText("2 issues")).toBeDefined();
+      });
+    });
+
+    it("merges field errors with validation errors in the count", async () => {
+      const validationErrors: FormErrorEntry[] = [
+        { message: "Submission criteria not met" },
+      ];
+
+      render(
+        <BaseForm
+          formContent={[field(makeDef("name", { isRequired: true }))]}
+          onSubmit={vi.fn()}
+          validationErrors={validationErrors}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /submit/iu }));
+
+      await waitFor(() => {
+        expect(screen.getByText("2 issues")).toBeDefined();
+      });
+    });
+
+    it("shows error count for validation errors with labels", async () => {
+      const validationErrors: FormErrorEntry[] = [
+        { label: "Server", message: "Internal check failed" },
+      ];
+
+      render(
+        <BaseForm
+          formContent={[field(makeDef("name"))]}
+          onSubmit={vi.fn()}
+          validationErrors={validationErrors}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /submit/iu }));
+
+      await waitFor(() => {
+        expect(screen.getByText("1 issue")).toBeDefined();
       });
     });
   });

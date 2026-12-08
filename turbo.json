@@ -269,7 +269,7 @@
     "test": {
       "outputLogs": "new-only",
       "env": ["FORCE_COLOR", "CI"],
-      "dependsOn": ["^transpileEsm"],
+      "dependsOn": ["^transpileEsm", "transpileEsm"],
       "outputs": ["reports/**"]
     },
 
@@ -317,7 +317,5 @@
         "check-gen-props"
       ]
     }
-  },
-
-  "globalDependencies": ["config/tsconfig.base.json"]
+  }
 }
