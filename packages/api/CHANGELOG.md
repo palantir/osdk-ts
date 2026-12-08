@@ -1,5 +1,19 @@
 # @osdk/api
 
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
+## 2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+
 ## 2.97.0
 
 ## 2.96.0

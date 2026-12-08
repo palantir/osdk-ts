@@ -53,7 +53,11 @@ import {
 
 export type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import { getShapes } from "../conversion/toMarketplace/shapeExtractors/IrShapeExtractor.js";
-import type { BlockShapes, ReadableId } from "../util/generateRid.js";
+import type {
+  BlockShapes,
+  ReadableId,
+  ShapeSpec,
+} from "../util/generateRid.js";
 import {
   OntologyRidGeneratorImpl,
   ReadableIdGenerator,
@@ -64,6 +68,8 @@ import type { OntologyIrV2 } from "./OntologyIrV2.js";
 export interface OntologyPackagingOptions {
   // EDGE packages datasource definitions for both cloud and edge. Defaults to CLOUD.
   targetEnvironment?: "CLOUD" | "EDGE";
+  // The imports file uses the schemaVersion 1 imports.json format.
+  isImportsV1?: boolean;
 }
 
 export interface OntologyV2Result {
@@ -72,6 +78,8 @@ export interface OntologyV2Result {
   shapes: BlockShapes;
   blockDataAddOn: BlockDataAddOn;
   importedInputPresets: Map<ReadableId, InputPreset>;
+  // Set when `isImportsV1` is enabled.
+  shapeSpec: ShapeSpec | undefined;
   backingDatasourceApiNames: string[];
   backingDatasourceLinkApiNames: string[];
   backingMediaSetNames: string[];
@@ -194,6 +202,7 @@ export async function defineOntologyV2(
     ridGenerator,
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
+    packagingOptions.isImportsV1,
   );
   for (const [key, value] of importedShapes.inputShapes) {
     shapes.inputShapes.set(key, value);
@@ -325,6 +334,7 @@ export async function defineOntologyV2(
 
   const readableIds = new Set([
     ...shapes.inputShapes.keys(),
+    ...(importedShapes.shapeSpec?.inputs.keys() ?? []),
     ...shapes.outputShapes.keys(),
   ]);
   const blockDataAddOn: BlockDataAddOn = {
@@ -352,6 +362,7 @@ export async function defineOntologyV2(
       ...importedShapes.inputPresets,
       ...(shapes.inputPresets ?? []),
     ]),
+    shapeSpec: importedShapes.shapeSpec,
     backingDatasourceApiNames,
     backingDatasourceLinkApiNames,
     backingMediaSetNames,

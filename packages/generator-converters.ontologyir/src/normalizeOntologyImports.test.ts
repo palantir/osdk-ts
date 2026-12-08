@@ -203,6 +203,57 @@ describe("normalizeOntologyImports", () => {
     expect(file).toEqual(original);
   });
 
+  it("drops cached links to object types that are not imported", () => {
+    function link(
+      target: string,
+    ): Ontologies.LinkTypeSideV2 {
+      return {
+        apiName: target,
+        displayName: target,
+        status: "ACTIVE",
+        objectTypeApiName: target,
+        cardinality: "MANY",
+        linkTypeRid: `ri.ontology.main.relation.${target}`,
+      };
+    }
+    const department: WithOntology<Ontologies.ObjectTypeFullMetadata> = {
+      ...object,
+      objectType: {
+        ...object.objectType,
+        rid: "ri.ontology.main.object-type.department",
+        apiName: "com.example.Department",
+      },
+      linkTypes: [link(object.objectType.apiName)],
+    };
+    const employee: WithOntology<Ontologies.ObjectTypeFullMetadata> = {
+      ...object,
+      linkTypes: [
+        link(department.objectType.apiName),
+        link(object.objectType.apiName),
+        link("com.example.Project"),
+      ],
+    };
+    const file: ImportsFile = {
+      schemaVersion: 1,
+      importedEntities: [employee, department].map((objectType) => ({
+        source: { type: "external", rid: objectType.objectType.rid },
+        metadata: { type: "objectType", objectType },
+      })),
+    };
+    const original = structuredClone(file);
+
+    const { metadata } = normalizeOntologyImports(file);
+
+    expect(metadata.objectTypes[employee.objectType.apiName]).toEqual({
+      ...employee,
+      linkTypes: employee.linkTypes.slice(0, 2),
+    });
+    expect(metadata.objectTypes[department.objectType.apiName]).toEqual(
+      department,
+    );
+    expect(file).toEqual(original);
+  });
+
   it.each(
     [
       { type: "exact", value: "1.2.3" },

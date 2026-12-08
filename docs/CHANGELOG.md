@@ -1,5 +1,11 @@
 # @osdk/docs
 
+## 0.5.0
+
+### Minor Changes
+
+- 0bea75d: Support new SuperRepo imports file format
+
 ## 0.4.0
 
 ### Minor Changes

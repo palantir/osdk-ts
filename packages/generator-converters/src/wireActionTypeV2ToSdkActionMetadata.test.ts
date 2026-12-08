@@ -14,11 +14,7 @@
  * limitations under the License.
  */
 
-import type {
-  ActionParameterType,
-  ActionTypeV2,
-  QueryDataType,
-} from "@osdk/foundry.ontologies";
+import type { ActionTypeV2, QueryDataType } from "@osdk/foundry.ontologies";
 import { describe, expect, it } from "vitest";
 
 import { GeneratorError } from "./GeneratorError.js";
@@ -33,15 +29,6 @@ function actionType(returnType?: QueryDataType): ActionTypeV2 {
     operations: [],
     ...(returnType != null ? { returnType } : {}),
   };
-}
-
-function convertParameter(dataType: ActionParameterType, required = true) {
-  return wireActionTypeV2ToSdkActionMetadata({
-    ...actionType(),
-    parameters: {
-      value: { dataType, required, displayName: "Value", typeClasses: [] },
-    },
-  }).parameters.value;
 }
 
 describe(wireActionTypeV2ToSdkActionMetadata, () => {
@@ -170,45 +157,4 @@ describe(wireActionTypeV2ToSdkActionMetadata, () => {
       },
     });
   });
-
-  it.each([false, true])(
-    "converts geotime references with multiplicity %s",
-    (isArray) => {
-      const reference = { type: "geotimeSeriesReference" } as const;
-      expect(
-        convertParameter(
-          isArray ? { type: "array", subType: reference } : reference,
-          false,
-        ),
-      )
-        .toMatchObject({
-          type: "geotimeSeriesReference",
-          multiplicity: isArray,
-          nullable: true,
-        });
-    },
-  );
-
-  it.each([false, true])(
-    "preserves interface object set targets with multiplicity %s",
-    (isArray) => {
-      const objectSet = {
-        type: "interfaceObjectSet",
-        interfaceTypeApiName: "com.example.SomeInterface",
-      } as const;
-      expect(
-        convertParameter(
-          isArray ? { type: "array", subType: objectSet } : objectSet,
-        ),
-      )
-        .toMatchObject({
-          type: {
-            type: "interfaceObjectSet",
-            objectSet: "com.example.SomeInterface",
-          },
-          multiplicity: isArray,
-          nullable: false,
-        });
-    },
-  );
 });

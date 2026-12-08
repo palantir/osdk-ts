@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import type { ObjectSet, Osdk, PageResult } from "@osdk/api";
+import type {
+  ObjectOrInterfaceDefinition,
+  ObjectSet,
+  Osdk,
+  PageResult,
+} from "@osdk/api";
 import type { ObjectSet as WireObjectSet } from "@osdk/foundry.ontologies";
 import type { Observable, Subscription } from "rxjs";
 
@@ -34,12 +39,11 @@ import type { BatchContext } from "../BatchContext.js";
 import type { CacheKey } from "../CacheKey.js";
 import type { Canonical } from "../Canonical.js";
 import { type Changes, DEBUG_ONLY__changesToString } from "../Changes.js";
-import { getObjectTypesThatInvalidate } from "../getObjectTypesThatInvalidate.js";
+import { getInvalidationSet } from "../getInvalidationSet.js";
 import type { Entry } from "../Layer.js";
 import { API_NAME_IDX as OBJECT_API_NAME_IDX } from "../object/ObjectCacheKey.js";
 import type { OptimisticId } from "../OptimisticId.js";
 import type { Rdp } from "../RdpCanonicalizer.js";
-import type { SimpleWhereClause } from "../SimpleWhereClause.js";
 import { OrderBySortingStrategy } from "../sorting/SortingStrategy.js";
 import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
@@ -49,13 +53,18 @@ import type {
 } from "./ObjectSetCacheKey.js";
 import type { ObjectSetQueryOptions } from "./ObjectSetQueryOptions.js";
 
+type InvalidationTypes = Record<
+  ObjectOrInterfaceDefinition["type"],
+  ReadonlySet<string>
+>;
+
 export class ObjectSetQuery extends BaseListQuery<
   ObjectSetCacheKey,
   ObjectSetPayload,
   ObjectSetQueryOptions
 > {
   #baseObjectSetWire: string;
-  #operations: Canonical<ObjectSetOperations>;
+  #operations: ObjectSetOperations;
   #composedObjectSet: ObjectSet<any, any>;
   #objectTypes: Set<string>;
   #requiresServerEvaluation: boolean;
@@ -64,12 +73,13 @@ export class ObjectSetQuery extends BaseListQuery<
   // Object types this query's RDPs traverse; an edit to any of these triggers
   // revalidation. Lazily populated on first fetch when `withProperties` is set.
   #rdpInvalidationSet: ReadonlySet<string> | undefined;
+  #invalidationTypesPromise: Promise<InvalidationTypes | undefined> | undefined;
 
   constructor(
     store: Store,
     subject: Observable<SubjectPayload<ObjectSetCacheKey>>,
     baseObjectSetWire: string,
-    operations: Canonical<ObjectSetOperations>,
+    operations: ObjectSetOperations,
     cacheKey: ObjectSetCacheKey,
     opts: ObjectSetQueryOptions,
   ) {
@@ -221,11 +231,10 @@ export class ObjectSetQuery extends BaseListQuery<
       !(this.sortingStrategy instanceof OrderBySortingStrategy)
     ) {
       const wireObjectSet = getWireObjectSet(this.#composedObjectSet);
-      const { resultType, invalidationSet } =
-        await getObjectTypesThatInvalidate(
-          this.store.client[additionalContext],
-          wireObjectSet,
-        );
+      const { resultType, objectInvalidationSet } = await getInvalidationSet(
+        this.store.client[additionalContext],
+        wireObjectSet,
+      );
       this.sortingStrategy = new OrderBySortingStrategy(
         resultType.apiName,
         this.#operations.orderBy,
@@ -234,7 +243,7 @@ export class ObjectSetQuery extends BaseListQuery<
           wireObjectSet,
         ),
       );
-      this.#rdpInvalidationSet = invalidationSet;
+      this.#rdpInvalidationSet = objectInvalidationSet;
     }
 
     if (
@@ -381,11 +390,9 @@ export class ObjectSetQuery extends BaseListQuery<
     changes: Changes,
     optimisticId: OptimisticId | undefined,
   ): Promise<void> | undefined {
-    const whereClause = this.#operations.where as
-      | Canonical<SimpleWhereClause>
-      | undefined;
     const effectiveWhere =
-      whereClause ?? this.store.whereCanonicalizer.canonicalize({ $and: [] });
+      this.#operations.where ??
+      this.store.whereCanonicalizer.canonicalize({ $and: [] });
 
     const relevant = this.#getRelevantChanges(changes);
     if (!relevant) {
@@ -453,11 +460,11 @@ export class ObjectSetQuery extends BaseListQuery<
     wireObjectSet: WireObjectSet,
   ): Promise<Set<string>> {
     try {
-      const { invalidationSet } = await getObjectTypesThatInvalidate(
+      const { objectInvalidationSet } = await getInvalidationSet(
         this.store.client[additionalContext],
         wireObjectSet,
       );
-      return invalidationSet;
+      return objectInvalidationSet;
     } catch (error) {
       this.store.logger?.error(
         "Failed to compute invalidation types for object set query, falling back to empty set",
@@ -467,20 +474,48 @@ export class ObjectSetQuery extends BaseListQuery<
     }
   }
 
-  // TODO(oxc type-aware): the type-aware typescript/require-await rule does not flag this (it returns a Promise); remove this disable once type-aware linting is enabled.
-  // oxlint-disable-next-line require-await -- intentionally async: returns a Promise to satisfy its declared/contract type; no await needed
-  invalidateObjectType = async (
-    objectType: string,
+  #getInvalidationTypes(): Promise<InvalidationTypes | undefined> {
+    this.#invalidationTypesPromise ??= getInvalidationSet(
+      this.store.client[additionalContext],
+      getWireObjectSet(this.#composedObjectSet),
+    ).then(
+      ({ objectInvalidationSet, interfaceInvalidationSet }) => ({
+        object: objectInvalidationSet,
+        interface: interfaceInvalidationSet,
+      }),
+      (error: unknown) => {
+        this.store.logger?.error(
+          "Failed to compute invalidation types for object set query, falling back to its base types",
+          error,
+        );
+        return undefined;
+      },
+    );
+    return this.#invalidationTypesPromise;
+  }
+
+  async #dependsOn({
+    type,
+    apiName,
+  }: ObjectOrInterfaceDefinition): Promise<boolean> {
+    if (
+      this.#objectTypes.has(apiName) ||
+      (this.#rdpInvalidationSet?.has(apiName) ?? false)
+    ) {
+      return true;
+    }
+    const invalidationTypes = await this.#getInvalidationTypes();
+    return invalidationTypes?.[type].has(apiName) ?? false;
+  }
+
+  invalidateObjectOrInterfaceType = async (
+    objectOrInterfaceDef: ObjectOrInterfaceDefinition,
     changes: Changes | undefined,
   ): Promise<void> => {
-    if (
-      this.#objectTypes.has(objectType) ||
-      (this.#rdpInvalidationSet?.has(objectType) ?? false)
-    ) {
+    if (await this.#dependsOn(objectOrInterfaceDef)) {
       changes?.modified.add(this.cacheKey);
       return this.revalidate(true);
     }
-    return Promise.resolve();
   };
 
   protected createPayload(

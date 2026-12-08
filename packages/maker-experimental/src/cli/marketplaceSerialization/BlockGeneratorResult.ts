@@ -16,9 +16,11 @@
 
 import type {
   BlockType,
+  InputEntityIdentifier,
   InputShape,
   InputShapeMetadata,
   InputPreset,
+  OutputEntityIdentifier,
   OutputShape,
 } from "@osdk/client.unstable/api";
 
@@ -64,6 +66,13 @@ export interface BlockGeneratorResult {
   maven_block_data_metadata?: MavenBlockDataMetadata;
 
   /**
+   * Shapes for Foundry CLI to materialize from build metadata. The CLI adds them to `inputs`,
+   * `outputs`, `input_shape_metadata`, and `input_presets`, so their readable IDs must not
+   * already appear there.
+   */
+  shape_spec?: SuperRepoShapeSpec;
+
+  /**
    * Map of input shapes keyed by ReadableId
    */
   inputs: Record<ReadableId, InputShape>;
@@ -102,6 +111,19 @@ export interface BlockGeneratorResult {
    * The type of this block (e.g., ONTOLOGY, FUNCTIONS, etc.)
    */
   block_type: BlockType;
+}
+
+/**
+ * Entities a block consumes and produces, identified by their source identities rather than by
+ * shape. Matches the CLI's SuperRepoShapeSpec.
+ */
+export interface SuperRepoShapeSpec {
+  inputs: Record<ReadableId, InputEntityIdentifier>;
+  outputs: Record<ReadableId, OutputEntityIdentifier>;
+  /**
+   * Metadata for `inputs`, keyed by the same readable IDs.
+   */
+  inputShapeMetadata?: Record<ReadableId, InputShapeMetadata>;
 }
 
 /**

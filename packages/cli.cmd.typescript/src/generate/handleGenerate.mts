@@ -427,17 +427,24 @@ function isOntologyEditQuery(dataType: QueryDataType): boolean {
       );
 
     case "attachment":
+    case "binary":
     case "boolean":
     case "date":
     case "double":
     case "float":
     case "geoshape":
+    case "group":
     case "integer":
     case "long":
+    case "marking":
     case "mediaReference":
     case "null":
+    case "principal":
+    case "range":
     case "string":
     case "timestamp":
+    case "user":
+    case "vector":
     case "object":
     case "objectSet":
     case "interfaceObject":

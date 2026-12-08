@@ -23,6 +23,7 @@ import type {
   OntologyBlockDataV2,
 } from "@osdk/client.unstable";
 import type {
+  ActionTypeIdentifier,
   ActionTypeParameterShape,
   ActionTypeShape,
   BaseParameterType,
@@ -31,6 +32,7 @@ import type {
   InterfaceParameterConstraintShape,
   InterfacePropertyTypeInputShape,
   InterfaceTypeInputShape,
+  InputEntityIdentifier,
   InputPreset,
   InputShapeResolver,
   LinkTypeInputShape,
@@ -45,11 +47,13 @@ import type {
   SharedPropertyTypeInputShape,
 } from "@osdk/client.unstable/api";
 import type { OntologyFullMetadata } from "@osdk/foundry.ontologies";
+import { withoutNamespace } from "@osdk/maker";
 
 import type {
   BlockShapes,
   OntologyRidGenerator,
   ReadableId,
+  ShapeSpec,
 } from "../../../util/generateRid.js";
 import { ReadableIdGenerator } from "../../../util/generateRid.js";
 import { typeToMarketplaceObjectPropertyType } from "../typeVisitors.js";
@@ -60,6 +64,14 @@ import {
 
 interface ImportedBlockShapes extends BlockShapes {
   inputPresets: Map<ReadableId, InputPreset>;
+  /** Source identities of the external imports among `inputShapes`. */
+  shapeSpecInputs: Map<ReadableId, InputEntityIdentifier>;
+}
+
+interface ImportedShapes extends BlockShapes {
+  inputPresets: Map<ReadableId, InputPreset>;
+  /** External imports by their source identities in the imports file. Set only with `isImportsV1`. */
+  shapeSpec?: ShapeSpec;
 }
 
 export type LinkTypeIdsByApiName = Readonly<Record<string, string>>;
@@ -124,19 +136,25 @@ function createLocalizedAbout(
  * Extracts INPUT shapes from imported ontology block data.
  * Each imported entity becomes an input shape so the marketplace can wire it
  * from the block that originally defined it.
+ *
+ * With `isImportsV1` (a schemaVersion 1 imports.json), entities from `externalImportedMetadata`
+ * are instead declared in `shapeSpec` by their source RIDs, so Foundry CLI can derive their
+ * shapes and presets from the source entities. As-code imports keep their input shapes.
  */
 export function getImportedShapes(
   importedBlockData: OntologyBlockDataV2,
   ridGenerator: OntologyRidGenerator,
   linkTypeIdsByApiName: LinkTypeIdsByApiName = {},
   externalImportedMetadata?: ExternalImportedOntologyMetadata,
-): ImportedBlockShapes {
+  isImportsV1: boolean = false,
+): ImportedShapes {
   const blockShapes: ImportedBlockShapes = {
     inputShapes: new Map(),
     inputPresets: new Map(),
     outputShapes: new Map(),
     inputShapeMetadata: new Map(),
     inputMappings: [],
+    shapeSpecInputs: new Map(),
   };
 
   extractImportedObjectTypes(
@@ -170,7 +188,33 @@ export function getImportedShapes(
     externalImportedMetadata,
   );
 
-  return blockShapes;
+  const { shapeSpecInputs, ...shapes } = blockShapes;
+  if (isImportsV1) {
+    // Foundry CLI owns presets for v1 imports files, and rejects inputs also declared in the spec.
+    return {
+      ...shapes,
+      inputShapes: new Map(
+        Array.from(shapes.inputShapes).filter(
+          ([id]) => !shapeSpecInputs.has(id),
+        ),
+      ),
+      inputShapeMetadata: new Map(
+        Array.from(shapes.inputShapeMetadata).filter(
+          ([id]) => !shapeSpecInputs.has(id),
+        ),
+      ),
+      inputPresets: new Map(),
+      shapeSpec: {
+        inputs: shapeSpecInputs,
+        inputShapeMetadata: new Map(
+          Array.from(shapes.inputShapeMetadata).filter(([id]) =>
+            shapeSpecInputs.has(id),
+          ),
+        ),
+      },
+    };
+  }
+  return shapes;
 }
 
 function extractImportedObjectTypes(
@@ -240,6 +284,16 @@ function extractImportedObjectTypes(
     } else {
       addApiNamePreset(blockShapes, readableId, apiName);
     }
+    if (sourceObjectType !== undefined) {
+      blockShapes.shapeSpecInputs.set(readableId, {
+        type: "objectType",
+        objectType: {
+          identifier: { type: "rid", rid: sourceObjectType.rid },
+          editsSupport: inputShape.editsSupport,
+          objectsBackendVersion: inputShape.objectsBackendVersion,
+        },
+      });
+    }
 
     blockShapes.inputShapeMetadata.set(readableId, {
       isOptional: false,
@@ -284,6 +338,20 @@ function extractImportedObjectTypes(
         property: propInputShape,
       });
       addApiNamePreset(blockShapes, propReadableId, propertyType.apiName!);
+      const sourceProperty =
+        sourceObjectType?.properties[propertyType.apiName!];
+      if (sourceObjectType !== undefined && sourceProperty !== undefined) {
+        blockShapes.shapeSpecInputs.set(propReadableId, {
+          type: "property",
+          property: {
+            type: "propertyAndObject",
+            propertyAndObject: {
+              objectTypeIdentifier: { type: "rid", rid: sourceObjectType.rid },
+              propertyKey: { type: "rid", rid: sourceProperty.rid },
+            },
+          },
+        });
+      }
 
       blockShapes.inputShapeMetadata.set(propReadableId, {
         isOptional: false,
@@ -521,6 +589,12 @@ function extractImportedInterfaceTypes(
     } else {
       addApiNamePreset(blockShapes, interfaceReadableId, interfaceType.apiName);
     }
+    if (sourceInterfaceType !== undefined) {
+      blockShapes.shapeSpecInputs.set(interfaceReadableId, {
+        type: "interfaceType",
+        interfaceType: { type: "rid", rid: sourceInterfaceType.rid },
+      });
+    }
 
     // Generate SPT input shapes
     for (const [_sptRid, propEntry] of Object.entries(
@@ -544,6 +618,12 @@ function extractImportedInterfaceTypes(
         },
       });
       addSharedPropertyTypePreset(
+        blockShapes,
+        sptReadableId,
+        spt.apiName,
+        externalImportedMetadata,
+      );
+      addSharedPropertyTypeSpecInput(
         blockShapes,
         sptReadableId,
         spt.apiName,
@@ -598,6 +678,27 @@ function extractImportedInterfaceTypes(
         propReadableId,
         property.interfaceDefinedPropertyType.apiName,
       );
+      // Interface-defined property API names drop their namespace when imported.
+      const sourceProperty = Object.values(
+        sourceInterfaceType?.propertiesV2 ?? {},
+      ).find(
+        (candidate) =>
+          candidate.type === "interfaceDefinedPropertyType" &&
+          withoutNamespace(candidate.apiName) ===
+            withoutNamespace(property.interfaceDefinedPropertyType.apiName),
+      );
+      if (sourceInterfaceType !== undefined && sourceProperty !== undefined) {
+        blockShapes.shapeSpecInputs.set(propReadableId, {
+          type: "interfacePropertyType",
+          interfacePropertyType: {
+            interfacePropertyTypeKey: sourceProperty.rid,
+            interfaceTypeIdentifier: {
+              type: "rid",
+              rid: sourceInterfaceType.rid,
+            },
+          },
+        });
+      }
     }
 
     // Generate interface link type input shapes
@@ -646,6 +747,20 @@ function extractImportedInterfaceTypes(
         linkReadableId,
         interfaceLinkType.metadata.apiName,
       );
+      const sourceLink =
+        sourceInterfaceType?.links[interfaceLinkType.metadata.apiName];
+      if (sourceInterfaceType !== undefined && sourceLink !== undefined) {
+        blockShapes.shapeSpecInputs.set(linkReadableId, {
+          type: "interfaceLinkType",
+          interfaceLinkType: {
+            interfaceLinkTypeKey: sourceLink.rid,
+            interfaceTypeIdentifier: {
+              type: "rid",
+              rid: sourceInterfaceType.rid,
+            },
+          },
+        });
+      }
     }
 
     // Generate interface action type constraint input shapes
@@ -762,6 +877,12 @@ function extractImportedSharedPropertyTypes(
       spt.apiName,
       externalImportedMetadata,
     );
+    addSharedPropertyTypeSpecInput(
+      blockShapes,
+      readableId,
+      spt.apiName,
+      externalImportedMetadata,
+    );
 
     blockShapes.inputShapeMetadata.set(readableId, {
       isOptional: false,
@@ -848,6 +969,19 @@ function extractImportedActionTypes(
     } else {
       addApiNamePreset(blockShapes, actionReadableId, actionApiName);
     }
+    const sourceActionTypeIdentifier: ActionTypeIdentifier | undefined =
+      sourceActionType !== undefined
+        ? {
+            type: "ridWithoutNestedParameters",
+            ridWithoutNestedParameters: sourceActionType.rid,
+          }
+        : undefined;
+    if (sourceActionTypeIdentifier !== undefined) {
+      blockShapes.shapeSpecInputs.set(actionReadableId, {
+        type: "action",
+        action: sourceActionTypeIdentifier,
+      });
+    }
 
     // Generate parameter input shapes
     const parameters = (actionTypeBlock.actionType as ActionType).metadata
@@ -878,6 +1012,19 @@ function extractImportedActionTypes(
           actionParameter: parameterShape,
         });
         addApiNamePreset(blockShapes, paramReadableId, parameterId);
+        if (sourceActionTypeIdentifier !== undefined) {
+          // Imported parameter IDs are the source action's parameter API names.
+          blockShapes.shapeSpecInputs.set(paramReadableId, {
+            type: "actionParameter",
+            actionParameter: {
+              type: "parameterAndAction",
+              parameterAndAction: {
+                actionTypeIdentifier: sourceActionTypeIdentifier,
+                parameterKey: { type: "id", id: parameterId },
+              },
+            },
+          });
+        }
       }
     }
   }
@@ -923,6 +1070,24 @@ function addSharedPropertyTypePreset(
     });
   } else {
     addApiNamePreset(blockShapes, readableId, apiName);
+  }
+}
+
+function addSharedPropertyTypeSpecInput(
+  blockShapes: ImportedBlockShapes,
+  readableId: ReadableId,
+  apiName: string,
+  externalImportedMetadata?: ExternalImportedOntologyMetadata,
+): void {
+  const source = getGatewaySharedPropertyType(
+    externalImportedMetadata,
+    apiName,
+  );
+  if (source !== undefined) {
+    blockShapes.shapeSpecInputs.set(readableId, {
+      type: "sharedPropertyType",
+      sharedPropertyType: { type: "rid", rid: source.rid },
+    });
   }
 }
 

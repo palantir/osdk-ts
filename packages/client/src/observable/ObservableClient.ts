@@ -33,12 +33,14 @@ import type {
   WhereClause,
   WirePropertyTypes,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import { createFetchHeaderMutator } from "@osdk/shared.net.fetch";
 
 import type {
   ActionReturnValueFromDef,
   ActionSignatureFromDef,
 } from "../actions/applyAction.js";
+import type { AgentSignatureFromDef } from "../agents/types.js";
 import { additionalContext, type Client } from "../Client.js";
 import { createClientFromContext } from "../createClient.js";
 import type { QueryReturnType } from "../queries/types.js";
@@ -342,6 +344,33 @@ export interface ObserveAggregationArgs<
   error?: Error;
 }
 
+/** @beta */
+export interface ObserveAgentSessionStateOptions extends ObserveOptions {
+  /**
+   * The delay in milliseconds between reads.
+   *
+   * Defaults to 2 seconds.
+   */
+  pollIntervalMs?: number;
+}
+
+/** @beta */
+export type AgentSessionFromDef<D extends AgentDefinition<unknown>> = Awaited<
+  ReturnType<AgentSignatureFromDef<D>["experimental_getSession"]>
+>;
+
+/** @beta */
+export interface ObserveAgentSessionStateCallbackArgs<
+  D extends AgentDefinition<unknown>,
+> {
+  result:
+    | Awaited<ReturnType<AgentSessionFromDef<D>["experimental_getState"]>>
+    | undefined;
+  status: Status;
+  lastUpdated: number;
+  error?: Error;
+}
+
 export interface ObserveFunctionOptions extends CommonObserveOptions {
   /**
    * Object types this function depends on.
@@ -488,8 +517,7 @@ export interface ObservableClient extends ObserveLinks {
    * Observe an aggregation query on a custom ObjectSet with automatic updates.
    *
    * This overload accepts an ObjectSet parameter, enabling aggregation on pivoted,
-   * filtered, or composed ObjectSets. Returns a Promise because invalidation type
-   * computation is async (requires lookups for link targets).
+   * filtered, or composed ObjectSets. Returns a Promise resolving to the subscription.
    *
    * @param options - Aggregation configuration including objectSet, where, aggregate spec
    * @param subFn - Observer that receives aggregation result updates
@@ -515,6 +543,23 @@ export interface ObservableClient extends ObserveLinks {
     options: ObserveAggregationOptionsWithObjectSet<T, A, RDPs>,
     subFn: Observer<ObserveAggregationArgs<T, A>>,
   ): Promise<Unsubscribable>;
+
+  /**
+   * Observe an agent session.
+   *
+   * @param agentDef - Agent definition for the session.
+   * @param session - Session ID or an existing session handle.
+   * @param options - Observation options.
+   * @param subFn - Observer that receives session state updates.
+   * @returns Subscription that can be unsubscribed to stop updates
+   * @beta
+   */
+  experimental_observeAgentSessionState<D extends AgentDefinition<unknown>>(
+    agentDef: D,
+    session: string | AgentSessionFromDef<D>,
+    options: ObserveAgentSessionStateOptions,
+    subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
+  ): Unsubscribable;
 
   /**
    * Observe a function execution with automatic updates.
@@ -610,11 +655,31 @@ export interface ObservableClient extends ObserveLinks {
    * - All lists containing objects of this type
    * - All links where the source is of this type
    *
-   * @param type - Object type definition or API name string
+   * @param type - Object type definition, or an API name that refreshes both
+   * the object type and the interface with that name
    * @returns Promise that resolves when invalidation is complete
+   * @deprecated Use invalidateObjectOrInterfaceType instead.
    */
   invalidateObjectType<T extends ObjectTypeDefinition>(
     type: T | T["apiName"],
+  ): Promise<void>;
+
+  /**
+   * Invalidates cached queries that depend on an object or interface type.
+   *
+   * @param objectOrInterfaceDef - Object or interface type definition
+   */
+  invalidateObjectOrInterfaceType(
+    objectOrInterfaceDef: ObjectOrInterfaceDefinition,
+  ): Promise<void>;
+
+  /**
+   * Invalidate agent sessions.
+   * @beta
+   */
+  experimental_invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
   ): Promise<void>;
 
   /**

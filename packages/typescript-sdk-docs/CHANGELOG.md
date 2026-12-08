@@ -1,5 +1,11 @@
 # @osdk/typescript-sdk-docs
 
+## 0.29.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
 ## 0.28.0
 
 ### Minor Changes
