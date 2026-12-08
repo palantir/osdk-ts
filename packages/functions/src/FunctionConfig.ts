@@ -18,6 +18,10 @@ import type { Scope } from "./scope/types.js";
 
 export interface FunctionConfig {
   apiName?: string;
+  /**
+   * Human-readable name shown for the function in Foundry. Defaults to the function's file name.
+   */
+  displayName?: string;
   sources?: string[];
   /**
    * In scoped mode, omitting scope uses `defaultResources` from resources.json
