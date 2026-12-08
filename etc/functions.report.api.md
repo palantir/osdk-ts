@@ -113,13 +113,15 @@ export interface EditBatch<X extends AnyEdit = never> {
     	// (undocumented)
     getEdits: () => X[];
     	// Warning: (ae-forgotten-export) The symbol "AddLinkArgs" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "AddInterfaceLinkArgs" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    link: (...args: AddLinkArgs<X>) => void;
+    link: (...args: AddLinkArgs<X> | AddInterfaceLinkArgs<X>) => void;
     	// Warning: (ae-forgotten-export) The symbol "RemoveLinkArgs" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "RemoveInterfaceLinkArgs" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    unlink: (...args: RemoveLinkArgs<X>) => void;
+    unlink: (...args: RemoveLinkArgs<X> | RemoveInterfaceLinkArgs<X>) => void;
     	// Warning: (ae-forgotten-export) The symbol "UpdatableObjectOrInterfaceLocators" needs to be exported by the entry point index.d.ts
     // Warning: (ae-forgotten-export) The symbol "UpdatableObjectOrInterfaceLocatorProperties" needs to be exported by the entry point index.d.ts
     //

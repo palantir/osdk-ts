@@ -57,11 +57,7 @@ export function createWriteableClient<X extends AnyEdit = never>(
   // We use define properties because the client has non-enumerable properties that we want to preserve.
   const writeableClient = Object.defineProperties<Client>(client, {
     link: {
-      value(
-        ...[source, apiName, target]: AddLinkArgs<
-          Extract<X, { type: "addLink" }>
-        >
-      ): Promise<void> {
+      value(...[source, apiName, target]: AddLinkArgs<X>): Promise<void> {
         if (!Array.isArray(target)) {
           return editRequestManager.postEdit({
             type: "addLink",
@@ -88,11 +84,7 @@ export function createWriteableClient<X extends AnyEdit = never>(
       },
     },
     unlink: {
-      value(
-        ...[source, apiName, target]: RemoveLinkArgs<
-          Extract<X, { type: "removeLink" }>
-        >
-      ): Promise<void> {
+      value(...[source, apiName, target]: RemoveLinkArgs<X>): Promise<void> {
         if (!Array.isArray(target)) {
           return editRequestManager.postEdit({
             type: "removeLink",

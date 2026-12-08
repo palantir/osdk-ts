@@ -17,11 +17,13 @@
 import type { Client } from "@osdk/client";
 
 import type {
+  AddInterfaceLinkArgs,
   AddLinkArgs,
   CreatableObjectOrInterfaceTypeProperties,
   CreatableObjectOrInterfaceTypes,
   DeletableObjectOrInterfaceLocators,
   EditBatch,
+  RemoveInterfaceLinkArgs,
   RemoveLinkArgs,
   UpdatableObjectOrInterfaceLocatorProperties,
   UpdatableObjectOrInterfaceLocators,
@@ -33,7 +35,9 @@ import { isInterfaceLocator } from "./types.js";
 class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
   private edits: X[] = [];
 
-  public link(...[source, apiName, target]: AddLinkArgs<X>): void {
+  public link(
+    ...[source, apiName, target]: AddLinkArgs<X> | AddInterfaceLinkArgs<X>
+  ): void {
     const type = isInterfaceLocator(source) ? "addInterfaceLink" : "addLink";
     if (!Array.isArray(target)) {
       this.edits.push({
@@ -55,7 +59,9 @@ class InMemoryEditBatch<X extends AnyEdit = never> implements EditBatch<X> {
     }
   }
 
-  public unlink(...[source, apiName, target]: RemoveLinkArgs<X>): void {
+  public unlink(
+    ...[source, apiName, target]: RemoveLinkArgs<X> | RemoveInterfaceLinkArgs<X>
+  ): void {
     const type = isInterfaceLocator(source)
       ? "removeInterfaceLink"
       : "removeLink";

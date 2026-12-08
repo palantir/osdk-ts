@@ -33,12 +33,12 @@ export function createMockWriteableClient<
 
   let batch: EditBatch<X> = createEditBatch<X>(mockClient);
 
-  mockClient.link = (source, apiName, target) => {
-    batch.link(source, apiName, target);
+  mockClient.link = (...args) => {
+    batch.link(...args);
     return Promise.resolve();
   };
-  mockClient.unlink = (source, apiName, target) => {
-    batch.unlink(source, apiName, target);
+  mockClient.unlink = (...args) => {
+    batch.unlink(...args);
     return Promise.resolve();
   };
   mockClient.create = (obj, properties) => {

@@ -71,11 +71,19 @@ type LinkArgs<X extends AnyEdit> = X extends
     : never;
 
 export type AddLinkArgs<X extends AnyEdit> = LinkArgs<
-  Extract<X, { type: "addLink" | "addInterfaceLink" }>
+  Extract<X, { type: "addLink" }>
 >;
 
 export type RemoveLinkArgs<X extends AnyEdit> = LinkArgs<
-  Extract<X, { type: "removeLink" | "removeInterfaceLink" }>
+  Extract<X, { type: "removeLink" }>
+>;
+
+export type AddInterfaceLinkArgs<X extends AnyEdit> = LinkArgs<
+  Extract<X, { type: "addInterfaceLink" }>
+>;
+
+export type RemoveInterfaceLinkArgs<X extends AnyEdit> = LinkArgs<
+  Extract<X, { type: "removeInterfaceLink" }>
 >;
 
 // CreateObject helper types
@@ -140,9 +148,9 @@ export type UpdatableObjectOrInterfaceLocatorProperties<
   : never;
 
 export interface EditBatch<X extends AnyEdit = never> {
-  link: (...args: AddLinkArgs<X>) => void;
+  link: (...args: AddLinkArgs<X> | AddInterfaceLinkArgs<X>) => void;
 
-  unlink: (...args: RemoveLinkArgs<X>) => void;
+  unlink: (...args: RemoveLinkArgs<X> | RemoveInterfaceLinkArgs<X>) => void;
 
   create: <OI extends CreatableObjectOrInterfaceTypes<X>>(
     objectOrInterfaceType: OI,

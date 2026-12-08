@@ -45,13 +45,9 @@ export interface WriteableClient<X extends AnyEdit>
 
 export interface WriteMethods<X extends AnyEdit> {
   // Transaction edits currently support concrete links only.
-  link: (
-    ...args: AddLinkArgs<Extract<X, { type: "addLink" }>>
-  ) => Promise<void>;
+  link: (...args: AddLinkArgs<X>) => Promise<void>;
 
-  unlink: (
-    ...args: RemoveLinkArgs<Extract<X, { type: "removeLink" }>>
-  ) => Promise<void>;
+  unlink: (...args: RemoveLinkArgs<X>) => Promise<void>;
 
   create: <OTD extends CreatableObjectOrInterfaceTypes<X>>(
     obj: OTD,
