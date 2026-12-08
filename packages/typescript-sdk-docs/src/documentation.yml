@@ -1839,7 +1839,7 @@ versions:
             try {
                 const page: PageResult<Osdk<{{interfaceApiName}}>> = await client({{interfaceApiName}})
                     .fetchPage({
-                        $orderBy: { {{property}}: "asc"},
+                        $orderBy: { "{{property}}": "asc"},
                         $pageSize: 30
                     });
             } catch (e) {
@@ -1858,10 +1858,10 @@ versions:
                 const page: PageResult<Osdk<{{interfaceApiName}}>> = await client({{interfaceApiName}})
                     .where({
                         {{#structSubPropertyApiName}}
-                        {{property}}: { {{structSubPropertyApiName}}: { $startsWith: "foo" }}
+                        "{{property}}": { "{{structSubPropertyApiName}}": { $startsWith: "foo" }}
                         {{/structSubPropertyApiName}}
                         {{^structSubPropertyApiName}}
-                        {{property}}: { $startsWith: "foo" }
+                        "{{property}}": { $startsWith: "foo" }
                         {{/structSubPropertyApiName}}
                     })
                     .fetchPage({
@@ -2221,8 +2221,8 @@ versions:
                     onOutOfDate() {
                         // We could not keep track of all changes. Please reload the objects in your set.
                     },
-                },
-                { properties: [ {{{propertyNames}}} ] }
+                }{{#propertyNames.length}},
+                { properties: [ {{{propertyNames}}} ] }{{/propertyNames.length}}
             );
 
             // To stop receiving updates, call unsubscribe
