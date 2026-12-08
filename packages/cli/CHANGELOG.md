@@ -1,5 +1,13 @@
 # @osdk/cli
 
+## 0.129.0
+
+### Patch Changes
+
+- Updated dependencies [3463460]
+  - @osdk/foundry-config-json@1.15.0
+  - @osdk/widget.api@3.101.0
+
 ## 0.128.0
 
 ### Patch Changes

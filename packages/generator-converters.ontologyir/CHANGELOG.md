@@ -1,5 +1,12 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.101.0
+
+### Patch Changes
+
+- Updated dependencies [2f42b53]
+  - @osdk/client.unstable@2.101.0
+
 ## 2.100.0
 
 ### Patch Changes

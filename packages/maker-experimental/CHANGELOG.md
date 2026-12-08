@@ -1,5 +1,24 @@
 # @osdk/maker-experimental
 
+## 0.97.0
+
+### Minor Changes
+
+- 2f42b53: Add the addRequiredLinkTypeConstraint interface schema migration API bindings.
+- 6592f53: Produce shape spec for external imports
+- d04510e: Revert requiring consumed functions to exist before the ontology block reconciles
+
+### Patch Changes
+
+- Updated dependencies [949a982]
+- Updated dependencies [2f42b53]
+  - @osdk/maker@0.99.0
+  - @osdk/client.unstable@2.101.0
+  - @osdk/generator-converters.ontologyir@2.101.0
+  - @osdk/generator-converters.preview@0.71.0
+  - @osdk/maker-import@0.63.0
+  - @osdk/api@2.101.0
+
 ## 0.96.0
 
 ### Minor Changes
