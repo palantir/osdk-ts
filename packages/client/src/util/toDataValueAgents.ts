@@ -21,8 +21,8 @@ import { isObjectSet } from "../objectSet/createObjectSet.js";
 import { createTemporaryObjectSet } from "../objectSet/createTemporaryObjectSet.js";
 import {
   assertRecord,
-  checkOntology,
   getPropertyPath,
+  getValidatedOntologyRid,
   remapFields,
   wrapConversionError,
 } from "./dataValueAgentsUtils.js";
@@ -62,7 +62,7 @@ export async function toDataValueAgents(
         );
       }
       try {
-        await checkOntology(
+        const ontologyRid = await getValidatedOntologyRid(
           client,
           desiredType.ontologyApiName,
           path,
@@ -75,7 +75,7 @@ export async function toDataValueAgents(
           await client.ontologyProvider.getObjectDefinition(objectTypeApiName);
         // TODO(mhogberg): Update the agent APIs to accept simple object primary keys and remove the conversion here.
         return {
-          ontologyRid: await client.ontologyRid,
+          ontologyRid,
           objectTypeApiName,
           primaryKey: { [objectTypeDefinition.primaryKeyApiName]: primaryKey },
         };
@@ -97,7 +97,7 @@ export async function toDataValueAgents(
         );
       }
       try {
-        await checkOntology(
+        await getValidatedOntologyRid(
           client,
           desiredType.ontologyApiName,
           path,
