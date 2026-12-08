@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-import type { AgentMetadata } from "@osdk/api/unstable";
 import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVersion";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
+import type { FetchedAgentMetadata } from "./OntologyProvider.js";
 
 export async function loadAgentMetadata(
   client: MinimalClient,
   agentApiNameAndVersion: string,
-): Promise<AgentMetadata> {
+): Promise<FetchedAgentMetadata> {
   const [apiName, version] = agentApiNameAndVersion.split(":");
   const response = await AgentDefinitionVersions.get(client, apiName, version, {
     ontology: await client.ontologyRid,
@@ -30,8 +30,11 @@ export async function loadAgentMetadata(
   });
   const { __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata } =
     await import("@osdk/generator-converters");
-  return __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(
+  const metadata = __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(
     response,
     apiName,
   );
+  return "agentRid" in response && typeof response.agentRid === "string"
+    ? { ...metadata, agentRid: response.agentRid }
+    : metadata;
 }
