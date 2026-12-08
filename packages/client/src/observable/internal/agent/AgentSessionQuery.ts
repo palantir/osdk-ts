@@ -157,7 +157,7 @@ export class AgentSessionQuery extends Query<
     return batch.write(this.cacheKey, value, status);
   }
 
-  invalidateObjectType(): Promise<void> {
+  invalidateObjectOrInterfaceType(): Promise<void> {
     return Promise.resolve();
   }
 
