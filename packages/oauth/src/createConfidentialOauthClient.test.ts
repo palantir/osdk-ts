@@ -16,10 +16,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  createConfidentialOauthClient,
-  createUnrestrictedConfidentialOauthClient,
-} from "./index.js";
+import { createConfidentialOauthClient } from "./index.js";
+import { createUnrestrictedConfidentialOauthClient } from "./public/experimental.js";
 
 function createMockFetch() {
   return vi.fn<typeof globalThis.fetch>().mockImplementation(() =>

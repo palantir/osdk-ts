@@ -17,10 +17,7 @@
 export type { TokenStorageType } from "./common.js";
 export type { ConfidentialOauthClient } from "./ConfidentialOauthClient.js";
 export { createAuthlessClient } from "./createAuthlessClient.js";
-export {
-  createConfidentialOauthClient,
-  createUnrestrictedConfidentialOauthClient,
-} from "./createConfidentialOauthClient.js";
+export { createConfidentialOauthClient } from "./createConfidentialOauthClient.js";
 export {
   createPublicOauthClient,
   type PublicOauthClientOptions,

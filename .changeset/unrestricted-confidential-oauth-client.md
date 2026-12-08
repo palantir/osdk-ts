@@ -2,4 +2,4 @@
 "@osdk/oauth": minor
 ---
 
-Add createUnrestrictedConfidentialOauthClient to request tokens without a scope parameter.
+Add createUnrestrictedConfidentialOauthClient in `@osdk/oauth/experimental` to request tokens without a scope parameter.
