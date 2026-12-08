@@ -18,6 +18,7 @@ import type { Client } from "@osdk/client";
 import type { MarkingCategory, MarkingType } from "@osdk/foundry.admin";
 import { MarkingCategories } from "@osdk/foundry.admin";
 
+import { fetchPages } from "../../../utils/fetchPages.js";
 import { usePagedPlatformQuery } from "../../../utils/usePagedPlatformQuery.js";
 
 export interface UseMarkingCategoriesOptions {
@@ -54,6 +55,16 @@ export interface UseMarkingCategoriesOptions {
    * picks the page size.
    */
   pageSize?: number;
+
+  /**
+   * Pages to request on each load: the first load, `refetch`, and each
+   * `fetchMore`. The pages are requested one after another and appear
+   * together. If one fails, `error` is set and the next `fetchMore` requests
+   * that load again from its first page.
+   *
+   * @default 1
+   */
+  pagesPerFetch?: number;
 }
 
 export interface UseMarkingCategoriesResult {
@@ -86,11 +97,12 @@ export function useMarkingCategories({
   includeDeleted = true,
   markingType,
   pageSize,
+  pagesPerFetch = 1,
 }: UseMarkingCategoriesOptions = {}): UseMarkingCategoriesResult {
   const query = usePagedPlatformQuery({
     queryName: "marking-categories",
     enabled,
-    params: { includeDeleted, markingType, pageSize },
+    params: { includeDeleted, markingType, pageSize, pagesPerFetch },
     fetchPage: listMarkingCategoriesPage,
   });
 
@@ -110,8 +122,15 @@ function listMarkingCategoriesPage(
     includeDeleted: boolean;
     markingType: MarkingType | undefined;
     pageSize: number | undefined;
+    pagesPerFetch: number;
   },
   pageToken: string | undefined,
 ) {
-  return MarkingCategories.list(client, { ...params, pageToken });
+  const { pagesPerFetch, ...listParams } = params;
+  return fetchPages(
+    pagesPerFetch,
+    (token) =>
+      MarkingCategories.list(client, { ...listParams, pageToken: token }),
+    pageToken,
+  );
 }

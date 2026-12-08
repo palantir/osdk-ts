@@ -18,6 +18,7 @@ import type { Client } from "@osdk/client";
 import type { Marking, MarkingType } from "@osdk/foundry.admin";
 import { Markings } from "@osdk/foundry.admin";
 
+import { fetchPages } from "../../../utils/fetchPages.js";
 import { usePagedPlatformQuery } from "../../../utils/usePagedPlatformQuery.js";
 
 export interface UseMarkingsOptions {
@@ -54,6 +55,16 @@ export interface UseMarkingsOptions {
    * picks the page size.
    */
   pageSize?: number;
+
+  /**
+   * Pages to request on each load: the first load, `refetch`, and each
+   * `fetchMore`. The pages are requested one after another and appear
+   * together. If one fails, `error` is set and the next `fetchMore` requests
+   * that load again from its first page.
+   *
+   * @default 1
+   */
+  pagesPerFetch?: number;
 }
 
 export interface UseMarkingsResult {
@@ -83,11 +94,12 @@ export function useMarkings({
   includeDeleted = true,
   markingType,
   pageSize,
+  pagesPerFetch = 1,
 }: UseMarkingsOptions = {}): UseMarkingsResult {
   const query = usePagedPlatformQuery({
     queryName: "markings",
     enabled,
-    params: { includeDeleted, markingType, pageSize },
+    params: { includeDeleted, markingType, pageSize, pagesPerFetch },
     fetchPage: listMarkingsPage,
   });
 
@@ -107,8 +119,14 @@ function listMarkingsPage(
     includeDeleted: boolean;
     markingType: MarkingType | undefined;
     pageSize: number | undefined;
+    pagesPerFetch: number;
   },
   pageToken: string | undefined,
 ) {
-  return Markings.list(client, { ...params, pageToken });
+  const { pagesPerFetch, ...listParams } = params;
+  return fetchPages(
+    pagesPerFetch,
+    (token) => Markings.list(client, { ...listParams, pageToken: token }),
+    pageToken,
+  );
 }
