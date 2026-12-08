@@ -20,7 +20,7 @@ import {
   useMarkingCategories,
   useMarkings,
 } from "@osdk/react/platform-apis";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CbacBannerData } from "../types.js";
@@ -64,6 +64,7 @@ interface HookConfig {
   loading?: Partial<Record<Slot, boolean>>;
   errors?: Partial<Record<Slot, Error>>;
   refetch?: Partial<Record<Slot, () => void>>;
+  fetchMore?: Partial<Record<"categories" | "markings", () => Promise<void>>>;
 }
 
 function setHooks(config: HookConfig = {}): void {
@@ -72,12 +73,16 @@ function setHooks(config: HookConfig = {}): void {
     isLoading: config.loading?.categories ?? false,
     error: config.errors?.categories,
     refetch: config.refetch?.categories ?? vi.fn(),
+    hasMore: config.fetchMore?.categories != null,
+    fetchMore: config.fetchMore?.categories,
   } as unknown as ReturnType<typeof useMarkingCategories>);
   vi.mocked(useMarkings).mockReturnValue({
     markings: config.markings,
     isLoading: config.loading?.markings ?? false,
     error: config.errors?.markings,
     refetch: config.refetch?.markings ?? vi.fn(),
+    hasMore: config.fetchMore?.markings != null,
+    fetchMore: config.fetchMore?.markings,
   } as unknown as ReturnType<typeof useMarkings>);
   vi.mocked(useCbacBanner).mockReturnValue({
     banner: config.banner,
@@ -178,8 +183,14 @@ describe("useCbacPickerState", () => {
 
       expect(useMarkingCategories).toHaveBeenLastCalledWith({
         markingType: "CBAC",
+        pageSize: 100,
+        pagesPerFetch: 5,
       });
-      expect(useMarkings).toHaveBeenLastCalledWith({ markingType: "CBAC" });
+      expect(useMarkings).toHaveBeenLastCalledWith({
+        markingType: "CBAC",
+        pageSize: 100,
+        pagesPerFetch: 5,
+      });
     });
 
     it.each([undefined, false, true])(
@@ -190,10 +201,14 @@ describe("useCbacPickerState", () => {
         expect(useMarkingCategories).toHaveBeenLastCalledWith({
           includeDeleted,
           markingType: "CBAC",
+          pageSize: 100,
+          pagesPerFetch: 5,
         });
         expect(useMarkings).toHaveBeenLastCalledWith({
           includeDeleted,
           markingType: "CBAC",
+          pageSize: 100,
+          pagesPerFetch: 5,
         });
       },
     );
@@ -283,5 +298,31 @@ describe("useCbacPickerState", () => {
     expect(result.current.requiredMarkingGroups).toEqual([
       { markingNames: ["Alpha"] },
     ]);
+  });
+
+  describe("paging", () => {
+    it("reports which lists have more pages", () => {
+      setHooks({ fetchMore: { markings: vi.fn(() => Promise.resolve()) } });
+      const { result } = renderHook(() => useCbacPickerState([]));
+
+      expect(result.current.hasMoreMarkings).toBe(true);
+      expect(result.current.hasMoreCategories).toBe(false);
+    });
+
+    it("loads more of each list that has more pages", () => {
+      const fetchMore = {
+        categories: vi.fn(() => Promise.resolve()),
+        markings: vi.fn(() => Promise.resolve()),
+      };
+      setHooks({ fetchMore });
+      const { result } = renderHook(() => useCbacPickerState([]));
+
+      act(() => {
+        result.current.loadMore();
+      });
+
+      expect(fetchMore.categories).toHaveBeenCalledOnce();
+      expect(fetchMore.markings).toHaveBeenCalledOnce();
+    });
   });
 });
