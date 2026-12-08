@@ -93,8 +93,8 @@ type ObjectUpdate<
     : Osdk.Instance<O, "$rid", P>;
   state: "ADDED_OR_UPDATED" | "REMOVED";
   /**
-   * True when the object enters the subscribed set. False when it stays in or leaves the set.
-   * Undefined when the update does not include membership information.
+   * For ADDED_OR_UPDATED, true when the object enters the subscribed set and false when it was already in the set.
+   * Servers that support this field send false for REMOVED. The value is undefined when the server omits the field.
    */
   isObjectEnteringSet?: boolean | undefined;
 };

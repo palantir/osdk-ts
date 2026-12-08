@@ -23,6 +23,7 @@ import type {
 import { $ontologyRid, Employee, Office } from "@osdk/client.test.ontology";
 import type {
   ObjectSetStreamSubscribeRequests,
+  ObjectState,
   StreamMessage,
 } from "@osdk/foundry.ontologies";
 import {
@@ -426,6 +427,26 @@ describe("ObjectSetListenerWebsocket", () => {
           },
         );
 
+        it.each([false, undefined])(
+          "reports isObjectEnteringSet=%s on removed objects",
+          async (isObjectEnteringSet) => {
+            sendObjectUpdateResponse(
+              ws,
+              `${currentSubscriptionId}`,
+              isObjectEnteringSet,
+              "REMOVED",
+            );
+            await listenerPromise.promise;
+
+            expect(listener.onChange).toHaveBeenCalledWith(
+              expect.objectContaining({
+                state: "REMOVED",
+                isObjectEnteringSet,
+              }),
+            );
+          },
+        );
+
         it("should correctly return reference update", async () => {
           const idNum2 = currentSubscriptionId;
 
@@ -703,24 +724,23 @@ function sendObjectUpdateResponse(
   ws: MockedWebSocket,
   subId: string,
   isObjectEnteringSet?: boolean,
+  state: ObjectState = "ADDED_OR_UPDATED",
 ) {
-  const updateMessage: StreamMessage = {
+  const update = {
+    type: "object",
+    state,
+    isObjectEnteringSet,
+    object: {
+      __apiName: "Employee",
+      employeeId: 1,
+    },
+  } as const;
+
+  sendToClient<StreamMessage>(ws, {
     type: "objectSetChanged",
     id: subId,
-    updates: [
-      {
-        type: "object",
-        state: "ADDED_OR_UPDATED",
-        ...(isObjectEnteringSet !== undefined && { isObjectEnteringSet }),
-        object: {
-          __apiName: "Employee",
-          employeeId: 1,
-        },
-      },
-    ],
-  };
-
-  sendToClient<StreamMessage>(ws, updateMessage);
+    updates: [update],
+  });
 }
 
 function sendReferenceUpdatesResponse(ws: MockedWebSocket, subId: string) {
