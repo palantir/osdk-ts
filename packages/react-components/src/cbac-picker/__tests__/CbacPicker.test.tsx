@@ -123,6 +123,23 @@ describe("CbacPicker", () => {
     });
   });
 
+  it("loads more markings when Load more is clicked", () => {
+    const fetchMore = vi.fn(() => Promise.resolve());
+    vi.mocked(useMarkings).mockReturnValue({
+      markings: MARKINGS,
+      isLoading: false,
+      error: undefined,
+      refetch: vi.fn(),
+      hasMore: true,
+      fetchMore,
+    } as unknown as ReturnType<typeof useMarkings>);
+    render(<CbacPicker onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+    expect(fetchMore).toHaveBeenCalledOnce();
+  });
+
   it("does not change the selection when readOnly", () => {
     const onChange = vi.fn();
     render(<CbacPicker onChange={onChange} readOnly />);
