@@ -48,6 +48,7 @@ describe("generatePackageJson", () => {
       beta: true,
       packageRid: "ri.foundry.main.package.dead-beef",
       branch: "master",
+      ontologyVersion: "00000000-0000-0000-0000-00000000002a",
       exportOntologyMetadata: true,
     });
 
@@ -60,7 +61,8 @@ describe("generatePackageJson", () => {
             "types": "./cjs/index.d.ts",
             "osdk": {
                 "packageRid": "ri.foundry.main.package.dead-beef",
-                "branch": "master"
+                "branch": "master",
+                "ontologyVersion": "00000000-0000-0000-0000-00000000002a"
             },
             "exports": {
                 ".": {

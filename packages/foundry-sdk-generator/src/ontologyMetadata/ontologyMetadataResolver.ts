@@ -72,6 +72,14 @@ export interface OntologyInfo {
   externalObjects: Map<string, string>;
   queryVersionReferences: ReadonlyMap<string, string>;
   agentVersionReferences: ReadonlyMap<string, string>;
+  ontologyVersion?: string;
+}
+
+function getLoadedOntologyVersion(
+  ontology: OntologyFullMetadata["ontology"],
+  branch: string | undefined,
+): string | undefined {
+  return branch != null ? undefined : ontology.defaultBranchOntologyVersion;
 }
 
 export class OntologyMetadataResolver {
@@ -418,6 +426,10 @@ export class OntologyMetadataResolver {
       return Result.ok({
         requestedMetadata: { ...filteredFullMetadata, agents },
         agentVersionReferences,
+        ontologyVersion: getLoadedOntologyVersion(
+          ontologyFullMetadata.ontology,
+          branch,
+        ),
         externalInterfaces,
         externalObjects,
         queryVersionReferences: new Map(),
@@ -505,6 +517,10 @@ export class OntologyMetadataResolver {
       return Result.ok({
         requestedMetadata: { ...requestedMetadata, agents },
         agentVersionReferences,
+        ontologyVersion: getLoadedOntologyVersion(
+          requestedMetadata.ontology,
+          branch,
+        ),
         externalInterfaces: new Map(),
         externalObjects: new Map(),
         queryVersionReferences,

@@ -5,6 +5,7 @@ exports[`Load Ontologies Metadata > Loads action types with media refs, interfac
   "agentVersionReferences": Map {},
   "externalInterfaces": Map {},
   "externalObjects": Map {},
+  "ontologyVersion": "00000000-0000-0000-0000-000000000001",
   "queryVersionReferences": Map {},
   "requestedMetadata": {
     "actionTypes": {
@@ -617,6 +618,7 @@ exports[`Load Ontologies Metadata > Loads object and action types using only spe
   "agentVersionReferences": Map {},
   "externalInterfaces": Map {},
   "externalObjects": Map {},
+  "ontologyVersion": "00000000-0000-0000-0000-000000000001",
   "queryVersionReferences": Map {},
   "requestedMetadata": {
     "actionTypes": {
@@ -1013,6 +1015,7 @@ exports[`Load Ontologies Metadata > Loads object, action, interface types withou
   "agentVersionReferences": Map {},
   "externalInterfaces": Map {},
   "externalObjects": Map {},
+  "ontologyVersion": "00000000-0000-0000-0000-000000000001",
   "queryVersionReferences": Map {},
   "requestedMetadata": {
     "actionTypes": {

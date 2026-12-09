@@ -23,7 +23,15 @@ import {
 } from "@osdk/shared.test";
 import { http, HttpResponse } from "msw";
 import type { SetupServerApi } from "msw/node";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { OntologyMetadataResolver } from "./ontologyMetadataResolver.js";
 
 describe("Load Ontologies Metadata", () => {
@@ -127,6 +135,7 @@ describe("Load Ontologies Metadata", () => {
         "agentVersionReferences": Map {},
         "externalInterfaces": Map {},
         "externalObjects": Map {},
+        "ontologyVersion": "00000000-0000-0000-0000-000000000001",
         "queryVersionReferences": Map {},
         "requestedMetadata": {
           "actionTypes": {},
@@ -455,6 +464,70 @@ describe("Load Ontologies Metadata", () => {
     }
 
     expect(requestBody).toMatchObject({ includeActionTypeFullMetadata: true });
+  });
+
+  describe("ontology version", () => {
+    const ontologyRid =
+      "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
+
+    beforeEach(() => {
+      apiServer.use(
+        http.post(
+          "https://stack.palantir.com/api/v2/ontologies/:ontology/metadata",
+          () =>
+            HttpResponse.json({
+              ontology: {
+                apiName: "default-ontology",
+                displayName: "Ontology",
+                description: "The default ontology",
+                rid: ontologyRid,
+                defaultBranchOntologyVersion:
+                  "00000000-0000-0000-0000-00000000002a",
+              },
+              objectTypes: {},
+              actionTypes: {},
+              actionTypesFullMetadata: {},
+              queryTypes: {},
+              interfaceTypes: {},
+              sharedPropertyTypes: {},
+              valueTypes: {},
+            }),
+        ),
+      );
+    });
+
+    afterEach(() => {
+      apiServer.resetHandlers();
+    });
+
+    it("reports the default branch ontology version it loaded", async () => {
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(ontologyRid, {});
+
+      if (ontologyDefinitions.isErr()) {
+        throw new Error(ontologyDefinitions.error.join("\n"));
+      }
+
+      expect(ontologyDefinitions.value.ontologyVersion).toBe(
+        "00000000-0000-0000-0000-00000000002a",
+      );
+    });
+
+    it("omits the ontology version when loading from a branch", async () => {
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(
+          ontologyRid,
+          {},
+          new Map(),
+          "ri.ontology.main.branch.00000000-0000-0000-0000-000000000001",
+        );
+
+      if (ontologyDefinitions.isErr()) {
+        throw new Error(ontologyDefinitions.error.join("\n"));
+      }
+
+      expect(ontologyDefinitions.value.ontologyVersion).toBeUndefined();
+    });
   });
 
   it("Loads object and action types using only specified link types", async () => {
