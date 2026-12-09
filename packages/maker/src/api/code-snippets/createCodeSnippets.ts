@@ -24,7 +24,13 @@ import Mustache from "mustache";
 import type { ActionType } from "../action/ActionType.js";
 import type { OntologyDefinition } from "../common/OntologyDefinition.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
-import { withoutNamespace } from "../defineOntology.js";
+import { extractNamespace, withoutNamespace } from "../defineOntology.js";
+import { getFlattenedInterfaceProperties } from "../interface/getFlattenedInterfaceProperties.js";
+import {
+  getInterfacePropertyTypeType,
+  isInterfacePropertyArray,
+  type InterfacePropertyType,
+} from "../interface/InterfacePropertyType.js";
 import type { InterfaceType } from "../interface/InterfaceType.js";
 import type { ObjectType } from "../object/ObjectType.js";
 import {
@@ -33,6 +39,20 @@ import {
   objectSnippets,
   snippetNameMapping,
 } from "./snippetTypes.js";
+
+const ORDERABLE_TYPES = new Set([
+  "boolean",
+  "byte",
+  "date",
+  "decimal",
+  "double",
+  "float",
+  "integer",
+  "long",
+  "short",
+  "string",
+  "timestamp",
+]);
 
 export function createCodeSnippets(
   ontology: OntologyDefinition,
@@ -79,15 +99,38 @@ function generateInterfaceSnippet(
   packageName: string,
 ) {
   const identifier = withoutNamespace(interfaceType.apiName);
+  const properties = Object.entries(
+    getFlattenedInterfaceProperties(interfaceType),
+  ).map(([name, prop]) => ({
+    name: sdkPropertyName(interfaceType.apiName, name),
+    prop,
+  }));
+  const orderableStringProp = properties.find(
+    ({ prop }) => isScalarString(prop) && isOrderable(prop),
+  )?.name;
+  const orderableProp =
+    orderableStringProp ??
+    properties.find(({ prop }) => isOrderable(prop))?.name;
+  const stringProp =
+    orderableStringProp ??
+    properties.find(({ prop }) => isScalarString(prop))?.name;
+
   const interfaceContext = {
     interfaceApiName: identifier,
     packageName: packageName,
     objectOrInterfaceApiName: identifier,
-    propertyNames: Object.keys(interfaceType.propertiesV3),
+    propertyNames: properties
+      .map(({ name }) => JSON.stringify(name))
+      .join(", "),
     interfaceName: interfaceType.displayMetadata.displayName,
   };
 
-  return getSnippets(interfaceSnippets, interfaceContext);
+  return getSnippets(interfaceSnippets, interfaceContext, {
+    loadOrderedInterfacesReference:
+      orderableProp !== undefined ? { property: orderableProp } : false,
+    searchInterfacesReference:
+      stringProp !== undefined ? { property: stringProp } : false,
+  });
 }
 
 function generateObjectSnippet(objectType: ObjectType, packageName: string) {
@@ -117,17 +160,63 @@ function actionIdentifier(apiName: string): string {
   );
 }
 
-function getSnippets(
-  snippetType:
+// OSDK shortens properties in the interface's own namespace to bare names,
+// while properties from other or nested namespaces stay fully qualified.
+function sdkPropertyName(
+  interfaceApiName: string,
+  propertyApiName: string,
+): string {
+  const interfaceNamespace = extractNamespace(interfaceApiName);
+  return interfaceNamespace !== "" &&
+    extractNamespace(propertyApiName) === interfaceNamespace
+    ? withoutNamespace(propertyApiName)
+    : propertyApiName;
+}
+
+function isScalarString(prop: InterfacePropertyType): boolean {
+  if (isInterfacePropertyArray(prop)) {
+    return false;
+  }
+  const type = getInterfacePropertyTypeType(prop);
+  return (
+    type === "string" || (typeof type === "object" && type.type === "string")
+  );
+}
+
+function isOrderable(prop: InterfacePropertyType): boolean {
+  if (isInterfacePropertyArray(prop)) {
+    return false;
+  }
+  const type = getInterfacePropertyTypeType(prop);
+  if (typeof type === "object" && type.type === "string") {
+    // Sorting requires exact matching, while prefix filtering does not.
+    return type.supportsExactMatching !== false;
+  }
+  return ORDERABLE_TYPES.has(typeof type === "string" ? type : type.type);
+}
+
+function getSnippets<
+  T extends
     | typeof interfaceSnippets
     | typeof actionSnippets
     | typeof objectSnippets,
-  context: {},
-) {
-  const allSnippets = {};
-  for (const templateName of Object.keys(snippetType).filter((key) =>
-    isNaN(Number(key)),
+>(
+  snippetType: T,
+  context: Record<string, string>,
+  perTemplate?: Partial<
+    Record<Extract<keyof T, string>, Record<string, string> | false>
+  >,
+): Record<string, string> {
+  const overrides: ReadonlyMap<
+    string,
+    Record<string, string> | false | undefined
+  > = new Map(Object.entries(perTemplate ?? {}));
+  const allSnippets: Record<string, string> = {};
+  for (const templateName of Object.keys(snippetType).filter(
+    (key) => isNaN(Number(key)) && overrides.get(key) !== false,
   )) {
+    const extra = overrides.get(templateName);
+    const snippetContext = extra ? { ...context, ...extra } : context;
     const versions = Object.values(TYPESCRIPT_OSDK_SNIPPETS.versions);
     const latestTemplate =
       versions
@@ -135,12 +224,12 @@ function getSnippets(
         .reverse()
         .find((v) => v.snippets[templateName])
         ?.snippets[templateName].at(-1)?.template ?? "";
-    const renderedTemplate = Mustache.render(latestTemplate, context);
+    const renderedTemplate = Mustache.render(latestTemplate, snippetContext);
     const snippetName = snippetNameMapping.get(templateName);
 
-    (allSnippets as any)[
+    allSnippets[
       snippetName !== undefined
-        ? Mustache.render(snippetName, context)
+        ? Mustache.render(snippetName, snippetContext)
         : templateName
     ] = renderedTemplate;
   }

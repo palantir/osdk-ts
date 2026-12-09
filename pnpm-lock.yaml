@@ -4782,8 +4782,8 @@ importers:
         specifier: workspace:~
         version: link:../generator-converters.ontologyir
       '@osdk/typescript-sdk-docs':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: workspace:~
+        version: link:../typescript-sdk-docs
       consola:
         specifier: ^3.4.2
         version: 3.4.2
@@ -10058,9 +10058,6 @@ packages:
 
   '@osdk/shared.net@1.12.3':
     resolution: {integrity: sha512-LjUKKNMzfzqM6m9WdxpW+51GhEcMPYZ/KBlwuCf2P8leJ9R4vbZgGiSoKubc0r90icwbgoEp22D72CE1dwEeJg==}
-
-  '@osdk/typescript-sdk-docs@0.29.0':
-    resolution: {integrity: sha512-6KFtpFykyOZtJwRC0oPbikwJJPI+DdF1LDq1KHCGh7uRQTPX+gprEdsKQgUONvrxx+YDExdnjvwEtTUCCQOFFg==}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -27437,12 +27434,6 @@ snapshots:
       '@osdk/shared.client.impl': 0.1.1
       '@osdk/shared.net.errors': 1.1.1
       '@osdk/shared.net.fetch': 0.1.1
-
-  '@osdk/typescript-sdk-docs@0.29.0':
-    dependencies:
-      '@osdk/docs-spec-core': 0.7.0
-      '@osdk/docs-spec-sdk': 0.23.0
-      outdent: 0.8.0
 
   '@oxc-project/types@0.160.0': {}
 
