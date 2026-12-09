@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { StructField } from "@osdk/foundry.agents";
 import { LegacyFauxFoundry, stubData } from "@osdk/shared.test";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -111,7 +112,7 @@ describe(generatePerAgentDataFiles, () => {
   });
 
   it("generates nested arrays and object containers for agents", async () => {
-    const fields: WireAgentDefinitionVersion["argumentDefinitions"] = [
+    const fields: StructField[] = [
       {
         name: "nestedListField",
         dataType: {
@@ -150,7 +151,10 @@ describe(generatePerAgentDataFiles, () => {
     ];
     const definition: WireAgentDefinitionVersion = {
       ...agent,
-      argumentDefinitions: fields,
+      argumentDefinitions: fields.map(field => ({
+        ...field,
+        requirement: { type: "required" },
+      })),
       eventDefinitions: [{
         eventType: "update",
         payloadType: { type: "struct", fields },
@@ -275,6 +279,7 @@ describe(generatePerAgentDataFiles, () => {
       }],
       argumentDefinitions: [{
         name: "escaped\"argument",
+        requirement: { type: "required" },
         dataType: {
           type: "discriminatedUnion",
           discriminatorKey: "escaped\"key",
@@ -321,6 +326,7 @@ describe(generatePerAgentDataFiles, () => {
       argumentDefinitions: ["constructor", "toString", "__proto__"].map(
         name => ({
           name,
+          requirement: { type: "required" },
           dataType: {
             type: "discriminatedUnion",
             discriminatorKey: "kind",
@@ -405,7 +411,7 @@ describe(generatePerAgentDataFiles, () => {
     const cases = [false, true].map(reverse => {
       const ordered = <T>(values: T[]): T[] =>
         reverse ? [...values].reverse() : values;
-      const fields: WireAgentDefinitionVersion["argumentDefinitions"] = ordered(
+      const fields: StructField[] = ordered(
         [
           { name: "z", dataType: { type: "string" } },
           { name: "a", dataType: { type: "integer" } },
@@ -414,9 +420,14 @@ describe(generatePerAgentDataFiles, () => {
       const definition: WireAgentDefinitionVersion = {
         ...agent,
         argumentDefinitions: ordered([
-          { name: "z", dataType: { type: "struct", fields } },
+          {
+            name: "z",
+            requirement: { type: "required" },
+            dataType: { type: "struct", fields },
+          },
           {
             name: "a",
+            requirement: { type: "required" },
             dataType: {
               type: "discriminatedUnion",
               discriminatorKey: "kind",

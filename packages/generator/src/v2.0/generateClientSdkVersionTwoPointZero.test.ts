@@ -249,6 +249,7 @@ const referencedOntology = {
   ontology: {
     apiName: "dep",
     rid: "ri.ontology.main.ontology.dep",
+    defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     displayName: "",
     description: "",
   },

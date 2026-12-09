@@ -595,17 +595,21 @@ export type FieldValueType<
           infer T
         >
       ? ActionParam.ObjectSetType<T>
-      : ActionParameters<Q>[K]["type"] extends ActionMetadata.DataType.Interface<
+      : ActionParameters<Q>[K]["type"] extends ActionMetadata.DataType.InterfaceObjectSet<
             infer T
           >
-        ? ActionParam.InterfaceType<T>
-        : ActionParameters<Q>[K]["type"] extends ActionMetadata.DataType.Struct<
+        ? ActionParam.ObjectSetType<T>
+        : ActionParameters<Q>[K]["type"] extends ActionMetadata.DataType.Interface<
               infer T
             >
-          ? ActionParam.StructType<T>
-          : ActionParameters<Q>[K]["type"] extends keyof DataValueClientToWire
-            ? DataValueClientToWire[ActionParameters<Q>[K]["type"]]
-            : never;
+          ? ActionParam.InterfaceType<T>
+          : ActionParameters<Q>[K]["type"] extends ActionMetadata.DataType.Struct<
+                infer T
+              >
+            ? ActionParam.StructType<T>
+            : ActionParameters<Q>[K]["type"] extends keyof DataValueClientToWire
+              ? DataValueClientToWire[ActionParameters<Q>[K]["type"]]
+              : never;
 
 /**
  * Extracts the parameter type descriptor for a specific action parameter.
@@ -652,10 +656,12 @@ export type FieldType =
   | "objectType"
   | "geoshape"
   | "geohash"
+  | "geotimeSeriesReference"
   | "scenarioReference"
   | "timeSeriesReference"
   | { type: "object"; object: string }
   | { type: "objectSet"; objectSet: string }
+  | { type: "interfaceObjectSet"; objectSet: string }
   | { type: "interface"; interface: string }
   | { type: "struct"; struct: Record<string, string> };
 
@@ -711,7 +717,7 @@ export type ValidFormFieldForPropertyType<P extends FieldDescriptorType> =
       ? "OBJECT_SET"
       : P extends { type: "object" }
         ? "OBJECT_SELECT"
-        : P extends { type: "interface" }
+        : P extends { type: "interface" | "interfaceObjectSet" }
           ? "UNSUPPORTED"
           : P extends { type: "struct" }
             ? "UNSUPPORTED"
@@ -727,6 +733,7 @@ export type ValidFormFieldForPropertyType<P extends FieldDescriptorType> =
                           | "marking"
                           | "geohash"
                           | "geoshape"
+                          | "geotimeSeriesReference"
                           | "objectType"
                           | "scenarioReference"
                           | "timeSeriesReference"

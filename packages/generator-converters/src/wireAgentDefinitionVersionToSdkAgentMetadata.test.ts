@@ -52,9 +52,14 @@ it("sorts arguments without changing the source or nested field order", () => {
     createdTime: "2026-01-01T00:00:00Z",
     createdBy: "user",
     argumentDefinitions: [
-      { name: "z", dataType: { type: "string" } },
+      {
+        name: "z",
+        dataType: { type: "string" },
+        requirement: { type: "required" },
+      },
       {
         name: "a",
+        requirement: { type: "required" },
         dataType: {
           type: "struct",
           fields: [

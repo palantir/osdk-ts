@@ -47,6 +47,7 @@ export function normalizeOntologyImports(
   const metadata: Ontologies.OntologyFullMetadata = {
     ontology: {
       rid: "ri.ontology.main.ontology.0000",
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
       apiName: "",
       displayName: "",
       description: "",
