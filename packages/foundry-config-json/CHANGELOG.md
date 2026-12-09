@@ -1,5 +1,11 @@
 # @osdk/foundry-config-json
 
+## 1.15.0
+
+### Minor Changes
+
+- 3463460: Add site headers config to foundry.config.json
+
 ## 1.14.0
 
 ### Minor Changes

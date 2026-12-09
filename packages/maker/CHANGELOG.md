@@ -1,5 +1,16 @@
 # @osdk/maker
 
+## 0.99.0
+
+### Minor Changes
+
+- 949a982: Bump @osdk/typescript-sdk-docs to ^0.29.0 for generated code snippets
+
+### Patch Changes
+
+- @osdk/generator-converters.ontologyir@2.101.0
+- @osdk/api@2.101.0
+
 ## 0.98.0
 
 ### Patch Changes

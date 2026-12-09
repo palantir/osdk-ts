@@ -1,5 +1,20 @@
 # @osdk/client
 
+## 2.101.0
+
+### Minor Changes
+
+- 16bc4e9: Fix duplicate initial requests when subscribers observe the same object set with identical options.
+- a9dc340: Support observable aggregations on interfaces, including supplied interface object sets in `useOsdkAggregation`. Refresh interface aggregations when an implementing object type is invalidated. Observed aggregations now report the underlying request error, and a distinct error when their invalidation dependencies cannot be resolved.
+
+### Patch Changes
+
+- Updated dependencies [2f42b53]
+  - @osdk/client.unstable@2.101.0
+  - @osdk/api@2.101.0
+  - @osdk/generator-converters@2.101.0
+  - @osdk/shared.test@2.69.0
+
 ## 2.100.0
 
 ### Minor Changes

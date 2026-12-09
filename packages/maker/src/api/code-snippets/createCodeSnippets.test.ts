@@ -21,10 +21,13 @@ import * as path from "node:path";
 import * as ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineCreateObjectAction } from "../defineCreateObjectAction.js";
 import { defineInterface } from "../defineInterface.js";
 import { defineObject } from "../defineObject.js";
 import { defineOntology } from "../defineOntology.js";
+import { defineSharedPropertyType } from "../defineSpt.js";
+import type { SharedPropertyType } from "../properties/SharedPropertyType.js";
 
 describe.each(["", "com.example.example-types."])(
   "code snippets with namespace %j",
@@ -49,10 +52,60 @@ describe.each(["", "com.example.example-types."])(
               fullName: { type: "string" },
             },
           });
-          defineInterface({
+          const worker = defineInterface({
             apiName: "Worker",
             displayName: "Worker Profile",
             properties: { name: { type: "string" } },
+          });
+          defineInterface({
+            apiName: "Contractor",
+            displayName: "Contractor",
+            properties: {},
+            extends: worker,
+          });
+          defineInterface({
+            apiName: "Marker",
+            displayName: "Marker",
+            properties: {},
+          });
+          defineInterface({
+            apiName: "DateRange",
+            displayName: "Date Range",
+            properties: {
+              validFrom: { type: "date" },
+              tags: { type: "string", array: true },
+            },
+          });
+          defineInterface({
+            apiName: "LongNote",
+            displayName: "Long Note",
+            properties: {
+              body: {
+                type: { type: "string", supportsExactMatching: false },
+              },
+              createdAt: { type: "date" },
+            },
+          });
+          const localLabel = defineSharedPropertyType({
+            apiName: "sharedLabel",
+            type: "string",
+          });
+          const externalLabel: SharedPropertyType = {
+            apiName: `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`,
+            nonNameSpacedApiName: "externalLabel",
+            displayName: "External Label",
+            type: "string",
+            __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+          };
+          defineInterface({
+            apiName: "Labeled",
+            displayName: "Labeled",
+            properties: { sharedLabel: localLabel },
+          });
+          defineInterface({
+            apiName: "ExternallyLabeled",
+            displayName: "Externally Labeled",
+            properties: { externalLabel },
           });
           defineCreateObjectAction({ apiName: "create", objectType: employee });
           defineCreateObjectAction({
@@ -88,9 +141,21 @@ describe.each(["", "com.example.example-types."])(
       );
     }
 
+    function expectValidSnippets(snippets: Record<string, string>) {
+      for (const snippet of Object.values(snippets)) {
+        expect(syntaxErrors(snippet)).toEqual([]);
+      }
+    }
+
     it("names snippet files by full API name", () => {
       expect(fs.readdirSync(outputDir).sort()).toEqual([
+        `${namespace}Contractor`,
+        `${namespace}DateRange`,
         `${namespace}Employee`,
+        `${namespace}ExternallyLabeled`,
+        `${namespace}Labeled`,
+        `${namespace}LongNote`,
+        `${namespace}Marker`,
         `${namespace}Worker`,
         `${namespace}create`,
         `${namespace}create-employee-profile`,
@@ -138,15 +203,12 @@ describe.each(["", "com.example.example-types."])(
         const snippets = readSnippets(apiName);
         const subscribe = snippets["Subscribe to object sets"];
         const sdkImport = `import { ${apiName} } from "@example/sdk";`;
-        for (const key of [loadKey, metadataKey]) {
+        for (const key of [loadKey, metadataKey, "Subscribe to object sets"]) {
           expect(snippets[key]).toContain(sdkImport);
           expect(syntaxErrors(snippets[key])).toEqual([]);
         }
         expect(snippets[loadKey]).toContain(`client(${apiName})`);
         expect(snippets[metadataKey]).toContain(`fetchMetadata(${apiName})`);
-        // The subscribe template contains placeholder code that never parses,
-        // so it only gets text checks.
-        expect(subscribe).toContain(sdkImport);
         expect(subscribe).toContain(`client(${apiName}).subscribe(`);
       },
     );
@@ -172,6 +234,70 @@ describe.each(["", "com.example.example-types."])(
       expect(snippets["Subscribe to object sets"]).toContain(
         '{ properties: [ "id", "fullName" ] }',
       );
+    });
+
+    it.each([
+      {
+        apiName: "Worker",
+        orderedKey: "Load ordered Worker Profile",
+        expectedProp: "name",
+      },
+      {
+        apiName: "Contractor",
+        orderedKey: "Load ordered Contractor",
+        expectedProp: "name",
+      },
+      {
+        apiName: "Labeled",
+        orderedKey: "Load ordered Labeled",
+        expectedProp: "sharedLabel",
+      },
+      {
+        apiName: "ExternallyLabeled",
+        orderedKey: "Load ordered Externally Labeled",
+        expectedProp: `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`,
+      },
+    ])(
+      "generates valid interface snippets for $apiName",
+      ({ apiName, orderedKey, expectedProp }) => {
+        const snippets = readSnippets(apiName);
+        expectValidSnippets(snippets);
+        expect(snippets[orderedKey]).toContain(
+          `$orderBy: { "${expectedProp}": "asc"}`,
+        );
+        expect(snippets["Filtering"]).toContain(
+          `"${expectedProp}": { $startsWith: "foo" }`,
+        );
+        expect(snippets["Subscribe to object sets"]).toContain(
+          `{ properties: [ "${expectedProp}" ] }`,
+        );
+      },
+    );
+
+    it("omits inapplicable snippets and avoids sorting unsortable strings", () => {
+      const marker = readSnippets("Marker");
+      expect(Object.keys(marker).sort()).toEqual([
+        "Load Marker metadata",
+        "Load all Marker",
+        "Load pages of Marker",
+        "Subscribe to object sets",
+      ]);
+      expect(marker["Subscribe to object sets"]).not.toContain("properties:");
+      expectValidSnippets(marker);
+
+      const dateRange = readSnippets("DateRange");
+      expect(dateRange["Filtering"]).toBeUndefined();
+      expect(dateRange["Load ordered Date Range"]).toContain(
+        '$orderBy: { "validFrom": "asc"}',
+      );
+      expectValidSnippets(dateRange);
+
+      const longNote = readSnippets("LongNote");
+      expect(longNote["Filtering"]).toContain('"body": { $startsWith: "foo" }');
+      expect(longNote["Load ordered Long Note"]).toContain(
+        '$orderBy: { "createdAt": "asc"}',
+      );
+      expectValidSnippets(longNote);
     });
   },
 );

@@ -1,6 +1,6 @@
 {
   "name": "@osdk/vite-plugin-site",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A Vite plugin with helpers for assembling Foundry sites",
   "access": "public",
   "license": "Apache-2.0",
