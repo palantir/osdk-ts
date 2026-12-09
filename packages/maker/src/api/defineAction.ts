@@ -77,6 +77,8 @@ import type { ObjectPropertyTypeUserDefinition } from "./object/ObjectPropertyTy
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import {
+  DEFAULT_DECIMAL_PRECISION,
+  DEFAULT_DECIMAL_SCALE,
   isStruct,
   isVector,
   type PropertyTypeType,
@@ -882,6 +884,9 @@ export function extractAllowedValuesFromActionParameterType(
 ): ActionParameterAllowedValues {
   if (typeof type === "object") {
     switch (type.type) {
+      case "decimal":
+      case "decimalList":
+        return { type: "range" };
       case "objectReference":
       case "objectReferenceList":
         return { type: "objectQuery" };
@@ -1026,7 +1031,7 @@ function extractActionParameterType(
   if (typeof typeType === "object") {
     switch (typeType.type) {
       case "decimal":
-        return maybeAddList("decimal", pt);
+        return extractDecimalActionParameterType(typeType, pt);
       case "marking":
         return maybeAddList("marking", pt);
       case "string":
@@ -1058,6 +1063,32 @@ function extractActionParameterType(
     default:
       throw new Error("Unknown type");
   }
+}
+
+/**
+ * A parameter derived from a decimal property that sets a precision or scale
+ * carries the property's precision and scale, defaulted the same way as the
+ * property itself. A decimal property that sets neither keeps an unbounded
+ * decimal parameter: for an imported property the values may simply be missing
+ * from the source metadata, so a default could contradict the real property.
+ */
+function extractDecimalActionParameterType(
+  type: { precision?: number; scale?: number },
+  pt:
+    | InterfaceDefinedProperty
+    | ObjectPropertyType
+    | ObjectPropertyTypeUserDefinition,
+): ActionParameterType {
+  if (type.precision === undefined && type.scale === undefined) {
+    return maybeAddList("decimal", pt);
+  }
+  const decimal = {
+    precision: type.precision ?? DEFAULT_DECIMAL_PRECISION,
+    scale: type.scale ?? DEFAULT_DECIMAL_SCALE,
+  };
+  return (pt.array ?? false)
+    ? { type: "decimalList", decimalList: decimal }
+    : { type: "decimal", decimal };
 }
 
 function extractStructActionParameterType(
