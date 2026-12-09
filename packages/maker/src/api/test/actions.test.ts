@@ -1315,7 +1315,10 @@ describe("Action Types", () => {
           id: { type: "string" },
           amount: { type: { type: "decimal", precision: 3, scale: 2 } },
           total: { type: { type: "decimal", precision: 12 } },
+          fraction: { type: { type: "decimal", scale: 3 } },
+          wholeRates: { type: { type: "decimal", scale: 0 }, array: true },
           bare: { type: "decimal" },
+          bareRates: { type: "decimal", array: true },
           unset: { type: { type: "decimal" } },
           rates: {
             type: { type: "decimal", precision: 10, scale: 4 },
@@ -1326,11 +1329,13 @@ describe("Action Types", () => {
 
       defineCreateObjectAction({ objectType });
       defineModifyObjectAction({ objectType });
+      defineCreateOrModifyObjectAction({ objectType });
 
       const { actionTypes } = dumpOntologyFullMetadata().ontology;
       for (const apiName of [
         "com.palantir.create-object-price",
         "com.palantir.modify-object-price",
+        "com.palantir.create-or-modify-price",
       ]) {
         const { actionType } = actionTypes[apiName];
         const { parameters } = actionType.metadata;
@@ -1343,13 +1348,34 @@ describe("Action Types", () => {
           type: "decimal",
           decimal: { precision: 12, scale: 2 },
         });
+        expect(parameters.fraction.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 3 },
+        });
+        expect(parameters.wholeRates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 5, scale: 0 },
+        });
         expect(parameters.bare.type).toEqual({ type: "decimal", decimal: {} });
+        expect(parameters.bareRates.type).toEqual({
+          type: "decimalList",
+          decimalList: {},
+        });
         expect(parameters.unset.type).toEqual({ type: "decimal", decimal: {} });
         expect(parameters.rates.type).toEqual({
           type: "decimalList",
           decimalList: { precision: 10, scale: 4 },
         });
-        for (const id of ["amount", "total", "bare", "unset", "rates"]) {
+        for (const id of [
+          "amount",
+          "total",
+          "fraction",
+          "wholeRates",
+          "bare",
+          "bareRates",
+          "unset",
+          "rates",
+        ]) {
           expect(
             parameterValidations[id].defaultValidation.validation.allowedValues,
           ).toEqual({ type: "range", range: { type: "range", range: {} } });
