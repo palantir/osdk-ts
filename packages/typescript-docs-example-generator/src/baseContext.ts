@@ -543,6 +543,16 @@ const templateHierarchy: Record<string, TemplateHierarchyNode> = {
 
   // === COMPLEX NESTED HIERARCHIES ===
   "applyAction": {
+    "#hasTypedParameters": {
+      context: { hasTypedParameters: true },
+    },
+    "^hasTypedParameters": {
+      context: {
+        actionParameterSampleValuesV2: [
+          { key: "equipmentId", value: `"mac-1234"` },
+        ],
+      },
+    },
     "#actionParameterSampleValuesV2": {
       context: {
         objectType: "Equipment",
