@@ -96,6 +96,10 @@ function generateObjectSnippet(objectType: ObjectType, packageName: string) {
     objectType: identifier,
     packageName: packageName,
     objectOrInterfaceApiName: identifier,
+    titleProperty: objectType.titlePropertyApiName,
+    propertyNames: (objectType.properties ?? [])
+      .map((prop) => JSON.stringify(prop.apiName))
+      .join(", "),
   };
   return getSnippets(objectSnippets, objectContext);
 }
