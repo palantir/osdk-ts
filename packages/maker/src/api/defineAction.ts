@@ -32,10 +32,9 @@ import type { ActionLevelValidationDefinition } from "./action/ActionLevelValida
 import { type ActionParameter } from "./action/ActionParameter.js";
 import type { ActionParameterAllowedValues } from "./action/ActionParameterAllowedValues.js";
 import type { ActionParameterConfiguration } from "./action/ActionParameterConfiguration.js";
-import {
-  type ActionParameterType,
-  type ActionParameterTypePrimitive,
-  isActionParameterTypePrimitive,
+import type {
+  ActionParameterType,
+  ActionParameterTypePrimitive,
 } from "./action/ActionParameterType.js";
 import type { ActionSection } from "./action/ActionSection.js";
 import type { ActionStatus } from "./action/ActionStatus.js";
@@ -846,6 +845,9 @@ function referencedParameterIds(
             case "createdObjectReference":
               // references another logic rule by LogicRuleRid, not a parameter
               break;
+            default:
+              ref satisfies never;
+              throw new Error("Unknown object reference type");
           }
         });
         break;
@@ -871,9 +873,28 @@ function referencedParameterIds(
             case "interfaceParameterPropertyValue":
               parameterIds.add(v.interfaceParameterPropertyValue.parameterId);
               break;
+            case "staticValue":
+            case "mediaReferenceParameterPropertyValue":
+            case "currentUser":
+            case "currentTime":
+            case "uniqueIdentifier":
+            case "synchronousWebhookOutput":
+            case "scheduleRunRid":
+              break;
+            default:
+              v satisfies never;
+              throw new Error("Unknown function input value type");
           }
         });
         break;
+      case "deleteObjectRule":
+      case "addLinkRule":
+      case "deleteLinkRule":
+      case "scenarioRule":
+        break;
+      default:
+        rule satisfies never;
+        throw new Error("Unknown logic rule type");
     }
   });
   return parameterIds;
@@ -898,10 +919,15 @@ export function extractAllowedValuesFromActionParameterType(
       case "struct":
       case "structList":
         return { type: "struct" };
-      default:
+      case "timestamp":
+      case "timestampList":
+      case "objectTypeReference":
         throw new Error(
           `Inferred allowed values for ${type.type} not yet supported. Please explicitly provide allowed values.`,
         );
+      default:
+        (type) satisfies never;
+        throw new Error("Unknown action parameter type");
     }
   }
   switch (type) {
@@ -942,16 +968,40 @@ export function extractAllowedValuesFromActionParameterType(
     case "attachment":
     case "attachmentList":
       return { type: "attachment" };
-    default:
+    case "marking":
+    case "markingList":
+    case "objectTypeReference":
       throw new Error(
         `Inferred allowed values for ${type} not yet supported. Please explicitly provide allowed values.`,
       );
+    default:
+      (type) satisfies never;
+      throw new Error("Unknown action parameter type");
   }
 }
 
 function extractAllowedValuesFromPropertyType(
   type: PropertyTypeType,
 ): ActionParameterAllowedValues {
+  if (typeof type === "object") {
+    switch (type.type) {
+      case "decimal":
+        return { type: "range" };
+      case "marking":
+        return type.markingType === "CBAC"
+          ? { type: "cbacMarking" }
+          : { type: "mandatoryMarking" };
+      case "string":
+        return { type: "text" };
+      case "struct":
+        return { type: "struct" };
+      case "vector":
+        throw new Error("Vectors are not supported as action parameters yet");
+      default:
+        (type) satisfies never;
+        throw new Error("Unknown type");
+    }
+  }
   switch (type) {
     case "boolean":
       return { type: "boolean" };
@@ -1001,23 +1051,8 @@ function extractAllowedValuesFromPropertyType(
     case "attachment":
       return { type: "attachment" };
     default:
-      switch (type.type) {
-        case "decimal":
-          return { type: "range" };
-        case "marking":
-          return type.markingType === "CBAC"
-            ? { type: "cbacMarking" }
-            : { type: "mandatoryMarking" };
-        case "string":
-          return { type: "text" };
-        case "struct":
-          return { type: "struct" };
-        case "vector":
-          throw new Error("Vectors are not supported as action parameters yet");
-        default:
-          throw new Error("Unknown type");
-      }
-      break;
+      (type) satisfies never;
+      throw new Error("Unknown type");
   }
 }
 
@@ -1041,16 +1076,23 @@ function extractActionParameterType(
       case "vector":
         throw new Error("Vectors are not supported as action parameters yet");
       default:
-        throw new Error(`Unknown type`);
+        typeType satisfies never;
+        throw new Error("Unknown type");
     }
   }
-  if (
-    typeof typeType === "string" &&
-    isActionParameterTypePrimitive(typeType)
-  ) {
-    return maybeAddList(typeType, pt);
-  }
   switch (typeType) {
+    case "boolean":
+    case "date":
+    case "decimal":
+    case "double":
+    case "integer":
+    case "long":
+    case "string":
+    case "timestamp":
+    case "attachment":
+    case "geoshape":
+    case "mediaReference":
+      return maybeAddList(typeType, pt);
     case "byte":
     case "short":
       return maybeAddList("integer", pt);
@@ -1061,6 +1103,7 @@ function extractActionParameterType(
     case "geotimeSeries":
       return maybeAddList("geotimeSeriesReference", pt);
     default:
+      typeType satisfies never;
       throw new Error("Unknown type");
   }
 }
@@ -1137,9 +1180,18 @@ function extractStructFieldParameterType(
       return { type: "timestamp", timestamp: {} };
     case "date":
       return { type: "date", date: {} };
-    default:
+    case "attachment":
+    case "mediaReference":
+    case "geotimeSeries":
+    case "marking":
+    case "vector":
       throw new Error(
         `Property type ${typeName} is not supported for struct action parameter fields`,
+      );
+    default:
+      typeName satisfies never;
+      throw new Error(
+        "Unknown property type for struct action parameter fields",
       );
   }
 }
@@ -1401,7 +1453,12 @@ function validateParameterCondition(
     case "redacted":
     case "true":
       break;
+    case "executionContext":
+      throw new Error(
+        `Unknown condition type on parameter ${currentParameterId}`,
+      );
     default:
+      condition satisfies never;
       throw new Error(
         `Unknown condition type on parameter ${currentParameterId}`,
       );
@@ -1445,7 +1502,13 @@ function validateParameterPrefill(
     case "objectSetRidPrefill":
     case "redacted":
       break;
+    case "staticObjectV2":
+    case "parameterTransformPrefill":
+      throw new Error(
+        `Unknown default value type for parameter ${currentParameterId}`,
+      );
     default:
+      defaultValue satisfies never;
       throw new Error(
         `Unknown default value type for parameter ${currentParameterId}`,
       );
