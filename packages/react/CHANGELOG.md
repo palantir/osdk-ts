@@ -1,5 +1,19 @@
 # @osdkkit/react
 
+## 2.101.0
+
+### Minor Changes
+
+- a9dc340: Support observable aggregations on interfaces, including supplied interface object sets in `useOsdkAggregation`. Refresh interface aggregations when an implementing object type is invalidated. Observed aggregations now report the underlying request error, and a distinct error when their invalidation dependencies cannot be resolved.
+
+### Patch Changes
+
+- Updated dependencies [16bc4e9]
+- Updated dependencies [a9dc340]
+  - @osdk/client@2.101.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.101.0
+
 ## 2.100.0
 
 ### Minor Changes

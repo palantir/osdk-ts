@@ -1,5 +1,11 @@
 # @osdk/create-widget
 
+## 3.101.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.101.0
+
 ## 3.100.0
 
 ### Patch Changes
