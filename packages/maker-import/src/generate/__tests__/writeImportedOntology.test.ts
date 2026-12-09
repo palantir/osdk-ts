@@ -39,7 +39,7 @@ import {
   createProperty,
   createSampleMetadata,
   it,
-} from "./fixtures.js";
+} from "./testUtils.js";
 
 describe("convertOntologyFullMetadata", () => {
   it.each([
