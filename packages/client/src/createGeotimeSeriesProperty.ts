@@ -16,10 +16,13 @@
 
 import type {
   GeotimeSeriesProperty,
+  GeotimeSeriesReference,
   TimeSeriesPoint,
   TimeSeriesQuery,
 } from "@osdk/api";
+import * as OntologyObjects from "@osdk/foundry.ontologies/OntologyObjectV2";
 import * as TimeSeriesValueBankProperties from "@osdk/foundry.ontologies/TimeSeriesValueBankProperty";
+import invariant from "tiny-invariant";
 
 import type { MinimalClient } from "./MinimalClientContext.js";
 import { asyncIterPointsHelper, getTimeRange } from "./util/timeseriesUtils.js";
@@ -29,6 +32,7 @@ export class GeotimeSeriesPropertyImpl<
 > implements GeotimeSeriesProperty<T> {
   #triplet: [string, any, string];
   #client: MinimalClient;
+  #reference: GeotimeSeriesReference | undefined;
   lastFetchedValue: TimeSeriesPoint<T> | undefined;
 
   constructor(
@@ -36,13 +40,45 @@ export class GeotimeSeriesPropertyImpl<
     objectApiName: string,
     primaryKey: any,
     propertyName: string,
+    reference: GeotimeSeriesReference | undefined,
     initialValue?: TimeSeriesPoint<T>,
   ) {
     this.#client = client;
     this.#triplet = [objectApiName, primaryKey, propertyName];
+    this.#reference = reference;
     if (initialValue != null) {
       this.lastFetchedValue = initialValue;
     }
+  }
+
+  public async getGeotimeSeriesReference(): Promise<GeotimeSeriesReference> {
+    if (this.#reference != null) {
+      return this.#reference;
+    }
+
+    await this.#client.flushEdits?.();
+    const [objectType, primaryKey, propertyName] = this.#triplet;
+    const object = await OntologyObjects.get(
+      this.#client,
+      await this.#client.ontologyRid,
+      objectType,
+      String(primaryKey),
+      {
+        select: [propertyName],
+        branch: this.#client.branch,
+        scenarioRid: this.#client.scenarioRid,
+        transactionId: this.#client.transactionId,
+      },
+    );
+    const reference: GeotimeSeriesReference | undefined = object[propertyName];
+    invariant(
+      reference != null &&
+        typeof reference.geotimeSeriesId === "string" &&
+        typeof reference.geotimeSeriesIntegrationRid === "string",
+      `No geotime series reference found for ${objectType}.${propertyName}`,
+    );
+    this.#reference = reference;
+    return reference;
   }
 
   public async getLatestValue(): Promise<TimeSeriesPoint<T> | undefined> {

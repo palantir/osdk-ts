@@ -51,7 +51,11 @@ export const employee1 = {
   startDate: "2019-01-01",
   employeeStatus: "TimeSeries<String>",
   employeeSensor: "TimeSeries<>",
-  employeeLocation: "GeotimeSeriesReferencePlaceholder",
+  employeeLocation: {
+    geotimeSeriesId: "employee-50030",
+    geotimeSeriesIntegrationRid:
+      "ri.geotime.main.integration.employee-location",
+  },
   employeeProfile: {
     bio: "Senior engineer with expertise in distributed systems",
     yearsExperience: 10,
