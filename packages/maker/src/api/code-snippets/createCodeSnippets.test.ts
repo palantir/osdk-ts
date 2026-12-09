@@ -43,8 +43,11 @@ describe.each(["", "com.example.example-types."])(
             displayName: "Employee",
             pluralDisplayName: "Employees",
             primaryKeyPropertyApiName: "id",
-            titlePropertyApiName: "id",
-            properties: { id: { type: "string" } },
+            titlePropertyApiName: "fullName",
+            properties: {
+              id: { type: "string" },
+              fullName: { type: "string" },
+            },
           });
           defineInterface({
             apiName: "Worker",
@@ -157,13 +160,17 @@ describe.each(["", "com.example.example-types."])(
       ]) {
         expect(syntaxErrors(snippets[key])).toEqual([]);
       }
-      expect(snippets["loadObjectsReference"]).toContain('$select: ["id"]');
-      expect(snippets["loadAllObjectsReference"]).toContain('$select: ["id"]');
+      expect(snippets["loadObjectsReference"]).toContain(
+        '$select: ["fullName"]',
+      );
       expect(snippets["loadAllObjectsReference"]).toContain(
-        "console.log(obj.id);",
+        '$select: ["fullName"]',
+      );
+      expect(snippets["loadAllObjectsReference"]).toContain(
+        "console.log(obj.fullName);",
       );
       expect(snippets["Subscribe to object sets"]).toContain(
-        '{ properties: [ "id" ] }',
+        '{ properties: [ "id", "fullName" ] }',
       );
     });
   },
