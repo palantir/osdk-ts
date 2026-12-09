@@ -46,8 +46,11 @@ describe.each(["", "com.example.example-types."])(
             displayName: "Employee",
             pluralDisplayName: "Employees",
             primaryKeyPropertyApiName: "id",
-            titlePropertyApiName: "id",
-            properties: { id: { type: "string" } },
+            titlePropertyApiName: "fullName",
+            properties: {
+              id: { type: "string" },
+              fullName: { type: "string" },
+            },
           });
           const worker = defineInterface({
             apiName: "Worker",
@@ -209,6 +212,29 @@ describe.each(["", "com.example.example-types."])(
         expect(subscribe).toContain(`client(${apiName}).subscribe(`);
       },
     );
+
+    it("renders object load and subscribe snippets with titleProperty and propertyNames", () => {
+      const snippets = readSnippets("Employee");
+      for (const key of [
+        "loadObjectsReference",
+        "loadAllObjectsReference",
+        "Subscribe to object sets",
+      ]) {
+        expect(syntaxErrors(snippets[key])).toEqual([]);
+      }
+      expect(snippets["loadObjectsReference"]).toContain(
+        '$select: ["fullName"]',
+      );
+      expect(snippets["loadAllObjectsReference"]).toContain(
+        '$select: ["fullName"]',
+      );
+      expect(snippets["loadAllObjectsReference"]).toContain(
+        "console.log(obj.fullName);",
+      );
+      expect(snippets["Subscribe to object sets"]).toContain(
+        '{ properties: [ "id", "fullName" ] }',
+      );
+    });
 
     it.each([
       {
