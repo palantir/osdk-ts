@@ -26,6 +26,7 @@ import type {
   ParameterRequiredConfiguration,
   PropertyType,
 } from "@osdk/client.unstable";
+import type * as Ontologies from "@osdk/foundry.ontologies";
 import { describe, expect, it } from "vitest";
 import { OntologyBlockDataToFullMetadataConverter } from "./OntologyBlockDataToFullMetadataConverter.js";
 
@@ -846,6 +847,80 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
     expect(result.interfaceTypes[interfaceApiName]).not.toBe(importedInterface);
     expect(result.interfaceTypes[interfaceApiName].implementedByObjectTypes)
       .not.toBe(importedInterface.implementedByObjectTypes);
+  });
+
+  it("drops imported interface links to types that are neither imported nor local", () => {
+    function link(
+      apiName: string,
+      linkedEntityApiName: Ontologies.InterfaceLinkTypeLinkedEntityApiName,
+    ): Ontologies.InterfaceLinkType {
+      return {
+        rid: `ri.ontology.main.interface-link-type.${apiName}`,
+        apiName,
+        displayName: apiName,
+        linkedEntityApiName,
+        cardinality: "MANY",
+        required: false,
+      };
+    }
+    const toLocalObject = link("task", {
+      type: "objectTypeApiName",
+      apiName: objectApiName,
+    });
+    const toLocalInterface = link("root", {
+      type: "interfaceTypeApiName",
+      apiName: rootInterfaceApiName,
+    });
+    const toImportedInterface = link("self", {
+      type: "interfaceTypeApiName",
+      apiName: interfaceApiName,
+    });
+    const toMissingObject = link("missingObject", {
+      type: "objectTypeApiName",
+      apiName: "com.example.missingObject",
+    });
+    const toMissingInterface = link("missingInterface", {
+      type: "interfaceTypeApiName",
+      apiName: "com.example.missingInterface",
+    });
+    const importedTypes = OntologyBlockDataToFullMetadataConverter
+      .getFullMetadataFromBlockData(createBlockData({ object: false }));
+    importedTypes.interfaceTypes[interfaceApiName] = {
+      ...importedTypes.interfaceTypes[interfaceApiName],
+      links: {
+        task: toLocalObject,
+        root: toLocalInterface,
+        missingObject: toMissingObject,
+      },
+      allLinks: {
+        task: toLocalObject,
+        root: toLocalInterface,
+        missingObject: toMissingObject,
+        self: toImportedInterface,
+        missingInterface: toMissingInterface,
+      },
+    };
+    const originalImportedTypes = structuredClone(importedTypes);
+    const localBlockData = createBlockData({ interface: false });
+    localBlockData.interfaceTypes[rootInterfaceRid] = createInterfaceBlock(
+      rootInterfaceApiName,
+      rootInterfaceRid,
+      {},
+    );
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getFullMetadataFromBlockData(localBlockData, importedTypes);
+
+    expect(result.interfaceTypes[interfaceApiName].links).toEqual({
+      task: toLocalObject,
+      root: toLocalInterface,
+    });
+    expect(result.interfaceTypes[interfaceApiName].allLinks).toEqual({
+      task: toLocalObject,
+      root: toLocalInterface,
+      self: toImportedInterface,
+    });
+    expect(importedTypes).toEqual(originalImportedTypes);
   });
 
   it("preserves markingType on marking and array-of-marking properties", () => {
