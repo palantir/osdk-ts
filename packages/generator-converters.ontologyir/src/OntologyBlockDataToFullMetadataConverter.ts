@@ -103,6 +103,19 @@ export class OntologyBlockDataToFullMetadataConverter {
       ...convertedObjectTypes,
       ...importedTypes?.objectTypes,
     };
+    for (const apiName of Object.keys(importedTypes?.interfaceTypes ?? {})) {
+      const interfaceType = interfaceTypes[apiName];
+      interfaceType.links = linksToKnownTypes(
+        interfaceType.links,
+        objectTypes,
+        interfaceTypes,
+      );
+      interfaceType.allLinks = linksToKnownTypes(
+        interfaceType.allLinks,
+        objectTypes,
+        interfaceTypes,
+      );
+    }
     const propRidToApiName: Record<string, string> = {};
     for (
       const properties of Object.values(
@@ -1280,6 +1293,23 @@ function getValueTypeApiName(
   valueTypes: Record<string, ValueTypeBlockData>,
 ): Ontologies.ValueTypeApiName | undefined {
   return reference ? valueTypes[reference.rid]?.metadata.apiName : undefined;
+}
+
+function linksToKnownTypes(
+  links: Record<ApiName, Ontologies.InterfaceLinkType>,
+  objectTypes: Record<ApiName, Ontologies.ObjectTypeFullMetadata>,
+  interfaceTypes: Record<ApiName, Ontologies.InterfaceType>,
+): Record<ApiName, Ontologies.InterfaceLinkType> {
+  if (links == null) {
+    return links;
+  }
+  return Object.fromEntries(
+    Object.entries(links).filter(([, { linkedEntityApiName }]) =>
+      linkedEntityApiName.type === "objectTypeApiName"
+        ? linkedEntityApiName.apiName in objectTypes
+        : linkedEntityApiName.apiName in interfaceTypes
+    ),
+  );
 }
 
 function getAllAncestorInterfaceTypes(
