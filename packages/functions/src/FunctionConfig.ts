@@ -18,9 +18,7 @@ import type { Scope } from "./scope/types.js";
 
 export interface FunctionConfig {
   apiName?: string;
-  /**
-   * Human-readable name shown for the function in Foundry. Defaults to the function's file name.
-   */
+  /** Human-readable name shown in Foundry. Defaults to the file name. */
   displayName?: string;
   sources?: string[];
   /**
