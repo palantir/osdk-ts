@@ -18,6 +18,7 @@ import type {
   ActionDefinition,
   ActionMetadata,
   BaseObjectSet,
+  InterfaceDefinition,
   ObjectSet,
   ObjectTypeDefinition,
 } from "@osdk/api";
@@ -32,6 +33,11 @@ const EMPLOYEE_TYPE = {
   type: "object",
   apiName: "Employee",
 } as const satisfies ObjectTypeDefinition;
+
+const EMPLOYEE_INTERFACE = {
+  type: "interface",
+  apiName: "Employee",
+} as const satisfies InterfaceDefinition;
 
 const OFFICE_TYPE = {
   type: "object",
@@ -81,6 +87,7 @@ interface GeneratedEmployee extends ObjectTypeDefinition {
 
 declare const generatedEmployeeObjectSet: GeneratedEmployeeObjectSet;
 declare const generatedOfficeObjectSet: ObjectSet<typeof GENERATED_OFFICE_TYPE>;
+declare const employeeInterfaceObjectSet: ObjectSet<typeof EMPLOYEE_INTERFACE>;
 
 interface ActionWithoutDefinitionMetadata extends ActionDefinition<unknown> {
   type: "action";
@@ -109,6 +116,12 @@ interface UpdateProfileAction extends ActionDefinition<unknown> {
       employees: {
         type: ActionMetadata.DataType.ObjectSet<GeneratedEmployee>;
       };
+      employeeInterfaces: {
+        type: ActionMetadata.DataType.InterfaceObjectSet<
+          typeof EMPLOYEE_INTERFACE
+        >;
+      };
+      track: { type: "geotimeSeriesReference" };
       tags: { type: "string"; multiplicity: true };
       title: { type: "string" };
     };
@@ -194,6 +207,38 @@ const booleanCustomField: FormFieldDefinition<UpdateProfileAction> = {
   },
 };
 booleanCustomField satisfies FormFieldDefinition<UpdateProfileAction>;
+
+const unsupportedFields = [
+  {
+    fieldKey: "employeeInterfaces",
+    fieldComponent: "UNSUPPORTED",
+    label: "Employee interfaces",
+    fieldComponentProps: {},
+  },
+  {
+    fieldKey: "track",
+    fieldComponent: "UNSUPPORTED",
+    label: "Track",
+    fieldComponentProps: {},
+  },
+] satisfies ReadonlyArray<FormFieldDefinition<UpdateProfileAction>>;
+unsupportedFields satisfies ReadonlyArray<
+  FormFieldDefinition<UpdateProfileAction>
+>;
+
+const interfaceSetCustomField: FormFieldDefinition<UpdateProfileAction> = {
+  fieldKey: "employeeInterfaces",
+  fieldComponent: "CUSTOM",
+  label: "Employee interfaces",
+  defaultValue: employeeInterfaceObjectSet,
+  fieldComponentProps: {
+    customRenderer: (props) => {
+      props.value satisfies ObjectSet<typeof EMPLOYEE_INTERFACE> | null;
+      return null;
+    },
+  },
+};
+interfaceSetCustomField satisfies FormFieldDefinition<UpdateProfileAction>;
 
 const invalidEmployeeObjectSelect: FormFieldDefinition<UpdateProfileAction> = {
   fieldKey: "employee",
