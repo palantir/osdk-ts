@@ -101,36 +101,35 @@ function generateInterfaceSnippet(
   const identifier = withoutNamespace(interfaceType.apiName);
   const properties = Object.entries(
     getFlattenedInterfaceProperties(interfaceType),
-  );
+  ).map(([name, prop]) => ({
+    name: sdkPropertyName(interfaceType.apiName, name),
+    prop,
+  }));
   const orderableStringProp = properties.find(
-    ([, prop]) => isScalarString(prop) && isOrderable(prop),
-  )?.[0];
+    ({ prop }) => isScalarString(prop) && isOrderable(prop),
+  )?.name;
   const orderableProp =
     orderableStringProp ??
-    properties.find(([, prop]) => isOrderable(prop))?.[0];
+    properties.find(({ prop }) => isOrderable(prop))?.name;
   const stringProp =
     orderableStringProp ??
-    properties.find(([, prop]) => isScalarString(prop))?.[0];
+    properties.find(({ prop }) => isScalarString(prop))?.name;
 
   const interfaceContext = {
     interfaceApiName: identifier,
     packageName: packageName,
     objectOrInterfaceApiName: identifier,
-    propertyNames: formatPropertyNames(
-      properties.map(([name]) => sdkPropertyName(interfaceType.apiName, name)),
-    ),
+    propertyNames: properties
+      .map(({ name }) => JSON.stringify(name))
+      .join(", "),
     interfaceName: interfaceType.displayMetadata.displayName,
   };
 
   return getSnippets(interfaceSnippets, interfaceContext, {
     loadOrderedInterfacesReference:
-      orderableProp !== undefined
-        ? { property: sdkPropertyName(interfaceType.apiName, orderableProp) }
-        : undefined,
+      orderableProp !== undefined ? { property: orderableProp } : false,
     searchInterfacesReference:
-      stringProp !== undefined
-        ? { property: sdkPropertyName(interfaceType.apiName, stringProp) }
-        : undefined,
+      stringProp !== undefined ? { property: stringProp } : false,
   });
 }
 
@@ -174,10 +173,6 @@ function sdkPropertyName(
     : propertyApiName;
 }
 
-function formatPropertyNames(propertyNames: readonly string[]): string {
-  return propertyNames.map((name) => JSON.stringify(name)).join(", ");
-}
-
 function isScalarString(prop: InterfacePropertyType): boolean {
   if (isInterfacePropertyArray(prop)) {
     return false;
@@ -209,23 +204,19 @@ function getSnippets<
   snippetType: T,
   context: Record<string, string>,
   perTemplate?: Partial<
-    Record<Extract<keyof T, string>, Record<string, string> | undefined>
+    Record<Extract<keyof T, string>, Record<string, string> | false>
   >,
 ): Record<string, string> {
-  const overrides: ReadonlyMap<string, Record<string, string> | undefined> =
-    new Map(Object.entries(perTemplate ?? {}));
+  const overrides: ReadonlyMap<
+    string,
+    Record<string, string> | false | undefined
+  > = new Map(Object.entries(perTemplate ?? {}));
   const allSnippets: Record<string, string> = {};
-  for (const templateName of Object.keys(snippetType).filter((key) =>
-    isNaN(Number(key)),
+  for (const templateName of Object.keys(snippetType).filter(
+    (key) => isNaN(Number(key)) && overrides.get(key) !== false,
   )) {
-    let snippetContext = context;
-    if (overrides.has(templateName)) {
-      const extra = overrides.get(templateName);
-      if (extra === undefined) {
-        continue;
-      }
-      snippetContext = { ...context, ...extra };
-    }
+    const extra = overrides.get(templateName);
+    const snippetContext = extra ? { ...context, ...extra } : context;
     const versions = Object.values(TYPESCRIPT_OSDK_SNIPPETS.versions);
     const latestTemplate =
       versions

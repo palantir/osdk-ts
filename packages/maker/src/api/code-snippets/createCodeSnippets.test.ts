@@ -88,7 +88,7 @@ describe.each(["", "com.example.example-types."])(
             type: "string",
           });
           const externalLabel: SharedPropertyType = {
-            apiName: `${namespace || "com.other.external-types."}sub.externalLabel`,
+            apiName: `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`,
             nonNameSpacedApiName: "externalLabel",
             displayName: "External Label",
             type: "string",
@@ -136,6 +136,12 @@ describe.each(["", "com.example.example-types."])(
       return diagnostics.map((diagnostic) =>
         ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
       );
+    }
+
+    function expectValidSnippets(snippets: Record<string, string>) {
+      for (const snippet of Object.values(snippets)) {
+        expect(syntaxErrors(snippet)).toEqual([]);
+      }
     }
 
     it("names snippet files by full API name", () => {
@@ -223,15 +229,13 @@ describe.each(["", "com.example.example-types."])(
       {
         apiName: "ExternallyLabeled",
         orderedKey: "Load ordered Externally Labeled",
-        expectedProp: `${namespace || "com.other.external-types."}sub.externalLabel`,
+        expectedProp: `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`,
       },
     ])(
       "generates valid interface snippets for $apiName",
       ({ apiName, orderedKey, expectedProp }) => {
         const snippets = readSnippets(apiName);
-        for (const snippet of Object.values(snippets)) {
-          expect(syntaxErrors(snippet)).toEqual([]);
-        }
+        expectValidSnippets(snippets);
         expect(snippets[orderedKey]).toContain(
           `$orderBy: { "${expectedProp}": "asc"}`,
         );
@@ -253,27 +257,21 @@ describe.each(["", "com.example.example-types."])(
         "Subscribe to object sets",
       ]);
       expect(marker["Subscribe to object sets"]).not.toContain("properties:");
-      for (const snippet of Object.values(marker)) {
-        expect(syntaxErrors(snippet)).toEqual([]);
-      }
+      expectValidSnippets(marker);
 
       const dateRange = readSnippets("DateRange");
       expect(dateRange["Filtering"]).toBeUndefined();
       expect(dateRange["Load ordered Date Range"]).toContain(
         '$orderBy: { "validFrom": "asc"}',
       );
-      for (const snippet of Object.values(dateRange)) {
-        expect(syntaxErrors(snippet)).toEqual([]);
-      }
+      expectValidSnippets(dateRange);
 
       const longNote = readSnippets("LongNote");
       expect(longNote["Filtering"]).toContain('"body": { $startsWith: "foo" }');
       expect(longNote["Load ordered Long Note"]).toContain(
         '$orderBy: { "createdAt": "asc"}',
       );
-      for (const snippet of Object.values(longNote)) {
-        expect(syntaxErrors(snippet)).toEqual([]);
-      }
+      expectValidSnippets(longNote);
     });
   },
 );
