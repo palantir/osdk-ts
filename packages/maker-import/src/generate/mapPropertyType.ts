@@ -57,7 +57,13 @@ export function mapPropertyType(
     case "timestamp":
       return { type: "timestamp" };
     case "decimal":
-      return { type: "decimal" };
+      return {
+        type: {
+          type: "decimal",
+          precision: dataType.precision,
+          scale: dataType.scale,
+        },
+      };
     case "attachment":
       return { type: "attachment" };
     case "geopoint":
@@ -190,7 +196,11 @@ export function mapPropertyType(
         },
       };
     }
-    default:
+    case "cipherText":
+    case "timeseries":
       throw new Error(`Unsupported property type "${dataType.type}"`);
+    default:
+      dataType satisfies never;
+      throw new Error("Unknown property type");
   }
 }
