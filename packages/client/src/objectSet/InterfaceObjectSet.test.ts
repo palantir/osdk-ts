@@ -197,6 +197,89 @@ describe("ObjectSet", () => {
       })();
     });
 
+    it("loads security metadata for interface property implementations", async () => {
+      await apiServer.boundary(async () => {
+        apiServer.use(
+          MockOntologiesV2.OntologyObjectSets.loadMultipleObjectTypes(
+            baseUrl,
+            async ({ request }) => {
+              expect(await request.json()).toMatchObject({
+                loadPropertySecurities: true,
+              });
+              return {
+                data: [
+                  {
+                    $primaryKey: { value: "k1", propertySecurityIndex: 0 },
+                    $apiName: "ComplexImplementationObject",
+                    localValue: { value: "hello", propertySecurityIndex: 0 },
+                    nestedStruct: {
+                      value: { label: "nested-label", count: 7 },
+                      propertySecurityIndex: 0,
+                    },
+                    multiStruct: {
+                      value: { alpha: "a-val", beta: 42 },
+                      propertySecurityIndex: 0,
+                    },
+                    multiStructArray: [
+                      {
+                        value: { alpha: "first", beta: 1 },
+                        propertySecurityIndex: 0,
+                      },
+                      {
+                        value: { alpha: "second", beta: 2 },
+                        propertySecurityIndex: 1,
+                      },
+                    ],
+                    arrayValue: { value: 6, propertySecurityIndex: 1 },
+                  },
+                ],
+                ...wireMappings,
+                totalCount: "1",
+                propertySecurities: [
+                  {
+                    disjunction: [
+                      {
+                        type: "propertyMarkingSummary",
+                        conjunctive: ["marking"],
+                      },
+                    ],
+                  },
+                  { disjunction: [{ type: "unsupportedPolicy" }] },
+                ],
+              };
+            },
+          ),
+        );
+
+        const result = await client(ComplexImplementationInterface).fetchPage({
+          $loadPropertySecurityMetadata: true,
+        });
+        const object = result.data[0];
+        expect(object).toMatchObject({
+          iLocal: "hello",
+          iStructField: "nested-label",
+          iStruct: { theAlpha: "a-val", theBeta: 42 },
+          iStructArray: [
+            { theAlpha: "first", theBeta: 1 },
+            { theAlpha: "second", theBeta: 2 },
+          ],
+          iReduced: 6,
+        });
+        const markings = [
+          { type: "propertyMarkings", conjunctive: ["marking"] },
+        ];
+        const unsupported = [{ type: "unsupportedPolicy" }];
+        expect(object.$propertySecurities).toEqual({
+          $primaryKey: markings,
+          iLocal: markings,
+          iStructField: markings,
+          iStruct: markings,
+          iStructArray: [markings, unsupported],
+          iReduced: unsupported,
+        });
+      })();
+    });
+
     it("allows $as back to the OT after $select only when no selected property has a non-local implementation", async () => {
       await apiServer.boundary(async () => {
         apiServer.use(
