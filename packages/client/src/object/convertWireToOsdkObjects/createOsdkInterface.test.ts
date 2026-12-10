@@ -297,70 +297,96 @@ describe(createOsdkInterface, () => {
       });
     });
 
-    it.each([
-      { name: "present", securities: markings },
-      { name: "absent", securities: undefined },
-    ])(
-      "maps reduced structs with $name security metadata",
-      ({ securities }) => {
-        const iface = createOsdkInterface(
-          {
-            ...underlying,
-            $propertySecurities: { source: securities },
-            [ObjectDefRef]: {
-              ...underlying[ObjectDefRef],
-              interfaceImplementations: {
-                "a.IFoo": {
-                  "a.first": { type: "reduced", implementation: struct },
+    it("preserves security for a reduced struct", () => {
+      const iface = createOsdkInterface(
+        {
+          ...underlying,
+          $propertySecurities: { source: markings },
+          [ObjectDefRef]: {
+            ...underlying[ObjectDefRef],
+            interfaceImplementations: {
+              "a.IFoo": {
+                "a.first": { type: "reduced", implementation: struct },
+              },
+            },
+          },
+        } as unknown as ObjectHolder,
+        {
+          ...interfaceDef,
+          properties: { "a.first": { type: { label: "string" } } },
+        },
+      );
+
+      expect(iface.first).toEqual({ label: "value" });
+      expect(iface.$propertySecurities).toEqual({ first: markings });
+    });
+
+    it("omits security when a reduced struct's source has none", () => {
+      const iface = createOsdkInterface(
+        {
+          ...underlying,
+          $propertySecurities: {},
+          [ObjectDefRef]: {
+            ...underlying[ObjectDefRef],
+            interfaceImplementations: {
+              "a.IFoo": {
+                "a.first": { type: "reduced", implementation: struct },
+              },
+            },
+          },
+        } as unknown as ObjectHolder,
+        {
+          ...interfaceDef,
+          properties: { "a.first": { type: { label: "string" } } },
+        },
+      );
+
+      expect(iface.first).toEqual({ label: "value" });
+      expect(iface.$propertySecurities).toEqual({});
+    });
+
+    it("falls back to legacy property mappings", () => {
+      const iface = createOsdkInterface(
+        {
+          source: "old",
+          $propertySecurities: { source: markings },
+          [ObjectDefRef]: {
+            interfaceMap: { "a.IFoo": { "a.first": "source" } },
+            inverseInterfaceMap: { "a.IFoo": { source: "a.first" } },
+          },
+        } as unknown as ObjectHolder,
+        interfaceDef,
+      );
+
+      expect(iface.first).toBe("old");
+      expect(iface.$propertySecurities).toEqual({ first: markings });
+    });
+
+    it("does not use legacy security for an explicit implementation", () => {
+      const iface = createOsdkInterface(
+        {
+          source: "old",
+          newSource: "new",
+          $propertySecurities: { source: markings },
+          [ObjectDefRef]: {
+            interfaceMap: { "a.IFoo": { "a.first": "source" } },
+            inverseInterfaceMap: { "a.IFoo": { source: "a.first" } },
+            interfaceImplementations: {
+              "a.IFoo": {
+                "a.first": {
+                  type: "localProperty",
+                  propertyApiName: "newSource",
                 },
               },
             },
-          } as unknown as ObjectHolder,
-          {
-            ...interfaceDef,
-            properties: { "a.first": { type: { label: "string" } } },
           },
-        );
+        } as unknown as ObjectHolder,
+        interfaceDef,
+      );
 
-        expect(iface.first).toEqual({ label: "value" });
-        expect(iface.$propertySecurities).toEqual(
-          securities ? { first: securities } : {},
-        );
-      },
-    );
-
-    it.each([false, true])(
-      "uses legacy security only without an explicit implementation (%s)",
-      (hasImplementation) => {
-        const iface = createOsdkInterface(
-          {
-            source: "old",
-            newSource: "new",
-            $propertySecurities: { source: markings },
-            [ObjectDefRef]: {
-              interfaceMap: { "a.IFoo": { "a.first": "source" } },
-              inverseInterfaceMap: { "a.IFoo": { source: "a.first" } },
-              interfaceImplementations: hasImplementation
-                ? {
-                    "a.IFoo": {
-                      "a.first": {
-                        type: "localProperty",
-                        propertyApiName: "newSource",
-                      },
-                    },
-                  }
-                : undefined,
-            },
-          } as unknown as ObjectHolder,
-          interfaceDef,
-        );
-
-        expect(iface.first).toBe(hasImplementation ? "new" : "old");
-        expect(iface.$propertySecurities).toEqual(
-          hasImplementation ? {} : { first: markings },
-        );
-      },
-    );
+      expect(iface.first).toBe("new");
+      expect(iface.$propertySecurities).toEqual({});
+    });
 
     it("rejects struct fields from different backing properties", () => {
       expect(() =>
