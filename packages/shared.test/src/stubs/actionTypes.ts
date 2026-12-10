@@ -24,7 +24,13 @@ export const editTodo: TH.ActionTypeBuilderResult<{
   id: TH.ActionParameterV2<"integer", true>;
   text: TH.ActionParameterV2<"string", false>;
   completed: TH.ActionParameterV2<"string", false>;
-}> = TH.actionTypeBuilder("editTodo")
+}> = TH.actionTypeBuilder(
+  TH.createActionType({
+    apiName: "editTodo",
+    parameters: {},
+    rid: "ri.ontology.main.action-type.1fdde97c-323a-41a6-89af-a8cc5ccd6e44",
+  }),
+)
   .addParameter("id", "integer", true)
   .addParameter("text", "string")
   .addParameter("completed", "string")
