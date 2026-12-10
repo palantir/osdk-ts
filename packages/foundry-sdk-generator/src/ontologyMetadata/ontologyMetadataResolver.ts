@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+import { PalantirApiError } from "@osdk/client";
 import type { Sdk, SdkPackage } from "@osdk/client.unstable.tpsa";
 import { getSdk, getSdkPackage } from "@osdk/client.unstable.tpsa";
 import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVersion";
 import type {
   ActionParameterType,
   ActionTypeV2,
+  InterfaceType,
   ObjectTypeFullMetadata,
   Ontology,
   OntologyFullMetadata,
@@ -467,24 +469,35 @@ export class OntologyMetadataResolver {
         queryTypes.add(queryType);
       }
 
-      const requestedMetadata = await OntologiesV2.loadMetadata(
-        this.getClientContext(),
-        ontology.rid as OntologyIdentifier,
-        {
-          actionTypes: [...actionTypes],
-          objectTypes: [...objectTypes],
-          queryTypes: [...queryTypes],
-          interfaceTypes: [...interfaceTypes],
-          linkTypes: Array.from(linkTypes.entries()).flatMap(
-            ([_, linkTypeApiNames]) => [...linkTypeApiNames],
-          ),
-          includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
-        },
-        {
-          preview: true,
-          branch,
-        },
-      );
+      let requestedMetadata: OntologyFullMetadata;
+      try {
+        requestedMetadata = await OntologiesV2.loadMetadata(
+          this.getClientContext(),
+          ontology.rid as OntologyIdentifier,
+          {
+            actionTypes: [...actionTypes],
+            objectTypes: [...objectTypes],
+            queryTypes: [...queryTypes],
+            interfaceTypes: [...interfaceTypes],
+            linkTypes: Array.from(linkTypes.entries()).flatMap(
+              ([_, linkTypeApiNames]) => [...linkTypeApiNames],
+            ),
+            includeActionTypeFullMetadata:
+              entities.includeActionTypeFullMetadata,
+          },
+          {
+            preview: true,
+            branch,
+          },
+        );
+      } catch (e) {
+        if (interfaceTypes.size > 0 && isPermissionOrNotFoundError(e)) {
+          return Result.err([
+            createLoadMetadataPermissionError(e, [...interfaceTypes]),
+          ]);
+        }
+        throw e;
+      }
 
       const validData: Result<{}, GeneratorError[]> = this
         .validateLoadedOntologyMetadata(
@@ -623,6 +636,33 @@ export class OntologyMetadataResolver {
         continue;
       }
     }
+
+    for (const loadedInterface of Object.values(loadedInterfaceTypes)) {
+      const extendedInterfaces = new Set([
+        ...(loadedInterface.extendsInterfaces ?? []),
+        ...(loadedInterface.allExtendsInterfaces ?? []),
+      ]);
+
+      for (const parentInterfaceApiName of extendedInterfaces) {
+        if (!expectedEntities.interfaceTypes.has(parentInterfaceApiName)) {
+          const fromFull = fullMetadata?.interfaceTypes[parentInterfaceApiName];
+          if (fromFull && hasInterfaceType(packageInfo, fromFull)) {
+            continue;
+          }
+
+          errors.push(
+            new GeneratorError(
+              "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
+              {
+                interfaceTypeApiName: loadedInterface.apiName,
+                parentInterfaceApiName,
+              },
+            ),
+          );
+        }
+      }
+    }
+
     if (missingInterfaceTypes.length > 0) {
       errors.push(
         new GeneratorError("Unable to find the following interface types", {
@@ -1049,4 +1089,64 @@ function hasObjectType(z: PackageInfo, fromFull: ObjectTypeFullMetadata) {
     }
   }
   return false;
+}
+
+function hasInterfaceType(z: PackageInfo, fromFull: InterfaceType) {
+  for (const q of z.values()) {
+    const { interfaceTypes } = q.sdk.inputs.dataScope.ontologyV2;
+    if (interfaceTypes.includes(fromFull.rid)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPermissionOrNotFoundError(
+  error: unknown,
+): error is PalantirApiError {
+  if (!(error instanceof PalantirApiError)) {
+    return false;
+  }
+  return (
+    error.statusCode === 403
+    || error.statusCode === 404
+    || error.errorCode === "PERMISSION_DENIED"
+    || error.errorCode === "NOT_FOUND"
+  );
+}
+
+function createLoadMetadataPermissionError(
+  error: PalantirApiError,
+  interfaceTypeApiNames: string[],
+): GeneratorError {
+  const safeParams: Record<string, unknown> = {};
+  if (error.statusCode !== undefined) {
+    safeParams.statusCode = error.statusCode;
+  }
+  if (error.errorCode !== undefined) {
+    safeParams.errorCode = error.errorCode;
+  }
+  if (error.errorName !== undefined) {
+    safeParams.errorName = error.errorName;
+  }
+  if (error.errorInstanceId !== undefined) {
+    safeParams.errorInstanceId = error.errorInstanceId;
+  }
+
+  const unsafeParams: Record<string, unknown> = {
+    interfaceTypeApiNames,
+    errorMessage: error.message,
+  };
+  if (error.errorDescription !== undefined) {
+    unsafeParams.errorDescription = error.errorDescription;
+  }
+  if (error.parameters !== undefined) {
+    unsafeParams.errorParameters = error.parameters;
+  }
+
+  return new GeneratorError(
+    "Unable to load ontology metadata. A requested entity or an extended parent interface may be missing from the application data scope or inaccessible with the current token.",
+    unsafeParams,
+    Object.keys(safeParams).length > 0 ? safeParams : undefined,
+  );
 }
