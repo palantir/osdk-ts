@@ -47,7 +47,7 @@ for (const worker of page.data) {
 }
 ```
 
-Property values keep their usual types. `$propertySecurities` uses the exposed interface property names. For a property implemented by a local property or struct field, including a reduced implementation, its entry preserves the security outcomes returned for the backing object property. Several interface properties can inherit security metadata from the same backing property.
+Property values keep their usual types. `$propertySecurities` uses the exposed interface property names. For a property implemented by a local property, struct field, or struct, including a reduced implementation, its entry preserves the security outcomes returned for the backing object property. Struct implementations use the security of their backing struct property, including per-element security for struct arrays. Several interface properties can inherit security metadata from the same backing property.
 
 ## What an interface object set supports
 

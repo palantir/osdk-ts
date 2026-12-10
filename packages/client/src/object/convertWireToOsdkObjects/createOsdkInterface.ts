@@ -342,8 +342,18 @@ function extractSecuritiesByImplementation(
         underlyingSecurities,
         impl.implementation,
       );
-    case "struct":
-      // Composed structs can depend on multiple backing properties.
-      return undefined;
+    case "struct": {
+      const fieldMappings = Object.values(impl.mapping);
+      const propertyApiName = fieldMappings[0]?.propertyApiName;
+      if (propertyApiName == null) return undefined;
+
+      invariant(
+        fieldMappings.every(
+          (fieldMapping) => fieldMapping.propertyApiName === propertyApiName,
+        ),
+        "Expected struct implementation fields to use the same backing property",
+      );
+      return underlyingSecurities[propertyApiName];
+    }
   }
 }

@@ -241,11 +241,12 @@ describe(createOsdkInterface, () => {
       securities: Securities | undefined,
       implementations: Implementations | undefined,
       interfaceMap: Record<string, string> = {},
+      multiplicity = false,
     ) {
       const properties = Object.fromEntries(
         Object.keys({ ...interfaceMap, ...implementations }).map((name) => [
           name,
-          { type: "string" as const },
+          { type: "string" as const, multiplicity },
         ]),
       );
       return createOsdkInterface(
@@ -381,6 +382,93 @@ describe(createOsdkInterface, () => {
         expect(view.$propertySecurities?.["b.second"]).toBe(outcomes);
       },
     );
+
+    const structImplementation = {
+      type: "struct",
+      mapping: {
+        label: {
+          type: "structFieldOfProperty",
+          propertyApiName: "source",
+          structFieldApiName: "name",
+        },
+        count: {
+          type: "structFieldOfProperty",
+          propertyApiName: "source",
+          structFieldApiName: "units",
+        },
+      },
+    } satisfies ObjectMetadata.InterfacePropertyStructImplementation;
+
+    it.each([
+      structImplementation,
+      { type: "reduced", implementation: structImplementation },
+    ] satisfies ObjectMetadata.InterfacePropertyImplementation[])(
+      "preserves scalar struct security for $type implementations with renamed and selected fields",
+      (implementation) => {
+        const view = createView(
+          { source: { name: "latest", units: 3, ignored: "unselected" } },
+          { source: markings },
+          { "a.value": implementation },
+        );
+        expect(view.value).toEqual({ label: "latest", count: 3 });
+        expect(view.$propertySecurities?.value).toBe(markings);
+      },
+    );
+
+    it("preserves the order and identity of array struct security outcomes", () => {
+      const outcomes: PropertySecurity[][] = [
+        markings,
+        [{ type: "unsupportedPolicy" }],
+        [{ type: "errorComputingSecurity" }],
+      ];
+      const view = createView(
+        {
+          source: [
+            { name: "first", units: 1 },
+            { name: "second", units: 2 },
+            { name: "third", units: 3 },
+          ],
+        },
+        { source: outcomes },
+        { "a.value": structImplementation },
+        {},
+        true,
+      );
+      expect(view.value).toEqual([
+        { label: "first", count: 1 },
+        { label: "second", count: 2 },
+        { label: "third", count: 3 },
+      ]);
+      expect(view.$propertySecurities?.value).toBe(outcomes);
+    });
+
+    it("does not invent security for a struct whose backing property has none", () => {
+      const view = createView(
+        { source: { name: "sample", units: 1 } },
+        {},
+        { "a.value": structImplementation },
+      );
+      expect(view.value).toEqual({ label: "sample", count: 1 });
+      expect(view.$propertySecurities).toEqual({});
+    });
+
+    it("rejects a scalar struct mapping that mixes backing properties", () => {
+      expect(() =>
+        createView(
+          { first: "first", second: "second" },
+          { first: markings, second: [{ type: "unsupportedPolicy" }] },
+          {
+            "a.value": {
+              type: "struct",
+              mapping: {
+                first: { type: "property", propertyApiName: "first" },
+                second: { type: "property", propertyApiName: "second" },
+              },
+            },
+          },
+        ),
+      ).toThrow(/same backing property/u);
+    });
 
     it("falls back to legacy mappings and preserves special properties", () => {
       const view = createView(
