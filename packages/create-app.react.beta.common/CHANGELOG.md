@@ -1,5 +1,11 @@
 # @osdk/create-app.react.beta.common
 
+## 2.25.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
 ## 2.24.0
 
 ### Minor Changes

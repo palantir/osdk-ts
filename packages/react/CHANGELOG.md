@@ -1,5 +1,20 @@
 # @osdkkit/react
 
+## 2.102.0
+
+### Minor Changes
+
+- a462957: Add `invalidateObjectOrInterfaceType`, which takes an object or interface definition, and deprecate `invalidateObjectType`. React refetch callbacks use the new API, and aggregations now refresh for interface dependencies, including when a fetch is already running.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+  - @osdk/aip-core@0.13.0
+
 ## 2.101.0
 
 ### Minor Changes

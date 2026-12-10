@@ -1,5 +1,12 @@
 # @osdk/create-app.template.expo.v2
 
+## 2.102.0
+
+### Minor Changes
+
+- 77b8f2a: Add the `expo-asset` and `query-string` dependencies the Expo template needs, so `npm run build` works in new Expo apps.
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
 ## 2.101.0
 
 ## 2.100.0

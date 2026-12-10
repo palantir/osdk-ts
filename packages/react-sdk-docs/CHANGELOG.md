@@ -1,5 +1,11 @@
 # @osdk/react-sdk-docs
 
+## 0.23.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
 ## 0.22.0
 
 ### Minor Changes

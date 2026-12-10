@@ -1,5 +1,18 @@
 # @osdk/functions
 
+## 1.33.0
+
+### Minor Changes
+
+- 8e3139e: Add typed interface-link edit scopes and support interface-to-interface and interface-to-object links in edit batches.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/client@2.102.0
+
 ## 1.32.0
 
 ### Minor Changes

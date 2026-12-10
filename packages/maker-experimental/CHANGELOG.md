@@ -1,5 +1,27 @@
 # @osdk/maker-experimental
 
+## 0.98.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- 718ed16: Add the `addRequiredLinkTypeConstraint` interface schema migration instruction to the DSL, with validation.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [a35e1c1]
+- Updated dependencies [718ed16]
+- Updated dependencies [667e686]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/generator-converters.preview@0.72.0
+  - @osdk/maker-import@0.64.0
+  - @osdk/maker@0.100.0
+  - @osdk/client.unstable@2.102.0
+
 ## 0.97.0
 
 ### Minor Changes

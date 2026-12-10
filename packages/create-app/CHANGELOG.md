@@ -1,5 +1,11 @@
 # @osdk/create-app
 
+## 2.102.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.102.0
+
 ## 2.101.0
 
 ### Patch Changes

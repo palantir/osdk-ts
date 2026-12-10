@@ -1,5 +1,11 @@
 # @osdk/osdk-docs-context
 
+## 0.13.0
+
+### Minor Changes
+
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+
 ## 0.12.0
 
 ### Minor Changes
