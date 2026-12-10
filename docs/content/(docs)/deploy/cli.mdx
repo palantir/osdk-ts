@@ -106,6 +106,8 @@ npx @osdk/cli@latest site deploy --directory ./dist --version 1.2.0
 
 You must pass `--version` or `--autoVersion`, or set `site.autoVersion` in `foundry.config.json`. When the deploy succeeds, the CLI prints the live URL, `https://<subdomain>`. With `--uploadOnly`, it prints `https://<subdomain>/.system/preview?previewVersion=<version>` instead.
 
+When `site.headers` is set, or the directory contains `.palantir/headers.config.json`, the CLI warns before uploading if the two are out of sync. See [Set cache headers](./hosting.mdx#set-cache-headers).
+
 ### `osdk site version`
 
 Manages existing versions. Run it with a subcommand.
@@ -139,6 +141,7 @@ The CLI turns Foundry errors into these messages:
 | `The .zip file contains too many files` | The build output has more files than the limit. | Reduce the number of files in the build. |
 | `The .zip file contains a file ... that is too large` | One file exceeds the size limit. | Shrink or split that file. |
 | `The website version is being scanned for vulnerabilities and cannot be deployed yet` | Foundry is still scanning the upload. | Deploy with `--uploadOnly`, then make the version live after the scan, with `osdk site version set` or from **Website hosting** in Developer Console. |
+| `The site headers configuration is invalid` | Foundry rejected `.palantir/headers.config.json`, for example because a rule's path or value is not valid. The message includes the reason. | Fix `site.headers` in `foundry.config.json`, then rebuild and deploy again. See [Set cache headers](./hosting.mdx#set-cache-headers). |
 | `The site version to delete is live and cannot be deleted` | You tried to delete the live version. | Set another version live first. |
 | `The site version could not be found` | The version does not exist. | Check `osdk site version list`. |
 
