@@ -19,7 +19,7 @@ export default defineConfig({
 
 ## Response headers
 
-The plugin lets you configure `Cache-Control` response headers for your site's files in your existing `foundry.config.json`. Add rules under `site.headers`:
+The plugin lets you configure `Cache-Control`, `CDN-Cache-Control`, and `Cloudflare-CDN-Cache-Control` response headers for your site's files in your existing `foundry.config.json`. Each header supports the same list of `{ path, value }` rules under `site.headers`:
 
 ```json
 {
@@ -28,6 +28,10 @@ The plugin lets you configure `Cache-Control` response headers for your site's f
       "Cache-Control": [
         { "path": "/index.html", "value": "no-cache" },
         { "path": "/assets/**", "value": "max-age=604800, immutable" }
+      ],
+      "CDN-Cache-Control": [{ "path": "/index.html", "value": "max-age=60" }],
+      "Cloudflare-CDN-Cache-Control": [
+        { "path": "/index.html", "value": "max-age=300" }
       ]
     }
   }
