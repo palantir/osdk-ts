@@ -83,7 +83,7 @@ export async function mergeSeedData(
   const admin = new AdminSeedBuilder();
 
   for (const seedFile of seedFiles) {
-    const output = await loadSeedFile(seedFile);
+    const output = await loadSeedFile(seedFile, metadata);
     try {
       builder.addAll(output.ontology);
       admin.addAll(output.admin);
@@ -117,21 +117,30 @@ function getSeedSections(value: unknown) {
 }
 
 /** Loads the default-exported seed helper result or its bare output. */
-async function loadSeedFile(seedFile: string): Promise<FoundrySeedOutput> {
+async function loadSeedFile(
+  seedFile: string,
+  metadata: OntologyFullMetadata,
+): Promise<FoundrySeedOutput> {
   consola.info(`Loading seed file: ${seedFile}`);
   const name = path.basename(seedFile);
-  let seedModule: Record<string, unknown>;
+  let getSeedModule: (
+    metadata: OntologyFullMetadata,
+  ) => Record<string, unknown>;
 
   try {
     const jiti = createJiti(seedFile, {
       moduleCache: false,
       debug: false,
     });
-    seedModule = (await jiti.import(seedFile)) as Record<string, unknown>;
+    getSeedModule = (await jiti.import(seedFile)) as (
+      metadata: OntologyFullMetadata,
+    ) => Record<string, unknown>;
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : String(e);
     throw new Error(`Seed file '${name}' failed to compile:\n  ${message}`);
   }
+
+  const seedModule = getSeedModule(metadata);
 
   if (!isRecord(seedModule) || !Object.hasOwn(seedModule, "default")) {
     throw new Error(`Seed file '${name}' must have a default export.`);
