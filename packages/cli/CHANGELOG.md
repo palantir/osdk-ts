@@ -1,5 +1,15 @@
 # @osdk/cli
 
+## 0.130.0
+
+### Minor Changes
+
+- b3f3877: Add deploy warnings and handle validation errors for site headers
+
+### Patch Changes
+
+- @osdk/widget.api@3.102.0
+
 ## 0.129.0
 
 ### Patch Changes

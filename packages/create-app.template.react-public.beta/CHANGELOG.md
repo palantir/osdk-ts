@@ -1,5 +1,11 @@
 # @osdk/create-app.template.react-public.beta
 
+## 2.102.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
 ## 2.101.0
 
 ### Minor Changes

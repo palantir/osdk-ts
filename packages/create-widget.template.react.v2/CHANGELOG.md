@@ -1,5 +1,11 @@
 # @osdk/create-widget.template.react.v2
 
+## 3.102.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
 ## 3.101.0
 
 ### Minor Changes

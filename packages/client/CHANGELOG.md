@@ -1,5 +1,22 @@
 # @osdk/client
 
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- a462957: Add `invalidateObjectOrInterfaceType`, which takes an object or interface definition, and deprecate `invalidateObjectType`. React refetch callbacks use the new API, and aggregations now refresh for interface dependencies, including when a fetch is already running.
+- 714a219: Add experimental `EXPERIMENTAL__websocketLifecycleCbs` (`onOpen`, `onClose`, `onError`) to object set subscription listeners to observe the shared WebSocket opening, closing, and errors
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters@2.102.0
+  - @osdk/shared.test@2.70.0
+  - @osdk/client.unstable@2.102.0
+
 ## 2.101.0
 
 ### Minor Changes

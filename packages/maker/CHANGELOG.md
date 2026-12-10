@@ -1,5 +1,23 @@
 # @osdk/maker
 
+## 0.100.0
+
+### Minor Changes
+
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+- a35e1c1: Pass titleProperty and quoted propertyNames when generating object code snippets
+- 718ed16: Add the `addRequiredLinkTypeConstraint` interface schema migration instruction to the DSL, with validation.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [667e686]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/typescript-sdk-docs@0.30.0
+
 ## 0.99.0
 
 ### Minor Changes
