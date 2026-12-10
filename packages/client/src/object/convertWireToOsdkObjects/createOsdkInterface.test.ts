@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { ObjectMetadata, PropertySecurity } from "@osdk/api";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -22,6 +23,7 @@ import {
 } from "../../ontology/OntologyProvider.js";
 import { createOsdkInterface } from "./createOsdkInterface.js";
 import { ObjectDefRef } from "./InternalSymbols.js";
+import type { ObjectHolder } from "./ObjectHolder.js";
 
 describe(createOsdkInterface, () => {
   it("works in the normal case", () => {
@@ -217,5 +219,206 @@ describe(createOsdkInterface, () => {
         "b.asdf": "hi mom"
       }"
     `);
+  });
+
+  describe("property securities", () => {
+    type Securities = Record<string, PropertySecurity[] | PropertySecurity[][]>;
+    type Implementations = Record<
+      string,
+      ObjectMetadata.InterfacePropertyImplementation
+    >;
+    const markings: PropertySecurity[] = [
+      {
+        type: "propertyMarkings",
+        conjunctive: ["synthetic-marking"],
+        disjunctive: [["synthetic-alternative"]],
+        containerConjunctive: ["synthetic-container"],
+      },
+    ];
+
+    function createView(
+      values: Record<string, unknown>,
+      securities: Securities | undefined,
+      implementations: Implementations | undefined,
+      interfaceMap: Record<string, string> = {},
+    ) {
+      const properties = Object.fromEntries(
+        Object.keys({ ...interfaceMap, ...implementations }).map((name) => [
+          name,
+          { type: "string" as const },
+        ]),
+      );
+      return createOsdkInterface(
+        {
+          ...values,
+          ...(securities === undefined
+            ? {}
+            : { $propertySecurities: securities }),
+          [ObjectDefRef]: {
+            interfaceMap: { "a.IObservation": interfaceMap },
+            inverseInterfaceMap: {
+              "a.IObservation": Object.fromEntries(
+                Object.entries(interfaceMap).map(([key, value]) => [
+                  value,
+                  key,
+                ]),
+              ),
+            },
+            interfaceImplementations: implementations && {
+              "a.IObservation": implementations,
+            },
+          },
+        } as unknown as ObjectHolder,
+        {
+          apiName: "a.IObservation",
+          type: "interface",
+          displayName: "Observation",
+          description: undefined,
+          rid: "",
+          links: {},
+          properties,
+        },
+      ) as unknown as Record<string, unknown> & {
+        $propertySecurities: Securities | undefined;
+      };
+    }
+
+    it("projects a reduced struct's security onto every exposed field", () => {
+      const liveProperties = {
+        position: "synthetic-position",
+        timestamp: "2026-01-01T00:00:00Z",
+        heading: 42,
+      };
+      const implementations: Implementations = Object.fromEntries(
+        Object.keys(liveProperties).map((field) => [
+          `a.${field}`,
+          {
+            type: "reduced" as const,
+            implementation: {
+              type: "structField" as const,
+              propertyApiName: "liveProperties",
+              structFieldApiName: field,
+            },
+          },
+        ]),
+      );
+      const view = createView(
+        { liveProperties },
+        {
+          liveProperties: markings,
+          $primaryKey: markings,
+          $title: markings,
+          unrelated: [{ type: "unsupportedPolicy" }],
+        },
+        implementations,
+      );
+
+      expect(view).toMatchObject(liveProperties);
+      expect(view.$propertySecurities).toEqual({
+        position: markings,
+        timestamp: markings,
+        heading: markings,
+        $primaryKey: markings,
+        $title: markings,
+      });
+    });
+
+    it.each([
+      {
+        type: "structField",
+        propertyApiName: "source",
+        structFieldApiName: "value",
+      },
+      {
+        type: "reduced",
+        implementation: { type: "localProperty", propertyApiName: "source" },
+      },
+    ] satisfies ObjectMetadata.InterfacePropertyImplementation[])(
+      "maps securities for $type implementations",
+      (implementation) => {
+        const source =
+          implementation.type === "structField" ? { value: 42 } : 42;
+        const view = createView(
+          { source },
+          { source: markings },
+          {
+            "a.value": implementation,
+          },
+        );
+        expect(view.value).toBe(42);
+        expect(view.$propertySecurities?.value).toBe(markings);
+      },
+    );
+
+    it.each(
+      (
+        [
+          markings,
+          [{ type: "unsupportedPolicy" }, { type: "errorComputingSecurity" }],
+          [markings, [{ type: "unsupportedPolicy" }]],
+          [],
+        ] satisfies Array<PropertySecurity[] | PropertySecurity[][]>
+      ).map((outcomes) => ({ outcomes })),
+    )(
+      "preserves security outcomes when one source implements multiple properties (%#)",
+      ({ outcomes }) => {
+        const implementation = {
+          type: "localProperty" as const,
+          propertyApiName: "source",
+        };
+        const view = createView(
+          { source: "value" },
+          { source: outcomes },
+          {
+            "a.first": implementation,
+            "b.second": implementation,
+          },
+          { "a.first": "source", "b.second": "source" },
+        );
+        expect(view.first).toBe("value");
+        expect(view["b.second"]).toBe("value");
+        expect(view.$propertySecurities?.first).toBe(outcomes);
+        expect(view.$propertySecurities?.["b.second"]).toBe(outcomes);
+      },
+    );
+
+    it("falls back to legacy mappings and preserves special properties", () => {
+      const view = createView(
+        { source: "value" },
+        {
+          source: markings,
+          $primaryKey: markings,
+          $title: markings,
+        },
+        undefined,
+        { "a.value": "source" },
+      );
+      expect(view.$propertySecurities).toEqual({
+        value: markings,
+        $primaryKey: markings,
+        $title: markings,
+      });
+    });
+
+    it("does not attach legacy security when the explicit implementation has none", () => {
+      const view = createView(
+        { oldSource: "old", newSource: "new" },
+        { oldSource: markings },
+        {
+          "a.value": { type: "localProperty", propertyApiName: "newSource" },
+        },
+        { "a.value": "oldSource" },
+      );
+      expect(view.value).toBe("new");
+      expect(view.$propertySecurities).toEqual({});
+    });
+
+    it("leaves security metadata absent when it was not loaded", () => {
+      const view = createView({ source: "value" }, undefined, {
+        "a.value": { type: "localProperty", propertyApiName: "source" },
+      });
+      expect(view.value).toBe("value");
+      expect(view.$propertySecurities).toBeUndefined();
+    });
   });
 });

@@ -288,6 +288,8 @@ function remapPropertySecuritiesForInterface(
   if (underlyingSecurities == null) return undefined;
 
   const inverseMap = objDef.inverseInterfaceMap?.[interfaceDef.apiName] ?? {};
+  const implementations =
+    objDef.interfaceImplementations?.[interfaceDef.apiName];
   const remapped: PropertySecuritiesMap = {};
 
   for (const objPropName of Object.keys(underlyingSecurities)) {
@@ -296,11 +298,52 @@ function remapPropertySecuritiesForInterface(
       continue;
     }
     const interfacePropName = inverseMap[objPropName];
-    if (interfacePropName == null) continue;
+    if (
+      interfacePropName == null ||
+      implementations?.[interfacePropName] != null
+    ) {
+      continue;
+    }
 
     const [apiNamespace, apiName] = extractNamespace(interfacePropName);
     const key = apiNamespace === objApiNamespace ? apiName : interfacePropName;
     remapped[key] = underlyingSecurities[objPropName];
   }
+
+  // Complex implementations are absent from the inverse map, and one backing
+  // property can supply security metadata for several interface properties.
+  for (const interfacePropName of Object.keys(interfaceDef.properties)) {
+    const impl = implementations?.[interfacePropName];
+    if (impl == null) continue;
+
+    const securities = extractSecuritiesByImplementation(
+      underlyingSecurities,
+      impl,
+    );
+    if (securities == null) continue;
+
+    const [apiNamespace, apiName] = extractNamespace(interfacePropName);
+    const key = apiNamespace === objApiNamespace ? apiName : interfacePropName;
+    remapped[key] = securities;
+  }
   return remapped;
+}
+
+function extractSecuritiesByImplementation(
+  underlyingSecurities: PropertySecuritiesMap,
+  impl: ObjectMetadata.InterfacePropertyImplementation,
+): PropertySecurity[] | PropertySecurity[][] | undefined {
+  switch (impl.type) {
+    case "localProperty":
+    case "structField":
+      return underlyingSecurities[impl.propertyApiName];
+    case "reduced":
+      return extractSecuritiesByImplementation(
+        underlyingSecurities,
+        impl.implementation,
+      );
+    case "struct":
+      // Composed structs can depend on multiple backing properties.
+      return undefined;
+  }
 }
