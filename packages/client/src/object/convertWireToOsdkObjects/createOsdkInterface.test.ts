@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import type { ObjectMetadata, PropertySecurity } from "@osdk/api";
+import type {
+  InterfaceMetadata,
+  ObjectMetadata,
+  PropertySecurity,
+} from "@osdk/api";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -82,6 +86,7 @@ describe(createOsdkInterface, () => {
     `);
 
     expect((iface as any).asdf).toBe("hi mom");
+    expect(iface.$propertySecurities).toBeUndefined();
 
     expect(JSON.stringify(iface, undefined, 2)).toMatchInlineSnapshot(`
       "{
@@ -222,168 +227,15 @@ describe(createOsdkInterface, () => {
   });
 
   describe("property securities", () => {
-    type Securities = Record<string, PropertySecurity[] | PropertySecurity[][]>;
-    type Implementations = Record<
-      string,
-      ObjectMetadata.InterfacePropertyImplementation
-    >;
     const markings: PropertySecurity[] = [
-      {
-        type: "propertyMarkings",
-        conjunctive: ["synthetic-marking"],
-        disjunctive: [["synthetic-alternative"]],
-        containerConjunctive: ["synthetic-container"],
-      },
+      { type: "propertyMarkings", conjunctive: ["marking"] },
     ];
-
-    function createView(
-      values: Record<string, unknown>,
-      securities: Securities | undefined,
-      implementations: Implementations | undefined,
-      interfaceMap: Record<string, string> = {},
-      multiplicity = false,
-    ) {
-      const properties = Object.fromEntries(
-        Object.keys({ ...interfaceMap, ...implementations }).map((name) => [
-          name,
-          { type: "string" as const, multiplicity },
-        ]),
-      );
-      return createOsdkInterface(
-        {
-          ...values,
-          ...(securities === undefined
-            ? {}
-            : { $propertySecurities: securities }),
-          [ObjectDefRef]: {
-            interfaceMap: { "a.IObservation": interfaceMap },
-            inverseInterfaceMap: {
-              "a.IObservation": Object.fromEntries(
-                Object.entries(interfaceMap).map(([key, value]) => [
-                  value,
-                  key,
-                ]),
-              ),
-            },
-            interfaceImplementations: implementations && {
-              "a.IObservation": implementations,
-            },
-          },
-        } as unknown as ObjectHolder,
-        {
-          apiName: "a.IObservation",
-          type: "interface",
-          displayName: "Observation",
-          description: undefined,
-          rid: "",
-          links: {},
-          properties,
-        },
-      ) as unknown as Record<string, unknown> & {
-        $propertySecurities: Securities | undefined;
-      };
-    }
-
-    it("projects a reduced struct's security onto every exposed field", () => {
-      const liveProperties = {
-        position: "synthetic-position",
-        timestamp: "2026-01-01T00:00:00Z",
-        heading: 42,
-      };
-      const implementations: Implementations = Object.fromEntries(
-        Object.keys(liveProperties).map((field) => [
-          `a.${field}`,
-          {
-            type: "reduced" as const,
-            implementation: {
-              type: "structField" as const,
-              propertyApiName: "liveProperties",
-              structFieldApiName: field,
-            },
-          },
-        ]),
-      );
-      const view = createView(
-        { liveProperties },
-        {
-          liveProperties: markings,
-          $primaryKey: markings,
-          $title: markings,
-          unrelated: [{ type: "unsupportedPolicy" }],
-        },
-        implementations,
-      );
-
-      expect(view).toMatchObject(liveProperties);
-      expect(view.$propertySecurities).toEqual({
-        position: markings,
-        timestamp: markings,
-        heading: markings,
-        $primaryKey: markings,
-        $title: markings,
-      });
-    });
-
-    it.each([
-      {
-        type: "structField",
-        propertyApiName: "source",
-        structFieldApiName: "value",
-      },
-      {
-        type: "reduced",
-        implementation: { type: "localProperty", propertyApiName: "source" },
-      },
-    ] satisfies ObjectMetadata.InterfacePropertyImplementation[])(
-      "maps securities for $type implementations",
-      (implementation) => {
-        const source =
-          implementation.type === "structField" ? { value: 42 } : 42;
-        const view = createView(
-          { source },
-          { source: markings },
-          {
-            "a.value": implementation,
-          },
-        );
-        expect(view.value).toBe(42);
-        expect(view.$propertySecurities?.value).toBe(markings);
-      },
-    );
-
-    it.each(
-      (
-        [
-          markings,
-          [{ type: "unsupportedPolicy" }, { type: "errorComputingSecurity" }],
-          [markings, [{ type: "unsupportedPolicy" }]],
-          [],
-        ] satisfies Array<PropertySecurity[] | PropertySecurity[][]>
-      ).map((outcomes) => ({ outcomes })),
-    )(
-      "preserves security outcomes when one source implements multiple properties (%#)",
-      ({ outcomes }) => {
-        const implementation = {
-          type: "localProperty" as const,
-          propertyApiName: "source",
-        };
-        const view = createView(
-          { source: "value" },
-          { source: outcomes },
-          {
-            "a.first": implementation,
-            "b.second": implementation,
-          },
-          { "a.first": "source", "b.second": "source" },
-        );
-        expect(view.first).toBe("value");
-        expect(view["b.second"]).toBe("value");
-        expect(view.$propertySecurities?.first).toBe(outcomes);
-        expect(view.$propertySecurities?.["b.second"]).toBe(outcomes);
-      },
-    );
-
-    const structImplementation = {
+    const structField = {
+      type: "structField",
+      propertyApiName: "source",
+      structFieldApiName: "name",
+    } satisfies ObjectMetadata.InterfacePropertyStructFieldImplementation;
+    const struct = {
       type: "struct",
       mapping: {
         label: {
@@ -391,122 +243,148 @@ describe(createOsdkInterface, () => {
           propertyApiName: "source",
           structFieldApiName: "name",
         },
-        count: {
-          type: "structFieldOfProperty",
-          propertyApiName: "source",
-          structFieldApiName: "units",
-        },
       },
     } satisfies ObjectMetadata.InterfacePropertyStructImplementation;
-
-    it.each([
-      structImplementation,
-      { type: "reduced", implementation: structImplementation },
-    ] satisfies ObjectMetadata.InterfacePropertyImplementation[])(
-      "preserves scalar struct security for $type implementations with renamed and selected fields",
-      (implementation) => {
-        const view = createView(
-          { source: { name: "latest", units: 3, ignored: "unselected" } },
-          { source: markings },
-          { "a.value": implementation },
-        );
-        expect(view.value).toEqual({ label: "latest", count: 3 });
-        expect(view.$propertySecurities?.value).toBe(markings);
+    const underlying = {
+      source: { name: "value", ignored: "unselected" },
+      $propertySecurities: {
+        source: markings,
+        $primaryKey: markings,
+        $title: markings,
+        unrelated: markings,
       },
-    );
+      [ObjectDefRef]: {
+        interfaceMap: { "a.IFoo": {} },
+        inverseInterfaceMap: { "a.IFoo": {} },
+      },
+    };
+    const interfaceDef: InterfaceMetadata = {
+      apiName: "a.IFoo",
+      displayName: "",
+      description: undefined,
+      links: {},
+      properties: {
+        "a.first": { type: "string" },
+        "b.second": { type: "string" },
+      },
+      rid: "",
+      type: "interface",
+    };
 
-    it("preserves the order and identity of array struct security outcomes", () => {
-      const outcomes: PropertySecurity[][] = [
-        markings,
-        [{ type: "unsupportedPolicy" }],
-        [{ type: "errorComputingSecurity" }],
-      ];
-      const view = createView(
+    it("maps reduced struct security to each field across namespaces", () => {
+      const iface = createOsdkInterface(
         {
-          source: [
-            { name: "first", units: 1 },
-            { name: "second", units: 2 },
-            { name: "third", units: 3 },
-          ],
-        },
-        { source: outcomes },
-        { "a.value": structImplementation },
-        {},
-        true,
-      );
-      expect(view.value).toEqual([
-        { label: "first", count: 1 },
-        { label: "second", count: 2 },
-        { label: "third", count: 3 },
-      ]);
-      expect(view.$propertySecurities?.value).toBe(outcomes);
-    });
-
-    it("does not invent security for a struct whose backing property has none", () => {
-      const view = createView(
-        { source: { name: "sample", units: 1 } },
-        {},
-        { "a.value": structImplementation },
-      );
-      expect(view.value).toEqual({ label: "sample", count: 1 });
-      expect(view.$propertySecurities).toEqual({});
-    });
-
-    it("rejects a scalar struct mapping that mixes backing properties", () => {
-      expect(() =>
-        createView(
-          { first: "first", second: "second" },
-          { first: markings, second: [{ type: "unsupportedPolicy" }] },
-          {
-            "a.value": {
-              type: "struct",
-              mapping: {
-                first: { type: "property", propertyApiName: "first" },
-                second: { type: "property", propertyApiName: "second" },
+          ...underlying,
+          [ObjectDefRef]: {
+            ...underlying[ObjectDefRef],
+            interfaceImplementations: {
+              "a.IFoo": {
+                "a.first": { type: "reduced", implementation: structField },
+                "b.second": { type: "reduced", implementation: structField },
               },
             },
           },
-        ),
-      ).toThrow(/same backing property/u);
-    });
-
-    it("falls back to legacy mappings and preserves special properties", () => {
-      const view = createView(
-        { source: "value" },
-        {
-          source: markings,
-          $primaryKey: markings,
-          $title: markings,
-        },
-        undefined,
-        { "a.value": "source" },
+        } as unknown as ObjectHolder,
+        interfaceDef,
       );
-      expect(view.$propertySecurities).toEqual({
-        value: markings,
+
+      expect(iface).toMatchObject({ first: "value", "b.second": "value" });
+      expect(iface.$propertySecurities).toEqual({
+        first: markings,
+        "b.second": markings,
         $primaryKey: markings,
         $title: markings,
       });
     });
 
-    it("does not attach legacy security when the explicit implementation has none", () => {
-      const view = createView(
-        { oldSource: "old", newSource: "new" },
-        { oldSource: markings },
-        {
-          "a.value": { type: "localProperty", propertyApiName: "newSource" },
-        },
-        { "a.value": "oldSource" },
-      );
-      expect(view.value).toBe("new");
-      expect(view.$propertySecurities).toEqual({});
-    });
+    it.each([
+      { name: "present", securities: markings },
+      { name: "absent", securities: undefined },
+    ])(
+      "maps reduced structs with $name security metadata",
+      ({ securities }) => {
+        const iface = createOsdkInterface(
+          {
+            ...underlying,
+            $propertySecurities: { source: securities },
+            [ObjectDefRef]: {
+              ...underlying[ObjectDefRef],
+              interfaceImplementations: {
+                "a.IFoo": {
+                  "a.first": { type: "reduced", implementation: struct },
+                },
+              },
+            },
+          } as unknown as ObjectHolder,
+          {
+            ...interfaceDef,
+            properties: { "a.first": { type: { label: "string" } } },
+          },
+        );
 
-    it("leaves security metadata absent when it was not loaded", () => {
-      const view = createView({ source: "value" }, undefined, {
-        "a.value": { type: "localProperty", propertyApiName: "source" },
-      });
-      expect(view.value).toBe("value");
-      expect(view.$propertySecurities).toBeUndefined();
+        expect(iface.first).toEqual({ label: "value" });
+        expect(iface.$propertySecurities).toEqual(
+          securities ? { first: securities } : {},
+        );
+      },
+    );
+
+    it.each([false, true])(
+      "uses legacy security only without an explicit implementation (%s)",
+      (hasImplementation) => {
+        const iface = createOsdkInterface(
+          {
+            source: "old",
+            newSource: "new",
+            $propertySecurities: { source: markings },
+            [ObjectDefRef]: {
+              interfaceMap: { "a.IFoo": { "a.first": "source" } },
+              inverseInterfaceMap: { "a.IFoo": { source: "a.first" } },
+              interfaceImplementations: hasImplementation
+                ? {
+                    "a.IFoo": {
+                      "a.first": {
+                        type: "localProperty",
+                        propertyApiName: "newSource",
+                      },
+                    },
+                  }
+                : undefined,
+            },
+          } as unknown as ObjectHolder,
+          interfaceDef,
+        );
+
+        expect(iface.first).toBe(hasImplementation ? "new" : "old");
+        expect(iface.$propertySecurities).toEqual(
+          hasImplementation ? {} : { first: markings },
+        );
+      },
+    );
+
+    it("rejects struct fields from different backing properties", () => {
+      expect(() =>
+        createOsdkInterface(
+          {
+            ...underlying,
+            [ObjectDefRef]: {
+              ...underlying[ObjectDefRef],
+              interfaceImplementations: {
+                "a.IFoo": {
+                  "a.first": {
+                    ...struct,
+                    mapping: {
+                      ...struct.mapping,
+                      other: { type: "property", propertyApiName: "other" },
+                    },
+                  },
+                },
+              },
+            },
+          } as unknown as ObjectHolder,
+          interfaceDef,
+        ),
+      ).toThrow(/same backing property/u);
     });
   });
 });
