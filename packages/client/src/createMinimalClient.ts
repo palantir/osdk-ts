@@ -45,6 +45,7 @@ export function createMinimalClient(
     scenarioRid?: string;
     branch?: string;
     headers?: Record<string, string>;
+    retry?: { maxRetries?: number; initialDelayMs?: number };
     createSubscriptionConnection?: CreateSubscriptionConnectionFn;
   } = {},
   fetchFn: (
@@ -76,6 +77,7 @@ export function createMinimalClient(
       USER_AGENT,
       fetchFn,
       options.headers,
+      options.retry,
     ),
     objectSetFactory,
     objectFactory: convertWireToOsdkObjects,
