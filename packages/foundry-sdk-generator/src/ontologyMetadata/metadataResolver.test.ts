@@ -1093,7 +1093,10 @@ describe("Load Ontologies Metadata", () => {
     ) => {
       apiServer.use(
         http.post(
-          `${fauxFoundry.baseUrl}/api/v2/ontologies/:ontology/metadata`,
+          new URL(
+            "/api/v2/ontologies/:ontology/metadata",
+            fauxFoundry.baseUrl,
+          ).href,
           () => HttpResponse.json(body, { status }),
         ),
       );
