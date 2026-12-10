@@ -92,7 +92,7 @@ Required validation is inferred from the action parameter's nullability. Additio
 | Action-authored layout metadata             | Action-defined sections, form content ordering, section validation, and layout toggles are not read from metadata. Fields render in metadata parameter order unless fully replaced by `formFieldDefinitions`.                                                                                                                                                                                                  | Group fields with `formContentDefinitions` sections, or control field order with `formFieldDefinitions`.                                                                 |
 | Conditional logic and dynamic display state | Backend-driven hidden, disabled, required, and allowed-value rules are not evaluated as the user edits the form.                                                                                                                                                                                                                                                                                               | Encode static display state in field definitions, or manage dynamic state in your app and pass updated `formFieldDefinitions` / controlled `formState`.                  |
 | Defaults and prefills                       | Backend prefills, type-class defaults, current timestamp defaults, and validation-derived default values are not applied automatically.                                                                                                                                                                                                                                                                        | Provide `defaultValue` in field definitions, seed controlled `formState`, or compute defaults in app code before rendering.                                              |
-| Action-authored object search settings      | Object parameters search each object's title. The search properties configured for a parameter in the action are not read.                                                                                                                                                                                                                                                                                     | Set `searchProperties` on the `OBJECT_SELECT` field in `formFieldDefinitions`. See [Object select search](#object-select-search).                                        |
+| Action-authored object search settings      | Object parameters search each object's title. The search properties configured for a parameter in the action are not read.                                                                                                                                                                                                                                                                                     | Pass `search.where` on the `OBJECT_SELECT` field in `formFieldDefinitions`. See [Object select search](#object-select-search).                                           |
 
 ## Custom Field Definitions
 
@@ -191,9 +191,11 @@ const fields = [
 
 ### Object select search
 
-`OBJECT_SELECT` fields search Foundry as the user types. By default, the search text is matched against each object's title. A value matches when it contains the search words in order and next to each other, and the last word may be the start of a word: "Jane Smi" finds "Jane Smith", but "Jan Smith" and "Smith Jane" do not.
+`OBJECT_SELECT` fields search Foundry as the user types. By default, an object matches when its title contains every search word, whole, in order, and next to each other: "Jane Smith" and "Smith" find "Jane Smith", but the partial word "Smi" does not.
 
-To search other properties, pass `searchProperties`. An object matches when any of the listed properties matches. Each entry must be a string property that is searchable in the ontology; otherwise the search fails and the field shows the error.
+To change how the search text matches, pass `search.where`. It receives the search text without surrounding whitespace and returns the where clause that filters the options. It is not called while the text is blank, and returning `undefined` shows all options. Each property the clause searches must be searchable in the ontology; otherwise the search fails and the field shows the error.
+
+This example searches the name or the email and matches the last word as the start of a word, so "Jane Smi" finds "Jane Smith":
 
 ```tsx
 import { Employee, updateEmployee } from "@my-app/sdk";
@@ -208,7 +210,14 @@ const fields = [
     fieldComponent: "OBJECT_SELECT",
     fieldComponentProps: {
       objectType: Employee,
-      searchProperties: ["fullName", "email"],
+      search: {
+        where: (searchText) => ({
+          $or: [
+            { fullName: { $startsWith: searchText } },
+            { email: { $startsWith: searchText } },
+          ],
+        }),
+      },
       placeholder: "Search by name or email…",
     },
   },

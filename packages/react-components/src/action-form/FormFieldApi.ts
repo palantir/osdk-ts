@@ -23,7 +23,7 @@ import type {
   ObjectSet,
   ObjectTypeDefinition,
   Osdk,
-  PropertyKeys,
+  WhereClause,
 } from "@osdk/api";
 import type React from "react";
 
@@ -482,36 +482,12 @@ type ObjectSelectDataSource<Q extends ObjectTypeDefinition> =
     };
 
 /**
- * Property API names of `Q` that object select search can match against:
- * single-valued string properties. Accepts any string when `Q` has no
- * compile-time property metadata.
- */
-type ObjectSelectSearchProperty<Q extends ObjectTypeDefinition> =
-  // The broad ObjectTypeDefinition has `any` property keys.
-  string extends PropertyKeys<Q>
-    ? string
-    : // Definitions without compile-time metadata have no property keys.
-      [PropertyKeys<Q>] extends [never]
-      ? string
-      : {
-          [K in PropertyKeys<Q>]: CompileTimeMetadata<Q>["properties"][K] extends {
-            type: "string";
-          }
-            ? CompileTimeMetadata<Q>["properties"][K] extends {
-                multiplicity: true;
-              }
-              ? never
-              : K
-            : never;
-        }[PropertyKeys<Q>];
-
-/**
  * Object select field props for selecting object instances from the ontology.
  * Used for action parameters that accept a single object or multiple objects.
  *
  * Extends DropdownFieldProps with the item, search-text, and filtering props
- * omitted, because the field loads and filters options itself. Use
- * `searchProperties` to choose which properties the search text matches.
+ * omitted, because the field loads and filters options itself. Use `search`
+ * to change how the search text filters the options.
  */
 export type ObjectSelectFieldProps<
   Q extends ObjectTypeDefinition = ObjectTypeDefinition,
@@ -529,18 +505,25 @@ export type ObjectSelectFieldProps<
 > &
   ObjectSelectDataSource<Q> & {
     /**
-     * String properties that the search text is matched against. An object is
-     * a match when any one of these properties matches. Each property must be
-     * searchable in the ontology; otherwise the search fails with an error.
+     * Customizes how the search text filters the options.
      *
-     * Each property matches when it contains the search words in order, next
-     * to each other, with the last word allowed to be the start of a word:
-     * "Jane Smi" matches "Jane Smith". An empty list searches the title
-     * property.
-     *
-     * @default the object type's title property
+     * @default matches objects whose title contains every search word, whole,
+     * in order, and next to each other
      */
-    searchProperties?: ReadonlyArray<ObjectSelectSearchProperty<Q>>;
+    search?: {
+      /**
+       * Returns the where clause that filters the options for the search
+       * text. Not called while the text is blank.
+       *
+       * Each property the clause searches must be searchable in the ontology;
+       * otherwise the search fails with an error.
+       *
+       * @param searchText the search text, without surrounding whitespace
+       * @returns the where clause for the options, or `undefined` to show all
+       * options
+       */
+      where: (searchText: string) => WhereClause<Q> | undefined;
+    };
   };
 
 /**

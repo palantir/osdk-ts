@@ -2347,24 +2347,31 @@ export const WithScopedObjectSelect: Story = {
   },
 };
 
-const objectSelectSearchPropertiesFormContent: ReadonlyArray<FormContentItem> =
-  [
-    field({
-      fieldKey: "employee",
-      fieldComponent: "OBJECT_SELECT",
-      label: "Employee",
-      helperText: "Matches the name or the work email.",
-      fieldComponentProps: {
-        objectType: { type: "object" as const, apiName: "Employee" },
-        searchProperties: ["fullName", "emailPrimaryWork"],
-        placeholder: "Search by name or email…",
+const objectSelectCustomSearchFormContent: ReadonlyArray<FormContentItem> = [
+  field({
+    fieldKey: "employee",
+    fieldComponent: "OBJECT_SELECT",
+    label: "Employee",
+    helperText:
+      "Searches the name and work email. The last word can be partial.",
+    fieldComponentProps: {
+      objectType: { type: "object" as const, apiName: "Employee" },
+      search: {
+        where: (searchText) => ({
+          $or: [
+            { fullName: { $startsWith: searchText } },
+            { emailPrimaryWork: { $startsWith: searchText } },
+          ],
+        }),
       },
-    }),
-  ];
+      placeholder: "Search by name or email…",
+    },
+  }),
+];
 
-export const WithObjectSelectSearchProperties: Story = {
+export const WithObjectSelectCustomSearch: Story = {
   args: {
-    formContent: objectSelectSearchPropertiesFormContent,
+    formContent: objectSelectCustomSearchFormContent,
     onSubmit: handleSubmit,
   },
   parameters: {
@@ -2377,11 +2384,18 @@ export const WithObjectSelectSearchProperties: Story = {
       fieldKey: "employee",
       fieldComponent: "OBJECT_SELECT",
       label: "Employee",
-      helperText: "Matches the name or the work email.",
+      helperText: "Searches the name and work email. The last word can be partial.",
       fieldComponentProps: {
         objectType: Employee,
-        // An employee matches when any of these properties matches.
-        searchProperties: ["fullName", "emailPrimaryWork"],
+        // Replaces the default whole-word title search.
+        search: {
+          where: (searchText) => ({
+            $or: [
+              { fullName: { $startsWith: searchText } },
+              { emailPrimaryWork: { $startsWith: searchText } },
+            ],
+          }),
+        },
         placeholder: "Search by name or email…",
       },
     },

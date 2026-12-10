@@ -177,7 +177,7 @@ describe("ObjectSelectField", () => {
       await vi.waitFor(() => {
         const latestCall = mockUseObjectSet.mock.calls.at(-1);
         expect(latestCall?.[1]?.where).toEqual({
-          $title: { $startsWith: "Ali" },
+          $title: { $containsAllTermsInOrder: "Ali" },
         });
       });
       expect(mockUseOsdkObjects).toHaveBeenLastCalledWith(
@@ -257,7 +257,7 @@ describe("ObjectSelectField", () => {
       await vi.waitFor(() => {
         const latestCall = mockUseOsdkObjects.mock.calls.at(-1);
         expect(latestCall?.[1]?.where).toEqual({
-          $title: { $startsWith: "Ali" },
+          $title: { $containsAllTermsInOrder: "Ali" },
         });
       });
     } finally {
@@ -282,7 +282,7 @@ describe("ObjectSelectField", () => {
       await vi.waitFor(() => {
         const latestCall = mockUseOsdkObjects.mock.calls.at(-1);
         expect(latestCall?.[1]?.where).toEqual({
-          $title: { $startsWith: "Ali" },
+          $title: { $containsAllTermsInOrder: "Ali" },
         });
       });
     } finally {
@@ -349,22 +349,6 @@ describe("ObjectSelectField", () => {
       vi.useRealTimers();
     });
 
-    it("matches the last search word as a prefix", async () => {
-      // `$startsWith` matches whole words in order with the last word as a
-      // prefix, so a partially typed name like "Jane Smi" finds "Jane Smith".
-      mockLoadedState();
-      renderObjectSelect();
-      await openCombobox();
-
-      typeSearchText("Jane Smi");
-
-      await vi.waitFor(() => {
-        expect(getLatestObjectTypeWhere()).toEqual({
-          $title: { $startsWith: "Jane Smi" },
-        });
-      });
-    });
-
     it("trims the search text", async () => {
       mockLoadedState();
       renderObjectSelect();
@@ -374,7 +358,7 @@ describe("ObjectSelectField", () => {
 
       await vi.waitFor(() => {
         expect(getLatestObjectTypeWhere()).toEqual({
-          $title: { $startsWith: "Ali" },
+          $title: { $containsAllTermsInOrder: "Ali" },
         });
       });
     });
@@ -387,7 +371,7 @@ describe("ObjectSelectField", () => {
       typeSearchText("Ali");
       await vi.waitFor(() => {
         expect(getLatestObjectTypeWhere()).toEqual({
-          $title: { $startsWith: "Ali" },
+          $title: { $containsAllTermsInOrder: "Ali" },
         });
       });
 
@@ -397,9 +381,13 @@ describe("ObjectSelectField", () => {
       });
     });
 
-    it("searches a single search property instead of the title", async () => {
+    it("filters with the where clause from search.where", async () => {
       mockLoadedState();
-      renderObjectSelect({ searchProperties: ["fullName"] });
+      renderObjectSelect({
+        search: {
+          where: (searchText) => ({ fullName: { $startsWith: searchText } }),
+        },
+      });
       await openCombobox();
 
       typeSearchText("Ali");
@@ -411,41 +399,118 @@ describe("ObjectSelectField", () => {
       });
     });
 
-    it("matches objects where any search property matches", async () => {
+    it("passes the trimmed search text to search.where", async () => {
+      const where = vi.fn((searchText: string) => ({
+        fullName: { $startsWith: searchText },
+      }));
       mockLoadedState();
-      renderObjectSelect({ searchProperties: ["fullName", "email"] });
+      renderObjectSelect({ search: { where } });
+      await openCombobox();
+
+      typeSearchText("  Ali  ");
+
+      await vi.waitFor(() => {
+        expect(where).toHaveBeenLastCalledWith("Ali");
+      });
+    });
+
+    it("does not call search.where while the search text is blank", async () => {
+      const where = vi.fn((searchText: string) => ({
+        fullName: { $startsWith: searchText },
+      }));
+      mockLoadedState();
+      renderObjectSelect({ search: { where } });
+      await openCombobox();
+      expect(where).not.toHaveBeenCalled();
+
+      typeSearchText("Ali");
+      await vi.waitFor(() => {
+        expect(where).toHaveBeenCalledTimes(1);
+      });
+
+      typeSearchText("   ");
+      await vi.waitFor(() => {
+        expect(getLatestObjectTypeWhere()).toBeUndefined();
+      });
+      expect(where).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows all options when search.where returns undefined", async () => {
+      const where = vi.fn<(searchText: string) => undefined>(() => undefined);
+      mockLoadedState();
+      renderObjectSelect({ search: { where } });
+      await openCombobox();
+
+      typeSearchText("Ali");
+
+      await vi.waitFor(() => {
+        expect(where).toHaveBeenCalledWith("Ali");
+      });
+      expect(getLatestObjectTypeWhere()).toBeUndefined();
+    });
+
+    it("rebuilds the filter when search.where changes", async () => {
+      mockLoadedState();
+      const { rerender } = renderObjectSelect({
+        search: {
+          where: (searchText) => ({ fullName: { $startsWith: searchText } }),
+        },
+      });
+      await openCombobox();
+
+      typeSearchText("Ali");
+      await vi.waitFor(() => {
+        expect(getLatestObjectTypeWhere()).toEqual({
+          fullName: { $startsWith: "Ali" },
+        });
+      });
+
+      rerender(
+        <ObjectSelectField
+          objectType={EMPLOYEE_TYPE}
+          value={null}
+          search={{
+            where: (searchText) => ({ email: { $startsWith: searchText } }),
+          }}
+        />,
+      );
+
+      await vi.waitFor(() => {
+        expect(getLatestObjectTypeWhere()).toEqual({
+          email: { $startsWith: "Ali" },
+        });
+      });
+    });
+
+    it("calls search.where as a method of search", async () => {
+      const search = {
+        property: "fullName",
+        where(searchText: string) {
+          return { [this.property]: { $startsWith: searchText } };
+        },
+      };
+      mockLoadedState();
+      renderObjectSelect({ search });
       await openCombobox();
 
       typeSearchText("Ali");
 
       await vi.waitFor(() => {
         expect(getLatestObjectTypeWhere()).toEqual({
-          $or: [
-            { fullName: { $startsWith: "Ali" } },
-            { email: { $startsWith: "Ali" } },
-          ],
+          fullName: { $startsWith: "Ali" },
         });
       });
     });
 
-    it("searches the title when searchProperties is empty", async () => {
-      mockLoadedState();
-      renderObjectSelect({ searchProperties: [] });
-      await openCombobox();
-
-      typeSearchText("Ali");
-
-      await vi.waitFor(() => {
-        expect(getLatestObjectTypeWhere()).toEqual({
-          $title: { $startsWith: "Ali" },
-        });
-      });
-    });
-
-    it("applies search properties within an object set data source", async () => {
+    it("applies search.where within an object set data source", async () => {
       const objectSet = createMockObjectSet();
       mockLoadedState();
-      renderObjectSelect({ objectSet, searchProperties: ["fullName"] });
+      renderObjectSelect({
+        objectSet,
+        search: {
+          where: (searchText) => ({ fullName: { $startsWith: searchText } }),
+        },
+      });
       await openCombobox();
 
       typeSearchText("Ali");

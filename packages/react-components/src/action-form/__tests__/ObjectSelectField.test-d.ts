@@ -113,7 +113,7 @@ const formFieldNeitherSource: FormFieldDefinition<AssignManagerAction> = {
 };
 formFieldNeitherSource satisfies FormFieldDefinition<AssignManagerAction>;
 
-// searchProperties
+// search.where
 
 interface SearchableEmployeeObjectSet extends ObjectSet<
   SearchableEmployee,
@@ -167,73 +167,94 @@ interface SearchableEmployee extends ObjectTypeDefinition {
 declare const searchableEmployeeType: SearchableEmployee;
 declare const searchableEmployeeObjectSet: SearchableEmployeeObjectSet;
 
-const searchStringProperties: ObjectSelectFieldProps<SearchableEmployee> = {
-  objectType: searchableEmployeeType,
-  value: null,
-  searchProperties: ["fullName", "employeeId"],
-};
-searchStringProperties satisfies ObjectSelectFieldProps<SearchableEmployee>;
-
-const searchStringPropertiesInObjectSet: ObjectSelectFieldProps<SearchableEmployee> =
+// The where clause is checked against the object type's properties.
+const searchWhereStringProperties: ObjectSelectFieldProps<SearchableEmployee> =
   {
-    objectSet: searchableEmployeeObjectSet,
+    objectType: searchableEmployeeType,
     value: null,
-    searchProperties: ["fullName"],
+    search: {
+      where: (searchText) => ({
+        $or: [
+          { fullName: { $startsWith: searchText } },
+          { employeeId: { $startsWith: searchText } },
+        ],
+      }),
+    },
   };
-searchStringPropertiesInObjectSet satisfies ObjectSelectFieldProps<SearchableEmployee>;
+searchWhereStringProperties satisfies ObjectSelectFieldProps<SearchableEmployee>;
 
-const searchNumberProperty: ObjectSelectFieldProps<SearchableEmployee> = {
+const searchWhereInObjectSet: ObjectSelectFieldProps<SearchableEmployee> = {
+  objectSet: searchableEmployeeObjectSet,
+  value: null,
+  search: {
+    where: (searchText) => ({ fullName: { $startsWith: searchText } }),
+  },
+};
+searchWhereInObjectSet satisfies ObjectSelectFieldProps<SearchableEmployee>;
+
+const searchWhereShowsAllOptions: ObjectSelectFieldProps<SearchableEmployee> = {
   objectType: searchableEmployeeType,
   value: null,
-  // @ts-expect-error searchProperties only accepts string properties
-  searchProperties: ["employeeNumber"],
+  search: { where: () => undefined },
 };
-searchNumberProperty satisfies ObjectSelectFieldProps<SearchableEmployee>;
+searchWhereShowsAllOptions satisfies ObjectSelectFieldProps<SearchableEmployee>;
 
-const searchArrayProperty: ObjectSelectFieldProps<SearchableEmployee> = {
+const searchWhereNumberProperty: ObjectSelectFieldProps<SearchableEmployee> = {
   objectType: searchableEmployeeType,
   value: null,
-  // @ts-expect-error searchProperties only accepts single-valued properties
-  searchProperties: ["tags"],
+  search: {
+    where: (searchText) => ({
+      // @ts-expect-error $startsWith only applies to string properties
+      employeeNumber: { $startsWith: searchText },
+    }),
+  },
 };
-searchArrayProperty satisfies ObjectSelectFieldProps<SearchableEmployee>;
+searchWhereNumberProperty satisfies ObjectSelectFieldProps<SearchableEmployee>;
 
-const searchUnknownProperty: ObjectSelectFieldProps<SearchableEmployee> = {
+const searchWhereUnknownProperty: ObjectSelectFieldProps<SearchableEmployee> = {
   objectType: searchableEmployeeType,
   value: null,
-  // @ts-expect-error searchProperties only accepts properties of the object type
-  searchProperties: ["notAProperty"],
+  search: {
+    // @ts-expect-error the clause only accepts properties of the object type
+    where: (searchText) => ({
+      notAProperty: { $startsWith: searchText },
+    }),
+  },
 };
-searchUnknownProperty satisfies ObjectSelectFieldProps<SearchableEmployee>;
+searchWhereUnknownProperty satisfies ObjectSelectFieldProps<SearchableEmployee>;
 
-// Without compile-time property metadata, any property name is accepted.
-const searchPropertiesWithoutMetadata: ObjectSelectFieldProps<
-  typeof EMPLOYEE_TYPE
-> = {
-  objectType: EMPLOYEE_TYPE,
+const searchWhereFixedClause: ObjectSelectFieldProps<SearchableEmployee> = {
+  objectType: searchableEmployeeType,
   value: null,
-  searchProperties: ["fullName"],
+  search: {
+    // @ts-expect-error where is a function of the search text, not a clause
+    where: { fullName: { $startsWith: "Ali" } },
+  },
 };
-searchPropertiesWithoutMetadata satisfies ObjectSelectFieldProps<
+searchWhereFixedClause satisfies ObjectSelectFieldProps<SearchableEmployee>;
+
+// Without compile-time property metadata, the $title filter still works.
+const searchWhereWithoutMetadata: ObjectSelectFieldProps<typeof EMPLOYEE_TYPE> =
+  {
+    objectType: EMPLOYEE_TYPE,
+    value: null,
+    search: {
+      where: (searchText) => ({ $title: { $startsWith: searchText } }),
+    },
+  };
+searchWhereWithoutMetadata satisfies ObjectSelectFieldProps<
   typeof EMPLOYEE_TYPE
 >;
 
-// The broad props used by BaseForm accept any property names, but only strings.
-declare const propertyNames: string[];
-const broadSearchProperties: ObjectSelectFieldProps = {
+// The broad props used by BaseForm accept any property name.
+const broadSearchWhere: ObjectSelectFieldProps = {
   objectType: EMPLOYEE_TYPE,
   value: null,
-  searchProperties: propertyNames,
+  search: {
+    where: (searchText) => ({ anyProperty: { $startsWith: searchText } }),
+  },
 };
-broadSearchProperties satisfies ObjectSelectFieldProps;
-
-const broadNonStringSearchProperties: ObjectSelectFieldProps = {
-  objectType: EMPLOYEE_TYPE,
-  value: null,
-  // @ts-expect-error property names must be strings
-  searchProperties: [1],
-};
-broadNonStringSearchProperties satisfies ObjectSelectFieldProps;
+broadSearchWhere satisfies ObjectSelectFieldProps;
 
 interface AssignSearchableEmployeeAction extends ActionDefinition<unknown> {
   __DefinitionMetadata: {
@@ -250,27 +271,33 @@ interface AssignSearchableEmployeeAction extends ActionDefinition<unknown> {
   };
 }
 
-const formFieldSearchProperties: FormFieldDefinition<AssignSearchableEmployeeAction> =
+const formFieldSearchWhere: FormFieldDefinition<AssignSearchableEmployeeAction> =
   {
     fieldKey: "employee",
     fieldComponent: "OBJECT_SELECT",
     label: "Employee",
     fieldComponentProps: {
       objectType: searchableEmployeeType,
-      searchProperties: ["fullName", "employeeId"],
+      search: {
+        where: (searchText) => ({ fullName: { $startsWith: searchText } }),
+      },
     },
   };
-formFieldSearchProperties satisfies FormFieldDefinition<AssignSearchableEmployeeAction>;
+formFieldSearchWhere satisfies FormFieldDefinition<AssignSearchableEmployeeAction>;
 
-const formFieldNumberSearchProperty: FormFieldDefinition<AssignSearchableEmployeeAction> =
+const formFieldSearchWhereNumberProperty: FormFieldDefinition<AssignSearchableEmployeeAction> =
   {
     fieldKey: "employee",
     fieldComponent: "OBJECT_SELECT",
     label: "Employee",
     fieldComponentProps: {
       objectType: searchableEmployeeType,
-      // @ts-expect-error searchProperties only accepts string properties
-      searchProperties: ["employeeNumber"],
+      search: {
+        where: (searchText) => ({
+          // @ts-expect-error $startsWith only applies to string properties
+          employeeNumber: { $startsWith: searchText },
+        }),
+      },
     },
   };
-formFieldNumberSearchProperty satisfies FormFieldDefinition<AssignSearchableEmployeeAction>;
+formFieldSearchWhereNumberProperty satisfies FormFieldDefinition<AssignSearchableEmployeeAction>;

@@ -2,4 +2,4 @@
 "@osdk/react-components": minor
 ---
 
-Make `ActionForm` object select search match the last word as a prefix, so "Jane Smi" finds "Jane Smith", and add a `searchProperties` prop to `OBJECT_SELECT` fields for searching string properties other than the title.
+Add a `search.where` prop to `ActionForm` `OBJECT_SELECT` fields so apps can control how search text filters the options, for example to match the last word as a prefix or to search properties other than the title.
