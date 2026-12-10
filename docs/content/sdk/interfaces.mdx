@@ -29,26 +29,6 @@ for (const worker of page.data) {
 
 On an interface object, `$apiName` is the interface (`"Worker"`) and `$objectType` is the object's concrete type (`"Employee"`). `$primaryKey` is the concrete object's primary key.
 
-## Load property security metadata
-
-Pass `$loadPropertySecurityMetadata: true` to `fetchPage` to load security metadata alongside the property values:
-
-```ts title="src/workerSecurity.ts"
-import { Worker } from "@my-app/sdk";
-import { client } from "./client";
-
-const page = await client(Worker).fetchPage({
-  $select: ["name"],
-  $loadPropertySecurityMetadata: true,
-});
-
-for (const worker of page.data) {
-  console.log(worker.name, worker.$propertySecurities.name);
-}
-```
-
-Property values keep their usual types. `$propertySecurities` uses the exposed interface property names. For a property implemented by a local property, struct field, or struct, including a reduced implementation, its entry preserves the security outcomes returned for the backing object property. Struct implementations use the security of their backing struct property, including per-element security for struct arrays. Several interface properties can inherit security metadata from the same backing property.
-
 ## What an interface object set supports
 
 | Method | Supported | Notes |

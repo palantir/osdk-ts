@@ -23,6 +23,7 @@ import {
   FooInterface,
   StructImplementationInterface,
 } from "@osdk/client.test.ontology";
+import type { PropertySecurities } from "@osdk/foundry.ontologies";
 import type { SetupServer } from "@osdk/shared.test";
 import {
   LegacyFauxFoundry,
@@ -37,11 +38,18 @@ import { createClient } from "../createClient.js";
 
 describe("ObjectSet", () => {
   let client: Client;
+  let createFreshClient: () => Client;
   let apiServer: SetupServer;
 
   beforeAll(() => {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry(), createClient);
     ({ client, apiServer } = testSetup);
+    createFreshClient = () =>
+      createClient(
+        testSetup.fauxFoundry.baseUrl,
+        testSetup.fauxFoundry.defaultOntologyRid,
+        testSetup.auth,
+      );
     return () => {
       testSetup.apiServer.close();
     };
@@ -196,6 +204,202 @@ describe("ObjectSet", () => {
         );
       })();
     });
+
+    it.each([
+      { name: "scalar struct", reducedStruct: false },
+      { name: "reduced struct", reducedStruct: true },
+    ])(
+      "loads secured interface properties through fetchPage with a $name",
+      async ({ reducedStruct }) => {
+        await apiServer.boundary(async () => {
+          const metadata = structuredClone(
+            stubData.complexImplementationObjectTypeWithLinkTypes,
+          );
+          const implementations =
+            metadata.implementsInterfaces2!.ComplexImplementationInterface
+              .propertiesV2!;
+          const nestedType =
+            metadata.objectType.properties.nestedStruct.dataType;
+          if (nestedType.type !== "struct")
+            throw new Error("Expected struct fixture");
+          metadata.objectType.properties.nestedStruct.dataType = {
+            type: "array",
+            subType: nestedType,
+            reducers: [{ direction: "DESCENDING_NULLS_LAST", field: "count" }],
+          };
+          implementations.iStructField = {
+            type: "reducedPropertyImplementation",
+            implementation: {
+              type: "structFieldImplementation",
+              structFieldOfProperty: {
+                propertyApiName: "nestedStruct",
+                structFieldApiName: "label",
+              },
+            },
+          };
+          metadata.implementsInterfaces2!.StructImplementationInterface.propertiesV2!.sStructField =
+            implementations.iStructField;
+          if (reducedStruct) {
+            const structType =
+              metadata.objectType.properties.multiStruct.dataType;
+            const implementation = implementations.iStruct;
+            if (
+              structType.type !== "struct" ||
+              implementation.type !== "structImplementation"
+            ) {
+              throw new Error("Expected struct fixture");
+            }
+            metadata.objectType.properties.multiStruct.dataType = {
+              type: "array",
+              subType: structType,
+              reducers: [{ direction: "DESCENDING_NULLS_LAST", field: "beta" }],
+            };
+            implementations.iStruct = {
+              type: "reducedPropertyImplementation",
+              implementation,
+            };
+          }
+
+          const markingDetails = {
+            conjunctive: ["synthetic-marking"],
+            disjunctive: [["synthetic-alternative"]],
+            containerConjunctive: ["synthetic-container"],
+            containerDisjunctive: [],
+          };
+          const propertySecurities: PropertySecurities[] = [
+            {
+              disjunction: [
+                { type: "propertyMarkingSummary", ...markingDetails },
+              ],
+            },
+            {
+              disjunction: [
+                {
+                  type: "propertyMarkingSummary",
+                  conjunctive: ["struct-marking"],
+                },
+              ],
+            },
+            { disjunction: [{ type: "unsupportedPolicy" }] },
+            { disjunction: [{ type: "errorComputingSecurity" }] },
+          ];
+          let metadataRequests = 0;
+          let loadRequests = 0;
+          apiServer.use(
+            MockOntologiesV2.ObjectTypesV2.getFullMetadata(baseUrl, () => {
+              metadataRequests++;
+              return metadata;
+            }),
+            MockOntologiesV2.OntologyObjectSets.loadMultipleObjectTypes(
+              baseUrl,
+              async ({ request }) => {
+                loadRequests++;
+                expect(await request.json()).toMatchObject({
+                  loadPropertySecurities: true,
+                });
+                return {
+                  data: [
+                    {
+                      $primaryKey: { value: "k1", propertySecurityIndex: 0 },
+                      $title: { value: "Sample", propertySecurityIndex: 0 },
+                      $apiName: "ComplexImplementationObject",
+                      id: { value: "k1", propertySecurityIndex: 0 },
+                      localValue: { value: "local", propertySecurityIndex: 2 },
+                      nestedStruct: {
+                        value: { label: "latest-label", count: 7 },
+                        propertySecurityIndex: 0,
+                      },
+                      multiStruct: {
+                        value: {
+                          alpha: "selected",
+                          beta: 42,
+                          gamma: "ignored",
+                        },
+                        propertySecurityIndex: 1,
+                      },
+                      multiStructArray: [
+                        {
+                          value: { alpha: "first", beta: 1 },
+                          propertySecurityIndex: 0,
+                        },
+                        {
+                          value: { alpha: "second", beta: 2 },
+                          propertySecurityIndex: 2,
+                        },
+                        {
+                          value: { alpha: "third", beta: 3 },
+                          propertySecurityIndex: 3,
+                        },
+                      ],
+                      arrayValue: { value: 6, propertySecurityIndex: 3 },
+                    },
+                  ],
+                  ...wireMappings,
+                  interfaceToObjectTypeMappingsV2: {
+                    ComplexImplementationInterface: {
+                      ComplexImplementationObject: implementations,
+                    },
+                    StructImplementationInterface: {
+                      ComplexImplementationObject:
+                        metadata.implementsInterfaces2!
+                          .StructImplementationInterface.propertiesV2!,
+                    },
+                  },
+                  totalCount: "1",
+                  propertySecurities,
+                };
+              },
+            ),
+          );
+
+          const result = await createFreshClient()(
+            ComplexImplementationInterface,
+          ).fetchPage({
+            $select: [
+              "iLocal",
+              "iStructField",
+              "iStruct",
+              "iStructArray",
+              "iReduced",
+            ],
+            $loadPropertySecurityMetadata: true,
+          });
+          expect(metadataRequests).toBeGreaterThan(0);
+          expect(loadRequests).toBe(1);
+          expect(result.data).toHaveLength(1);
+          const object = result.data[0];
+          expect(object).toMatchObject({
+            $primaryKey: "k1",
+            $title: "Sample",
+            iLocal: "local",
+            iStructField: "latest-label",
+            iStruct: { theAlpha: "selected", theBeta: 42 },
+            iStructArray: [
+              { theAlpha: "first", theBeta: 1 },
+              { theAlpha: "second", theBeta: 2 },
+              { theAlpha: "third", theBeta: 3 },
+            ],
+            iReduced: 6,
+          });
+          const markings = [{ type: "propertyMarkings", ...markingDetails }];
+          expect(object.$propertySecurities).toEqual({
+            $primaryKey: markings,
+            $title: markings,
+            iLocal: [{ type: "unsupportedPolicy" }],
+            iStructField: markings,
+            iStruct: [
+              { type: "propertyMarkings", conjunctive: ["struct-marking"] },
+            ],
+            iStructArray: [
+              markings,
+              [{ type: "unsupportedPolicy" }],
+              [{ type: "errorComputingSecurity" }],
+            ],
+            iReduced: [{ type: "errorComputingSecurity" }],
+          });
+        })();
+      },
+    );
 
     it("allows $as back to the OT after $select only when no selected property has a non-local implementation", async () => {
       await apiServer.boundary(async () => {
