@@ -618,9 +618,9 @@ export abstract class BaseListQuery<
     _status: Status,
     batch: BatchContext,
   ): Entry<KEY> {
-    const existingTotalCount = batch.read(this.cacheKey)?.value?.totalCount;
+    const existingValue = batch.read(this.cacheKey)?.value;
     return this.writeToStore(
-      { data: [], totalCount: existingTotalCount },
+      existingValue ?? { data: [] },
       "error",
       batch,
       error instanceof Error ? error : new Error(String(error)),

@@ -364,9 +364,9 @@ export abstract class ListQuery extends BaseListQuery<
 
     // We don't call super.handleFetchError because ListQuery has special error handling
     // but we still use writeToStore to create a properly structured Entry
-    const existingTotalCount = batch.read(this.cacheKey)?.value?.totalCount;
+    const existingValue = batch.read(this.cacheKey)?.value;
     return this.writeToStore(
-      { data: [], totalCount: existingTotalCount },
+      existingValue ?? { data: [] },
       "error",
       batch,
       error instanceof Error ? error : new Error(String(error)),

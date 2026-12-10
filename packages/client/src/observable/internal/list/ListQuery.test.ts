@@ -1360,7 +1360,11 @@ describe("ListQuery shared query tests", () => {
     const firstSubscription = store.lists.observe({ type: Todo }, first);
     defer(firstSubscription);
     // First fetch loaded successfully
-    await waitForPayload(first, (payload) => payload?.status === "loaded");
+    const loaded = await waitForPayload(
+      first,
+      (payload) => payload?.status === "loaded",
+    );
+    expect(loaded?.resolvedList).toHaveLength(5);
 
     // Second fetch errors
     apiServer.use(
@@ -1373,6 +1377,7 @@ describe("ListQuery shared query tests", () => {
       first,
       (payload) => payload?.status === "error",
     );
+    expect(failed?.resolvedList).toEqual(loaded?.resolvedList);
     expect(failed?.error).toBeInstanceOf(Error);
     expect(failed?.error).toHaveProperty("statusCode", 500);
     expect(store.getValue(firstSubscription.query.cacheKey)?.error).toBe(
@@ -1390,6 +1395,7 @@ describe("ListQuery shared query tests", () => {
         payload?.status === "loading" && payload.error === failed?.error,
     );
     expect(loading?.error).toBe(failed?.error);
+    expect(loading?.resolvedList).toEqual(loaded?.resolvedList);
     await retry;
     const recovered = await waitForPayload(
       first,

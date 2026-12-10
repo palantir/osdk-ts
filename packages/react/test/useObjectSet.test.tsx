@@ -267,16 +267,27 @@ describe(useObjectSet, () => {
         wrapper: createWrapper(),
       });
       const fetchError = new Error("fetch failed");
+      const rows = [{ $primaryKey: "1", name: "Existing" }];
 
       act(() => {
-        capturedObserver?.next({ status: "error", error: fetchError });
+        capturedObserver?.next({
+          status: "error",
+          error: fetchError,
+          resolvedList: rows,
+        });
       });
       expect(result.current.error).toBe(fetchError);
+      expect(result.current.data).toEqual(rows);
 
       act(() => {
-        capturedObserver?.next({ status: "loading", error: fetchError });
+        capturedObserver?.next({
+          status: "loading",
+          error: fetchError,
+          resolvedList: rows,
+        });
       });
       expect(result.current.error).toBe(fetchError);
+      expect(result.current.data).toEqual(rows);
       expect(result.current.isLoading).toBe(true);
 
       act(() => {

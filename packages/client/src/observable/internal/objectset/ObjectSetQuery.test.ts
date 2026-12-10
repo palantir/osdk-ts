@@ -409,7 +409,11 @@ describe("ObjectSetQuery cache reconciliation", () => {
     defer(firstSubscription);
 
     // First fetch loaded successfully
-    await waitForPayload(first, (payload) => payload.status === "loaded");
+    const loaded = await waitForPayload(
+      first,
+      (payload) => payload.status === "loaded",
+    );
+    expect(loaded.resolvedList).toHaveLength(3);
 
     // Second fetch errors
     apiServer.use(
@@ -422,6 +426,7 @@ describe("ObjectSetQuery cache reconciliation", () => {
       first,
       (payload) => payload.status === "error",
     );
+    expect(failed.resolvedList).toEqual(loaded.resolvedList);
     expect(failed.error).toBeInstanceOf(Error);
     expect(failed.error).toHaveProperty("statusCode", 500);
     expect(store.getValue(firstSubscription.query.cacheKey)?.error).toBe(
@@ -439,6 +444,7 @@ describe("ObjectSetQuery cache reconciliation", () => {
         payload.status === "loading" && payload.error === failed.error,
     );
     expect(loading.error).toBe(failed.error);
+    expect(loading.resolvedList).toEqual(loaded.resolvedList);
     await retry;
     const recovered = await waitForPayload(
       first,
