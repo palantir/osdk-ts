@@ -169,10 +169,21 @@ describe.each(["", "com.example.example-types."])(
         identifier: "createEmployeeProfile",
       },
     ])(
-      "uses SDK identifiers for action $apiName",
+      "uses SDK identifiers and typed parameters for action $apiName",
       ({ apiName, identifier }) => {
         const snippets = readSnippets(apiName);
-        for (const method of ["applyAction", "batchApplyAction"]) {
+        for (const { method, signature, call } of [
+          {
+            method: "applyAction",
+            signature: `callAction(parameters: ${identifier}.Params)`,
+            call: /applyAction\(\s*parameters,\s*\{\s*\$returnEdits/u,
+          },
+          {
+            method: "batchApplyAction",
+            signature: `callBatchAction(parameters: ReadonlyArray<${identifier}.Params>)`,
+            call: /batchApplyAction\(\[\s*\.\.\.parameters,\s*\],\s*\{\s*\$returnEdits/u,
+          },
+        ]) {
           const snippet = snippets[method];
           expect(snippet).toMatch(
             new RegExp(
@@ -181,6 +192,8 @@ describe.each(["", "com.example.example-types."])(
             ),
           );
           expect(snippet).toContain(`client(${identifier}).${method}(`);
+          expect(snippet).toContain(signature);
+          expect(snippet).toMatch(call);
           expect(syntaxErrors(snippet)).toEqual([]);
         }
       },

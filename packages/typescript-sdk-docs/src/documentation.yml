@@ -2232,6 +2232,7 @@ versions:
         # - hasAttachmentProperty: Whether action has attachment parameters (true/false)
         # - hasMediaParameter: Whether action has media parameters (true/false)
         # This creates 4 combinations: none, attachment only, media only, both
+        # hasTypedParameters takes the SDK's typed Params instead of sample values, for callers that have none.
         - template: |-
             // Edit this import if your client location differs
             import { client } from "./client";
@@ -2246,7 +2247,7 @@ versions:
             {{/hasAttachmentProperty}}
             import { {{actionApiName}} {{#hasMediaParameter}}, {{objectType}} {{/hasMediaParameter}} } from "{{{packageName}}}";
 
-            async function callAction() {
+            async function callAction({{#hasTypedParameters}}parameters: {{actionApiName}}.Params{{/hasTypedParameters}}) {
             {{#hasAttachmentProperty}}
                 // Create attachment upload
                 const attachmentFile = await fetch("file.json");
@@ -2268,11 +2269,16 @@ versions:
 
             {{/hasMediaParameter}}
                 const result = await client({{actionApiName}}).applyAction(
+            {{#hasTypedParameters}}
+                    parameters,
+            {{/hasTypedParameters}}
+            {{^hasTypedParameters}}
                     {
                         {{#actionParameterSampleValuesV2}}
                         "{{key}}": {{{value}}},
                         {{/actionParameterSampleValuesV2}}
                     },
+            {{/hasTypedParameters}}
                     {
                         $returnEdits: true,
                     }
@@ -2290,6 +2296,7 @@ versions:
         # - hasAttachmentProperty: Whether action has attachment parameters (true/false)
         # - hasMediaParameter: Whether action has media parameters (true/false)
         # This creates 4 combinations: none, attachment only, media only, both
+        # hasTypedParameters takes a list of the SDK's typed Params instead of sample values, for callers that have none.
         - template: |-
             // Edit this import if your client location differs
             import { client } from "./client";
@@ -2304,7 +2311,7 @@ versions:
             {{/hasAttachmentProperty}}
             import { {{actionApiName}} {{#hasMediaParameter}}, {{objectType}} {{/hasMediaParameter}} } from "{{{packageName}}}";
 
-            async function callBatchAction() {
+            async function callBatchAction({{#hasTypedParameters}}parameters: ReadonlyArray<{{actionApiName}}.Params>{{/hasTypedParameters}}) {
             {{#hasAttachmentProperty}}
                 // Create attachment upload
                 const attachmentFile = await fetch("file.json");
@@ -2324,6 +2331,10 @@ versions:
 
             {{/hasMediaParameter}}
                 const result = await client({{actionApiName}}).batchApplyAction([
+            {{#hasTypedParameters}}
+                        ...parameters,
+            {{/hasTypedParameters}}
+            {{^hasTypedParameters}}
                         {
                             {{#actionParameterSampleValuesV2}}
                             "{{key}}": {{{value}}},
@@ -2334,6 +2345,7 @@ versions:
                             "{{key}}": {{{value}}},
                             {{/actionParameterSampleValuesV2}}
                         },
+            {{/hasTypedParameters}}
                     ],
                     {
                         $returnEdits: true,
