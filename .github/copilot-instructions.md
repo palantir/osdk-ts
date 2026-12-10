@@ -6,7 +6,7 @@ This repository is a monorepo for the Palantir OSDK (Ontology SDK) TypeScript pa
 
 ## Changeset Files
 
-When reviewing or creating changeset files (`.changeset/*.md`), **do not nitpick about quoting of package names or empty changesets**. 
+When reviewing or creating changeset files (`.changeset/*.md`), **do not nitpick about quoting of package names or empty changesets**.
 
 Changeset files use YAML front matter to specify which packages are affected by changes. Package names may appear with or without quotes, and both formats are acceptable:
 
@@ -36,7 +36,7 @@ Both quoted and unquoted package names in changeset front matter are valid, and 
 
 - Ensure all tests pass before suggesting changes
 - Add appropriate tests for new functionality
-- Follow the existing testing patterns in the codebase
+- Follow the [repository testing guidance](../AGENTS.md) for test layers, readable cases, typed fixtures, and validation
 
 ## Documentation
 
