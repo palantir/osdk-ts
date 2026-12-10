@@ -65,6 +65,7 @@ const ObjectSelectInner: React.NamedExoticComponent<
   portalRef,
   portalContainer,
   disabled,
+  searchProperties,
 }): React.ReactElement {
   // Tracks the user's search text. Cleared on selection so the selected
   // label (managed by base-ui) doesn't trigger a server-side search.
@@ -79,18 +80,10 @@ const ObjectSelectInner: React.NamedExoticComponent<
     [onChange],
   );
 
-  // Search by the object's title via the special `$title` filter so the where
-  // clause matches the same text displayed to the user via obj.$title, without
-  // resolving the underlying title property from metadata at runtime.
-  const where: WhereClause<ObjectTypeDefinition> | undefined = useMemo(() => {
-    const trimmed = debouncedQuery.trim();
-    if (trimmed === "") {
-      return undefined;
-    }
-    return {
-      $title: { $containsAllTermsInOrder: trimmed },
-    };
-  }, [debouncedQuery]);
+  const where = useMemo(
+    () => getSearchWhereClause(debouncedQuery, searchProperties),
+    [debouncedQuery, searchProperties],
+  );
 
   const objectSetResult = useObjectSet(source.objectSet, {
     where,
@@ -142,6 +135,42 @@ const ObjectSelectInner: React.NamedExoticComponent<
     />
   );
 });
+
+/**
+ * Builds the server-side filter for the search text, or `undefined` when the
+ * text is blank.
+ *
+ * The client sends `$startsWith` as the API's `startsWith` query, a deprecated
+ * alias of `containsAllTermsInOrderPrefixLastTerm`: whole words in order, with
+ * the last word matched as a prefix, so a partially typed name ("Jane Smi")
+ * still finds "Jane Smith".
+ *
+ * Without search properties, the special `$title` filter matches the same text
+ * shown to the user via `obj.$title`, without loading metadata to resolve the
+ * title property.
+ */
+function getSearchWhereClause(
+  query: string,
+  searchProperties: ReadonlyArray<string> | undefined,
+): WhereClause<ObjectTypeDefinition> | undefined {
+  const trimmed = query.trim();
+  if (trimmed === "") {
+    return undefined;
+  }
+  if (searchProperties == null || searchProperties.length === 0) {
+    return { $title: { $startsWith: trimmed } };
+  }
+  if (searchProperties.length === 1) {
+    return { [searchProperties[0]]: { $startsWith: trimmed } };
+  }
+  return {
+    $or: searchProperties.map(
+      (property): WhereClause<ObjectTypeDefinition> => ({
+        [property]: { $startsWith: trimmed },
+      }),
+    ),
+  };
+}
 
 function resolveObjectSelectSource(
   props: ObjectSelectFieldProps<ObjectTypeDefinition>,

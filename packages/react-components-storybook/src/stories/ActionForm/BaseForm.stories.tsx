@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/* cspell:words Yuki */
+
 import { Button, Dialog } from "@blueprintjs/core";
 import type { ObjectSet, ObjectTypeDefinition } from "@osdk/api";
 import type {
@@ -25,7 +27,7 @@ import { BaseForm } from "@osdk/react-components/action-form";
 import { useOsdkClient } from "@osdk/react/experimental";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import React, { useCallback, useMemo, useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { fauxFoundry } from "../../mocks/fauxFoundry.js";
 import { Employee } from "../../types/Employee.js";
@@ -2344,6 +2346,79 @@ export const WithScopedObjectSelect: Story = {
     },
   },
 };
+
+const objectSelectSearchPropertiesFormContent: ReadonlyArray<FormContentItem> =
+  [
+    field({
+      fieldKey: "employee",
+      fieldComponent: "OBJECT_SELECT",
+      label: "Employee",
+      helperText: "Matches the name or the work email.",
+      fieldComponentProps: {
+        objectType: { type: "object" as const, apiName: "Employee" },
+        searchProperties: ["fullName", "emailPrimaryWork"],
+        placeholder: "Search by name or email…",
+      },
+    }),
+  ];
+
+export const WithObjectSelectSearchProperties: Story = {
+  args: {
+    formContent: objectSelectSearchPropertiesFormContent,
+    onSubmit: handleSubmit,
+  },
+  parameters: {
+    docs: {
+      source: {
+        code: `const formContent = [
+  {
+    type: "field",
+    definition: {
+      fieldKey: "employee",
+      fieldComponent: "OBJECT_SELECT",
+      label: "Employee",
+      helperText: "Matches the name or the work email.",
+      fieldComponentProps: {
+        objectType: Employee,
+        // An employee matches when any of these properties matches.
+        searchProperties: ["fullName", "emailPrimaryWork"],
+        placeholder: "Search by name or email…",
+      },
+    },
+  },
+];
+
+<BaseForm formContent={formContent} onSubmit={handleSubmit} />`,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(
+      await canvas.findByRole("combobox", { name: /Employee/u }),
+    );
+    // Wait for the unfiltered options so later checks see search results.
+    await screen.findByRole("option", { name: "Ahmed Williams" });
+    const searchInput = await screen.findByPlaceholderText("Search…");
+
+    // Only Pierre Gonzalez's work email starts with "pierre.gon"; no name does.
+    await userEvent.type(searchInput, "pierre.gon");
+    await waitFor(() => expectOnlyOption("Pierre Gonzalez"));
+
+    // Yuki Torres has no work email, so this match comes from the name.
+    await userEvent.clear(searchInput);
+    await userEvent.type(searchInput, "Yuki");
+    await waitFor(() => expectOnlyOption("Yuki Torres"));
+  },
+};
+
+/** Asserts that the open dropdown shows exactly one option, with this label. */
+function expectOnlyOption(label: string): void {
+  const options = screen.getAllByRole("option");
+  expect(options).toHaveLength(1);
+  expect(options[0]).toHaveTextContent(label);
+}
 
 export const WithSections: Story = {
   args: {
