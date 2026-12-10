@@ -879,14 +879,20 @@ describe("Load Ontologies Metadata", () => {
   describe("extended interface validation", () => {
     const ontologyRid =
       "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
+    const missingParentMessage =
+      "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>";
 
-    const grandparentInterface: InterfaceType = {
-      apiName: "GrandparentInterface",
-      description: "Grandparent interface",
-      displayName: "Grandparent Interface",
-      rid: "ri.interface.main.interface.grandparent",
-      extendsInterfaces: [],
-      allExtendsInterfaces: [],
+    const makeInterface = (
+      apiName: string,
+      extendsInterfaces: string[] = [],
+      allExtendsInterfaces: string[] = extendsInterfaces,
+    ): InterfaceType => ({
+      apiName,
+      description: apiName,
+      displayName: apiName,
+      rid: `ri.interface.main.interface.${apiName}`,
+      extendsInterfaces,
+      allExtendsInterfaces,
       properties: {},
       allProperties: {},
       propertiesV2: {},
@@ -894,55 +900,22 @@ describe("Load Ontologies Metadata", () => {
       links: {},
       allLinks: {},
       implementedByObjectTypes: [],
-    };
+    });
 
-    const parentInterface: InterfaceType = {
-      apiName: "ParentInterface",
-      description: "Parent interface",
-      displayName: "Parent Interface",
-      rid: "ri.interface.main.interface.parent",
-      extendsInterfaces: ["GrandparentInterface"],
-      allExtendsInterfaces: ["GrandparentInterface"],
-      properties: {},
-      allProperties: {},
-      propertiesV2: {},
-      allPropertiesV2: {},
-      links: {},
-      allLinks: {},
-      implementedByObjectTypes: [],
-    };
-
-    const childInterface: InterfaceType = {
-      apiName: "ChildInterface",
-      description: "Child interface",
-      displayName: "Child Interface",
-      rid: "ri.interface.main.interface.child",
-      extendsInterfaces: ["ParentInterface"],
-      allExtendsInterfaces: ["ParentInterface", "GrandparentInterface"],
-      properties: {},
-      allProperties: {},
-      propertiesV2: {},
-      allPropertiesV2: {},
-      links: {},
-      allLinks: {},
-      implementedByObjectTypes: [],
-    };
-
-    const directOnlyChildInterface: InterfaceType = {
-      apiName: "DirectOnlyChildInterface",
-      description: "Interface with only extendsInterfaces populated",
-      displayName: "Direct Only Child Interface",
-      rid: "ri.interface.main.interface.direct-only-child",
-      extendsInterfaces: ["ParentInterface"],
-      allExtendsInterfaces: [],
-      properties: {},
-      allProperties: {},
-      propertiesV2: {},
-      allPropertiesV2: {},
-      links: {},
-      allLinks: {},
-      implementedByObjectTypes: [],
-    };
+    const grandparentInterface = makeInterface("GrandparentInterface");
+    const parentInterface = makeInterface("ParentInterface", [
+      "GrandparentInterface",
+    ]);
+    const childInterface = makeInterface(
+      "ChildInterface",
+      ["ParentInterface"],
+      ["ParentInterface", "GrandparentInterface"],
+    );
+    const directOnlyChildInterface = makeInterface(
+      "DirectOnlyChildInterface",
+      ["ParentInterface"],
+      [],
+    );
 
     function createExternalPackageInfo(
       interfaceTypeRids: string[],
@@ -959,11 +932,7 @@ describe("Load Ontologies Metadata", () => {
           sdkPackageRid,
           {
             packageVersion: version,
-            sdkPackage: {
-              rid: sdkPackageRid,
-              repositoryRid,
-              packageName,
-            },
+            sdkPackage: { rid: sdkPackageRid, repositoryRid, packageName },
             sdk: {
               sdkPackageRid,
               repositoryRid,
@@ -1005,70 +974,61 @@ describe("Load Ontologies Metadata", () => {
 
     beforeAll(() => {
       const ontology = fauxFoundry.getDefaultOntology();
-      ontology.registerInterfaceType(grandparentInterface);
-      ontology.registerInterfaceType(parentInterface);
-      ontology.registerInterfaceType(childInterface);
-      ontology.registerInterfaceType(directOnlyChildInterface);
-    });
-
-    it("fails when direct and transitive extended parent interfaces are missing", async () => {
-      const result = await ontologyMetadataResolver.getWireOntologyDefinition(
-        ontologyRid,
-        {
-          interfaceTypesApiNamesToLoad: ["ChildInterface"],
-        },
-      );
-
-      if (result.isOk()) {
-        throw new Error("Expected missing extended interface errors");
+      for (
+        const iface of [
+          grandparentInterface,
+          parentInterface,
+          childInterface,
+          directOnlyChildInterface,
+        ]
+      ) {
+        ontology.registerInterfaceType(iface);
       }
-
-      expect(errorDetails(result.error)).toEqual([
-        {
-          message:
-            "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
-          params: undefined,
-          unsafeParams: {
-            interfaceTypeApiName: "ChildInterface",
-            parentInterfaceApiName: "ParentInterface",
-          },
-        },
-        {
-          message:
-            "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
-          params: undefined,
-          unsafeParams: {
-            interfaceTypeApiName: "ChildInterface",
-            parentInterfaceApiName: "GrandparentInterface",
-          },
-        },
-      ]);
     });
 
-    it("fails when parent interface is listed only in extendsInterfaces", async () => {
-      const result = await ontologyMetadataResolver.getWireOntologyDefinition(
-        ontologyRid,
-        {
-          interfaceTypesApiNamesToLoad: ["DirectOnlyChildInterface"],
-        },
-      );
+    it.each([
+      {
+        name: "direct and transitive extended parent interfaces are missing",
+        interfaceTypes: ["ChildInterface"],
+        expectedMissing: ["ParentInterface", "GrandparentInterface"],
+      },
+      {
+        name: "parent interface is listed only in extendsInterfaces",
+        interfaceTypes: ["DirectOnlyChildInterface"],
+        expectedMissing: ["ParentInterface"],
+      },
+      {
+        name:
+          "parent interface is missing from both --interfaceTypes and external packages",
+        interfaceTypes: ["ChildInterface"],
+        externalRids: [parentInterface.rid],
+        expectedMissing: ["GrandparentInterface"],
+      },
+    ])(
+      "fails when $name",
+      async ({ interfaceTypes, externalRids, expectedMissing }) => {
+        const result = await ontologyMetadataResolver.getWireOntologyDefinition(
+          ontologyRid,
+          { interfaceTypesApiNamesToLoad: interfaceTypes },
+          externalRids ? createExternalPackageInfo(externalRids) : undefined,
+        );
 
-      if (result.isOk()) {
-        throw new Error("Expected missing extended interface error");
-      }
+        if (result.isOk()) {
+          throw new Error("Expected missing extended interface error");
+        }
 
-      expect(errorDetails(result.error)).toEqual([
-        {
-          message:
-            "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
-          params: undefined,
-          unsafeParams: {
-            interfaceTypeApiName: "DirectOnlyChildInterface",
-            parentInterfaceApiName: "ParentInterface",
-          },
-        },
-      ]);
-    });
+        expect(errorDetails(result.error)).toEqual(
+          expectedMissing.map(parentInterfaceApiName => ({
+            message: missingParentMessage,
+            params: undefined,
+            unsafeParams: {
+              interfaceTypeApiName: interfaceTypes[0],
+              parentInterfaceApiName,
+            },
+          })),
+        );
+      },
+    );
 
     it("succeeds when all extended parent interfaces are included", async () => {
       const result = await ontologyMetadataResolver.getWireOntologyDefinition(
@@ -1102,9 +1062,7 @@ describe("Load Ontologies Metadata", () => {
       async () => {
         const result = await ontologyMetadataResolver.getWireOntologyDefinition(
           ontologyRid,
-          {
-            interfaceTypesApiNamesToLoad: ["ChildInterface"],
-          },
+          { interfaceTypesApiNamesToLoad: ["ChildInterface"] },
           createExternalPackageInfo([
             parentInterface.rid,
             grandparentInterface.rid,
@@ -1123,40 +1081,23 @@ describe("Load Ontologies Metadata", () => {
         );
       },
     );
-
-    it(
-      "fails when an extended parent interface is missing from both --interfaceTypes and external packages",
-      async () => {
-        const result = await ontologyMetadataResolver.getWireOntologyDefinition(
-          ontologyRid,
-          {
-            interfaceTypesApiNamesToLoad: ["ChildInterface"],
-          },
-          createExternalPackageInfo([parentInterface.rid]),
-        );
-
-        if (result.isOk()) {
-          throw new Error("Expected missing extended interface error");
-        }
-
-        expect(errorDetails(result.error)).toEqual([
-          {
-            message:
-              "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
-            params: undefined,
-            unsafeParams: {
-              interfaceTypeApiName: "ChildInterface",
-              parentInterfaceApiName: "GrandparentInterface",
-            },
-          },
-        ]);
-      },
-    );
   });
 
   describe("loadMetadata permission and not-found errors", () => {
     const ontologyRid =
       "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
+
+    const mockMetadataError = (
+      status: number,
+      body: Record<string, unknown>,
+    ) => {
+      apiServer.use(
+        http.post(
+          `${fauxFoundry.baseUrl}/api/v2/ontologies/:ontology/metadata`,
+          () => HttpResponse.json(body, { status }),
+        ),
+      );
+    };
 
     afterEach(() => {
       apiServer.resetHandlers();
@@ -1167,48 +1108,31 @@ describe("Load Ontologies Metadata", () => {
         status: 403,
         errorCode: "PERMISSION_DENIED",
         errorName: "PermissionDenied",
-        apiMessage: "Permission denied for requested interface",
-        apiDescription: "Missing access to interface type",
+        message: "Permission denied for requested interface",
+        errorDescription: "Missing access to interface type",
       },
       {
         status: 404,
         errorCode: "NOT_FOUND",
         errorName: "InterfaceTypeNotFound",
-        apiMessage: "Requested interface was not found",
-        apiDescription: "Interface type not found in ontology",
+        message: "Requested interface was not found",
+        errorDescription: "Interface type not found in ontology",
       },
     ])(
-      "returns a clear GeneratorError when loadMetadata fails with $status and interfaces were requested",
-      async ({
-        status,
-        errorCode,
-        errorName,
-        apiMessage,
-        apiDescription,
-      }) => {
-        apiServer.use(
-          http.post(
-            `${fauxFoundry.baseUrl}/api/v2/ontologies/:ontology/metadata`,
-            () =>
-              HttpResponse.json(
-                {
-                  message: apiMessage,
-                  errorCode,
-                  errorName,
-                  errorDescription: apiDescription,
-                  errorInstanceId: "error-instance-123",
-                  parameters: { interfaceType: "ParentInterface" },
-                },
-                { status },
-              ),
-          ),
-        );
+      "returns a clear GeneratorError on $status when interfaces were requested",
+      async ({ status, errorCode, errorName, message, errorDescription }) => {
+        mockMetadataError(status, {
+          message,
+          errorCode,
+          errorName,
+          errorDescription,
+          errorInstanceId: "error-instance-123",
+          parameters: { interfaceType: "ParentInterface" },
+        });
 
         const result = await ontologyMetadataResolver.getWireOntologyDefinition(
           ontologyRid,
-          {
-            interfaceTypesApiNamesToLoad: ["ChildInterface"],
-          },
+          { interfaceTypesApiNamesToLoad: ["ChildInterface"] },
         );
 
         if (result.isOk()) {
@@ -1227,8 +1151,8 @@ describe("Load Ontologies Metadata", () => {
             },
             unsafeParams: {
               interfaceTypeApiNames: ["ChildInterface"],
-              errorMessage: apiMessage,
-              errorDescription: apiDescription,
+              errorMessage: message,
+              errorDescription,
               errorParameters: { interfaceType: "ParentInterface" },
             },
           },
@@ -1236,51 +1160,36 @@ describe("Load Ontologies Metadata", () => {
       },
     );
 
-    it("rethrows permission errors when no interfaces were requested", async () => {
-      apiServer.use(
-        http.post(
-          `${fauxFoundry.baseUrl}/api/v2/ontologies/:ontology/metadata`,
-          () =>
-            HttpResponse.json(
-              {
-                message: "Permission denied",
-                errorCode: "PERMISSION_DENIED",
-                errorName: "PermissionDenied",
-              },
-              { status: 403 },
-            ),
-        ),
-      );
-
-      await expect(
-        ontologyMetadataResolver.getWireOntologyDefinition(ontologyRid, {
-          objectTypesApiNamesToLoad: ["Employee"],
-        }),
-      ).rejects.toThrow(PalantirApiError);
-    });
-
-    it(
-      "rethrows non-permission/not-found errors even when interfaces were requested",
-      async () => {
-        apiServer.use(
-          http.post(
-            `${fauxFoundry.baseUrl}/api/v2/ontologies/:ontology/metadata`,
-            () =>
-              HttpResponse.json(
-                {
-                  message: "Internal server error",
-                  errorCode: "INTERNAL",
-                  errorName: "InternalError",
-                },
-                { status: 500 },
-              ),
-          ),
-        );
+    it.each([
+      {
+        name: "permission errors when no interfaces were requested",
+        status: 403,
+        errorCode: "PERMISSION_DENIED",
+        errorName: "PermissionDenied",
+        entities: { objectTypesApiNamesToLoad: ["Employee"] },
+      },
+      {
+        name:
+          "non-permission/not-found errors even when interfaces were requested",
+        status: 500,
+        errorCode: "INTERNAL",
+        errorName: "InternalError",
+        entities: { interfaceTypesApiNamesToLoad: ["ChildInterface"] },
+      },
+    ])(
+      "rethrows $name",
+      async ({ status, errorCode, errorName, entities }) => {
+        mockMetadataError(status, {
+          message: errorName,
+          errorCode,
+          errorName,
+        });
 
         await expect(
-          ontologyMetadataResolver.getWireOntologyDefinition(ontologyRid, {
-            interfaceTypesApiNamesToLoad: ["ChildInterface"],
-          }),
+          ontologyMetadataResolver.getWireOntologyDefinition(
+            ontologyRid,
+            entities,
+          ),
         ).rejects.toThrow(PalantirApiError);
       },
     );
