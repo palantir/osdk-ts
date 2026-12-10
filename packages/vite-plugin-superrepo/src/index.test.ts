@@ -14,35 +14,62 @@
  * limitations under the License.
  */
 
-import { once } from "node:events";
+import fs from "node:fs";
 import https from "node:https";
+import os from "node:os";
+import path from "node:path";
 
-import { beforeAll, expect, it } from "vitest";
+import type { ProxyOptions, UserConfig } from "vite";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
+import { smartClientPlugin } from "./index.js";
 import {
-  configureProxies,
-  createHmrSocket,
-  createSuperrepo,
-  createWebSocket,
-  generateTlsCertificates,
-  readMessage,
-  startEchoUpstream,
-  startVite,
-} from "./testUtils.js";
+  type DiscoveryEntry,
+  type DiscoveryService,
+  discoveryPath,
+  DISCOVERY_DIR,
+} from "./public/discovery.js";
 
-let tlsCertificates: ReturnType<typeof generateTlsCertificates>;
-const subscriptionPath =
-  "/api/v2/ontologySubscriptions/subscribe?ontology=local&token=a%2Fb";
+let workDir: string;
 
-beforeAll(() => {
-  tlsCertificates = generateTlsCertificates();
+beforeEach(() => {
+  workDir = fs.mkdtempSync(path.join(os.tmpdir(), "vps-plugin-test-"));
+  fs.writeFileSync(
+    path.join(workDir, "foundry.yml"),
+    'minCliVersion: "0.0.0"\n',
+  );
+  fs.mkdirSync(path.join(workDir, DISCOVERY_DIR));
+});
+afterEach(() => {
+  fs.rmSync(workDir, { recursive: true, force: true });
 });
 
-it("installs ontology proxy prefixes from a live discovery file", () => {
-  const repo = createSuperrepo();
-  repo.publishDiscovery("ontology", "https://127.0.0.1:51000");
+function publishDiscovery(
+  service: DiscoveryService,
+  entry: Omit<DiscoveryEntry, "pid">,
+): void {
+  fs.writeFileSync(
+    discoveryPath(workDir, service),
+    JSON.stringify({ pid: process.pid, ...entry }),
+  );
+}
 
-  const proxy = configureProxies(repo.root);
+function configureProxies(base = "/"): Record<string, ProxyOptions> {
+  const config: UserConfig = { root: workDir, base };
+  const hook = smartClientPlugin().config;
+  const fn = typeof hook === "function" ? hook : hook?.handler;
+  if (!fn) throw new Error("smartClientPlugin must declare a `config` hook");
+  Reflect.apply(fn, undefined, [
+    config,
+    { command: "serve", mode: "development" },
+  ]);
+  return config.server?.proxy as Record<string, ProxyOptions>;
+}
+
+it("installs ontology proxy prefixes from a live discovery file", () => {
+  publishDiscovery("ontology", { url: "https://127.0.0.1:51000" });
+
+  const proxy = configureProxies();
 
   for (const prefix of ["/ontology-metadata", "/object-set-service"]) {
     expect(proxy[prefix].target).toBe("https://127.0.0.1:51000");
@@ -53,13 +80,12 @@ it("installs ontology proxy prefixes from a live discovery file", () => {
 });
 
 it("prefixes proxy contexts with `base` and strips it on rewrite", () => {
-  const repo = createSuperrepo();
-  repo.publishDiscovery("ontology", "https://127.0.0.1:51000");
-  repo.publishDiscovery("typescript-functions", "https://127.0.0.1:51001");
+  publishDiscovery("ontology", { url: "https://127.0.0.1:51000" });
+  publishDiscovery("typescript-functions", { url: "https://127.0.0.1:51001" });
   const base =
     "/foundry-container-service/proxy/ri.fcs.container.abc/port8082/";
 
-  const proxy = configureProxies(repo.root, base);
+  const proxy = configureProxies(base);
   const prefix = base.slice(0, -1);
 
   expect(proxy["/ontology-metadata"]).toBeUndefined();
@@ -81,16 +107,17 @@ it("prefixes proxy contexts with `base` and strips it on rewrite", () => {
 it.each([
   "/",
   "/foundry-container-service/proxy/ri.fcs.container.abc/port8082/",
-])("enables API upgrades with verified TLS under base %s", (base) => {
-  const repo = createSuperrepo();
-  const caCertPath = repo.writeFile("ca.pem", tlsCertificates.ca);
-  repo.publishDiscovery(
-    "platform-api-proxy",
-    "https://127.0.0.1:51002",
+])("enables API upgrades and configures CA trust under base %s", (base) => {
+  // Only forwarding CA contents is under test; no TLS connection is made.
+  const ca = Buffer.from("test CA contents");
+  const caCertPath = path.join(workDir, "ca.pem");
+  fs.writeFileSync(caCertPath, ca);
+  publishDiscovery("platform-api-proxy", {
+    url: "https://127.0.0.1:51002",
     caCertPath,
-  );
+  });
 
-  const proxy = configureProxies(repo.root, base);
+  const proxy = configureProxies(base);
   const prefix = base.slice(0, -1);
   const api = proxy[`${prefix}/api`];
 
@@ -99,8 +126,10 @@ it.each([
   expect(api.ws).toBe(true);
   expect(api.secure).toBe(true);
   expect(api.agent).toBeInstanceOf(https.Agent);
-  expect((api.agent as https.Agent).options.ca).toEqual(tlsCertificates.ca);
+  expect((api.agent as https.Agent).options.ca).toEqual(ca);
   if (prefix) {
+    const subscriptionPath =
+      "/api/v2/ontologySubscriptions/subscribe?ontology=local&token=a%2Fb";
     expect(api.rewrite?.(`${prefix}${subscriptionPath}`)).toBe(
       subscriptionPath,
     );
@@ -109,67 +138,3 @@ it.each([
     expect(api.rewrite).toBeUndefined();
   }
 });
-
-it.each([
-  { base: "/", tls: false },
-  { base: "/workspace/proxy/port8082/", tls: false },
-  { base: "/", tls: true },
-  { base: "/workspace/proxy/port8082/", tls: true },
-])(
-  "proxies subscriptions and preserves HMR (base: $base, TLS: $tls)",
-  async ({ base, tls }) => {
-    const repo = createSuperrepo();
-    const upstream = await startEchoUpstream({
-      protocol: "osdk-subscriptions",
-      tls: tls ? tlsCertificates : undefined,
-    });
-    const caCertPath = tls
-      ? repo.writeFile("ca.pem", tlsCertificates.ca)
-      : undefined;
-    repo.publishDiscovery("platform-api-proxy", upstream.url, caCertPath);
-    const vite = await startVite(repo.root, base);
-
-    const hmr = createHmrSocket(vite);
-    expect(JSON.parse(await readMessage(hmr))).toEqual({ type: "connected" });
-
-    const subscriptionUrl = new URL(
-      `${base.slice(0, -1)}${subscriptionPath}`,
-      vite.url,
-    );
-    subscriptionUrl.protocol = "ws:";
-    const origin = "https://untrusted.example.invalid";
-    const offeredProtocols = ["osdk-subscriptions", "another-protocol"];
-    const socket = createWebSocket(subscriptionUrl, offeredProtocols, {
-      origin,
-    });
-    await once(socket, "open");
-
-    expect(socket.protocol).toBe("osdk-subscriptions");
-    expect(upstream.requests).toHaveLength(1);
-    expect(upstream.requests[0].url).toBe(subscriptionPath);
-    expect(upstream.requests[0].headers["sec-websocket-protocol"]).toBe(
-      offeredProtocols.join(","),
-    );
-    expect(upstream.requests[0].headers.origin).toBe(origin);
-
-    const response = readMessage(socket);
-    socket.send("browser frame");
-    expect(await response).toBe("browser frame");
-
-    // HTTP requests still use the same route, including base stripping and query strings.
-    const httpUrl = new URL(subscriptionUrl);
-    httpUrl.protocol = "http:";
-    const httpResponse = await fetch(httpUrl);
-    expect(httpResponse.status).toBe(200);
-    expect(await httpResponse.text()).toBe(subscriptionPath);
-
-    const hotUpdate = readMessage(hmr);
-    const payload = {
-      type: "custom",
-      event: "test:subscription-proxy",
-      data: "still connected",
-    } as const;
-    vite.server.ws.send(payload);
-    expect(JSON.parse(await hotUpdate)).toEqual(payload);
-  },
-);

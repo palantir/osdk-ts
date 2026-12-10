@@ -75,9 +75,7 @@
     "@osdk/monorepo.api-extractor": "workspace:~",
     "@osdk/monorepo.tsconfig": "workspace:~",
     "@types/node": "^20.19.13",
-    "@types/ws": "^8.18.1",
-    "typescript": "~5.5.4",
-    "ws": "^8.23.0"
+    "typescript": "~5.5.4"
   },
   "publishConfig": {
     "access": "public"
