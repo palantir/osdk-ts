@@ -1,5 +1,7 @@
 # @osdk/create-app.template.vue.v2
 
+## 2.103.0
+
 ## 2.102.0
 
 ### Minor Changes

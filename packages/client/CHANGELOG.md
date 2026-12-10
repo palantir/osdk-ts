@@ -1,5 +1,19 @@
 # @osdk/client
 
+## 2.103.0
+
+### Minor Changes
+
+- 3beea92: Preserve property security metadata for interface properties implemented by structs, struct fields, and reduced values.
+
+### Patch Changes
+
+- Updated dependencies [bc0d766]
+  - @osdk/shared.test@2.71.0
+  - @osdk/api@2.103.0
+  - @osdk/client.unstable@2.103.0
+  - @osdk/generator-converters@2.103.0
+
 ## 2.102.0
 
 ### Minor Changes

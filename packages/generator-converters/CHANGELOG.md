@@ -1,5 +1,11 @@
 # @osdk/generator-converters
 
+## 2.103.0
+
+### Patch Changes
+
+- @osdk/api@2.103.0
+
 ## 2.102.0
 
 ### Minor Changes
