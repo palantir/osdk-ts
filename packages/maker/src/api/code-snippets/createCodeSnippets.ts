@@ -151,6 +151,9 @@ function generateActionSnippet(actionType: ActionType, packageName: string) {
   const actionContext = {
     actionApiName: actionIdentifier(actionType.apiName),
     packageName: packageName,
+    // Maker has no sample values to fill in, and an empty parameter object
+    // doesn't compile when the action has required parameters.
+    hasTypedParameters: true,
   };
   return getSnippets(actionSnippets, actionContext);
 }
@@ -206,7 +209,7 @@ function getSnippets<
     | typeof objectSnippets,
 >(
   snippetType: T,
-  context: Record<string, string>,
+  context: Record<string, string | boolean>,
   perTemplate?: Partial<
     Record<Extract<keyof T, string>, Record<string, string> | false>
   >,
