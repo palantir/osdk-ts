@@ -64,6 +64,10 @@
 
 - Monorepo: run tests from individual packages, not root
 
+## Writing Tests
+
+- Read [AGENTS.md](AGENTS.md) before adding or changing tests. It covers choosing the test layer, matching nearby suites, reusing typed fixtures, and validating behavior.
+
 ## API Extractor
 
 - When making changes to a package's public API (exports, types, function signatures), run API extractor: `pnpm turbo check-api --filter=@osdk/the-package`
