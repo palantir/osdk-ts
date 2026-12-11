@@ -317,7 +317,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
    *
    * - Resets pending expiry
    * - Recreates temporary object set
-   * - Triggers a full subscribe message
+   * - Schedules a full subscribe message
    *
    * @returns
    */
@@ -337,7 +337,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
       sub.isReady = true;
       // if we aren't open, then this happens after we #onOpen
       if (this.ws?.readyState === WebSocket.OPEN) {
-        this.sendSubscribeMessage();
+        this.scheduleSubscribeMessage();
       }
     } catch (error) {
       this.logger?.error(error, "Error in #initiateSubscribe");
