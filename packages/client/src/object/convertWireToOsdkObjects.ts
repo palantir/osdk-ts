@@ -151,17 +151,14 @@ export async function convertWireToOsdkObjects(
       : interfaceToObjectTypeMappings;
 
   const isInterfaceScoped = Object.keys(effectiveMappings).length > 0;
+  const objectDefs = await getObjectDefinitions(
+    client,
+    objects,
+    objectDefsByApiName,
+  );
   const ret = [];
   for (const rawObj of objects) {
-    // If caller supplied object definitions, use them exclusively instead of
-    // hitting the ontology provider - a missing entry is an error rather than a
-    // fallback. Only when no map is provided do we defer to the provider, so
-    // existing behavior is preserved.
-    const objectDef = (
-      objectDefsByApiName != null
-        ? objectDefsByApiName[rawObj.$apiName]
-        : await client.ontologyProvider.getObjectDefinition(rawObj.$apiName)
-    ) as FetchedObjectTypeDefinition;
+    const objectDef = objectDefs.get(rawObj.$apiName);
     invariant(objectDef, `Missing definition for '${rawObj.$apiName}'`);
 
     const interfaceToObjMapping =
@@ -227,6 +224,40 @@ export async function convertWireToOsdkObjects(
   }
 
   return ret;
+}
+
+/**
+ * Resolves each distinct object type once, concurrently, so a page spanning
+ * many object types doesn't pay one serial metadata round trip per type.
+ */
+async function getObjectDefinitions(
+  client: MinimalClient,
+  objects: SimpleOsdkProperties[],
+  objectDefsByApiName: Record<string, ObjectMetadata> | undefined,
+): Promise<Map<string, FetchedObjectTypeDefinition | undefined>> {
+  const apiNames = [...new Set(objects.map((obj) => obj.$apiName))];
+
+  // If caller supplied object definitions, use them exclusively instead of
+  // hitting the ontology provider - a missing entry is an error rather than a
+  // fallback. Only when no map is provided do we defer to the provider, so
+  // existing behavior is preserved.
+  if (objectDefsByApiName != null) {
+    return new Map(
+      apiNames.map((apiName) => [
+        apiName,
+        objectDefsByApiName[apiName] as FetchedObjectTypeDefinition | undefined,
+      ]),
+    );
+  }
+
+  const objectDefs = await Promise.all(
+    apiNames.map((apiName) =>
+      client.ontologyProvider.getObjectDefinition(apiName),
+    ),
+  );
+  return new Map(
+    apiNames.map((apiName, index) => [apiName, objectDefs[index]]),
+  );
 }
 
 function getUncastableProperties(
