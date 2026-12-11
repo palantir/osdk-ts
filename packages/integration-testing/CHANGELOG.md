@@ -1,5 +1,19 @@
 # @osdk/integration-testing
 
+## 0.22.0
+
+### Minor Changes
+
+- a05f806: Fix `createIntegrationServer` crashing when object types in the ontology metadata have no `implementsInterfaces` fields
+
+### Patch Changes
+
+- Updated dependencies [9ba9a8a]
+- Updated dependencies [b19c572]
+- Updated dependencies [d0cfd63]
+  - @osdk/client@2.105.0
+  - @osdk/api@2.105.0
+
 ## 0.21.0
 
 ### Minor Changes

@@ -1,5 +1,60 @@
 # @osdk/client
 
+## 2.105.0
+
+### Minor Changes
+
+- 9ba9a8a: Expose original fetch errors in list, link, and object set payloads. A failed collection fetch emits `status: "error"` with `error?: Error` through the observer's `next` callback, keeps previously loaded rows visible, and leaves the subscription open. A retry retains the error while loading and clears it when a fetch succeeds. The `error` callback remains for terminal observation failures.
+
+  ### Migration: handle fetch errors in collection payloads
+
+  Code that relied on `Observer.error` for a failed `observeList`, `observeObjectSet`, or `observeLinks` fetch should inspect the payload in `next` instead. The subscription can then receive later loading and loaded payloads without being recreated.
+
+  Before:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ resolvedList }) => render(resolvedList),
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  After:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ status, error, resolvedList }) => {
+        if (status === "error") {
+          console.error(error);
+          return;
+        }
+        if (status === "loaded") {
+          render(resolvedList);
+        }
+      },
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  The `error` field is optional. `useOsdkObjects`, `useObjectSet`, and `useLinks` now expose the fetch error through their `error` result instead of a generic fallback. During a retry, `error` and `isLoading` can both be set; the error clears after a successful fetch.
+
+- b19c572: Restore the `createScenario` and `EXPERIMENTAL_ScenarioClient` exports from `@osdk/client/unstable-do-not-use`, with `EXPERIMENTAL_ScenarioClient` as an alias for `ScenarioClient`.
+- d0cfd63: Restore the `withScenario` export from `@osdk/client/unstable-do-not-use` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+- @osdk/client.unstable@2.105.0
+- @osdk/generator-converters@2.105.0
+
 ## 2.104.0
 
 ### Minor Changes
