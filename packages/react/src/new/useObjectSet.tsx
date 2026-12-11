@@ -31,6 +31,7 @@ import React from "react";
 import { extractPayloadError } from "./hookUtils.js";
 import {
   devToolsMetadata,
+  isTerminalErrorSnapshot,
   makeExternalStore,
   type Snapshot,
 } from "./makeExternalStore.js";
@@ -382,12 +383,12 @@ function isPayloadCompleted<
   Q extends ObjectOrInterfaceDefinition,
   RDPs extends Record<string, SimplePropertyDef>,
 >(payload: Snapshot<ObserveObjectSetArgs<Q, RDPs>>): boolean {
-  if (payload != null && "error" in payload) {
+  if (isTerminalErrorSnapshot(payload)) {
     return true;
   }
 
   if (payload?.status == null) {
-    return false;
+    return payload != null && "error" in payload;
   }
 
   switch (payload.status) {

@@ -59,6 +59,36 @@ describe("useOsdkObjects enabled option", () => {
     mockObserveList.mockReturnValue({ unsubscribe: vitest.fn() });
   });
 
+  it("exposes a fetch error from a payload until a successful fetch", () => {
+    const { result } = renderHook(() => useOsdkObjects(MockObjectType), {
+      wrapper: createWrapper(),
+    });
+    const observer = mockObserveList.mock.calls[0][1];
+    const fetchError = new Error("fetch failed");
+    const rows = [{ $primaryKey: "1", name: "Existing" }];
+
+    act(() => {
+      observer.next({ status: "error", error: fetchError, resolvedList: rows });
+    });
+    expect(result.current.error).toBe(fetchError);
+    expect(result.current.data).toEqual(rows);
+
+    act(() => {
+      observer.next({
+        status: "loading",
+        error: fetchError,
+        resolvedList: rows,
+      });
+    });
+    expect(result.current.error).toBe(fetchError);
+    expect(result.current.data).toEqual(rows);
+
+    act(() => {
+      observer.next({ status: "loaded", resolvedList: [] });
+    });
+    expect(result.current.error).toBeUndefined();
+  });
+
   it("should NOT call observeList when enabled is false", () => {
     const wrapper = createWrapper();
 

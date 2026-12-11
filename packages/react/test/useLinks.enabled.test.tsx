@@ -172,6 +172,31 @@ describe("useLinks enabled option", () => {
     ).toEqual([linkedObj]);
   });
 
+  it("exposes a link fetch error from a payload until recovery", () => {
+    const { result } = renderHook(
+      () => useLinks(mockObject, "relatedObjects"),
+      { wrapper: createWrapper() },
+    );
+    const observer = mockObserveLinks.mock.calls[0][3];
+    const fetchError = new Error("link fetch failed");
+    const links = [{ $primaryKey: "1", name: "Existing" }];
+
+    act(() => {
+      observer.next({
+        status: "error",
+        error: fetchError,
+        resolvedList: links,
+      });
+    });
+    expect(result.current.error).toBe(fetchError);
+    expect(result.current.links).toEqual(links);
+
+    act(() => {
+      observer.next({ status: "loaded", resolvedList: [] });
+    });
+    expect(result.current.error).toBeUndefined();
+  });
+
   it("should forward $includeAllBaseObjectProperties to observeLinks", () => {
     const wrapper = createWrapper();
 

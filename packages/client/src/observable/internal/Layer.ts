@@ -89,4 +89,5 @@ export interface Entry<K extends KnownCacheKey> {
   value: K["__cacheKey"]["value"] | undefined;
   lastUpdated: number;
   status: "init" | "loading" | "loaded" | "error";
+  error?: Error;
 }

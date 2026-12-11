@@ -259,7 +259,12 @@ export abstract class Query<
         ?.child({ methodName: "setStatus" })
         .debug(`Writing status '${status}' to cache`);
     }
-    batch.write(this.cacheKey, existing?.value, status);
+    batch.write(
+      this.cacheKey,
+      existing?.value,
+      status,
+      status === "loading" ? existing?.error : undefined,
+    );
   }
 
   dispose(): void {

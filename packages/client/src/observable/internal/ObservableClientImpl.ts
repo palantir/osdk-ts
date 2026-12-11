@@ -579,6 +579,7 @@ function observeMultiLinks(
     const loading =
       perObjectData.size < totalExpected ||
       payloads.some((p) => p.status === "init" || p.status === "loading");
+    const error = payloads.find((p) => p.error !== undefined)?.error;
 
     observer.next({
       resolvedList: Array.from(seen.values()),
@@ -594,6 +595,7 @@ function observeMultiLinks(
         : payloads.some((p) => p.status === "error")
           ? "error"
           : "loaded",
+      ...(error === undefined ? {} : { error }),
       ...(!hasMore ? { totalCount: String(seen.size) } : {}),
     });
   }
