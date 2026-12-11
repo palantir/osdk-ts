@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
 import React, { useCallback, useMemo, useState } from "react";
+
+import { Input } from "../../base-components/input/Input.js";
 
 import styles from "./TimePicker.module.css";
 

@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import { Cross, Search } from "@blueprintjs/icons";
 import classnames from "classnames";
 import { debounce } from "lodash-es";
@@ -27,6 +26,8 @@ import React, {
   useRef,
   useState,
 } from "react";
+
+import { Input } from "../../../base-components/input/Input.js";
 
 import styles from "./ContainsTextInput.module.css";
 
