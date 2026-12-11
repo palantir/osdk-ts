@@ -1,5 +1,60 @@
 # @osdkkit/react
 
+## 2.105.0
+
+### Minor Changes
+
+- 9ba9a8a: Expose original fetch errors in list, link, and object set payloads. A failed collection fetch emits `status: "error"` with `error?: Error` through the observer's `next` callback, keeps previously loaded rows visible, and leaves the subscription open. A retry retains the error while loading and clears it when a fetch succeeds. The `error` callback remains for terminal observation failures.
+
+  ### Migration: handle fetch errors in collection payloads
+
+  Code that relied on `Observer.error` for a failed `observeList`, `observeObjectSet`, or `observeLinks` fetch should inspect the payload in `next` instead. The subscription can then receive later loading and loaded payloads without being recreated.
+
+  Before:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ resolvedList }) => render(resolvedList),
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  After:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ status, error, resolvedList }) => {
+        if (status === "error") {
+          console.error(error);
+          return;
+        }
+        if (status === "loaded") {
+          render(resolvedList);
+        }
+      },
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  The `error` field is optional. `useOsdkObjects`, `useObjectSet`, and `useLinks` now expose the fetch error through their `error` result instead of a generic fallback. During a retry, `error` and `isLoading` can both be set; the error clears after a successful fetch.
+
+### Patch Changes
+
+- Updated dependencies [9ba9a8a]
+- Updated dependencies [b19c572]
+- Updated dependencies [d0cfd63]
+  - @osdk/client@2.105.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.105.0
+
 ## 2.104.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @osdk/generator
 
+## 2.105.0
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+- @osdk/generator-converters@2.105.0
+
 ## 2.104.0
 
 ### Patch Changes
