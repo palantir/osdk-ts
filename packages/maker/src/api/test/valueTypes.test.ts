@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import * as ts from "typescript";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineObject } from "../defineObject.js";
@@ -293,5 +298,292 @@ describe("Value Types", () => {
       "1.0.0",
       "2.0.0",
     ]);
+  });
+
+  describe("writeStaticObjects", () => {
+    let outputDir: string;
+
+    beforeEach(() => {
+      outputDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "maker-value-type-static-objects-"),
+      );
+    });
+
+    afterEach(() => {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+    });
+
+    function syntaxErrors(fileContent: string): string[] {
+      const { diagnostics = [] } = ts.transpileModule(fileContent, {
+        compilerOptions: { target: ts.ScriptTarget.ESNext },
+        reportDiagnostics: true,
+      });
+      return diagnostics.map((diagnostic) =>
+        ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+      );
+    }
+
+    function readEmittedValueType(moduleName: string): {
+      content: string;
+      definition: unknown;
+    } {
+      const content = fs.readFileSync(
+        path.join(outputDir, "codegen", "value-types", `${moduleName}.ts`),
+        "utf8",
+      );
+      expect(syntaxErrors(content)).toEqual([]);
+
+      const prefix = `const ${moduleName}_base: ValueTypeDefinitionVersion = `;
+      const suffix = " as unknown as ValueTypeDefinitionVersion;";
+      const start = content.indexOf(prefix);
+      const end = content.indexOf(suffix, start);
+      expect(start).toBeGreaterThan(-1);
+      expect(end).toBeGreaterThan(start);
+
+      const serialized = content
+        .slice(start + prefix.length, end)
+        .replace(
+          /OntologyEntityTypeEnum\.VALUE_TYPE/gu,
+          `"${OntologyEntityTypeEnum.VALUE_TYPE}"`,
+        );
+      return { content, definition: JSON.parse(serialized) };
+    }
+
+    it("emits valid TypeScript for a single value type version", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "singleVersion",
+            displayName: "Single Version",
+            description: "Only version",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+        },
+        outputDir,
+      );
+
+      const { definition } = readEmittedValueType("singleVersionValueType");
+      expect(definition).toEqual({
+        apiName: "singleVersion",
+        packageNamespace: "com.palantir",
+        displayMetadata: {
+          displayName: "Single Version",
+          description: "Only version",
+        },
+        status: { type: "active", active: {} },
+        version: "1.0.0",
+        baseType: { type: "string", string: {} },
+        constraints: [],
+        exampleValues: [],
+        __type: OntologyEntityTypeEnum.VALUE_TYPE,
+      });
+
+      const indexContent = fs.readFileSync(
+        path.join(outputDir, "index.ts"),
+        "utf8",
+      );
+      expect(syntaxErrors(indexContent)).toEqual([]);
+      expect(indexContent).toContain(
+        `export { singleVersionValueType } from "./codegen/value-types/singleVersionValueType.js";`,
+      );
+    });
+
+    it("emits the latest version when versions are defined in ascending order", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "ascendingVersion",
+            displayName: "Version 1.0.0",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+          defineValueType({
+            apiName: "ascendingVersion",
+            displayName: "Version 1.0.1",
+            type: { type: "string" },
+            version: "1.0.1",
+          });
+        },
+        outputDir,
+      );
+
+      const { content, definition } = readEmittedValueType(
+        "ascendingVersionValueType",
+      );
+      expect(definition).toMatchObject({
+        apiName: "ascendingVersion",
+        version: "1.0.1",
+        displayMetadata: { displayName: "Version 1.0.1" },
+      });
+      expect(content).not.toContain(`"1.0.0"`);
+    });
+
+    it("emits the latest version when versions are defined out of order", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "outOfOrderVersion",
+            displayName: "Version 1.0.1",
+            type: { type: "string" },
+            version: "1.0.1",
+          });
+          defineValueType({
+            apiName: "outOfOrderVersion",
+            displayName: "Version 1.0.0",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+        },
+        outputDir,
+      );
+
+      const { content, definition } = readEmittedValueType(
+        "outOfOrderVersionValueType",
+      );
+      expect(definition).toMatchObject({
+        apiName: "outOfOrderVersion",
+        version: "1.0.1",
+        displayMetadata: { displayName: "Version 1.0.1" },
+      });
+      expect(content).not.toContain(`"1.0.0"`);
+    });
+
+    it("compares version numbers numerically instead of lexicographically", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "numericVersion",
+            displayName: "Version 1.2.0",
+            type: { type: "string" },
+            version: "1.2.0",
+          });
+          defineValueType({
+            apiName: "numericVersion",
+            displayName: "Version 1.10.0",
+            type: { type: "string" },
+            version: "1.10.0",
+          });
+          defineValueType({
+            apiName: "numericVersion",
+            displayName: "Version 1.9.0",
+            type: { type: "string" },
+            version: "1.9.0",
+          });
+        },
+        outputDir,
+      );
+
+      const { definition } = readEmittedValueType("numericVersionValueType");
+      expect(definition).toMatchObject({
+        apiName: "numericVersion",
+        version: "1.10.0",
+        displayMetadata: { displayName: "Version 1.10.0" },
+      });
+    });
+
+    it("ranks a release version above its prerelease versions", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "releaseVsPrerelease",
+            displayName: "Release 1.0.0",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+          defineValueType({
+            apiName: "releaseVsPrerelease",
+            displayName: "Prerelease rc.1",
+            type: { type: "string" },
+            version: "1.0.0-rc.1",
+          });
+          defineValueType({
+            apiName: "releaseVsPrerelease",
+            displayName: "Prerelease alpha.2",
+            type: { type: "string" },
+            version: "1.0.0-alpha.2",
+          });
+        },
+        outputDir,
+      );
+
+      const { definition } = readEmittedValueType(
+        "releaseVsPrereleaseValueType",
+      );
+      expect(definition).toMatchObject({
+        apiName: "releaseVsPrerelease",
+        version: "1.0.0",
+        displayMetadata: { displayName: "Release 1.0.0" },
+      });
+    });
+
+    it("compares prerelease identifiers using semver precedence", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "prereleaseOrder",
+            displayName: "Alpha 2",
+            type: { type: "string" },
+            version: "2.0.0-alpha.2",
+          });
+          defineValueType({
+            apiName: "prereleaseOrder",
+            displayName: "Alpha 10",
+            type: { type: "string" },
+            version: "2.0.0-alpha.10",
+          });
+          defineValueType({
+            apiName: "prereleaseOrder",
+            displayName: "Alpha 1",
+            type: { type: "string" },
+            version: "2.0.0-alpha.1",
+          });
+        },
+        outputDir,
+      );
+
+      const { definition } = readEmittedValueType("prereleaseOrderValueType");
+      expect(definition).toMatchObject({
+        apiName: "prereleaseOrder",
+        version: "2.0.0-alpha.10",
+        displayMetadata: { displayName: "Alpha 10" },
+      });
+    });
+
+    it("handles leading zeros in versions accepted by defineValueType", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "leadingZeroVersion",
+            displayName: "Version 01.02.00",
+            type: { type: "string" },
+            version: "01.02.00",
+          });
+          defineValueType({
+            apiName: "leadingZeroVersion",
+            displayName: "Version 01.02.03",
+            type: { type: "string" },
+            version: "01.02.03",
+          });
+        },
+        outputDir,
+      );
+
+      const { definition } = readEmittedValueType(
+        "leadingZeroVersionValueType",
+      );
+      expect(definition).toMatchObject({
+        apiName: "leadingZeroVersion",
+        version: "01.02.03",
+        displayMetadata: { displayName: "Version 01.02.03" },
+      });
+    });
   });
 });
