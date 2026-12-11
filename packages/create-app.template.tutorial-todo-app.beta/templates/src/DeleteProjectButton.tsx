@@ -7,8 +7,7 @@ interface DeleteProjectButtonProps {
 }
 
 function DeleteProjectButton({ project }: DeleteProjectButtonProps) {
-  const { isLoading: isLoadingProjects, isError: isErrorProjects } =
-    useProjects();
+  const { isLoading: isLoadingProjects, isError: isErrorProjects } = useProjects();
 
   const [isOpen, setIsOpen] = useState(false);
   const handleOpen = useCallback(() => setIsOpen(true), []);
@@ -21,11 +20,7 @@ function DeleteProjectButton({ project }: DeleteProjectButtonProps) {
   return (
     <>
       <button onClick={handleOpen}>Delete Project</button>
-      <DeleteProjectDialog
-        project={project}
-        isOpen={isOpen}
-        onClose={handleClose}
-      />
+      <DeleteProjectDialog project={project} isOpen={isOpen} onClose={handleClose} />
     </>
   );
 }

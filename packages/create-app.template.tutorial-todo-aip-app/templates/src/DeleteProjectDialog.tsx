@@ -10,11 +10,7 @@ interface DeleteProjectDialogProps {
   onClose: () => void;
 }
 
-function DeleteProjectDialog({
-  project,
-  isOpen,
-  onClose,
-}: DeleteProjectDialogProps) {
+function DeleteProjectDialog({ project, isOpen, onClose }: DeleteProjectDialogProps) {
   const { deleteProject } = useProjects();
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -32,20 +28,10 @@ function DeleteProjectDialog({
     <Dialog
       isOpen={isOpen}
       buttons={[
-        <button
-          disabled={isDeleting}
-          onClick={onClose}
-          key="cancel"
-          className={css.button}
-        >
+        <button disabled={isDeleting} onClick={onClose} key="cancel" className={css.button}>
           Cancel
         </button>,
-        <button
-          disabled={isDeleting}
-          onClick={handleSubmit}
-          key="delete"
-          className={css.button}
-        >
+        <button disabled={isDeleting} onClick={handleSubmit} key="delete" className={css.button}>
           Delete
         </button>,
       ]}
