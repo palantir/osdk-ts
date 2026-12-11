@@ -106,6 +106,14 @@ describe("edge datasource conversion", () => {
         retentionPolicy: { type: "none", none: {} },
       },
     },
+    {
+      type: "streamV3",
+      streamV3: {
+        streamLocator: { streamLocatorRid: BACKING_RID, branchId: "master" },
+        propertyMapping: PROPERTY_MAPPING,
+        retentionPolicy: { type: "none", none: {} },
+      },
+    },
   ] satisfies ObjectTypeDatasourceDefinition[])(
     "maps $type to direct with the same datasource identity and column mappings",
     (definition) => {

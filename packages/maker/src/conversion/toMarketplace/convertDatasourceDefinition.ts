@@ -33,6 +33,8 @@ import type {
   ObjectTypeDatasourceDefinition_direct,
 } from "../../api/object/ObjectTypeDatasourceDefinition.js";
 import type { SecurityConditionDefinition } from "../../api/object/SecurityCondition.js";
+import { getResourceLocator } from "../../api/ResourceLocator.js";
+import { convertStreamPropertyMappings } from "../../api/stream/streamPropertyMapping.js";
 
 export function convertDatasourceDefinition(
   objectType: ObjectType,
@@ -50,13 +52,16 @@ export function convertDatasourceDefinition(
       const retentionPolicy: RetentionPolicy = window
         ? { type: "time", time: { window } }
         : { type: "none", none: {} };
-      const propertyMapping = Object.fromEntries(
-        properties.map((prop) => [prop.apiName, prop.apiName]),
+      const propertyMapping = convertStreamPropertyMappings(
+        properties,
+        baseDatasource,
       );
+      const stream = baseDatasource.stream;
+      const locator = stream && getResourceLocator(stream);
       return {
-        type: "streamV2",
-        streamV2: {
-          streamLocator: objectType.apiName,
+        type: "streamV3",
+        streamV3: {
+          streamLocator: locator?.id ?? objectType.apiName,
           propertyMapping,
           retentionPolicy,
           propertySecurityGroups: undefined,

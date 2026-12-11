@@ -133,9 +133,14 @@ export function convertObject(
 
   const mediaDatasources = (objectType.referenceSources ?? []).flatMap(
     ({ mediaSet }) => {
+      invariant(
+        mediaSet.type === "apiName",
+        "Media sets must reference a named input",
+      );
       const properties = (objectType.properties ?? []).filter((property) =>
         property.reference?.sources.some(
-          (source) => source.apiName === mediaSet.apiName,
+          (source) =>
+            source.type === "apiName" && source.apiName === mediaSet.apiName,
         ),
       );
       if (properties.length === 0) return [];
@@ -157,11 +162,13 @@ export function convertObject(
                 ),
               ),
               uploadProperties: properties
-                .filter(
-                  (property) =>
-                    property.reference?.uploadDestination?.apiName ===
-                    mediaSet.apiName,
-                )
+                .filter((property) => {
+                  const destination = property.reference?.uploadDestination;
+                  return (
+                    destination?.type === "apiName" &&
+                    destination.apiName === mediaSet.apiName
+                  );
+                })
                 .map((property) =>
                   ridGenerator.generatePropertyRid(
                     property.apiName,

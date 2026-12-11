@@ -140,8 +140,8 @@ function createMockRidGenerator(
       rid: `dataset.${dataSetName}`,
       branchId,
     }),
-    generateStreamLocator: (streamName: string, _columnNames: Set<string>) => ({
-      streamLocatorRid: `stream.${streamName}`,
+    generateStreamLocator: (id, _columnNames: Set<string>) => ({
+      streamLocatorRid: `stream.${id}`,
       branchId: "main",
     }),
     generateRestrictedViewLocator: (

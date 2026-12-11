@@ -17,7 +17,10 @@
 import type { OntologyDefinition } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
-import { OntologyRidGeneratorImpl } from "./generateRid.js";
+import {
+  OntologyRidGeneratorImpl,
+  ReadableIdGenerator,
+} from "./generateRid.js";
 
 const emptyOntology: OntologyDefinition = {
   ACTION_TYPE: {},
@@ -27,6 +30,30 @@ const emptyOntology: OntologyDefinition = {
   SHARED_PROPERTY_TYPE: {},
   VALUE_TYPE: {},
 };
+
+describe("OntologyRidGeneratorImpl.generateStreamLocator", () => {
+  it("uses stable IDs when registering managed stream and column inputs", () => {
+    const generator = new OntologyRidGeneratorImpl(emptyOntology);
+    const locator = generator.generateStreamLocator(
+      "stable-id",
+      new Set(["id"]),
+    );
+    const readableId = ReadableIdGenerator.getForStream("stable-id");
+    expect(readableId).toBe("stream-datasource-stable-id");
+    expect(locator.streamLocatorRid).toBe(
+      `ri.ontology-metadata.temp.stream.${generator.hashString(readableId)}`,
+    );
+    expect(generator.getDatasourceLocators().get(readableId)).toEqual({
+      type: "stream",
+      stream: { rid: locator.streamLocatorRid, branch: "main" },
+    });
+    expect(
+      generator
+        .getColumnShapes()
+        .get(ReadableIdGenerator.getForStreamColumn("stable-id", "id")),
+    ).toMatchObject({ name: "id" });
+  });
+});
 
 describe("OntologyRidGeneratorImpl.generateRidForValueType", () => {
   it("gives different value types at the same semantic version distinct version IDs", () => {

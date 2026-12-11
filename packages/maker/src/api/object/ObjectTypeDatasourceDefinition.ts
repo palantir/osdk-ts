@@ -19,8 +19,10 @@ import type {
   MarkingType,
   ObjectTypeFieldApiName,
 } from "@osdk/client.unstable";
+import type { ObjectTypeStreamDatasource } from "@osdk/foundry.ontologies";
 
 import type { LinkType } from "../links/LinkType.js";
+import type { StreamSnapshot } from "../stream/defineStream.js";
 import type { SecurityConditionDefinition } from "./SecurityCondition.js";
 
 export type ObjectTypeDatasourceDefinition =
@@ -93,6 +95,9 @@ export interface PropertySecurityGroup {
 export interface ObjectTypeDatasourceDefinition_stream {
   type: "stream";
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
+  stream?: StreamSnapshot | StreamSnapshot["locator"];
+  /** Required with explicit stream schema fields, omit for inferred schemas. Map every non-derived, non-edit-only property. */
+  propertyMapping?: ObjectTypeStreamDatasource["propertyMapping"];
   // Retention period must be in ISO 8601 duration format
   retentionPeriod?: string;
 }

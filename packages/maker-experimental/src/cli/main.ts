@@ -339,6 +339,7 @@ export default async function main(
     backingMediaSetNames,
     backingMediaSetMarkings,
     folders,
+    streams,
   } = await loadOntology(
     commandLineOpts.input,
     apiNamespace,
@@ -648,6 +649,19 @@ export default async function main(
   await fs.promises.writeFile(commandLineOpts.output, blockGeneratorResultJson);
   consola.success(`BlockGeneratorResult written to ${commandLineOpts.output}`);
   consola.info(`Block data directory: ${blockDataDir}`);
+
+  // The CLI generates resource blocks; ontology input mappings declare their bindings.
+  const resourceDefinitionsPath = path.join(
+    commandLineOpts.buildDir,
+    "maker-resource-definitions.json",
+  );
+  await fs.promises.writeFile(
+    resourceDefinitionsPath,
+    JSON.stringify({ streams }, null, 2),
+  );
+  consola.info(
+    `Wrote maker-resource-definitions.json to ${resourceDefinitionsPath}`,
+  );
 
   if (valueTypeResults.length > 0) {
     const valueTypeResultsJson = JSON.stringify(valueTypeResults, null, 2);

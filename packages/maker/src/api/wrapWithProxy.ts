@@ -16,17 +16,24 @@
 
 import type { OntologyEntityBase } from "./common/OntologyEntityBase.js";
 import { importOntologyEntity } from "./importOntologyEntity.js";
+import {
+  importStream,
+  type ResolvedStreamSnapshot,
+} from "./stream/defineStream.js";
 
 /**
- * Wraps an OntologyEntityType with a Proxy that calls importOntologyEntity when properties are accessed.
- *
- * @param entity - The OntologyEntityType to wrap with a Proxy
- * @returns A Proxy that imports the entity when properties are accessed
+ * Lazily imports a published ontology entity or resolved stream when its properties are accessed.
  */
-export function wrapWithProxy<T extends OntologyEntityBase>(entity: T): T {
+export function wrapWithProxy<
+  T extends OntologyEntityBase | ResolvedStreamSnapshot,
+>(entity: T): T {
   return new Proxy(entity, {
     get(target, prop, receiver) {
-      importOntologyEntity(target);
+      if ("__type" in target) {
+        importOntologyEntity(target);
+      } else {
+        importStream(target);
+      }
       return Reflect.get(target, prop, receiver);
     },
   });

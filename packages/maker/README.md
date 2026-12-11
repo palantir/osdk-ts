@@ -581,6 +581,114 @@ const document = defineObject({
 
 Allowed markings, organizations, and maximum classification are supplied through Marketplace marking inputs. If an allowed set is empty, corresponding marking properties may contain only empty arrays. These options do not bypass access controls or configure read policies.
 
+### Foundry streams
+
+Declare a stream with `defineStream` and use it as a backing datasource for an Object Type.
+
+```typescript
+import { defineObject, defineStream } from "@osdk/maker";
+
+const updates = defineStream({
+  // The stable stream ID, do not change.
+  id: "event-updates",
+  streamType: "HIGH_THROUGHPUT",
+  partitionsCount: 4,
+  compressed: true,
+  schema: {
+    // Omit fields to auto-derive columns from the object type
+    // fields: [...]
+    keyFieldNames: ["id"],
+    changeDataCapture: {
+      type: "fullRow",
+      deletionFieldName: "deleted",
+      orderingFieldName: "updatedAt",
+    },
+  },
+});
+
+defineObject({
+  apiName: "Event",
+  displayName: "Event",
+  pluralDisplayName: "Events",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "id",
+  datasources: [{ type: "stream", stream: updates }],
+  properties: {
+    id: {
+      type: "string",
+      nullability: { noNulls: true, noEmptyCollections: false },
+    },
+    updatedAt: { type: "timestamp" },
+    deleted: { type: "boolean" },
+  },
+});
+```
+
+Managed stream input and output shapes use the stable `id`. The optional `apiName` defaults to `id` and must be unique among declared streams, but changing it does not change resource identity, readable IDs, or input mappings. Implicit installation inputs remain named after their object type.
+
+Stream and column readable IDs must not collide. For example, stream `column-orders-id` conflicts with column `id` of stream `orders`. Maker rejects these collisions before packaging; choose a different stable stream ID.
+
+Passing a locally defined snapshot carries the stream declaration. Use `stream: { type: "id", id: "event-updates" }` to reference a stream declared in the same package by its stable ID. Managed streams cannot be combined with `includeEmptyBackingDatasource`; that flag is for dataset backings.
+
+Generated packages include resolved stream exports under `codegen/streams` and re-export them from `index.ts`, with names such as `streamEventUpdates` for ID `event-updates`. Importing and using these exports downstream registers a product dependency instead of provisioning another stream. Published snapshots include resolved schema fields and therefore require explicit property mappings. See [sharing types between projects](../../docs/content/%28docs%29/ontology-as-code/import.mdx#share-types-between-ontology-as-code-projects).
+
+Omitting `schema` (or `schema.fields`) derives the schema from that object's properties backed by the stream. In this mode, omit `propertyMapping` too: columns use property API names, and `nullability.noNulls` determines stream column nullability. Schema key and CDC settings may still be supplied without fields.
+
+If desired, you can define a custom schema on your stream. Decimal fields in an explicit schema must specify both precision and scale. Inferred decimal fields use Maker's ontology defaults.
+
+```typescript
+const stream = defineStream({
+  id: "external-events",
+  schema: {
+    fields: [
+      {
+        name: "id",
+        schema: { dataType: { type: "string" }, nullable: false },
+      },
+      {
+        name: "amount",
+        schema: {
+          dataType: { type: "decimal", precision: 18, scale: 2 },
+          nullable: true,
+          customMetadata: { description: "Event amount" },
+        },
+      },
+    ],
+  },
+});
+```
+
+Use the stream datasource's `propertyMapping` to bind properties to columns. Its values use the public `@osdk/foundry.ontologies` mapping type. When the stream supplies explicit schema fields, `propertyMapping` is required for every non-derived, non-edit-only property, even for same-name columns. To rename columns, supply both schema fields and mappings:
+
+```typescript
+defineObject({
+  apiName: "Event",
+  displayName: "Event",
+  pluralDisplayName: "Events",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "id",
+  properties: {
+    id: { type: "string" },
+    eventAmount: { type: { type: "decimal", precision: 18, scale: 2 } },
+    note: { type: "string", editOnly: true },
+  },
+  datasources: [
+    {
+      type: "stream",
+      stream,
+      propertyMapping: {
+        id: { type: "column", column: "id" },
+        eventAmount: { type: "column", column: "amount" },
+      },
+    },
+  ],
+});
+```
+
+Struct mappings use `{ type: "struct", column, fields }`, where `fields` maps backing field names to `{ apiName: objectStructFieldName }`. Custom mappings require explicit schema fields. A `{ type: "editOnly" }` mapping associates a property with the datasource for permissions without creating a column; properties marked `editOnly: true` receive this mapping automatically.
+
+Stream key and CDC field names refer to backing column names, not property API names. Keys must be supported by stream partition hashing and, when CDC is enabled, by the primary-key validator as well. Partition hashing does not support date or decimal keys.
+
 ### Object with Property Security Groups
 
 ```typescript

@@ -19,6 +19,12 @@ export type {
   ActionTypeIsolationSettings,
   ActionTypeRetrySettings,
 } from "@osdk/client.unstable";
+export type {
+  CoreFieldDefinition as Field,
+  CoreFieldDataTypeDefinition as FieldDataType,
+  CoreFieldSchemaDefinition as FieldSchema,
+  CoreStreamSchemaDefinition as StreamSchema,
+} from "./generated/core.js";
 
 export type { ActionLevelValidationDefinition } from "./api/action/ActionLevelValidationDefinition.js";
 export type {
@@ -106,6 +112,18 @@ export {
 } from "./api/defineOntology.js";
 export { defineSharedPropertyType } from "./api/defineSpt.js";
 export { defineValueType } from "./api/defineValueType.js";
+export {
+  defineStream,
+  getImportedStreams,
+  resolveStreams,
+} from "./api/stream/defineStream.js";
+export { convertStreamPropertyMappings } from "./api/stream/streamPropertyMapping.js";
+export type {
+  ResolvedStreamDefinition,
+  ResolvedStreamSnapshot,
+  StreamDefinition,
+  StreamSnapshot,
+} from "./api/stream/defineStream.js";
 export { importOntologyEntity } from "./api/importOntologyEntity.js";
 export { importSharedPropertyType } from "./api/importSharedPropertyType.js";
 export type {
@@ -157,7 +175,10 @@ export type {
 export type { InterfaceLinkConstraint } from "./api/defineInterfaceLinkConstraint.js";
 export type { EditsHistoryConfig } from "./api/object/EditsHistoryConfig.js";
 export type { InterfaceImplementation } from "./api/object/InterfaceImplementation.js";
-export type { ResourceLocator } from "./api/ResourceLocator.js";
+export {
+  getResourceLocator,
+  type ResourceLocator,
+} from "./api/ResourceLocator.js";
 export type {
   MediaPropertyReference,
   MediaReferenceSource,
@@ -170,6 +191,7 @@ export type {
   ObjectTypeDatasourceDefinition_dataset,
   ObjectTypeDatasourceDefinition_derived,
   ObjectTypeDatasourceDefinition_direct,
+  ObjectTypeDatasourceDefinition_stream,
   ObjectTypeDatasourceMarkingConstraints,
   ObjectTypeMarkingConstraintSettings,
 } from "./api/object/ObjectTypeDatasourceDefinition.js";

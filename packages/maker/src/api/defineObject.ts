@@ -56,6 +56,8 @@ import { resolveDerivedPropertyLinks } from "./object/resolveDerivedPropertyLink
 import { validateMediaReferences } from "./object/validateMediaReferences.js";
 import type { PropertyTypeType } from "./properties/PropertyTypeType.js";
 import { isExotic, isStruct } from "./properties/PropertyTypeType.js";
+import { getResourceLocator } from "./ResourceLocator.js";
+import { validateStreamBindings } from "./stream/defineStream.js";
 import {
   OBJECT_PROPERTY_DISPLAY_NAME_LIMIT,
   validateDisplayMetadataLengths,
@@ -161,16 +163,36 @@ export function defineObject(
   }
 
   if (objectDef.includeEmptyBackingDatasource && objectDef.datasources) {
-    const nonDatasetDatasources = objectDef.datasources.filter(
-      (ds) => ds.type !== "dataset" && ds.type !== "derived",
+    const unsupportedDatasources = objectDef.datasources.filter(
+      (ds) => !["dataset", "derived"].includes(ds.type),
     );
     collector.check(
-      nonDatasetDatasources.length === 0,
-      `Object type "${objectDef.apiName}" has non-dataset datasources (${nonDatasetDatasources
+      unsupportedDatasources.length === 0,
+      `Object type "${objectDef.apiName}" has unsupported datasources (${unsupportedDatasources
         .map((ds) => ds.type)
         .join(", ")}) and cannot use includeEmptyBackingDatasource. ` +
         `Empty backing datasources are only supported for object types with dataset datasources.`,
     );
+  }
+
+  for (const [index, datasource] of (objectDef.datasources ?? []).entries()) {
+    if (datasource.type !== "stream" || datasource.stream === undefined) {
+      continue;
+    }
+
+    const locator = getResourceLocator(datasource.stream);
+    collector.check(locator.type === "id", {
+      code: "invalid_stream_locator",
+      message: "Expected a stream id locator",
+      path: ["datasources", index, "stream"],
+    });
+    if (locator.type === "id") {
+      collector.check(locator.id.length > 0, {
+        code: "invalid_stream_locator",
+        message: `Stream locator on object "${objectDef.apiName}" must not be empty`,
+        path: ["datasources", index, "stream"],
+      });
+    }
   }
 
   const retentionPeriods = (
@@ -366,6 +388,7 @@ export function defineObject(
     __type: OntologyEntityTypeEnum.OBJECT_TYPE,
     properties: flattenedProperties,
   };
+  validateStreamBindings(finalObject, collector);
   const context = `Object type "${apiName}"`;
   validateDisplayMetadataLengths(finalObject, context, collector);
   for (const property of flattenedProperties) {

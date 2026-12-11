@@ -191,7 +191,7 @@ describe("media reference bindings", () => {
   );
 
   it.each(["declaration", "source", "uploadDestination"] as const)(
-    "rejects invalid API names and RID locators in %s",
+    "rejects invalid API names and non-input locators in %s",
     (location) => {
       for (const invalidLocator of [
         { type: "apiName", apiName: "" },
@@ -204,6 +204,7 @@ describe("media reference bindings", () => {
           type: "rid",
           rid: "ri.mio.main.media-set.11111111-1111-1111-1111-111111111111",
         } as unknown as ResourceLocator,
+        { type: "id", id: "local-media" },
       ] satisfies ResourceLocator[]) {
         const definition = documentDefinition();
         definition.referenceSources = [

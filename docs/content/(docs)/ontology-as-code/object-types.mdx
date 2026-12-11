@@ -257,7 +257,7 @@ export const legacyBadge = defineObject({
 | `type` | Options | Description |
 | --- | --- | --- |
 | `"dataset"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A dataset backs the properties. |
-| `"stream"` | `retentionPeriod?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. |
+| `"stream"` | `stream?`, `propertyMapping?`, `retentionPeriod?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. See [Managed streams](#managed-streams) to declare the backing stream. |
 | `"restrictedView"` | | A restricted view backs the properties. |
 | `"direct"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A direct source backs the properties. |
 | `"derived"` | `linkDefinition`, `propertyMapping` | Properties computed from linked objects. See [Derived properties](#derived-properties). |
@@ -278,6 +278,55 @@ export const badgeScan = defineObject({
   datasources: [{ type: "stream", retentionPeriod: "P90D" }],
 });
 ```
+
+### Managed streams
+
+Use `defineStream` from `@osdk/maker` to declare a stream and pass it to a stream datasource.  This example declares the backing schema explicitly and maps object properties to its columns.
+
+```ts title=".ontology/ontology.mts"
+import { defineObject, defineStream } from "@osdk/maker";
+
+const employeeUpdates = defineStream({
+  id: "employee-updates",
+  streamType: "HIGH_THROUGHPUT",
+  partitionsCount: 4,
+  schema: {
+    fields: [
+      {
+        name: "employee_id",
+        schema: { dataType: { type: "string" }, nullable: false },
+      },
+      {
+        name: "updated_at",
+        schema: { dataType: { type: "timestamp" }, nullable: true },
+      },
+    ],
+  },
+});
+
+export const employee = defineObject({
+  apiName: "Employee",
+  displayName: "Employee",
+  pluralDisplayName: "Employees",
+  primaryKeyPropertyApiName: "employeeId",
+  titlePropertyApiName: "employeeId",
+  properties: {
+    employeeId: { type: "string", nullability: { noNulls: true, noEmptyCollections: false } },
+    updatedAt: { type: "timestamp" },
+    note: { type: "string", editOnly: true },
+  },
+  datasources: [{
+    type: "stream",
+    stream: employeeUpdates,
+    propertyMapping: {
+      employeeId: { type: "column", column: "employee_id" },
+      updatedAt: { type: "column", column: "updated_at" },
+    },
+  }],
+});
+```
+
+Omit the schema in the stream and the property mapping in the object type to infer columns from the object type's properties. Columns use property API names unless you supply `propertyMapping`; `nullability.noNulls` determines column nullability. A managed stream can back only one object type. Unbound streams need explicit schema fields.
 
 ### Property security
 
