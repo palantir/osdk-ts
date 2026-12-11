@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-import { getAlias } from "../getAlias.js";
-import type { Custom } from "../types.js";
+import type { ResolvedAliases } from "../types.js";
 
-export type { Custom } from "../types.js";
+type BrowserAliases = Pick<ResolvedAliases, "custom">;
 
 declare global {
   interface ImportMetaEnv {
@@ -41,57 +40,38 @@ interface InitAliasesOptions {
   fetch?: typeof globalThis.fetch;
 }
 
-let cachedCustomAliases: Record<string, string> | undefined;
-let inFlight: Promise<void> | undefined;
-
-/**
- * Website implementation of `Aliases.custom`. Loads aliases from the
- * `resources.json` served with the website, then returns the resolved value.
- * Repeated and concurrent calls share the same load.
- */
-export async function customForBrowser(alias: string): Promise<Custom> {
-  await initAliases();
-  const aliases = cachedCustomAliases;
-  if (aliases === undefined) {
-    throw new Error("Aliases failed to initialize.");
-  }
-
-  return getAlias(aliases, alias, "Custom") as Custom;
-}
+let cachedAliases: Promise<BrowserAliases> | undefined;
 
 /** Deduplicates concurrent loads; a later call can retry if failure occurs. */
-export async function initAliases(options?: InitAliasesOptions): Promise<void> {
-  if (cachedCustomAliases !== undefined) {
-    return;
-  }
-  if (inFlight === undefined) {
-    inFlight = loadAliases(options).catch((error: unknown) => {
-      inFlight = undefined;
+export function initAliases(
+  options?: InitAliasesOptions,
+): Promise<BrowserAliases> {
+  if (cachedAliases === undefined) {
+    cachedAliases = loadAliases(options).catch((error: unknown) => {
+      cachedAliases = undefined;
       throw error;
     });
   }
-  await inFlight;
+  return cachedAliases;
 }
 
-async function loadAliases(options?: InitAliasesOptions): Promise<void> {
+async function loadAliases(
+  options?: InitAliasesOptions,
+): Promise<BrowserAliases> {
   const fetchImpl = options?.fetch ?? globalThis.fetch;
-  const declarations = await fetchJson(fetchImpl, DEFAULT_RESOURCES_PATH);
-  cachedCustomAliases =
-    declarations === undefined
-      ? {}
-      : extractCustomAliases(declarations.value, declarations.url);
-}
-
-interface FetchedJson {
-  value: unknown;
-  url: string;
+  const url = resolveUrl(DEFAULT_RESOURCES_PATH);
+  const declarations = await fetchJson(fetchImpl, url);
+  const config =
+    declarations === undefined ? {} : asJsonObject(declarations, url);
+  return {
+    custom: extractCustomAliases(config.aliases, url),
+  };
 }
 
 async function fetchJson(
   fetchImpl: typeof globalThis.fetch,
-  path: string,
-): Promise<FetchedJson | undefined> {
-  const url = resolveUrl(path);
+  url: string,
+): Promise<unknown> {
   const response = await fetchImpl(url);
   if (response.status === 404) {
     return undefined;
@@ -108,7 +88,7 @@ async function fetchJson(
     return undefined;
   }
 
-  return { value: parseJson(body, url), url };
+  return parseJson(body, url);
 }
 
 function resolveUrl(path: string): string {
@@ -144,10 +124,9 @@ function parseJson(body: string, url: string): unknown {
 }
 
 function extractCustomAliases(
-  config: unknown,
+  aliases: unknown,
   url: string,
 ): Record<string, string> {
-  const aliases = getAliasesField(config, url);
   if (aliases == null) {
     return {};
   }
@@ -173,20 +152,20 @@ function extractCustomAliases(
   for (const [key, declaration] of Object.entries(declarations)) {
     if (!isJsonObject(declaration)) {
       throw new TypeError(
-        `Failed to read alias '${key}' from ${url}: expected its declaration ` +
+        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
           `to be an object, for example { "value": "..." }.`,
       );
     }
     if (!Object.hasOwn(declaration, "value")) {
       throw new TypeError(
-        `Failed to read alias '${key}' from ${url}: expected its declaration ` +
+        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
           `to include a string 'value'.`,
       );
     }
     const value = declaration.value;
     if (typeof value !== "string") {
       throw new TypeError(
-        `Alias '${key}' must be a string, got ${
+        `Custom alias '${key}' must be a string, got ${
           Array.isArray(value) ? "array" : typeof value
         }.`,
       );
@@ -196,13 +175,13 @@ function extractCustomAliases(
   return result;
 }
 
-function getAliasesField(config: unknown, url: string): unknown {
+function asJsonObject(config: unknown, url: string): Record<string, unknown> {
   if (!isJsonObject(config)) {
     throw new TypeError(
       `Failed to read aliases from ${url}: expected a JSON object.`,
     );
   }
-  return config.aliases;
+  return config;
 }
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
@@ -210,6 +189,5 @@ function isJsonObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function resetAliasesCache(): void {
-  cachedCustomAliases = undefined;
-  inFlight = undefined;
+  cachedAliases = undefined;
 }
