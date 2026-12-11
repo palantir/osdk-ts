@@ -165,17 +165,18 @@ export function MarkingList() {
 | `useMarkingCategories` | `includeDeleted` | `true` | `categories`: `MarkingCategory[]`, each with `id`, `name`, `description`, and `deleted`. |
 | Both | `markingType` | All types | Only markings or categories of this type, such as `"CBAC"`. |
 | Both | `pageSize` | Server default | Results per page. The server maximum is 100. |
+| Both | `pagesPerFetch` | `1` | Pages to request on each load: the first load, `refetch`, and each `fetchMore`. |
 
 Both accept `enabled` and return `isLoading`, `error`, and `refetch`. Deleted entries are included unless you pass `includeDeleted: false`.
 
-Each hook loads one page at a time. `markings` and `categories` hold every page loaded so far, which is the first page until you call `fetchMore`:
+Each load requests `pagesPerFetch` pages, one after another. `markings` and `categories` hold every page loaded so far, which is the first load until you call `fetchMore`:
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `hasMore` | `boolean` | `true` when the server has another page. |
-| `fetchMore` | `(() => Promise<void>) \| undefined` | Loads the next page and appends it. `undefined` on the last page. |
+| `fetchMore` | `(() => Promise<void>) \| undefined` | Loads the next `pagesPerFetch` pages and appends them. `undefined` on the last page. |
 
-While `fetchMore` runs, `isLoading` is `true` and the loaded pages stay. If a page fails, `error` is set, the loaded pages stay, and calling `fetchMore` again retries that page. `refetch` discards the loaded pages and starts again from the first page.
+While a load runs, `isLoading` is `true` and the loaded pages stay. The pages of one load appear together when the load finishes. If a page fails, `error` is set, the pages from earlier loads stay, and calling `fetchMore` again retries that load from its first page. `refetch` discards the loaded pages and starts again from the first page.
 
 ## Get a user's markings
 
