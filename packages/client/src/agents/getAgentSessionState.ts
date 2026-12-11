@@ -24,6 +24,7 @@ import * as Sessions from "@osdk/foundry.agents/AgentSession";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { fromDataValueAgents } from "../util/fromDataValueAgents.js";
+import { abortableSleep } from "./abortableSleep.js";
 
 export async function getAgentSessionState(
   client: MinimalClient,
@@ -32,6 +33,7 @@ export async function getAgentSessionState(
   consistencyKey: string | undefined,
   options?: AgentGetStateOptions,
 ): Promise<{ state: AgentSessionState; consistencyKey: string }> {
+  const signal = options?.$signal;
   const timeoutMs = options?.$timeoutMs ?? 30_000;
   if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
     throw new Error("$timeoutMs must be a finite non-negative number");
@@ -44,10 +46,12 @@ export async function getAgentSessionState(
   }
 
   for (;;) {
+    signal?.throwIfAborted();
     const response = await Sessions.getSessionState(client, sessionId, {
       consistencyKey,
       preview: true,
     });
+    signal?.throwIfAborted();
 
     if (response.type === "available") {
       const contextItems = Object.fromEntries(
@@ -106,6 +110,6 @@ export async function getAgentSessionState(
       throw new AgentGetStateTimeoutError();
     }
 
-    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    await abortableSleep(pollIntervalMs, signal);
   }
 }
