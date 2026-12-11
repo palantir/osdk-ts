@@ -96,10 +96,14 @@ describe("CbacPicker", () => {
     expect(useMarkingCategories).toHaveBeenLastCalledWith({
       includeDeleted: undefined,
       markingType: "CBAC",
+      pageSize: 100,
+      pagesPerFetch: 5,
     });
     expect(useMarkings).toHaveBeenLastCalledWith({
       includeDeleted: undefined,
       markingType: "CBAC",
+      pageSize: 100,
+      pagesPerFetch: 5,
     });
   });
 
@@ -108,10 +112,14 @@ describe("CbacPicker", () => {
     expect(useMarkingCategories).toHaveBeenLastCalledWith({
       includeDeleted: false,
       markingType: "CBAC",
+      pageSize: 100,
+      pagesPerFetch: 5,
     });
     expect(useMarkings).toHaveBeenLastCalledWith({
       includeDeleted: false,
       markingType: "CBAC",
+      pageSize: 100,
+      pagesPerFetch: 5,
     });
   });
 
