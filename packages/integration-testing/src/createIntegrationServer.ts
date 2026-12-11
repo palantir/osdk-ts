@@ -50,18 +50,21 @@ const transformMetadata = (
   const excludedInterfaces = new Set<string>();
   const objectTypes: OntologyFullMetadata["objectTypes"] = Object.fromEntries(
     Object.entries(transformed.objectTypes).map(([key, value]) => {
-      const implementsInterfaces = value.implementsInterfaces.filter((n) =>
+      // Generated ontology metadata omits these fields when an object type implements no interfaces
+      const declaredInterfaces = value.implementsInterfaces ?? [];
+      const declaredInterfaces2 = value.implementsInterfaces2 ?? {};
+      const implementsInterfaces = declaredInterfaces.filter((n) =>
         interfaceTypeApiNames.has(n),
       );
       const implementsInterfaces2 = Object.fromEntries(
-        Object.entries(value.implementsInterfaces2).filter(([n]) =>
+        Object.entries(declaredInterfaces2).filter(([n]) =>
           interfaceTypeApiNames.has(n),
         ),
       );
-      for (const n of value.implementsInterfaces) {
+      for (const n of declaredInterfaces) {
         if (!interfaceTypeApiNames.has(n)) excludedInterfaces.add(n);
       }
-      for (const n of Object.keys(value.implementsInterfaces2)) {
+      for (const n of Object.keys(declaredInterfaces2)) {
         if (!interfaceTypeApiNames.has(n)) excludedInterfaces.add(n);
       }
       return [
