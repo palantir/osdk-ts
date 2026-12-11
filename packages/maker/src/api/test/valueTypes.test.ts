@@ -349,6 +349,27 @@ describe("Value Types", () => {
       return { content, definition: JSON.parse(serialized) };
     }
 
+    async function emitVersions(
+      apiName: string,
+      versions: string[],
+    ): Promise<{ content: string; definition: unknown }> {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          for (const version of versions) {
+            defineValueType({
+              apiName,
+              displayName: `Version ${version}`,
+              type: { type: "string" },
+              version,
+            });
+          }
+        },
+        outputDir,
+      );
+      return readEmittedValueType(`${apiName}ValueType`);
+    }
+
     it("emits valid TypeScript for a single value type version", async () => {
       await defineOntology(
         "com.palantir.",
@@ -391,28 +412,10 @@ describe("Value Types", () => {
     });
 
     it("emits the latest version when versions are defined in ascending order", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "ascendingVersion",
-            displayName: "Version 1.0.0",
-            type: { type: "string" },
-            version: "1.0.0",
-          });
-          defineValueType({
-            apiName: "ascendingVersion",
-            displayName: "Version 1.0.1",
-            type: { type: "string" },
-            version: "1.0.1",
-          });
-        },
-        outputDir,
-      );
-
-      const { content, definition } = readEmittedValueType(
-        "ascendingVersionValueType",
-      );
+      const { content, definition } = await emitVersions("ascendingVersion", [
+        "1.0.0",
+        "1.0.1",
+      ]);
       expect(definition).toMatchObject({
         apiName: "ascendingVersion",
         version: "1.0.1",
@@ -422,28 +425,10 @@ describe("Value Types", () => {
     });
 
     it("emits the latest version when versions are defined out of order", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "outOfOrderVersion",
-            displayName: "Version 1.0.1",
-            type: { type: "string" },
-            version: "1.0.1",
-          });
-          defineValueType({
-            apiName: "outOfOrderVersion",
-            displayName: "Version 1.0.0",
-            type: { type: "string" },
-            version: "1.0.0",
-          });
-        },
-        outputDir,
-      );
-
-      const { content, definition } = readEmittedValueType(
-        "outOfOrderVersionValueType",
-      );
+      const { content, definition } = await emitVersions("outOfOrderVersion", [
+        "1.0.1",
+        "1.0.0",
+      ]);
       expect(definition).toMatchObject({
         apiName: "outOfOrderVersion",
         version: "1.0.1",
@@ -453,137 +438,60 @@ describe("Value Types", () => {
     });
 
     it("compares version numbers numerically instead of lexicographically", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "numericVersion",
-            displayName: "Version 1.2.0",
-            type: { type: "string" },
-            version: "1.2.0",
-          });
-          defineValueType({
-            apiName: "numericVersion",
-            displayName: "Version 1.10.0",
-            type: { type: "string" },
-            version: "1.10.0",
-          });
-          defineValueType({
-            apiName: "numericVersion",
-            displayName: "Version 1.9.0",
-            type: { type: "string" },
-            version: "1.9.0",
-          });
-        },
-        outputDir,
-      );
-
-      const { definition } = readEmittedValueType("numericVersionValueType");
+      const { content, definition } = await emitVersions("numericVersion", [
+        "1.2.0",
+        "1.10.0",
+        "1.9.0",
+      ]);
       expect(definition).toMatchObject({
         apiName: "numericVersion",
         version: "1.10.0",
         displayMetadata: { displayName: "Version 1.10.0" },
       });
+      expect(content).not.toContain(`"1.2.0"`);
+      expect(content).not.toContain(`"1.9.0"`);
     });
 
     it("ranks a release version above its prerelease versions", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "releaseVsPrerelease",
-            displayName: "Release 1.0.0",
-            type: { type: "string" },
-            version: "1.0.0",
-          });
-          defineValueType({
-            apiName: "releaseVsPrerelease",
-            displayName: "Prerelease rc.1",
-            type: { type: "string" },
-            version: "1.0.0-rc.1",
-          });
-          defineValueType({
-            apiName: "releaseVsPrerelease",
-            displayName: "Prerelease alpha.2",
-            type: { type: "string" },
-            version: "1.0.0-alpha.2",
-          });
-        },
-        outputDir,
-      );
-
-      const { definition } = readEmittedValueType(
-        "releaseVsPrereleaseValueType",
+      const { content, definition } = await emitVersions(
+        "releaseVsPrerelease",
+        ["1.0.0", "1.0.0-rc.1", "1.0.0-alpha.2"],
       );
       expect(definition).toMatchObject({
         apiName: "releaseVsPrerelease",
         version: "1.0.0",
-        displayMetadata: { displayName: "Release 1.0.0" },
+        displayMetadata: { displayName: "Version 1.0.0" },
       });
+      expect(content).not.toContain(`"1.0.0-rc.1"`);
+      expect(content).not.toContain(`"1.0.0-alpha.2"`);
     });
 
     it("compares prerelease identifiers using semver precedence", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "prereleaseOrder",
-            displayName: "Alpha 2",
-            type: { type: "string" },
-            version: "2.0.0-alpha.2",
-          });
-          defineValueType({
-            apiName: "prereleaseOrder",
-            displayName: "Alpha 10",
-            type: { type: "string" },
-            version: "2.0.0-alpha.10",
-          });
-          defineValueType({
-            apiName: "prereleaseOrder",
-            displayName: "Alpha 1",
-            type: { type: "string" },
-            version: "2.0.0-alpha.1",
-          });
-        },
-        outputDir,
-      );
-
-      const { definition } = readEmittedValueType("prereleaseOrderValueType");
+      const { content, definition } = await emitVersions("prereleaseOrder", [
+        "2.0.0-alpha.2",
+        "2.0.0-alpha.10",
+        "2.0.0-alpha.1",
+      ]);
       expect(definition).toMatchObject({
         apiName: "prereleaseOrder",
         version: "2.0.0-alpha.10",
-        displayMetadata: { displayName: "Alpha 10" },
+        displayMetadata: { displayName: "Version 2.0.0-alpha.10" },
       });
+      expect(content).not.toContain(`"2.0.0-alpha.2"`);
+      expect(content).not.toContain(`"2.0.0-alpha.1"`);
     });
 
     it("handles leading zeros in versions accepted by defineValueType", async () => {
-      await defineOntology(
-        "com.palantir.",
-        () => {
-          defineValueType({
-            apiName: "leadingZeroVersion",
-            displayName: "Version 01.02.00",
-            type: { type: "string" },
-            version: "01.02.00",
-          });
-          defineValueType({
-            apiName: "leadingZeroVersion",
-            displayName: "Version 01.02.03",
-            type: { type: "string" },
-            version: "01.02.03",
-          });
-        },
-        outputDir,
-      );
-
-      const { definition } = readEmittedValueType(
-        "leadingZeroVersionValueType",
-      );
+      const { content, definition } = await emitVersions("leadingZeroVersion", [
+        "01.02.00",
+        "01.02.03",
+      ]);
       expect(definition).toMatchObject({
         apiName: "leadingZeroVersion",
         version: "01.02.03",
         displayMetadata: { displayName: "Version 01.02.03" },
       });
+      expect(content).not.toContain(`"01.02.00"`);
     });
   });
 });

@@ -157,7 +157,7 @@ export async function defineOntology(
 
 export function writeStaticObjects(outputDir: string): void {
   const codegenDir = path.resolve(outputDir, "codegen");
-  const typeDirs: Record<OntologyEntityTypeEnum, string> = {
+  const typeDirs = {
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "shared-property-types",
     [OntologyEntityTypeEnum.ACTION_TYPE]: "action-types",
     [OntologyEntityTypeEnum.OBJECT_TYPE]: "object-types",
@@ -180,82 +180,62 @@ export function writeStaticObjects(outputDir: string): void {
 
   const topLevelExportStatements: string[] = [];
 
-  const writeEntity = (
-    entityType: OntologyEntityTypeEnum,
-    apiName: string,
-    entity: OntologyEntityType,
-  ): void => {
-    const typeDirName = typeDirs[entityType];
-    const typeDirPath = path.join(codegenDir, typeDirName);
-    const entityFileNameBase =
-      camel(withoutNamespace(apiName)) +
-      (entityType === OntologyEntityTypeEnum.VALUE_TYPE ? "ValueType" : "");
-    const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
-    const entityTypeName = getEntityTypeName(entityType);
-    const entityJSON = JSON.stringify(sanitizeTypes(entity), null, 2).replace(
-      /("__type"\s*:\s*)"([^"]*)"/gu,
-      (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
-    );
-    const content = [
-      "",
-      "import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';",
-      `import type { ${entityTypeName} } from '@osdk/maker';`,
-      "",
-      `/** @type {import('@osdk/maker').${entityTypeName}} */`,
-      `const ${entityFileNameBase}_base: ${entityTypeName} = ${entityJSON} as unknown as ${entityTypeName};`,
-      "        ",
-      `export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);`,
-      "        ",
-    ].join("\n");
-    fs.writeFileSync(filePath, content, { flag: "w" });
-    topLevelExportStatements.push(
-      `export { ${entityFileNameBase} } from "./codegen/${typeDirName}/${entityFileNameBase}.js";`,
-    );
-  };
+  Object.entries(ontologyDefinition).forEach(
+    ([ontologyTypeEnumKey, entities]) => {
+      const typeDirName =
+        typeDirs[ontologyTypeEnumKey as OntologyEntityTypeEnum];
 
-  const singleEntitySections: ReadonlyArray<{
-    entityType: Exclude<
-      OntologyEntityTypeEnum,
-      OntologyEntityTypeEnum.VALUE_TYPE
-    >;
-    entities: Record<string, OntologyEntityType>;
-  }> = [
-    {
-      entityType: OntologyEntityTypeEnum.OBJECT_TYPE,
-      entities: ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE],
-    },
-    {
-      entityType: OntologyEntityTypeEnum.ACTION_TYPE,
-      entities: ontologyDefinition[OntologyEntityTypeEnum.ACTION_TYPE],
-    },
-    {
-      entityType: OntologyEntityTypeEnum.LINK_TYPE,
-      entities: ontologyDefinition[OntologyEntityTypeEnum.LINK_TYPE],
-    },
-    {
-      entityType: OntologyEntityTypeEnum.INTERFACE_TYPE,
-      entities: ontologyDefinition[OntologyEntityTypeEnum.INTERFACE_TYPE],
-    },
-    {
-      entityType: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
-      entities: ontologyDefinition[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE],
-    },
-  ];
+      const typeDirPath = path.join(codegenDir, typeDirName);
+      const entityModuleNames: string[] = [];
 
-  for (const { entityType, entities } of singleEntitySections) {
-    for (const [apiName, entity] of Object.entries(entities)) {
-      writeEntity(entityType, apiName, entity);
-    }
-  }
+      Object.entries(entities).forEach(
+        ([apiName, rawEntity]: [
+          string,
+          OntologyEntityType | ValueTypeDefinitionVersion[],
+        ]) => {
+          const entity = Array.isArray(rawEntity)
+            ? getLatestValueTypeVersion(rawEntity)
+            : rawEntity;
+          if (entity === undefined) {
+            return;
+          }
+          const entityFileNameBase =
+            camel(withoutNamespace(apiName)) +
+            ((ontologyTypeEnumKey as OntologyEntityTypeEnum) ===
+            OntologyEntityTypeEnum.VALUE_TYPE
+              ? "ValueType"
+              : "");
+          const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
+          const entityTypeName = getEntityTypeName(ontologyTypeEnumKey);
+          const entityJSON = JSON.stringify(
+            sanitizeTypes(entity),
+            null,
+            2,
+          ).replace(
+            /("__type"\s*:\s*)"([^"]*)"/gu,
+            (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
+          );
+          const content = `
+import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';
+import type { ${entityTypeName} } from '@osdk/maker';
 
-  for (const [apiName, versions] of Object.entries(
-    ontologyDefinition[OntologyEntityTypeEnum.VALUE_TYPE],
-  )) {
-    const latestVersion = getLatestValueTypeVersion(versions);
-    if (latestVersion !== undefined) {
-      writeEntity(OntologyEntityTypeEnum.VALUE_TYPE, apiName, latestVersion);
-    }
-  }
+/** @type {import('@osdk/maker').${entityTypeName}} */
+const ${entityFileNameBase}_base: ${entityTypeName} = ${entityJSON} as unknown as ${entityTypeName};
+        
+export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);
+        `;
+          fs.writeFileSync(filePath, content, { flag: "w" });
+          entityModuleNames.push(entityFileNameBase);
+        },
+      );
+
+      for (const entityModuleName of entityModuleNames) {
+        topLevelExportStatements.push(
+          `export { ${entityModuleName} } from "./codegen/${typeDirName}/${entityModuleName}.js";`,
+        );
+      }
+    },
+  );
 
   if (topLevelExportStatements.length > 0) {
     const mainIndexContent =
@@ -826,16 +806,15 @@ function camel(str: string): string {
 /**
  * Gets the TypeScript type name corresponding to an OntologyEntityTypeEnum value
  */
-function getEntityTypeName(type: OntologyEntityTypeEnum): string {
-  const entityTypeNames: Record<OntologyEntityTypeEnum, string> = {
+function getEntityTypeName(type: string): string {
+  return {
     [OntologyEntityTypeEnum.OBJECT_TYPE]: "ObjectType",
     [OntologyEntityTypeEnum.LINK_TYPE]: "LinkType",
     [OntologyEntityTypeEnum.INTERFACE_TYPE]: "InterfaceType",
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "SharedPropertyType",
     [OntologyEntityTypeEnum.ACTION_TYPE]: "ActionType",
     [OntologyEntityTypeEnum.VALUE_TYPE]: "ValueTypeDefinitionVersion",
-  };
-  return entityTypeNames[type];
+  }[type]!;
 }
 
 export function writeDependencyFile(dependencyFile: string): void {
