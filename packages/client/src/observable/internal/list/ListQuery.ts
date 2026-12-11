@@ -352,25 +352,14 @@ export abstract class ListQuery extends BaseListQuery<
     };
   }
 
-  /**
-   * Handle fetch errors by setting appropriate error state and notifying subscribers
-   */
   protected handleFetchError(
     error: unknown,
-    _status: Status,
+    status: Status,
     batch: BatchContext,
   ): Entry<ListCacheKey> {
     this.logger?.error("error", error);
 
-    // We don't call super.handleFetchError because ListQuery has special error handling
-    // but we still use writeToStore to create a properly structured Entry
-    const existingValue = batch.read(this.cacheKey)?.value;
-    return this.writeToStore(
-      existingValue ?? { data: [] },
-      "error",
-      batch,
-      error instanceof Error ? error : new Error(String(error)),
-    );
+    return super.handleFetchError(error, status, batch);
   }
 
   /**
