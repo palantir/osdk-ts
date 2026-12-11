@@ -1,5 +1,11 @@
 # @osdk/vite-plugin-superrepo
 
+## 0.13.0
+
+### Minor Changes
+
+- 310561f: Enable automatic WebSocket proxying for OSDK object subscriptions in SuperRepo Vite apps.
+
 ## 0.12.0
 
 ### Minor Changes

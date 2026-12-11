@@ -1,5 +1,19 @@
 # @osdk/maker-experimental
 
+## 0.99.0
+
+### Minor Changes
+
+- 185ca5a: Include empty additional allowed input schemas in generated backing media sets to prevent validation warnings that block Marketplace automatic upgrades.
+
+### Patch Changes
+
+- Updated dependencies [1c3109d]
+  - @osdk/maker@0.101.0
+  - @osdk/api@2.104.0
+  - @osdk/client.unstable@2.104.0
+  - @osdk/generator-converters.ontologyir@2.104.0
+
 ## 0.98.0
 
 ### Minor Changes

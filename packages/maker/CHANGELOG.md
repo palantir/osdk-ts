@@ -1,5 +1,18 @@
 # @osdk/maker
 
+## 0.101.0
+
+### Minor Changes
+
+- 1c3109d: Add a `hasTypedParameters` flag to the 2.1.0 applyAction and batchApplyAction templates and set it in Maker, so Maker's action snippets take the SDK's typed parameters and compile for actions with required parameters.
+
+### Patch Changes
+
+- Updated dependencies [1c3109d]
+  - @osdk/typescript-sdk-docs@0.31.0
+  - @osdk/api@2.104.0
+  - @osdk/generator-converters.ontologyir@2.104.0
+
 ## 0.100.0
 
 ### Minor Changes

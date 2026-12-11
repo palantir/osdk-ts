@@ -1,5 +1,17 @@
 # @osdk/client
 
+## 2.104.0
+
+### Minor Changes
+
+- 31ec1e1: Resolve object type definitions for all distinct object types in a page concurrently when converting wire objects, instead of one metadata round trip per object type in series.
+
+### Patch Changes
+
+- @osdk/api@2.104.0
+- @osdk/client.unstable@2.104.0
+- @osdk/generator-converters@2.104.0
+
 ## 2.103.0
 
 ### Minor Changes
