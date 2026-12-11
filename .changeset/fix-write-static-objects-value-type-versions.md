@@ -2,4 +2,4 @@
 "@osdk/maker": patch
 ---
 
-Emit only the latest semver version when generating static value type files in writeStaticObjects
+Emit versioned static value type files alongside the unversioned latest export in writeStaticObjects
