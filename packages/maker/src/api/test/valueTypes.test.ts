@@ -580,5 +580,68 @@ describe("Value Types", () => {
         `export { collidingVersionValueType_1_0_0_a_b_2 } from "./codegen/value-types/collidingVersionValueType_1_0_0_a_b_2.js";`,
       );
     });
+
+    it("disambiguates versions whose sanitized file names differ only in casing", async () => {
+      const { indexContent, targetModuleName, definition } = await emitVersions(
+        "caseCollidingVersion",
+        ["1.0.0-rc.1", "1.0.0-RC.1"],
+      );
+      expect(
+        readEmittedValueType("caseCollidingVersionValueType_1_0_0_RC_1")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-RC.1" });
+      expect(
+        readEmittedValueType("caseCollidingVersionValueType_1_0_0_rc_1_2")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-rc.1" });
+      expect(targetModuleName).toBe(
+        "caseCollidingVersionValueType_1_0_0_rc_1_2",
+      );
+      expect(definition).toMatchObject({ version: "1.0.0-rc.1" });
+      expect(indexContent).toContain(
+        `export { caseCollidingVersionValueType_1_0_0_RC_1 } from "./codegen/value-types/caseCollidingVersionValueType_1_0_0_RC_1.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { caseCollidingVersionValueType_1_0_0_rc_1_2 } from "./codegen/value-types/caseCollidingVersionValueType_1_0_0_rc_1_2.js";`,
+      );
+    });
+
+    it("breaks build metadata ties deterministically regardless of definition order", async () => {
+      const forward = await emitVersions("buildTieVersion", [
+        "1.0.0+a",
+        "1.0.0+b",
+      ]);
+      const reversed = await emitVersions("buildTieVersion", [
+        "1.0.0+b",
+        "1.0.0+a",
+      ]);
+      expect(forward.targetModuleName).toBe("buildTieVersionValueType_1_0_0_b");
+      expect(forward.definition).toMatchObject({ version: "1.0.0+b" });
+      expect(reversed.targetModuleName).toBe(
+        "buildTieVersionValueType_1_0_0_b",
+      );
+      expect(reversed.definition).toMatchObject({ version: "1.0.0+b" });
+      expect(reversed.indexContent).toBe(forward.indexContent);
+    });
+
+    it("breaks leading zero version ties deterministically regardless of definition order", async () => {
+      const forward = await emitVersions("leadingZeroTieVersion", [
+        "01.0.0",
+        "1.0.0",
+      ]);
+      const reversed = await emitVersions("leadingZeroTieVersion", [
+        "1.0.0",
+        "01.0.0",
+      ]);
+      expect(forward.targetModuleName).toBe(
+        "leadingZeroTieVersionValueType_1_0_0",
+      );
+      expect(forward.definition).toMatchObject({ version: "1.0.0" });
+      expect(reversed.targetModuleName).toBe(
+        "leadingZeroTieVersionValueType_1_0_0",
+      );
+      expect(reversed.definition).toMatchObject({ version: "1.0.0" });
+      expect(reversed.indexContent).toBe(forward.indexContent);
+    });
   });
 });
