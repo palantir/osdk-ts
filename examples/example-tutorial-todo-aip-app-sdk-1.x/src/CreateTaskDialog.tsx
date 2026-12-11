@@ -13,12 +13,8 @@ interface CreateTaskDialogProps {
   onTaskCreated: (taskId: string) => void;
 }
 
-function CreateTaskDialog(
-  { project, isOpen, onClose, onTaskCreated }: CreateTaskDialogProps,
-) {
-  const { createTask, getRecommendedTaskDescription } = useProjectTasks(
-    project,
-  );
+function CreateTaskDialog({ project, isOpen, onClose, onTaskCreated }: CreateTaskDialogProps) {
+  const { createTask, getRecommendedTaskDescription } = useProjectTasks(project);
 
   const [name, setName] = useState<string>("New task");
   const [description, setDescription] = useState<string>("");
@@ -75,12 +71,7 @@ function CreateTaskDialog(
           <Dialog
             isOpen={isOpen}
             buttons={[
-              <button
-                disabled={isCreating}
-                onClick={onClose}
-                key="cancel"
-                className={css.button}
-              >
+              <button disabled={isCreating} onClick={onClose} key="cancel" className={css.button}>
                 Cancel
               </button>,
               <button

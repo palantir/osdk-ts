@@ -2,11 +2,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { setAuthToken } from "@/foundry/Auth";
 import { CLIENT_ID, FOUNDRY_URL } from "@/foundry/osdkConst";
-import {
-  exchangeCodeAsync,
-  makeRedirectUri,
-  useAuthRequest,
-} from "expo-auth-session";
+import { exchangeCodeAsync, makeRedirectUri, useAuthRequest } from "expo-auth-session";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
 import React from "react";
@@ -20,10 +16,13 @@ const discovery = {
 
 export default function Login() {
   const router = useRouter();
-  const redirectUri = useMemo(() =>
-    makeRedirectUri({
-      path: "",
-    }), []);
+  const redirectUri = useMemo(
+    () =>
+      makeRedirectUri({
+        path: "",
+      }),
+    [],
+  );
   const [request, response, promptAsync] = useAuthRequest(
     {
       clientId: CLIENT_ID,
@@ -45,36 +44,31 @@ export default function Login() {
   }, [response]);
 
   const onLogin = useCallback(async () => {
-    promptAsync().then((codeResponse) => {
-      if (codeResponse.type !== "success") {
-        return;
-      }
-      exchangeCodeAsync(
-        {
-          clientId: CLIENT_ID,
-          code: codeResponse.params.code,
-          redirectUri,
-          extraParams: request?.codeVerifier
-            ? {
+    const codeResponse = await promptAsync();
+    if (codeResponse.type !== "success") {
+      return;
+    }
+    const tokenResponse = await exchangeCodeAsync(
+      {
+        clientId: CLIENT_ID,
+        code: codeResponse.params.code,
+        redirectUri,
+        extraParams: request?.codeVerifier
+          ? {
               code_verifier: request.codeVerifier,
             }
-            : undefined,
-        },
-        discovery,
-      ).then(async (tokenResponse) => {
-        setAuthToken(tokenResponse);
-        router.navigate("/(tabs)/explore");
-      });
-    });
+          : undefined,
+      },
+      discovery,
+    );
+    setAuthToken(tokenResponse);
+    router.navigate("/(tabs)/explore");
   }, [promptAsync, redirectUri, request?.codeVerifier, router]);
 
   return (
     <ThemedView style={styles.loginContainer}>
       <ThemedView style={styles.loginControls}>
-        <Button
-          title="Login"
-          onPress={onLogin}
-        />
+        <Button title="Login" onPress={onLogin} />
         <ThemedText type={"subtitle"} style={styles.loginSubTitle}>
           Powered by Palantir
         </ThemedText>

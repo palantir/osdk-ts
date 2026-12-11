@@ -32,9 +32,7 @@ function Login() {
   return (
     <Layout>
       <div className={css.loginButton}>
-        <button onClick={handleLogin}>
-          {isLoggingIn ? "Logging in…" : "Log in "}
-        </button>
+        <button onClick={handleLogin}>{isLoggingIn ? "Logging in…" : "Log in "}</button>
       </div>
       {error && <div>Unable to log in: {error}</div>}
     </Layout>

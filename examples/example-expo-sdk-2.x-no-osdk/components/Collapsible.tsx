@@ -11,9 +11,11 @@ interface CollapsibleProps {
   title: string;
   open?: boolean;
 }
-export function Collapsible(
-  { children, title, open: maybeOpen }: PropsWithChildren & CollapsibleProps,
-) {
+export function Collapsible({
+  children,
+  title,
+  open: maybeOpen,
+}: PropsWithChildren & CollapsibleProps) {
   const [isOpen, setIsOpen] = useState(maybeOpen ?? false);
   const theme = useColorScheme() ?? "light";
 
