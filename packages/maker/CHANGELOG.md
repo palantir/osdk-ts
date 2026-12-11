@@ -1,5 +1,11 @@
 # @osdk/maker
 
+## 0.102.0
+
+### Minor Changes
+
+- 7c76e72: Emit versioned static value type files alongside the unversioned latest export in writeStaticObjects
+
 ## 0.101.0
 
 ### Minor Changes
