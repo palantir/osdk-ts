@@ -436,6 +436,13 @@ describe("FetchMetadata", () => {
   });
 
   it("fetches agent metadata correctly", async () => {
+    const ontology = fauxFoundry.getOntology(fauxFoundry.defaultOntologyRid);
+    const definition = {
+      ...stubData.weatherAgentVersion,
+      agentRid: stubData.weatherAgentResponse.agentRid,
+    };
+    vi.spyOn(ontology, "getAgentDef").mockReturnValueOnce(definition);
+
     const agentMetadata = await client.fetchMetadata($Agents.weatherAgent);
 
     expectTypeOf(agentMetadata).toEqualTypeOf<AgentMetadata>();
@@ -486,6 +493,7 @@ describe("FetchMetadata", () => {
             "type": "double",
           },
         },
+        "rid": "ri.aip-agents.main.agent.weather",
         "type": "agent",
         "version": "1.2.3",
       }

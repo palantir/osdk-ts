@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
-import type { AgentDefinition, AgentSession } from "@osdk/api/unstable";
+import type {
+  AgentDefinition,
+  AgentMetadata,
+  AgentSession,
+} from "@osdk/api/unstable";
 import * as Sessions from "@osdk/foundry.agents/AgentSession";
+import { PalantirApiError } from "@osdk/shared.net.errors";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { addUserAgentHeader } from "../util/addUserAgentHeader.js";
@@ -29,32 +34,60 @@ export async function getAgentSession(
 ): Promise<AgentSession> {
   validateAgentSessionClient(client);
   const clientWithHeaders = addUserAgentHeader(client, agent);
-  const ontologyRid = await client.ontologyRid;
   const response = await Sessions.get(clientWithHeaders, sessionId, {
     preview: true,
   });
-  const identifier = response.agentApiNameIdentifier;
-  if (identifier == null) {
-    throw new Error(
-      "Cannot validate agent identity: session has no ontology/API-name identifier",
-    );
-  }
-  if (
-    identifier.ontology !== ontologyRid ||
-    identifier.agentApiName !== agent.apiName
-  ) {
-    throw new Error(
-      "Agent session does not belong to the specified agent and ontology",
-    );
-  }
-  const sessionAgentDefinition =
-    await client.ontologyProvider.getAgentDefinition(
+  let sessionAgentDefinition: AgentMetadata;
+  try {
+    sessionAgentDefinition = await client.ontologyProvider.getAgentDefinition(
       agent.apiName,
       response.agentVersion,
     );
+  } catch (error) {
+    if (
+      error instanceof PalantirApiError &&
+      error.errorName === "AgentDefinitionVersionNotFound" &&
+      response.agentVersion !== agent.version
+    ) {
+      // A different agent's session may reference a version this agent never published.
+      const pinnedDefinition = await client.ontologyProvider
+        .getAgentDefinition(agent.apiName, agent.version)
+        .catch(() => undefined);
+      if (
+        pinnedDefinition != null &&
+        (pinnedDefinition.rid != null ||
+          response.agentApiNameIdentifier != null)
+      ) {
+        await validateSessionAgent(pinnedDefinition.rid);
+      }
+    }
+    throw error;
+  }
+  await validateSessionAgent(sessionAgentDefinition.rid);
   return createAgentSessionHandle(
     clientWithHeaders,
     response.id,
     sessionAgentDefinition,
   );
+
+  async function validateSessionAgent(
+    definitionRid: string | undefined,
+  ): Promise<void> {
+    const identifier = response.agentApiNameIdentifier;
+    if (definitionRid == null && identifier == null) {
+      throw new Error(
+        "Cannot validate agent identity: session has no ontology/API-name identifier",
+      );
+    }
+    const matchesAgent =
+      definitionRid != null
+        ? definitionRid === response.agentRid
+        : identifier?.ontology === (await client.ontologyRid) &&
+          identifier?.agentApiName === agent.apiName;
+    if (!matchesAgent) {
+      throw new Error(
+        "Agent session does not belong to the specified agent and ontology",
+      );
+    }
+  }
 }

@@ -26,6 +26,7 @@ import { createMinimalClient } from "../createMinimalClient.js";
 import type { MinimalClient } from "../MinimalClientContext.js";
 import * as ObjectSets from "../objectSet/createTemporaryObjectSet.js";
 import { deepFreeze } from "./deepFreeze.js";
+import { fromDataValueAgents } from "./fromDataValueAgents.js";
 import { toDataValueAgents } from "./toDataValueAgents.js";
 
 const employeeType: AgentDataTypeDefinition = {
@@ -42,18 +43,19 @@ const employeeSetType: AgentDataTypeDefinition = {
 describe(toDataValueAgents, () => {
   let fauxFoundry: LegacyFauxFoundry;
   let client: Client;
+  let auth: () => Promise<string>;
   let clientCtx: MinimalClient;
   let ontologyRid: string;
 
   beforeAll(() => {
     fauxFoundry = new LegacyFauxFoundry();
     const testSetup = startNodeApiServer(fauxFoundry, createClient);
-    ({ client } = testSetup);
+    ({ client, auth } = testSetup);
     ontologyRid = testSetup.fauxFoundry.defaultOntologyRid;
     clientCtx = createMinimalClient(
       { ontologyRid },
       testSetup.fauxFoundry.baseUrl,
-      testSetup.auth,
+      auth,
       {},
     );
     return () => {
@@ -202,6 +204,35 @@ describe(toDataValueAgents, () => {
       ).toEqual(objectSet);
     },
   );
+
+  it("converts object references using the installed ontology RID", async () => {
+    const sourceRid = "ri.ontology.main.ontology.source";
+    const widgetClient = createMinimalClient(
+      { ontologyRid: sourceRid },
+      fauxFoundry.baseUrl,
+      auth,
+      {},
+      (url, init) =>
+        fetch(url.toString().replace(sourceRid, ontologyRid), init),
+    );
+
+    const reference = await toDataValueAgents(
+      50030,
+      widgetClient,
+      employeeType,
+    );
+    const employee = await fromDataValueAgents(
+      employeeReference(50030),
+      widgetClient,
+      employeeType,
+    );
+
+    expect(reference).toEqual(employeeReference(50030));
+    expect(employee).toMatchObject({
+      $apiName: Employee.apiName,
+      $primaryKey: 50030,
+    });
+  });
 
   it("passes through an object-set RID without client requests", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();

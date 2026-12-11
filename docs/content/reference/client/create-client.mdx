@@ -51,7 +51,7 @@ The options type is inline in the source, so these tables are written by hand.
 | `client(action)` | `{ applyAction, batchApplyAction }`. |
 | `client(query)` | `{ executeFunction }`. |
 | `client.fetchMetadata(definition)` | `Promise` of `ObjectMetadata`, `InterfaceMetadata`, `ActionMetadata`, or `QueryMetadata`, matching the definition. |
-| `client.fetchMetadata(agent)` (beta) | `Promise<AgentMetadata>` for the given agent version. |
+| `client.fetchMetadata(agent)` (beta) | `Promise<AgentMetadata>` for the given agent version. Its optional `rid` identifies the agent in the current environment. |
 
 ## Example
 

@@ -20,6 +20,7 @@ import type { AgentPrimitiveType } from "./AgentPrimitiveType.js";
 
 /** @beta */
 export interface AgentMetadata {
+  rid?: string;
   type: "agent";
   apiName: string;
   version: string;
