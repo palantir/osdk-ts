@@ -29,7 +29,7 @@ declare const process: {
 const custom: (alias: string) => Promise<Custom> =
   process.env.TARGET === "browser"
     ? async (alias) => {
-        const { customForBrowser } = await import("../customForBrowser.js");
+        const { customForBrowser } = await import("../browser/loaders.js");
         return await customForBrowser(alias);
       }
     : async (alias) => {

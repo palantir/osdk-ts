@@ -21,7 +21,7 @@ import {
   DEFAULT_RESOURCES_PATH,
   initAliases,
   resetAliasesCache,
-} from "./customForBrowser.js";
+} from "./loaders.js";
 
 interface FakeResponseInit {
   ok?: boolean;

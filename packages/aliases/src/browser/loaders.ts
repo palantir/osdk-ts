@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import { getAlias } from "./getAlias.js";
-import type { Custom } from "./types.js";
+import { getAlias } from "../getAlias.js";
+import type { Custom } from "../types.js";
 
-export type { Custom } from "./types.js";
+export type { Custom } from "../types.js";
 
 declare global {
   interface ImportMetaEnv {
