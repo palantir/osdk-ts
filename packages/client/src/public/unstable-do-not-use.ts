@@ -17,6 +17,7 @@
 export { augment } from "../object/fetchPage.js";
 export { hydrateOsdkObject } from "../object/hydrateOsdkObject.js";
 export { getWireObjectSet, isObjectSet } from "../objectSet/createObjectSet.js";
+export { withScenario } from "../scenarios/withScenario.js";
 
 export {
   createClientWithSubscriptionConnection,
