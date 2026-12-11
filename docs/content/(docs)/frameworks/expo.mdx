@@ -40,7 +40,11 @@ npm run dev
 | `web` | `expo start --web --port 8080` | Start and open the web build. |
 | `build` | `expo export -p web` | Export the web build to `dist/` for [hosting](../deploy/hosting.mdx). |
 | `test` | `vitest run --passWithNoTests` | Run tests. |
+| `lint` | `oxlint --report-unused-disable-directives --max-warnings 0` | Lint, including type-aware and React rules. Fails on any warning. |
+| `format` | `oxfmt` | Format the project. |
 | `reset-project` | `node ./scripts/reset-project.js` | Move `app/`, `components/`, `hooks/`, `constants/`, and `scripts/`, including the Login screen, to `app-example/`, and create a minimal `app/`. |
+
+Use `npm run lint` to lint. `npx expo lint` sets up ESLint instead, alongside the template's oxlint config.
 
 ## What the template generates
 
