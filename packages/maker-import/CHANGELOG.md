@@ -1,5 +1,11 @@
 # @osdk/maker-import
 
+## 0.65.0
+
+### Minor Changes
+
+- 4c509fe: Republish `@osdk/maker-experimental` and `@osdk/maker-import` with updated `~0.102.0` `@osdk/maker` dependency ranges.
+
 ## 0.64.0
 
 ### Minor Changes
