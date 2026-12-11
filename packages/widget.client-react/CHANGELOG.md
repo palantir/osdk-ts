@@ -1,5 +1,13 @@
 # @osdk/widget.client-react
 
+## 3.104.0
+
+### Patch Changes
+
+- Updated dependencies [31ec1e1]
+  - @osdk/client@2.104.0
+  - @osdk/widget.client@3.104.0
+
 ## 3.103.0
 
 ### Patch Changes
