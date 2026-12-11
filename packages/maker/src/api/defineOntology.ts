@@ -32,6 +32,7 @@ import type {
   SectionId,
 } from "@osdk/client.unstable";
 import { consola } from "consola";
+import { compareLoose } from "semver-ts";
 
 import { convertActionParameters } from "../conversion/toMarketplace/convertActionParameters.js";
 import { convertActionSections } from "../conversion/toMarketplace/convertActionSections.js";
@@ -60,6 +61,7 @@ import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
+import type { ValueTypeDefinitionVersion } from "./values/ValueTypeDefinitionVersion.js";
 
 // type -> apiName -> entity
 /** @internal */
@@ -187,38 +189,73 @@ export function writeStaticObjects(outputDir: string): void {
       const entityModuleNames: string[] = [];
 
       Object.entries(entities).forEach(
-        ([apiName, entity]: [string, OntologyEntityType]) => {
-          const entityFileNameBase =
-            camel(withoutNamespace(apiName)) +
-            ((ontologyTypeEnumKey as OntologyEntityTypeEnum) ===
-            OntologyEntityTypeEnum.VALUE_TYPE
-              ? "ValueType"
-              : "");
-          const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
+        ([apiName, rawEntity]: [
+          string,
+          OntologyEntityType | ValueTypeDefinitionVersion[],
+        ]) => {
+          const isValueType = Array.isArray(rawEntity);
+          const baseName =
+            camel(withoutNamespace(apiName)) + (isValueType ? "ValueType" : "");
           const entityTypeName = getEntityTypeName(ontologyTypeEnumKey);
-          const entityJSON = JSON.stringify(
-            sanitizeTypes(entity),
-            null,
-            2,
-          ).replace(
-            /("__type"\s*:\s*)"([^"]*)"/gu,
-            (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
-          );
-          const content = `
-import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';
-import type { ${entityTypeName} } from '@osdk/maker';
 
-/** @type {import('@osdk/maker').${entityTypeName}} */
-const ${entityFileNameBase}_base: ${entityTypeName} = ${
-            ontologyTypeEnumKey === "VALUE_TYPE"
-              ? entityJSON.slice(1, -2)
-              : entityJSON
-          } as unknown as ${entityTypeName};
-        
-export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);
-        `;
-          fs.writeFileSync(filePath, content, { flag: "w" });
-          entityModuleNames.push(entityFileNameBase);
+          const writeEntityFile = (
+            entityFileNameBase: string,
+            entity: OntologyEntityType,
+          ): void => {
+            const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
+            const entityJSON = JSON.stringify(
+              sanitizeTypes(entity),
+              null,
+              2,
+            ).replace(
+              /("__type"\s*:\s*)"([^"]*)"/gu,
+              (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
+            );
+            const content = [
+              "",
+              "import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';",
+              `import type { ${entityTypeName} } from '@osdk/maker';`,
+              "",
+              `/** @type {import('@osdk/maker').${entityTypeName}} */`,
+              `const ${entityFileNameBase}_base: ${entityTypeName} = ${entityJSON} as unknown as ${entityTypeName};`,
+              "        ",
+              `export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);`,
+              "        ",
+            ].join("\n");
+            fs.writeFileSync(filePath, content, { flag: "w" });
+            entityModuleNames.push(entityFileNameBase);
+          };
+
+          if (!isValueType) {
+            writeEntityFile(baseName, rawEntity);
+            return;
+          }
+
+          if (rawEntity.length === 0) {
+            return;
+          }
+
+          const sortedVersions = sortValueTypeVersions(rawEntity);
+          const usedNames = new Set<string>();
+          let latestVersionModuleName = "";
+
+          for (const versionedEntity of sortedVersions) {
+            const versionModuleName = uniqueVersionModuleName(
+              baseName,
+              versionedEntity.version,
+              usedNames,
+            );
+            writeEntityFile(versionModuleName, versionedEntity);
+            latestVersionModuleName = versionModuleName;
+          }
+
+          // Keep the unversioned export pointing at the highest semver version so existing imports stay compatible.
+          fs.writeFileSync(
+            path.join(typeDirPath, `${baseName}.ts`),
+            `export { ${latestVersionModuleName} as ${baseName} } from "./${latestVersionModuleName}.js";\n`,
+            { flag: "w" },
+          );
+          entityModuleNames.push(baseName);
         },
       );
 
@@ -236,6 +273,30 @@ export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFi
     const mainIndexFilePath = path.join(outputDir, "index.ts");
     fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
   }
+}
+
+function sortValueTypeVersions(
+  versions: ReadonlyArray<ValueTypeDefinitionVersion>,
+): ValueTypeDefinitionVersion[] {
+  // Loose parsing accepts leading zeros that version validation allows without throwing.
+  return [...versions].sort((a, b) => compareLoose(a.version, b.version));
+}
+
+function uniqueVersionModuleName(
+  baseName: string,
+  version: string,
+  usedNames: Set<string>,
+): string {
+  const sanitizedVersion = version.replace(/[^a-zA-Z0-9]/gu, "_");
+  const initialName = `${baseName}_${sanitizedVersion}`;
+  let moduleName = initialName;
+  let suffix = 2;
+  while (usedNames.has(moduleName)) {
+    moduleName = `${initialName}_${suffix}`;
+    suffix += 1;
+  }
+  usedNames.add(moduleName);
+  return moduleName;
 }
 
 export function buildDatasource(

@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import * as ts from "typescript";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineObject } from "../defineObject.js";
@@ -293,5 +298,287 @@ describe("Value Types", () => {
       "1.0.0",
       "2.0.0",
     ]);
+  });
+
+  describe("writeStaticObjects", () => {
+    let outputDir: string;
+
+    beforeEach(() => {
+      outputDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "maker-value-type-static-objects-"),
+      );
+    });
+
+    afterEach(() => {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+    });
+
+    function syntaxErrors(fileContent: string): string[] {
+      const { diagnostics = [] } = ts.transpileModule(fileContent, {
+        compilerOptions: { target: ts.ScriptTarget.ESNext },
+        reportDiagnostics: true,
+      });
+      return diagnostics.map((diagnostic) =>
+        ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+      );
+    }
+
+    function readEmittedValueType(moduleName: string): {
+      content: string;
+      definition: unknown;
+    } {
+      const content = fs.readFileSync(
+        path.join(outputDir, "codegen", "value-types", `${moduleName}.ts`),
+        "utf8",
+      );
+      expect(syntaxErrors(content)).toEqual([]);
+
+      const prefix = `const ${moduleName}_base: ValueTypeDefinitionVersion = `;
+      const suffix = " as unknown as ValueTypeDefinitionVersion;";
+      const start = content.indexOf(prefix);
+      const end = content.indexOf(suffix, start);
+      expect(start).toBeGreaterThan(-1);
+      expect(end).toBeGreaterThan(start);
+
+      const serialized = content
+        .slice(start + prefix.length, end)
+        .replace(
+          /OntologyEntityTypeEnum\.VALUE_TYPE/gu,
+          `"${OntologyEntityTypeEnum.VALUE_TYPE}"`,
+        );
+      return { content, definition: JSON.parse(serialized) };
+    }
+
+    function readLatestAlias(baseModuleName: string): {
+      aliasContent: string;
+      targetModuleName: string;
+      definition: unknown;
+    } {
+      const aliasContent = fs.readFileSync(
+        path.join(outputDir, "codegen", "value-types", `${baseModuleName}.ts`),
+        "utf8",
+      );
+      expect(syntaxErrors(aliasContent)).toEqual([]);
+
+      const match = aliasContent.match(
+        new RegExp(
+          `^export \\{ ([\\w]+) as ${baseModuleName} \\} from "\\./([\\w]+)\\.js";\\n$`,
+          "u",
+        ),
+      );
+      if (match == null) {
+        throw new Error(
+          `Expected alias export in ${baseModuleName}.ts, got: ${aliasContent}`,
+        );
+      }
+      expect(match[1]).toBe(match[2]);
+      const targetModuleName = match[1];
+      const { definition } = readEmittedValueType(targetModuleName);
+      return { aliasContent, targetModuleName, definition };
+    }
+
+    async function emitVersions(
+      apiName: string,
+      versions: string[],
+    ): Promise<{
+      indexContent: string;
+      targetModuleName: string;
+      definition: unknown;
+    }> {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          for (const version of versions) {
+            defineValueType({
+              apiName,
+              displayName: `Version ${version}`,
+              type: { type: "string" },
+              version,
+            });
+          }
+        },
+        outputDir,
+      );
+      const indexContent = fs.readFileSync(
+        path.join(outputDir, "index.ts"),
+        "utf8",
+      );
+      expect(syntaxErrors(indexContent)).toEqual([]);
+      const { targetModuleName, definition } = readLatestAlias(
+        `${apiName}ValueType`,
+      );
+      return { indexContent, targetModuleName, definition };
+    }
+
+    it("emits versioned and unversioned valid TypeScript for a single value type version", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          defineValueType({
+            apiName: "singleVersion",
+            displayName: "Single Version",
+            description: "Only version",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+        },
+        outputDir,
+      );
+
+      const { targetModuleName, definition } = readLatestAlias(
+        "singleVersionValueType",
+      );
+      expect(targetModuleName).toBe("singleVersionValueType_1_0_0");
+      expect(definition).toEqual({
+        apiName: "singleVersion",
+        packageNamespace: "com.palantir",
+        displayMetadata: {
+          displayName: "Single Version",
+          description: "Only version",
+        },
+        status: { type: "active", active: {} },
+        version: "1.0.0",
+        baseType: { type: "string", string: {} },
+        constraints: [],
+        exampleValues: [],
+        __type: OntologyEntityTypeEnum.VALUE_TYPE,
+      });
+
+      const indexContent = fs.readFileSync(
+        path.join(outputDir, "index.ts"),
+        "utf8",
+      );
+      expect(syntaxErrors(indexContent)).toEqual([]);
+      expect(indexContent).toContain(
+        `export { singleVersionValueType_1_0_0 } from "./codegen/value-types/singleVersionValueType_1_0_0.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { singleVersionValueType } from "./codegen/value-types/singleVersionValueType.js";`,
+      );
+    });
+
+    it("emits every version and aliases the latest when versions are defined in ascending order", async () => {
+      const { indexContent, targetModuleName, definition } = await emitVersions(
+        "ascendingVersion",
+        ["1.0.0", "1.0.1"],
+      );
+      expect(targetModuleName).toBe("ascendingVersionValueType_1_0_1");
+      expect(definition).toMatchObject({
+        apiName: "ascendingVersion",
+        version: "1.0.1",
+        displayMetadata: { displayName: "Version 1.0.1" },
+      });
+      expect(
+        readEmittedValueType("ascendingVersionValueType_1_0_0").definition,
+      ).toMatchObject({
+        apiName: "ascendingVersion",
+        version: "1.0.0",
+        displayMetadata: { displayName: "Version 1.0.0" },
+      });
+      expect(indexContent).toContain(
+        `export { ascendingVersionValueType_1_0_0 } from "./codegen/value-types/ascendingVersionValueType_1_0_0.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { ascendingVersionValueType_1_0_1 } from "./codegen/value-types/ascendingVersionValueType_1_0_1.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { ascendingVersionValueType } from "./codegen/value-types/ascendingVersionValueType.js";`,
+      );
+    });
+
+    it("aliases the highest version when versions are defined out of order", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "outOfOrderVersion",
+        ["1.0.1", "1.0.0"],
+      );
+      expect(targetModuleName).toBe("outOfOrderVersionValueType_1_0_1");
+      expect(definition).toMatchObject({
+        apiName: "outOfOrderVersion",
+        version: "1.0.1",
+        displayMetadata: { displayName: "Version 1.0.1" },
+      });
+      expect(
+        readEmittedValueType("outOfOrderVersionValueType_1_0_0").definition,
+      ).toMatchObject({
+        apiName: "outOfOrderVersion",
+        version: "1.0.0",
+      });
+    });
+
+    it("compares version numbers numerically instead of lexicographically", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "numericVersion",
+        ["1.2.0", "1.10.0", "1.9.0"],
+      );
+      expect(targetModuleName).toBe("numericVersionValueType_1_10_0");
+      expect(definition).toMatchObject({
+        apiName: "numericVersion",
+        version: "1.10.0",
+        displayMetadata: { displayName: "Version 1.10.0" },
+      });
+    });
+
+    it("ranks a release version above its prerelease versions", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "releaseVsPrerelease",
+        ["1.0.0", "1.0.0-rc.1", "1.0.0-alpha.2"],
+      );
+      expect(targetModuleName).toBe("releaseVsPrereleaseValueType_1_0_0");
+      expect(definition).toMatchObject({
+        apiName: "releaseVsPrerelease",
+        version: "1.0.0",
+        displayMetadata: { displayName: "Version 1.0.0" },
+      });
+      expect(
+        readEmittedValueType("releaseVsPrereleaseValueType_1_0_0_rc_1")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-rc.1" });
+    });
+
+    it("compares prerelease identifiers using semver precedence", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "prereleaseOrder",
+        ["2.0.0-alpha.2", "2.0.0-alpha.10", "2.0.0-alpha.1"],
+      );
+      expect(targetModuleName).toBe("prereleaseOrderValueType_2_0_0_alpha_10");
+      expect(definition).toMatchObject({
+        apiName: "prereleaseOrder",
+        version: "2.0.0-alpha.10",
+        displayMetadata: { displayName: "Version 2.0.0-alpha.10" },
+      });
+    });
+
+    it("handles leading zeros in versions accepted by defineValueType", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "leadingZeroVersion",
+        ["01.02.00", "01.02.03"],
+      );
+      expect(targetModuleName).toBe("leadingZeroVersionValueType_01_02_03");
+      expect(definition).toMatchObject({
+        apiName: "leadingZeroVersion",
+        version: "01.02.03",
+        displayMetadata: { displayName: "Version 01.02.03" },
+      });
+    });
+
+    it("disambiguates versions whose sanitized file names collide", async () => {
+      const { indexContent } = await emitVersions("collidingVersion", [
+        "1.0.0-a.b",
+        "1.0.0-a-b",
+      ]);
+      expect(
+        readEmittedValueType("collidingVersionValueType_1_0_0_a_b").definition,
+      ).toMatchObject({ version: "1.0.0-a.b" });
+      expect(
+        readEmittedValueType("collidingVersionValueType_1_0_0_a_b_2")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-a-b" });
+      expect(indexContent).toContain(
+        `export { collidingVersionValueType_1_0_0_a_b } from "./codegen/value-types/collidingVersionValueType_1_0_0_a_b.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { collidingVersionValueType_1_0_0_a_b_2 } from "./codegen/value-types/collidingVersionValueType_1_0_0_a_b_2.js";`,
+      );
+    });
   });
 });
