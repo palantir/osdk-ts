@@ -93,6 +93,8 @@ export namespace ObserveLinks {
      * @default false
      */
     resolveToObjectType?: boolean;
+
+    bulkLoad?: boolean;
   }
 
   export interface CallbackArgs<
