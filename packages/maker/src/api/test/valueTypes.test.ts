@@ -580,5 +580,42 @@ describe("Value Types", () => {
         `export { collidingVersionValueType_1_0_0_a_b_2 } from "./codegen/value-types/collidingVersionValueType_1_0_0_a_b_2.js";`,
       );
     });
+
+    it("disambiguates versions whose sanitized file names differ only by case", async () => {
+      const { indexContent } = await emitVersions("caseCollidingVersion", [
+        "1.0.0-RC.1",
+        "1.0.0-rc.1",
+      ]);
+      expect(
+        readEmittedValueType("caseCollidingVersionValueType_1_0_0_RC_1")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-RC.1" });
+      expect(
+        readEmittedValueType("caseCollidingVersionValueType_1_0_0_rc_1_2")
+          .definition,
+      ).toMatchObject({ version: "1.0.0-rc.1" });
+      expect(indexContent).toContain(
+        `export { caseCollidingVersionValueType_1_0_0_RC_1 } from "./codegen/value-types/caseCollidingVersionValueType_1_0_0_RC_1.js";`,
+      );
+      expect(indexContent).toContain(
+        `export { caseCollidingVersionValueType_1_0_0_rc_1_2 } from "./codegen/value-types/caseCollidingVersionValueType_1_0_0_rc_1_2.js";`,
+      );
+    });
+
+    it("breaks semver ties deterministically when build metadata differs", async () => {
+      const { targetModuleName, definition } = await emitVersions(
+        "buildMetadataTie",
+        ["1.0.0+b", "1.0.0+a"],
+      );
+      expect(targetModuleName).toBe("buildMetadataTieValueType_1_0_0_b");
+      expect(definition).toMatchObject({
+        apiName: "buildMetadataTie",
+        version: "1.0.0+b",
+        displayMetadata: { displayName: "Version 1.0.0+b" },
+      });
+      expect(
+        readEmittedValueType("buildMetadataTieValueType_1_0_0_a").definition,
+      ).toMatchObject({ version: "1.0.0+a" });
+    });
   });
 });
