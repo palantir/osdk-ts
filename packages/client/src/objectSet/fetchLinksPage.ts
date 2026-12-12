@@ -91,6 +91,6 @@ export const remapLinksPage = <
 export const remapObjectLocator = <Q extends ObjectOrInterfaceDefinition>(
   wireObjectLocator: OntologyObjectV2,
 ): ObjectIdentifiers<Q> => ({
-  $apiName: wireObjectLocator.__apiName,
-  $primaryKey: wireObjectLocator.__primaryKey,
+  $apiName: wireObjectLocator.$apiName ?? wireObjectLocator.__apiName,
+  $primaryKey: wireObjectLocator.$primaryKey ?? wireObjectLocator.__primaryKey,
 });
