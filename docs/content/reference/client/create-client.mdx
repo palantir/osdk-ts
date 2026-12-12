@@ -14,6 +14,7 @@ function createClient(
     logger?: Logger;
     UNSTABLE_DO_NOT_USE_BRANCH?: string | null;
     headers?: Record<string, string>;
+    retry?: { maxRetries?: number; initialDelayMs?: number };
   },
   fetchFn?: typeof fetch,
 ): Client;
@@ -39,6 +40,7 @@ The options type is inline in the source, so these tables are written by hand.
 | --- | --- | --- | --- |
 | `logger` | `Logger` | A minimal built-in logger | Receives the client's log output. |
 | `headers` | `Record<string, string>` | | Extra headers sent with every request. |
+| `retry` | `{ maxRetries?: number; initialDelayMs?: number }` | `{ maxRetries: 3, initialDelayMs: 1000 }` | How the client retries a request that fails with `429` or `503`. `maxRetries` is the number of retries, and `0` turns them off. `initialDelayMs` is the delay before the first retry; each later retry waits twice as long, with random jitter. See [Retries](/sdk/errors#retries). |
 | `UNSTABLE_DO_NOT_USE_BRANCH` | `string \| null` | Read from the page | Beta. The Foundry branch for every request. When omitted in a browser, the client reads the `foundryBranchRid` query parameter, then the branch meta tag injected by OSDK build tooling. `null` uses the default branch. |
 
 ## Returns

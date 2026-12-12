@@ -16,6 +16,7 @@
 
 import type { SharedClientContext } from "@osdk/shared.client2";
 import { PalantirApiError } from "@osdk/shared.net.errors";
+import type { RetryOptions } from "@osdk/shared.net.fetch";
 import {
   createFetchHeaderMutator,
   createFetchOrThrow,
@@ -34,6 +35,7 @@ export function createSharedClientContext(
   userAgent: string,
   fetchFn: typeof globalThis.fetch = fetch,
   customHeaders?: Record<string, string>,
+  retryOptions?: RetryOptions,
 ): SharedClientContext & OldSharedClientContext {
   if (baseUrl.length === 0) {
     throw new Error("baseUrl cannot be empty");
@@ -48,6 +50,7 @@ export function createSharedClientContext(
   const retryingFetchWithAuthOrThrow = createFetchHeaderMutator(
     createRetryingFetch(
       createFetchOrThrow(createConcurrencyTrackingFetch(fetchFn)),
+      retryOptions,
     ),
     async (headers) => {
       if (customHeaders != null) {

@@ -16,4 +16,5 @@
 
 export { createFetchHeaderMutator } from "./createFetchHeaderMutator.js";
 export { createFetchOrThrow } from "./createFetchOrThrow.js";
+export type { RetryOptions } from "./createRetryingFetch.js";
 export { createRetryingFetch } from "./createRetryingFetch.js";
