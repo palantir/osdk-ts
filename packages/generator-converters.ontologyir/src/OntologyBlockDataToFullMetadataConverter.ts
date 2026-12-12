@@ -138,15 +138,25 @@ export class OntologyBlockDataToFullMetadataConverter {
       propRidToApiName,
       objectTypeLookup,
     );
+    const shadowedLinkRids = getShadowedImportedLinkRids(
+      importedTypes?.objectTypes ?? {},
+      linkMappings,
+    );
     for (const [objectApiName, objectType] of Object.entries(objectTypes)) {
-      const linkTypes = linkMappings[objectType.objectType.rid];
-      if (linkTypes != null) {
+      const localLinks = linkMappings[objectType.objectType.rid] ?? [];
+      const importedLinks = objectType.linkTypes.filter(link =>
+        !shadowedLinkRids.has(link.linkTypeRid)
+      );
+      if (
+        localLinks.length > 0
+        || importedLinks.length !== objectType.linkTypes.length
+      ) {
         objectTypes[objectApiName] = {
           ...objectType,
           linkTypes: [
-            ...objectType.linkTypes,
-            ...linkTypes.filter(link =>
-              !objectType.linkTypes.some(existing =>
+            ...importedLinks,
+            ...localLinks.filter(link =>
+              !importedLinks.some(existing =>
                 existing.linkTypeRid === link.linkTypeRid
                 && existing.apiName === link.apiName
               )
@@ -1286,6 +1296,29 @@ export class OntologyBlockDataToFullMetadataConverter {
         throw new Error(`Unknown link type status: ${status}`);
     }
   }
+}
+
+function getShadowedImportedLinkRids(
+  importedObjects: Record<ApiName, Ontologies.ObjectTypeFullMetadata>,
+  localLinksByObjectRid: Record<string, Ontologies.LinkTypeSideV2[]>,
+): Set<Ontologies.LinkTypeRid> {
+  const shadowed = new Set<Ontologies.LinkTypeRid>();
+  for (const { objectType, linkTypes } of Object.values(importedObjects)) {
+    const localLinks = localLinksByObjectRid[objectType.rid];
+    if (!localLinks) continue;
+
+    const localRidsByApiName = new Map(
+      localLinks.map(link => [link.apiName, link.linkTypeRid]),
+    );
+    for (const { apiName, linkTypeRid } of linkTypes) {
+      const localRid = localRidsByApiName.get(apiName);
+      if (localRid !== undefined && localRid !== linkTypeRid) {
+        // Drop both imported sides even if only one side's name overlaps.
+        shadowed.add(linkTypeRid);
+      }
+    }
+  }
+  return shadowed;
 }
 
 function getValueTypeApiName(
