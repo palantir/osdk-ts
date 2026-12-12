@@ -180,6 +180,15 @@ const instructionSchema = z.discriminatedUnion(
       .passthrough(),
     z
       .object({
+        type: z.literal("addRequiredLinkTypeConstraint"),
+        linkTypeConstraint: z.string({
+          message:
+            "Expected the api name of the link type constraint to require.",
+        }),
+      })
+      .passthrough(),
+    z
+      .object({
         type: z.literal("replace"),
         replacement: replacementSchema,
       })

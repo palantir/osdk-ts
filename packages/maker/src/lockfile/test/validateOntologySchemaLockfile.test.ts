@@ -1428,9 +1428,18 @@ describe("validateOntologySchemaLockfile", () => {
       linkTypeConstraintApiName: MANAGER,
     };
 
+    const requireManager: LockedTransition = {
+      id: "requireManager",
+      gracePeriod: THIRTY_DAYS,
+      instructions: [
+        { type: "addRequiredLinkTypeConstraint", linkTypeConstraint: MANAGER },
+      ],
+    };
+
     /** A single-interface lockfile whose interface declares the given link type constraints. */
     function personLinked(
       linkTypeConstraints: Record<string, LockedLinkTypeConstraint>,
+      transitions: LockedTransition[] = [],
     ): OntologySchemaLockfile {
       return lockfile({
         Person: {
@@ -1440,10 +1449,82 @@ describe("validateOntologySchemaLockfile", () => {
               linkTypeConstraints,
             }),
           },
-          transitions: [],
+          transitions,
         },
       });
     }
+
+    const managerInFlight = personLinked({ [MANAGER]: OPTIONAL }, [
+      requireManager,
+    ]);
+
+    it("reads the link becoming required as a finalization", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [
+          {
+            interfaceApiName: "Person",
+            transitionId: "requireManager",
+            kind: "finalized",
+          },
+        ],
+        warnings: [],
+      });
+    });
+
+    it("reads the link staying optional as a deletion", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [
+          {
+            interfaceApiName: "Person",
+            transitionId: "requireManager",
+            kind: "deleted",
+          },
+        ],
+        warnings: [],
+      });
+    });
+
+    it("rejects a disappearance that removes the target link", () => {
+      const result = validate(managerInFlight, personLinked({}));
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "ambiguousDisappearance",
+          interfaceApiName: "Person",
+          transitionId: "requireManager",
+          targets: [
+            {
+              kind: "linkTypeConstraint",
+              apiName: MANAGER,
+              previous: OPTIONAL,
+              next: undefined,
+            },
+          ],
+          instructions: requireManager.instructions,
+        },
+      ]);
+    });
+
+    it("rejects requiring the target link while its transition is still in flight", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: REQUIRED }, [requireManager]),
+      );
+      expect(result.checkpoints).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "linkTypeConstraintBecameRequired", ...where },
+      ]);
+    });
 
     it("rejects making an existing link required without a migration", () => {
       const result = validate(
