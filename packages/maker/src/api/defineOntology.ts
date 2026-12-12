@@ -32,7 +32,7 @@ import type {
   SectionId,
 } from "@osdk/client.unstable";
 import { consola } from "consola";
-import { compareLoose } from "semver-ts";
+import { compareBuild } from "semver-ts";
 
 import { convertActionParameters } from "../conversion/toMarketplace/convertActionParameters.js";
 import { convertActionSections } from "../conversion/toMarketplace/convertActionSections.js";
@@ -279,7 +279,11 @@ function sortValueTypeVersions(
   versions: ReadonlyArray<ValueTypeDefinitionVersion>,
 ): ValueTypeDefinitionVersion[] {
   // Loose parsing accepts leading zeros that version validation allows without throwing.
-  return [...versions].sort((a, b) => compareLoose(a.version, b.version));
+  return [...versions].sort(
+    (a, b) =>
+      compareBuild(a.version, b.version, true) ||
+      (a.version < b.version ? -1 : a.version > b.version ? 1 : 0),
+  );
 }
 
 function uniqueVersionModuleName(
@@ -291,11 +295,12 @@ function uniqueVersionModuleName(
   const initialName = `${baseName}_${sanitizedVersion}`;
   let moduleName = initialName;
   let suffix = 2;
-  while (usedNames.has(moduleName)) {
+  // Track names case insensitively so versions that differ only in casing do not overwrite each other on macOS or Windows.
+  while (usedNames.has(moduleName.toLowerCase())) {
     moduleName = `${initialName}_${suffix}`;
     suffix += 1;
   }
-  usedNames.add(moduleName);
+  usedNames.add(moduleName.toLowerCase());
   return moduleName;
 }
 
