@@ -793,6 +793,46 @@ describe("addRequiredActionTypeConstraint schema migrations", () => {
   });
 });
 
+describe("addRequiredLinkTypeConstraint schema migrations", () => {
+  it.each(["manager", "com.palantir.manager"])(
+    "targets a link type constraint authored as %s by its published rid",
+    async (linkTypeConstraint) => {
+      const block = await convertInterfaces(() => {
+        const foo = defineInterface({
+          apiName: "Foo",
+          schemaMigrations: migrations({
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint,
+          }),
+        });
+        defineInterfaceLinkConstraint({
+          apiName: "manager",
+          from: foo,
+          toOne: foo,
+          required: false,
+        });
+      });
+
+      const [link] = block.interfaceType.links;
+      expect(link.required).toBe(false);
+      expect(onlyMigration(block)).toEqual({
+        type: "addRequiredLinkTypeConstraint",
+        addRequiredLinkTypeConstraint: { linkTypeConstraintRid: link.rid },
+      });
+      expect(migrationReferences(block)).toEqual({
+        interfaceActionTypeConstraintRidsToApiNames: {},
+        interfaceLinkTypeRidsToApiNames: {
+          [link.rid]: "com.palantir.manager",
+        },
+        interfaceParameterConstraintRidsToApiNames: {},
+        interfacePropertyTypeRidsToApiNames: {},
+        interfaceStructFieldRidsToApiNames: {},
+        interfaceTypeRidsToApiNames: {},
+      });
+    },
+  );
+});
+
 describe("replace schema migrations", () => {
   it("maps a locally defined replacement's members by their published rids", async () => {
     const ontology = await convertOntology(() => defineReplacementPair());
@@ -1061,6 +1101,36 @@ describe("addRequiredActionTypeConstraint output shapes", () => {
       addRequiredActionTypeConstraint: {
         actionTypeConstraint: blockId(constraintId),
       },
+    });
+  });
+});
+
+describe("addRequiredLinkTypeConstraint output shapes", () => {
+  it("references the targeted link type constraint's output shape", async () => {
+    const shapes = await convertShapes(() => {
+      const foo = defineInterface({
+        apiName: "Foo",
+        schemaMigrations: migrations({
+          type: "addRequiredLinkTypeConstraint",
+          linkTypeConstraint: "manager",
+        }),
+      });
+      defineInterfaceLinkConstraint({
+        apiName: "manager",
+        from: foo,
+        toOne: foo,
+        required: false,
+      });
+    });
+    const linkId = ReadableIdGenerator.getForInterfaceLinkType(
+      "com.palantir.Foo",
+      "com.palantir.manager",
+    );
+
+    expect(shapes.outputShapes.get(linkId)?.type).toBe("interfaceLinkType");
+    expect(migrationShape(shapes.outputShapes, "com.palantir.Foo")).toEqual({
+      type: "addRequiredLinkTypeConstraint",
+      addRequiredLinkTypeConstraint: { linkTypeConstraint: blockId(linkId) },
     });
   });
 });

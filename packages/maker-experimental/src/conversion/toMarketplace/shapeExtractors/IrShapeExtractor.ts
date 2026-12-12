@@ -502,9 +502,16 @@ function toMarketplaceSchemaMigrationInstruction(
         },
       };
     case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        "addRequiredLinkTypeConstraint schema migrations are not yet supported",
-      );
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        addRequiredLinkTypeConstraint: {
+          linkTypeConstraint: requireKnownIdentifier(
+            knownMarketplaceIdentifiers.interfaceLinkTypes,
+            instruction.addRequiredLinkTypeConstraint.linkTypeConstraintRid,
+            "interface link type",
+          ),
+        },
+      };
     case "replace":
       return {
         type: "replace",
