@@ -228,4 +228,23 @@ describe("maker CLI", () => {
       expect(await fs.readFile(lockfile, "utf-8")).toBe(baseline);
     });
   });
+
+  describe("a link type constraint made required without a migration", () => {
+    it("does not write an ontology when the link is required without a migration", async () => {
+      await writeBaselineLockfile(
+        "Person",
+        { firstName: { type: "string", required: true } },
+        { linkTypeConstraints: { manager: { required: false } } },
+      );
+      const baseline = await fs.readFile(lockfile, "utf-8");
+
+      await expect(
+        runMaker("personManagerRequired", "--write-locks", "--yes"),
+      ).rejects.toThrowError(
+        /link type constraint "manager" became required without a schema migration[\s\S]*type: "addRequiredLinkTypeConstraint", linkTypeConstraint: "manager"/u,
+      );
+      expect(await exists(output)).toBe(false);
+      expect(await fs.readFile(lockfile, "utf-8")).toBe(baseline);
+    });
+  });
 });

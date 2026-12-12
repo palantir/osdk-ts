@@ -413,6 +413,32 @@ describe("describeBreakingChange", () => {
     });
   });
 
+  describe("link type constraints", () => {
+    const SUGGESTED =
+      '{ id: "require-manager", title: "Require manager", ' +
+      'gracePeriod: { type: "afterInstall", days: 30 }, ' +
+      'instructions: [{ type: "addRequiredLinkTypeConstraint", linkTypeConstraint: "manager" }] }';
+
+    it.each<LockfileBreakingChange>([
+      {
+        code: "linkTypeConstraintBecameRequired",
+        interfaceApiName: "Person",
+        linkTypeConstraintApiName: "com.example.manager",
+      },
+      {
+        code: "requiredLinkTypeConstraintAdded",
+        interfaceApiName: "Person",
+        linkTypeConstraintApiName: "com.example.manager",
+      },
+    ])("suggests the transition to declare for $code", (breakingChange) => {
+      const message = describeBreakingChange(breakingChange);
+      expect(message).toContain('link type constraint "manager"');
+      expect(message).toContain(SUGGESTED);
+      expect(message).toContain("`required: false`");
+      expect(message).not.toContain("com.example.manager");
+    });
+  });
+
   describe("replacement", () => {
     it("names the replacement of a changed replace instruction", () => {
       expect(
@@ -585,6 +611,18 @@ describe("describeWarning", () => {
     actionTypeConstraintApiName: "com.example.sendEmail",
   });
 
+  const linkTypeConstraintRequirementRelaxed = describeWarning({
+    code: "linkTypeConstraintRequirementRelaxed",
+    interfaceApiName: "Person",
+    linkTypeConstraintApiName: "com.example.manager",
+  });
+
+  const linkTypeConstraintRemoved = describeWarning({
+    code: "linkTypeConstraintRemoved",
+    interfaceApiName: "Person",
+    linkTypeConstraintApiName: "com.example.manager",
+  });
+
   const parameterRequirementRelaxed = describeWarning({
     code: "parameterRequirementRelaxed",
     interfaceApiName: "Person",
@@ -615,6 +653,19 @@ describe("describeWarning", () => {
     expect(actionTypeConstraintRemoved).toContain(
       'action type constraint "sendEmail" was removed',
     );
+  });
+
+  it("names the authored link type constraint that is no longer required", () => {
+    expect(linkTypeConstraintRequirementRelaxed).toContain(
+      'link type constraint "manager" is no longer required',
+    );
+    expect(linkTypeConstraintRemoved).toContain(
+      'link type constraint "manager" was removed',
+    );
+    expect(linkTypeConstraintRequirementRelaxed).not.toContain(
+      "com.example.manager",
+    );
+    expect(linkTypeConstraintRemoved).not.toContain("com.example.manager");
   });
 
   it("names the key the author wrote for a relaxed requirement", () => {
@@ -689,6 +740,16 @@ describe("describeWarning", () => {
     {
       name: "a removed constraint",
       message: actionTypeConstraintRemoved,
+      affected: "will stop finding it",
+    },
+    {
+      name: "a link type constraint no longer required",
+      message: linkTypeConstraintRequirementRelaxed,
+      affected: "will start finding it missing",
+    },
+    {
+      name: "a removed link type constraint",
+      message: linkTypeConstraintRemoved,
       affected: "will stop finding it",
     },
     {

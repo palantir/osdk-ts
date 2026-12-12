@@ -57,6 +57,7 @@ import type {
   LockedInterfaceSchema,
   LockedInterfaceType,
   LockedInterfaceTypeReplacement,
+  LockedLinkTypeConstraint,
   LockedParameterConstraint,
   LockedProperty,
   LockedPropertyReplacement,
@@ -141,6 +142,7 @@ function lockInterfaceSchema(
     .sort(([a], [b]) => compare(a, b));
   const extendsInterfaces = lockExtensions(interfaceType);
   const actionTypeConstraints = lockActionTypeConstraints(interfaceType);
+  const linkTypeConstraints = lockLinkTypeConstraints(interfaceType);
 
   return {
     properties: Object.fromEntries(locked),
@@ -148,6 +150,7 @@ function lockInterfaceSchema(
     // have no key at all) still compare equal.
     ...(extendsInterfaces !== undefined && { extendsInterfaces }),
     ...(actionTypeConstraints !== undefined && { actionTypeConstraints }),
+    ...(linkTypeConstraints !== undefined && { linkTypeConstraints }),
   };
 }
 
@@ -201,6 +204,22 @@ function lockParameterConstraints(
               }),
             },
           ] as const,
+      )
+      .sort(([a], [b]) => compare(a, b)),
+  );
+}
+
+function lockLinkTypeConstraints(
+  interfaceType: InterfaceType,
+): Record<string, LockedLinkTypeConstraint> | undefined {
+  if (interfaceType.links.length === 0) {
+    return undefined;
+  }
+
+  return Object.fromEntries(
+    interfaceType.links
+      .map(
+        ({ metadata, required }) => [metadata.apiName, { required }] as const,
       )
       .sort(([a], [b]) => compare(a, b)),
   );
