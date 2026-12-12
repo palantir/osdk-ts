@@ -65,6 +65,7 @@ const ObjectSelectInner: React.NamedExoticComponent<
   portalRef,
   portalContainer,
   disabled,
+  search,
 }): React.ReactElement {
   // Tracks the user's search text. Cleared on selection so the selected
   // label (managed by base-ui) doesn't trigger a server-side search.
@@ -79,18 +80,10 @@ const ObjectSelectInner: React.NamedExoticComponent<
     [onChange],
   );
 
-  // Search by the object's title via the special `$title` filter so the where
-  // clause matches the same text displayed to the user via obj.$title, without
-  // resolving the underlying title property from metadata at runtime.
-  const where: WhereClause<ObjectTypeDefinition> | undefined = useMemo(() => {
-    const trimmed = debouncedQuery.trim();
-    if (trimmed === "") {
-      return undefined;
-    }
-    return {
-      $title: { $containsAllTermsInOrder: trimmed },
-    };
-  }, [debouncedQuery]);
+  const where = useMemo(
+    () => getSearchWhereClause(debouncedQuery, search),
+    [debouncedQuery, search],
+  );
 
   const objectSetResult = useObjectSet(source.objectSet, {
     where,
@@ -142,6 +135,33 @@ const ObjectSelectInner: React.NamedExoticComponent<
     />
   );
 });
+
+/**
+ * Builds the server-side filter for the search text, or `undefined` when the
+ * text is blank. Uses the caller's `search.where` when provided.
+ */
+function getSearchWhereClause(
+  query: string,
+  search: ObjectSelectFieldProps["search"],
+): WhereClause<ObjectTypeDefinition> | undefined {
+  const searchText = query.trim();
+  if (searchText === "") {
+    return undefined;
+  }
+  // Call through `search` so a `where` method keeps its `this`.
+  return search != null
+    ? search.where(searchText)
+    : getTitleWhereClause(searchText);
+}
+
+// Search by the object's title via the special `$title` filter so the where
+// clause matches the same text displayed to the user via obj.$title, without
+// resolving the underlying title property from metadata at runtime.
+function getTitleWhereClause(
+  searchText: string,
+): WhereClause<ObjectTypeDefinition> {
+  return { $title: { $containsAllTermsInOrder: searchText } };
+}
 
 function resolveObjectSelectSource(
   props: ObjectSelectFieldProps<ObjectTypeDefinition>,
