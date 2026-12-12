@@ -16,7 +16,11 @@
 
 import type { TimeSeriesPoint } from "@osdk/api";
 import { $ontologyRid, Employee } from "@osdk/client.test.ontology";
-import { LegacyFauxFoundry, startNodeApiServer } from "@osdk/shared.test";
+import {
+  LegacyFauxFoundry,
+  startNodeApiServer,
+  stubData,
+} from "@osdk/shared.test";
 import { formatISO, sub } from "date-fns";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -66,6 +70,18 @@ describe("Timeseries", () => {
     return () => {
       testSetup.apiServer.close();
     };
+  });
+
+  it("preserves the reference when fetching and cloning an object", async () => {
+    const employee = await client(Employee).fetchOne(50030);
+    const reference = stubData.employee1.employeeLocation;
+
+    await expect(
+      employee.employeeLocation?.getGeotimeSeriesReference(),
+    ).resolves.toEqual(reference);
+    await expect(
+      employee.$clone().employeeLocation?.getGeotimeSeriesReference(),
+    ).resolves.toEqual(reference);
   });
 
   it("get latest value works", async () => {

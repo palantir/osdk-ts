@@ -17,7 +17,10 @@
 import type { Attachment, AttachmentUpload } from "../object/Attachment.js";
 import type { GeotimeSeriesReference } from "../object/GeotimeSeriesReference.js";
 import type { Media, MediaReference, MediaUpload } from "../object/Media.js";
-import type { TimeSeriesReference } from "../timeseries/timeseries.js";
+import type {
+  GeotimeSeriesProperty,
+  TimeSeriesReference,
+} from "../timeseries/timeseries.js";
 
 /**
  * Map from the DataValue type to the typescript type that we return
@@ -85,7 +88,9 @@ export interface DataValueClientToWire {
    */
   scenarioReference: { getScenarioReference(): string };
   timeSeriesReference: TimeSeriesReference;
-  geotimeSeriesReference: GeotimeSeriesReference;
+  geotimeSeriesReference:
+    | GeotimeSeriesReference
+    | GeotimeSeriesProperty<GeoJSON.Point>;
   twoDimensionalAggregation: {
     key: AllowedBucketKeyTypes;
     value: AllowedBucketTypes;
