@@ -119,14 +119,19 @@ The terminal prints a setup URL. Open it to load your local widgets in Foundry, 
 <Files>
   <File name=".gitignore" />
   <File name=".npmrc" />
+  <File name=".oxfmtrc.json" />
+  <File name=".oxlintrc.json" />
   <File name="README.md" />
-  <File name="eslint.config.mjs" />
   <File name="foundry.config.json" />
   <File name="index.html" />
   <File name="package.json" />
   <File name="tsconfig.json" />
   <File name="tsconfig.node.json" />
   <File name="vite.config.ts" />
+  <Folder name=".vscode">
+    <File name="extensions.json" />
+    <File name="settings.json" />
+  </Folder>
   <Folder name="src" defaultOpen>
     <File name="client.ts" />
     <File name="main.config.ts" />
@@ -159,7 +164,8 @@ The `package.json` scripts:
 | --- | --- | --- |
 | `dev` | `vite` | Starts the dev server and developer mode. |
 | `build` | `tsc && vite build` | Typechecks, builds to `dist/`, and writes `dist/.palantir/widgets.config.json`. |
-| `lint` | `eslint . --report-unused-disable-directives --max-warnings 0` | Lints the project. |
+| `format` | `oxfmt` | Formats the project. |
+| `lint` | `oxlint --report-unused-disable-directives --max-warnings 0` | Lints the project, including type-aware and React rules, and fails on any warning. |
 | `test` | `vitest run --passWithNoTests` | Runs tests. |
 | `preview` | `vite preview` | Serves the production build locally. |
 

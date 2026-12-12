@@ -14,10 +14,7 @@ function Home() {
 
   const project = projects?.find((p) => p.id === projectId);
 
-  const handleSelectProject = useCallback(
-    (p: MockProject) => setProjectId(p.id),
-    [],
-  );
+  const handleSelectProject = useCallback((p: MockProject) => setProjectId(p.id), []);
 
   useEffect(() => {
     if (project == null && projects != null && projects.length > 0) {
@@ -25,24 +22,19 @@ function Home() {
     }
   }, [project, projects]);
 
-  const handleOnProjectCreated = useCallback(
-    (projectId: string | undefined) => {
-      setProjectId(projectId);
-    },
-    [],
-  );
+  const handleOnProjectCreated = useCallback((projectId: string | undefined) => {
+    setProjectId(projectId);
+  }, []);
 
   return (
     <Layout>
       <div className={css.tutorialBannerWrapper}>
         <div className={css.tutorialBanner}>
-          <p className={css.tutorialBannerTitle}>
-            💡 Welcome to the To Do AIP App tutorial!
-          </p>
+          <p className={css.tutorialBannerTitle}>💡 Welcome to the To Do AIP App tutorial!</p>
           <p>
             The application is implemented with mock in memory data.
-            <br />Can you solve how to change it to use the Ontology SDK
-            instead?
+            <br />
+            Can you solve how to change it to use the Ontology SDK instead?
           </p>
         </div>
       </div>

@@ -4,8 +4,7 @@
 @import "@blueprintjs/icons/lib/css/blueprint-icons.css";
 
 :root {
-  font-family:
-    "Source Sans Pro", system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "Source Sans Pro", system-ui, Avenir, Helvetica, Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

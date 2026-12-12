@@ -3,9 +3,9 @@ title: TypeScript library
 description: Scaffold a standalone TypeScript package with the create-app typescript-library template, and add OSDK code that apps can share.
 ---
 
-{/* cspell:ignore Ultracite ultracite oxlint oxfmt */}
+{/* cspell:ignore oxlint oxfmt oxlintrc oxfmtrc */}
 
-The `typescript-library` template of `@osdk/create-app` creates a TypeScript package that builds ESM and type declarations with `tsc`, tests with Vitest, and lints with Ultracite. Use it to start a package of shared code, such as Ontology helpers that several of your OSDK apps import.
+The `typescript-library` template of `@osdk/create-app` creates a TypeScript package that builds ESM and type declarations with `tsc`, tests with Vitest, lints with oxlint (type-aware), and formats with oxfmt. Use it to start a package of shared code, such as Ontology helpers that several of your OSDK apps import.
 
 <Callout type="info">
   This template is beta and hidden from the CLI's framework list. Select it with `--template typescript-library`. It contains no OSDK code or dependencies; you add those yourself.
@@ -40,9 +40,9 @@ npm run build
 ## Project structure
 
 <Files>
+  <File name=".oxfmtrc.json" />
+  <File name=".oxlintrc.json" />
   <File name="AGENTS.md" />
-  <File name="oxfmt.config.ts" />
-  <File name="oxlint.config.ts" />
   <File name="package.json" />
   <File name="tsconfig.json" />
   <Folder name=".claude">
@@ -51,6 +51,7 @@ npm run build
   </Folder>
   <Folder name=".vscode">
     <File name="extensions.json" />
+    <File name="settings.json" />
   </Folder>
   <Folder name="src" defaultOpen>
     <File name="index.ts" />
@@ -66,9 +67,10 @@ npm run build
 | `src/__tests__/` | Vitest tests. `tsconfig.json` excludes them from the build. |
 | `package.json` | An ESM package (`"type": "module"`) whose `exports`, `main`, and `types` point at `dist/`. Only `dist/` is published. |
 | `tsconfig.json` | Strict settings that compile `src/` to `dist/` with declaration files, declaration maps, and source maps. Targets ES2022. |
-| `oxlint.config.ts`, `oxfmt.config.ts` | The Ultracite presets for oxlint and oxfmt. Lint warns on function expressions and prefers named function declarations. |
-| `AGENTS.md`, `.claude/` | Coding standards for AI agents. `.claude/settings.json` runs `npx ultracite fix` after every file edit Claude Code makes. |
-| `.vscode/extensions.json` | Recommends the Oxc extension. |
+| `.oxlintrc.json` | Turns on type-aware linting. Every other oxlint setting is the default. |
+| `.oxfmtrc.json` | Keeps oxfmt's defaults but stops it reordering `package.json`. |
+| `AGENTS.md`, `.claude/` | Coding standards for AI agents. `.claude/settings.json` runs `npm run fix` after every file edit Claude Code makes. |
+| `.vscode/` | Recommends the Oxc extension and sets it to format and fix on save. |
 
 ## Scripts
 
@@ -78,11 +80,9 @@ npm run build
 | `clean` | `rm -rf dist` | Deletes the build output. |
 | `test` | `vitest run` | Runs the tests once. |
 | `test:watch` | `vitest` | Runs the tests in watch mode. |
-| `lint` | `ultracite check` | Checks formatting and lint rules. |
-| `fix` | `ultracite fix` | Fixes formatting and lint issues. |
-| `format` | `oxfmt .` | Formats every file. |
-
-The generated `README.md` mentions `npm run check`. The script is named `lint`.
+| `lint` | `oxlint --report-unused-disable-directives --max-warnings 0 && oxfmt --check` | Lints, failing on any warning, and checks formatting. |
+| `fix` | `oxlint --fix && oxfmt` | Fixes lint issues, then formats. |
+| `format` | `oxfmt` | Formats every file except `package.json`. |
 
 ## Add OSDK code
 

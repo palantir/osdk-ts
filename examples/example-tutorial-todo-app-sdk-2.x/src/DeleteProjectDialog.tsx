@@ -8,11 +8,7 @@ interface DeleteProjectDialogProps {
   onClose: () => void;
 }
 
-function DeleteProjectDialog({
-  project,
-  isOpen,
-  onClose,
-}: DeleteProjectDialogProps) {
+function DeleteProjectDialog({ project, isOpen, onClose }: DeleteProjectDialogProps) {
   const { deleteProject } = useProjects();
 
   const [isDeleting, setIsDeleting] = useState(false);

@@ -58,17 +58,15 @@ export function useProjectTasks(project: IProject | undefined) {
     [project, mutate],
   );
 
-  const getRecommendedTaskDescription: (taskName: string) => Promise<string> =
-    useCallback(
-      async (taskName: string) => {
-        // Try to implement this with the Ontology SDK!
-        const recommendedTaskDescription = await Mocks
-          .getRecommendedTaskDescription(taskName);
-        await mutate();
-        return recommendedTaskDescription;
-      },
-      [mutate],
-    );
+  const getRecommendedTaskDescription: (taskName: string) => Promise<string> = useCallback(
+    async (taskName: string) => {
+      // Try to implement this with the Ontology SDK!
+      const recommendedTaskDescription = await Mocks.getRecommendedTaskDescription(taskName);
+      await mutate();
+      return recommendedTaskDescription;
+    },
+    [mutate],
+  );
 
   return {
     tasks: data,

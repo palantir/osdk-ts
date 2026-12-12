@@ -11,9 +11,7 @@ function Layout({ children }: LayoutProps) {
     <>
       <header className={css.header}>
         <img src={todoAppLogo} className={css.logo} alt="Todo App logo" />
-        <div className={css.title}>
-          Ontology SDK Tutorial - To Do App Powered by AIP
-        </div>
+        <div className={css.title}>Ontology SDK Tutorial - To Do App Powered by AIP</div>
       </header>
       {children}
     </>

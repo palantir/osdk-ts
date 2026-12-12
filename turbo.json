@@ -31,6 +31,17 @@
         "eslint.config.mjs",
         "oxlint.config.ts",
         "oxfmt.config.ts",
+        ".oxlintrc.json",
+        ".oxfmtrc.json",
+        // examples/example-expo-* keep their source outside src/, and the
+        // examples' oxlint also lints root config files and scripts
+        "app/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}",
+        "hooks/**/*.ts",
+        "constants/**/*.ts",
+        "foundry/**/*.ts",
+        "scripts/**/*.js",
+        "*.{ts,js,mjs}",
         "tsconfig.json"
       ],
       "outputs": [],

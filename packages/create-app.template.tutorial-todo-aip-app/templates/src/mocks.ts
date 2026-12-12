@@ -65,9 +65,7 @@ const projects: MockProject[] = [
 ];
 
 async function delay(): Promise<void> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(), 500 + Math.random() * 1000)
-  );
+  return new Promise((resolve) => setTimeout(() => resolve(), 500 + Math.random() * 1000));
 }
 
 // Good enough random id for mocks
@@ -102,9 +100,7 @@ async function createProject({
   return id;
 }
 
-async function getRecommendedProjectDescription(
-  project: MockProject,
-): Promise<string> {
+async function getRecommendedProjectDescription(project: MockProject): Promise<string> {
   await delay();
   if (project.tasks != null && project.tasks.length === 0) {
     throw new Error("Project description recommendation requires tasks");
@@ -112,9 +108,7 @@ async function getRecommendedProjectDescription(
   return `AIP Logic mock description for project`;
 }
 
-async function updateProjectDescription(
-  project: MockProject,
-): Promise<void> {
+async function updateProjectDescription(project: MockProject): Promise<void> {
   await delay();
   project.description = await getRecommendedProjectDescription(project);
 }
@@ -129,7 +123,7 @@ async function deleteProject(id: string): Promise<void> {
 
 async function createTask({
   title,
-  description = "",
+  description,
   projectId,
 }: {
   title: string;
@@ -152,9 +146,7 @@ async function createTask({
   return id;
 }
 
-async function getRecommendedTaskDescription(
-  taskName: string,
-): Promise<string> {
+async function getRecommendedTaskDescription(taskName: string): Promise<string> {
   await delay();
   if (taskName.length === 0) {
     throw new Error("Task name must not be empty");
