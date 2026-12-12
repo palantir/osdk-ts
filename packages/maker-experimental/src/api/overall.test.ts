@@ -37,6 +37,7 @@ import type {
 } from "@osdk/maker";
 import {
   addDependency,
+  defineAction,
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
@@ -56,6 +57,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import type { ReadableId } from "../util/generateRid.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
+import type { ActionLogDefinition } from "./defineActionLog.js";
+import {
+  defineActionLog,
+  defineActionLogRequirement,
+} from "./defineActionLog.js";
 import { defineFunctionBackedAction } from "./defineFunctionBackedAction.js";
 import type {
   FunctionsIr,
@@ -158,6 +164,158 @@ async function withFunctionsIr<T>(
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
 }
+
+describe("native action logs", () => {
+  const person = {
+    apiName: "TaggedObject",
+    displayName: "Person",
+    pluralDisplayName: "People",
+    primaryKeyPropertyApiName: "id",
+    titlePropertyApiName: "id",
+    properties: { id: { type: "string" } },
+    editsEnabled: true,
+  } as const;
+  const update = { functionApiName: "updateTags" };
+  const idInput = {
+    name: "id",
+    dataType: { type: "string", string: {} },
+  } as const;
+  function packageActions(define: () => void) {
+    return withFunctionsIr([idInput], (file) =>
+      defineOntologyV2("com.palantir.", define, undefined, undefined, file),
+    );
+  }
+
+  it("packages one log shared by a rule and a discovered function", async () => {
+    const { ontologyIr, shapes } = await packageActions(() => {
+      const edited = defineObject(person);
+      defineActionLogRequirement({ objectType: edited, required: true });
+      const audit = defineObject({
+        ...person,
+        apiName: "Audit",
+        properties: {
+          ...person.properties,
+          personId: { type: "string" },
+          people: { type: "string", array: true },
+        },
+      });
+      const link = defineLink({
+        apiName: "person-audits",
+        one: { object: edited, metadata: { apiName: "person" } },
+        toMany: { object: audit, metadata: { apiName: "audits" } },
+        manyForeignKeyProperty: "personId",
+      });
+      const actionLog = {
+        logObjectTypeApiName: audit.apiName,
+        propertyValues: {
+          id: { type: "actionRid", actionRid: {} },
+          people: { type: "editedObjects", editedObjects: edited.apiName },
+          personId: { type: "parameterValue", parameterValue: "id" },
+        },
+        reasonCodes: ["personId"],
+        editedObjectRelations: { [edited.apiName]: link.apiName },
+      } satisfies Omit<ActionLogDefinition, "actionType">;
+      for (const actionType of [
+        defineCreateObjectAction({ objectType: edited }),
+        defineFunctionBackedAction(update),
+      ]) {
+        defineActionLog({ ...actionLog, actionType });
+      }
+    });
+    const { actionTypes, objectTypes, knownIdentifiers } = ontologyIr.ontology;
+    const auditId = "com-palantir-audit";
+    const personId = "com-palantir-taggedobject";
+    const audit = Object.values(objectTypes).find(
+      (o) => o.objectType.id === auditId,
+    );
+    const actions = Object.values(actionTypes).map((a) => a.actionType);
+    expect(actions).toHaveLength(2);
+    expect(
+      new Set(audit?.objectType.traits.actionLogMetadata?.actionTypeRids),
+    ).toEqual(new Set(actions.map((a) => a.metadata.rid)));
+    const { objectTypeIds, linkTypeIds } = knownIdentifiers;
+    const linkId = "person-audits";
+    for (const { metadata, actionTypeLogic } of actions) {
+      expect(actionTypeLogic.logic.actionLogRule).toMatchObject({
+        enabled: true,
+        actionLogObjectTypeId: auditId,
+        propertyValues: {
+          people: { type: "editedObjects", editedObjects: personId },
+          personId: { type: "parameterValue", parameterValue: "id" },
+        },
+        reasonCodes: ["personId"],
+        editedObjectRelations: { [personId]: linkId },
+      });
+      const shape = shapes.outputShapes.get(
+        ReadableIdGenerator.getForActionType(metadata.apiName),
+      );
+      expect(shape).toMatchObject({
+        action: {
+          actionLogRule: {
+            actionLogObjectTypeId: objectTypeIds[auditId],
+            propertyValues: {},
+            editedObjectRelations: {
+              [objectTypeIds[personId]]: linkTypeIds[linkId],
+            },
+          },
+        },
+      });
+    }
+  });
+
+  it.each(["rule", "function"])(
+    "rejects an unlogged raw %s action",
+    async (kind) => {
+      const result = packageActions(() => {
+        const objectType = defineObject(person);
+        defineActionLogRequirement({ objectType, required: true });
+        const action =
+          kind === "rule"
+            ? defineCreateObjectAction({ objectType })
+            : defineFunctionBackedAction(update);
+        defineAction({ ...action, apiName: "raw", entities: undefined });
+      });
+      await expect(result).rejects.toThrow(
+        'Action "com.palantir.raw" edits object type "com.palantir.TaggedObject"',
+      );
+    },
+  );
+
+  it("rejects a second action log on the same action", async () => {
+    const result = defineOntologyV2("com.palantir.", () => {
+      const objectType = defineObject(person);
+      const actionLog = {
+        actionType: defineCreateObjectAction({ objectType }),
+        logObjectTypeApiName: objectType.apiName,
+        propertyValues: {},
+      };
+      defineActionLog(actionLog);
+      defineActionLog(actionLog);
+    });
+    await expect(result).rejects.toThrow("already has an action log");
+  });
+
+  it.each([
+    [true, "actionLogRequiredForObjectType"],
+    [false, "actionLogNotRequired"],
+    [undefined, undefined],
+  ] as const)(
+    "packages action log requirement %s",
+    async (required, expected) => {
+      const { ontologyIr } = await defineOntologyV2("com.palantir.", () => {
+        const objectType = defineObject(person);
+        if (required !== undefined) {
+          defineActionLogRequirement({ objectType, required });
+        }
+      });
+      const [object] = Object.values(ontologyIr.ontology.objectTypes);
+      expect(
+        object.entityMetadata?.actionLogRequirednessMetadata
+          ?.actionLogRequirednessSetting.type,
+      ).toBe(expected);
+    },
+  );
+});
 
 describe("Experimental Test Suite", () => {
   beforeEach(async () => {

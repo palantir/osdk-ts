@@ -63,6 +63,7 @@ import {
   ReadableIdGenerator,
 } from "../util/generateRid.js";
 import { getMediaSetMarkings } from "../util/mediaSetMarkings.js";
+import { resetActionLogs } from "./defineActionLog.js";
 import type { OntologyIrV2 } from "./OntologyIrV2.js";
 
 export interface OntologyPackagingOptions {
@@ -115,6 +116,7 @@ export async function defineOntologyV2(
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyV2Result> {
   initializeOntologyState(ns);
+  resetActionLogs();
   const functionsIr: FunctionsIr | undefined = functionsIrFile
     ? JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"))
     : undefined;

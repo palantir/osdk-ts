@@ -29,6 +29,12 @@ export type {
   ImportPropertyTypeDefinition,
 } from "./api/types.js";
 
+export {
+  type ActionLogDefinition,
+  type ActionLogRequirementDefinition,
+  defineActionLog,
+  defineActionLogRequirement,
+} from "./api/defineActionLog.js";
 export { defineFunctionBackedAction } from "./api/defineFunctionBackedAction.js";
 export {
   defineInterfaceImplementation,
