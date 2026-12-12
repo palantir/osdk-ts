@@ -195,6 +195,7 @@ export {
   type OntologyContext,
   validateOntology,
 } from "./api/validateOntology.js";
+export { getLatestValueTypeVersion } from "./api/values/getLatestValueTypeVersion.js";
 export type { ValueTypeDefinitionVersion } from "./api/values/ValueTypeDefinitionVersion.js";
 export type {
   AuthoringDataConstraint,

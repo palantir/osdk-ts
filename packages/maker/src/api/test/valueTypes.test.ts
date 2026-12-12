@@ -21,6 +21,7 @@ import * as path from "node:path";
 import * as ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { convertValueTypesToIr } from "../../conversion/toMarketplace/convertValueTypesToIr.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineObject } from "../defineObject.js";
 import {
@@ -580,5 +581,191 @@ describe("Value Types", () => {
         `export { collidingVersionValueType_1_0_0_a_b_2 } from "./codegen/value-types/collidingVersionValueType_1_0_0_a_b_2.js";`,
       );
     });
+  });
+
+  it("uses displayMetadata and status from the highest semver version when defined in ascending order", () => {
+    defineValueType({
+      apiName: "currency",
+      displayName: "Currency v1",
+      description: "Initial currency",
+      type: { type: "string" },
+      status: "active",
+      version: "1.0.0",
+    });
+
+    defineValueType({
+      apiName: "currency",
+      displayName: "Currency v2",
+      description: "Updated currency",
+      type: { type: "string" },
+      status: {
+        type: "deprecated",
+        deadline: "2027-01-01",
+        message: "Use currencyCode instead",
+      },
+      version: "2.0.0",
+    });
+
+    const wireType = dumpValueTypeWireType();
+    expect(wireType.valueTypes).toHaveLength(1);
+    expect(wireType.valueTypes[0].metadata).toEqual({
+      apiName: "currency",
+      packageNamespace: "com.palantir",
+      displayMetadata: {
+        displayName: "Currency v2",
+        description: "Updated currency",
+      },
+      status: {
+        type: "deprecated",
+        deprecated: {
+          deadline: "2027-01-01",
+          message: "Use currencyCode instead",
+          replacedBy: undefined,
+        },
+      },
+    });
+  });
+
+  it("uses displayMetadata and status from the highest semver version when defined out of order with multi-digit segments", () => {
+    defineValueType({
+      apiName: "regionCode",
+      displayName: "Region Code 1.2",
+      description: "Version 1.2.0",
+      type: { type: "string" },
+      status: {
+        type: "deprecated",
+        deadline: "2027-01-01",
+        message: "Old version 1.2.0",
+      },
+      version: "1.2.0",
+    });
+
+    defineValueType({
+      apiName: "regionCode",
+      displayName: "Region Code 1.10",
+      description: "Version 1.10.0",
+      type: { type: "string" },
+      status: "active",
+      version: "1.10.0",
+    });
+
+    defineValueType({
+      apiName: "regionCode",
+      displayName: "Region Code 1.3",
+      description: "Version 1.3.0",
+      type: { type: "string" },
+      status: {
+        type: "deprecated",
+        deadline: "2027-06-01",
+        message: "Old version 1.3.0",
+      },
+      version: "1.3.0",
+    });
+
+    const wireType = dumpValueTypeWireType();
+    expect(wireType.valueTypes).toHaveLength(1);
+    expect(wireType.valueTypes[0].metadata).toEqual({
+      apiName: "regionCode",
+      packageNamespace: "com.palantir",
+      displayMetadata: {
+        displayName: "Region Code 1.10",
+        description: "Version 1.10.0",
+      },
+      status: {
+        type: "active",
+        active: {},
+      },
+    });
+  });
+
+  it("prefers a final release over prerelease versions for block metadata", () => {
+    defineValueType({
+      apiName: "releaseType",
+      displayName: "Release RC",
+      description: "Prerelease rc.1",
+      type: { type: "string" },
+      status: {
+        type: "deprecated",
+        deadline: "2027-01-01",
+        message: "Prerelease only",
+      },
+      version: "1.0.0-rc.1",
+    });
+
+    defineValueType({
+      apiName: "releaseType",
+      displayName: "Release Final",
+      description: "Final 1.0.0",
+      type: { type: "string" },
+      status: "active",
+      version: "1.0.0",
+    });
+
+    defineValueType({
+      apiName: "releaseType",
+      displayName: "Release Alpha",
+      description: "Prerelease alpha.10",
+      type: { type: "string" },
+      status: {
+        type: "deprecated",
+        deadline: "2026-12-01",
+        message: "Alpha only",
+      },
+      version: "1.0.0-alpha.10",
+    });
+
+    const wireType = dumpValueTypeWireType();
+    expect(wireType.valueTypes).toHaveLength(1);
+    expect(wireType.valueTypes[0].metadata).toEqual({
+      apiName: "releaseType",
+      packageNamespace: "com.palantir",
+      displayMetadata: {
+        displayName: "Release Final",
+        description: "Final 1.0.0",
+      },
+      status: {
+        type: "active",
+        active: {},
+      },
+    });
+  });
+
+  it("orders prerelease versions numerically when selecting block metadata", () => {
+    defineValueType({
+      apiName: "alphaType",
+      displayName: "Alpha 2",
+      description: "Second alpha",
+      type: { type: "string" },
+      version: "1.0.0-alpha.2",
+    });
+
+    defineValueType({
+      apiName: "alphaType",
+      displayName: "Alpha 10",
+      description: "Tenth alpha",
+      type: { type: "string" },
+      version: "1.0.0-alpha.10",
+    });
+
+    defineValueType({
+      apiName: "alphaType",
+      displayName: "Alpha 1",
+      description: "First alpha",
+      type: { type: "string" },
+      version: "1.0.0-alpha.1",
+    });
+
+    const wireType = dumpValueTypeWireType();
+    expect(wireType.valueTypes).toHaveLength(1);
+    expect(wireType.valueTypes[0].metadata.displayMetadata).toEqual({
+      displayName: "Alpha 10",
+      description: "Tenth alpha",
+    });
+  });
+
+  it("throws when converting a value type entry with no versions", () => {
+    expect(() => convertValueTypesToIr({ emptyValueType: [] })).toThrowError(
+      "Value type must have at least one version",
+    );
   });
 });
