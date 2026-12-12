@@ -25,6 +25,12 @@ import { consola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import main from "../main.js";
+import {
+  GRACE_PERIOD,
+  SCHEMA_MIGRATION_CASES,
+  type SchemaMigrationCaseName,
+  type SchemaMigrationStage,
+} from "./schemaMigrationCases.js";
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(TEST_DIR, "fixtures");
@@ -68,12 +74,39 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     await fs.rm(inputDir, { recursive: true, force: true });
   });
 
-  /** Runs the CLI with its default lockfile location: beside the input. */
+  /** Runs the CLI on a fixture with its default lockfile location: beside the input. */
   async function run(fixture: string, ...flags: string[]): Promise<void> {
-    // Module imports are cached by URL, so a fixture imported a second time would register
+    await runOn(
+      (input) => fs.copyFile(path.join(FIXTURES, `${fixture}.ts`), input),
+      flags,
+    );
+  }
+
+  /** Runs the CLI on `Person` declared with an schema migration case's constraint at the given stage. */
+  async function runSchemaMigration(
+    name: SchemaMigrationCaseName,
+    stage: SchemaMigrationStage,
+    ...flags: string[]
+  ): Promise<void> {
+    await runOn(
+      (input) =>
+        fs.writeFile(
+          input,
+          `import { declarePerson } from "../schemaMigrationCases.js";\n` +
+            `declarePerson(${JSON.stringify(name)}, ${JSON.stringify(stage)});\n`,
+        ),
+      flags,
+    );
+  }
+
+  async function runOn(
+    writeInput: (input: string) => Promise<void>,
+    flags: string[],
+  ): Promise<void> {
+    // Module imports are cached by URL, so an input imported a second time would register
     // nothing. A fresh name per run makes every run evaluate its ontology.
     const input = path.join(inputDir, `ontology${runs++}.ts`);
-    await fs.copyFile(path.join(FIXTURES, `${fixture}.ts`), input);
+    await writeInput(input);
     await main([
       "node",
       "maker-experimental",
@@ -200,48 +233,45 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
   });
 
-  describe("addRequiredActionTypeConstraint", () => {
-    const personSendEmail = (
-      requireImplementation: boolean,
-      transitions: unknown[] = [],
-    ) => ({
+  describe.each(
+    Object.keys(SCHEMA_MIGRATION_CASES) as SchemaMigrationCaseName[],
+  )("%s", (name) => {
+    const migration = SCHEMA_MIGRATION_CASES[name];
+    const run = (stage: SchemaMigrationStage, ...flags: string[]) =>
+      runSchemaMigration(name, stage, ...flags);
+    const locked = (required: boolean, transitions: unknown[] = []) => ({
       version: 1,
       interfaces: {
         Person: {
           schema: {
             properties: { firstName: { type: "string", required: true } },
-            actionTypeConstraints: { sendEmail: { requireImplementation } },
+            ...migration.lockedSchema(required),
           },
           transitions,
         },
       },
     });
-    const OPTIONAL = personSendEmail(false);
-    const IN_FLIGHT = personSendEmail(false, [
+    const OPTIONAL = locked(false);
+    const IN_FLIGHT = locked(false, [
       {
-        id: "requireSendEmail",
-        gracePeriod: { type: "afterInstall", days: 30 },
-        instructions: [
-          {
-            type: "addRequiredActionTypeConstraint",
-            actionTypeConstraint: "sendEmail",
-          },
-        ],
+        id: migration.transitionId,
+        gracePeriod: GRACE_PERIOD,
+        instructions: [migration.instruction],
       },
     ]);
-    const FINALIZED = personSendEmail(true);
+    const FINALIZED = locked(true);
 
-    it("locks the in-flight migration with the lenient constraint", async () => {
-      await run("personSendEmailInFlight", "--write-locks");
+    it("locks the in-flight migration with the optional constraint", async () => {
+      await run("inFlight", "--write-locks");
 
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
     });
 
     it("does not write block data when the declared migration is not locked", async () => {
-      await run("personSendEmailOptional", "--write-locks");
+      await run("optional", "--write-locks");
       await fs.rm(output);
 
-      await expect(run("personSendEmailInFlight")).rejects.toThrowError(
+      await expect(run("inFlight")).rejects.toThrowError(
         /is out of date[\s\S]*\n {2}Person\n/u,
       );
       expect(await exists(output)).toBe(false);
@@ -249,141 +279,55 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     });
 
     it("locks a migration declared on top of an existing lockfile", async () => {
-      await run("personSendEmailOptional", "--write-locks");
+      await run("optional", "--write-locks");
 
-      await run("personSendEmailInFlight", "--write-locks");
+      await run("inFlight", "--write-locks");
 
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
       await fs.rm(output);
-      await run("personSendEmailInFlight");
+      await run("inFlight");
       expect(await exists(output)).toBe(true);
     });
 
     it("finalizes the migration once the constraint is required", async () => {
-      await run("personSendEmailInFlight", "--write-locks");
+      await run("inFlight", "--write-locks");
 
-      await expect(
-        run("personSendEmailFinalized", "--write-locks"),
-      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
+      await expect(run("finalized", "--write-locks")).rejects.toThrowError(
+        /cannot prompt\. Re-run with --yes/u,
+      );
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
 
-      await run("personSendEmailFinalized", "--write-locks", "--yes");
+      await run("finalized", "--write-locks", "--yes");
 
       expect(consola.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/\nPerson:\n {2}FINALIZE requireSendEmail$/u),
+        expect.stringMatching(
+          new RegExp(
+            `\\nPerson:\\n {2}FINALIZE ${migration.transitionId}$`,
+            "u",
+          ),
+        ),
       );
       expect(await readLockfile()).toStrictEqual(FINALIZED);
       const contents = await fs.readFile(lockfile, "utf-8");
-      await run("personSendEmailFinalized", "--write-locks");
-      await run("personSendEmailFinalized");
+      await run("finalized", "--write-locks");
+      await run("finalized");
       expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
     });
 
     it("deletes the migration when the constraint stays optional", async () => {
-      await run("personSendEmailInFlight", "--write-locks");
+      await run("inFlight", "--write-locks");
 
-      await expect(
-        run("personSendEmailOptional", "--write-locks"),
-      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
+      await expect(run("optional", "--write-locks")).rejects.toThrowError(
+        /cannot prompt\. Re-run with --yes/u,
+      );
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
 
-      await run("personSendEmailOptional", "--write-locks", "--yes");
+      await run("optional", "--write-locks", "--yes");
 
       expect(consola.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/\nPerson:\n {2}DELETE requireSendEmail$/u),
-      );
-      expect(await readLockfile()).toStrictEqual(OPTIONAL);
-    });
-  });
-
-  describe("addRequiredLinkTypeConstraint", () => {
-    const personManager = (required: boolean, transitions: unknown[] = []) => ({
-      version: 1,
-      interfaces: {
-        Person: {
-          schema: {
-            properties: { firstName: { type: "string", required: true } },
-            linkTypeConstraints: { manager: { required } },
-          },
-          transitions,
-        },
-      },
-    });
-    const OPTIONAL = personManager(false);
-    const IN_FLIGHT = personManager(false, [
-      {
-        id: "requireManager",
-        gracePeriod: { type: "afterInstall", days: 30 },
-        instructions: [
-          {
-            type: "addRequiredLinkTypeConstraint",
-            linkTypeConstraint: "manager",
-          },
-        ],
-      },
-    ]);
-    const FINALIZED = personManager(true);
-
-    it("locks the in-flight migration with the optional link", async () => {
-      await run("personManagerInFlight", "--write-locks");
-
-      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
-    });
-
-    it("does not write block data when the declared migration is not locked", async () => {
-      await run("personManagerOptional", "--write-locks");
-      await fs.rm(output);
-
-      await expect(run("personManagerInFlight")).rejects.toThrowError(
-        /is out of date[\s\S]*\n {2}Person\n/u,
-      );
-      expect(await exists(output)).toBe(false);
-      expect(await readLockfile()).toStrictEqual(OPTIONAL);
-    });
-
-    it("locks a migration declared on top of an existing lockfile", async () => {
-      await run("personManagerOptional", "--write-locks");
-
-      await run("personManagerInFlight", "--write-locks");
-
-      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
-      await fs.rm(output);
-      await run("personManagerInFlight");
-      expect(await exists(output)).toBe(true);
-    });
-
-    it("finalizes the migration once the link is required", async () => {
-      await run("personManagerInFlight", "--write-locks");
-
-      await expect(
-        run("personManagerFinalized", "--write-locks"),
-      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
-      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
-
-      await run("personManagerFinalized", "--write-locks", "--yes");
-
-      expect(consola.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/\nPerson:\n {2}FINALIZE requireManager$/u),
-      );
-      expect(await readLockfile()).toStrictEqual(FINALIZED);
-      const contents = await fs.readFile(lockfile, "utf-8");
-      await run("personManagerFinalized", "--write-locks");
-      await run("personManagerFinalized");
-      expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
-    });
-
-    it("deletes the migration when the link stays optional", async () => {
-      await run("personManagerInFlight", "--write-locks");
-
-      await expect(
-        run("personManagerOptional", "--write-locks"),
-      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
-      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
-
-      await run("personManagerOptional", "--write-locks", "--yes");
-
-      expect(consola.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/\nPerson:\n {2}DELETE requireManager$/u),
+        expect.stringMatching(
+          new RegExp(`\\nPerson:\\n {2}DELETE ${migration.transitionId}$`, "u"),
+        ),
       );
       expect(await readLockfile()).toStrictEqual(OPTIONAL);
     });
