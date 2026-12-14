@@ -100,7 +100,10 @@ export function defineInterface(
   const spts: Record<string, SptWithOptional> = Object.fromEntries(
     Object.entries(interfaceDef.properties ?? {})
       .filter(([_name, prop]) => {
-        return isInterfaceSharedPropertyType(prop) || "apiName" in prop;
+        // Match the SPT discriminator used by propertiesV3 below.
+        return (
+          isInterfaceSharedPropertyType(prop) || "nonNameSpacedApiName" in prop
+        );
       })
       .map(([s, spt]) => {
         const required = isInterfaceSharedPropertyType(spt)
