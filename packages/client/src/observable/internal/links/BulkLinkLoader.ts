@@ -14,26 +14,21 @@
  * limitations under the License.
  */
 
-import type {
-  ObjectSet,
-  ObjectTypeDefinition,
-  Osdk,
-  PrimaryKeyType,
-} from "@osdk/api";
+import type { ObjectTypeDefinition, Osdk, PrimaryKeyType } from "@osdk/api";
+import * as OntologyObjectsV2 from "@osdk/foundry.ontologies/OntologyObjectV2";
 import { PalantirApiError } from "@osdk/shared.net.errors";
 import type { DeferredPromise } from "p-defer";
 import pDefer from "p-defer";
 
 import { additionalContext, type Client } from "../../../Client.js";
-import {
-  type FetchedObjectTypeDefinition,
-  InterfaceLinkMappings,
-} from "../../../ontology/OntologyProvider.js";
+import { InterfaceLinkMappings } from "../../../ontology/OntologyProvider.js";
 import type { Canonical } from "../Canonical.js";
 import { DefaultMap } from "../collections/DefaultMap.js";
 import { DefaultWeakMap } from "../collections/DefaultWeakMap.js";
 
-const CHUNK_SIZE = 1_000;
+const LOAD_LINKS_PK_CHUNK_SIZE = 5_000;
+const LOAD_LINKS_LINK_CHUNK_SIZE = 50;
+const HYDRATE_CHUNK_SIZE = 1_000;
 
 export interface BulkLinkRequest {
   readonly originObjectType: string;
@@ -56,34 +51,6 @@ const pendingByClient = new DefaultWeakMap<
 >(() => new DefaultMap(() => []));
 
 const keyOf = (type: string, pk: string | number) => `${type}\0${String(pk)}`;
-
-async function pkFilteredSets(
-  client: Client,
-  apiName: string,
-  pks: readonly (string | number)[],
-): Promise<{
-  meta: FetchedObjectTypeDefinition;
-  chunks: Array<{ objectSet: ObjectSet<ObjectTypeDefinition>; size: number }>;
-}> {
-  const meta =
-    await client[additionalContext].ontologyProvider.getObjectDefinition(
-      apiName,
-    );
-  const def: ObjectTypeDefinition = { type: "object", apiName };
-  const chunks: Array<{
-    objectSet: ObjectSet<ObjectTypeDefinition>;
-    size: number;
-  }> = [];
-  for (let i = 0; i < pks.length; i += CHUNK_SIZE) {
-    const slice = pks.slice(i, i + CHUNK_SIZE);
-    const where =
-      slice.length === 1
-        ? { [meta.primaryKeyApiName]: { $eq: slice[0] } }
-        : { [meta.primaryKeyApiName]: { $in: slice } };
-    chunks.push({ objectSet: client(def).where(where), size: slice.length });
-  }
-  return { meta, chunks };
-}
 
 /** @internal */
 export function fetchBulkLinks(
@@ -181,12 +148,8 @@ async function loadEdges(
   first: BulkLinkRequest,
   groupEntries: readonly PendingEntry[],
 ): Promise<Array<readonly [string, string, string | number]> | undefined> {
-  const pks = [
-    ...new Map(
-      groupEntries.map((e) => [String(e.request.pk), e.request.pk]),
-    ).values(),
-  ];
-  const { meta, chunks } = await pkFilteredSets(client, objectType, pks);
+  const clientCtx = client[additionalContext];
+  const meta = await clientCtx.ontologyProvider.getObjectDefinition(objectType);
   const mapped =
     first.originInterface != null
       ? meta[InterfaceLinkMappings]?.[first.originInterface]?.[first.linkName]
@@ -198,21 +161,58 @@ async function loadEdges(
     return [];
   }
 
+  const pks = [
+    ...new Map(
+      groupEntries.map((e) => [String(e.request.pk), e.request.pk]),
+    ).values(),
+  ];
+
+  await clientCtx.flushEdits?.();
+  const ontologyRid = await clientCtx.ontologyRid;
   const edges: Array<readonly [string, string, string | number]> = [];
+
   try {
-    for (const { objectSet } of chunks) {
-      for await (const edge of objectSet.experimental_asyncIterLinks([
-        ...linkNames,
-      ])) {
-        const targetType =
-          edge.target.$apiName || meta.links[edge.linkType]?.targetType;
-        if (targetType) {
-          edges.push([
-            keyOf(edge.source.$apiName || objectType, edge.source.$primaryKey),
-            targetType,
-            edge.target.$primaryKey,
-          ]);
-        }
+    for (let i = 0; i < pks.length; i += LOAD_LINKS_PK_CHUNK_SIZE) {
+      const primaryKeys = pks.slice(i, i + LOAD_LINKS_PK_CHUNK_SIZE);
+      for (let j = 0; j < linkNames.length; j += LOAD_LINKS_LINK_CHUNK_SIZE) {
+        const links = linkNames.slice(j, j + LOAD_LINKS_LINK_CHUNK_SIZE);
+        let pageToken: string | undefined;
+        do {
+          const page = await OntologyObjectsV2.loadLinks(
+            clientCtx,
+            ontologyRid,
+            objectType,
+            { primaryKeys, links, pageToken },
+            { branch: clientCtx.branch, preview: true },
+          );
+          for (const { sourceObject, linkedObjects } of page.data) {
+            if (sourceObject?.__primaryKey == null) {
+              continue;
+            }
+            const originType =
+              typeof sourceObject.__apiName === "string" &&
+              sourceObject.__apiName
+                ? sourceObject.__apiName
+                : objectType;
+            const originKey = keyOf(originType, sourceObject.__primaryKey);
+            for (const { targetObject, linkType } of linkedObjects) {
+              if (targetObject?.__primaryKey == null) {
+                continue;
+              }
+              const targetType =
+                typeof targetObject.__apiName === "string" &&
+                targetObject.__apiName
+                  ? targetObject.__apiName
+                  : linkType
+                    ? meta.links[linkType]?.targetType
+                    : undefined;
+              if (targetType) {
+                edges.push([originKey, targetType, targetObject.__primaryKey]);
+              }
+            }
+          }
+          pageToken = page.nextPageToken;
+        } while (pageToken != null);
       }
     }
   } catch (err: unknown) {
@@ -236,7 +236,10 @@ async function hydrateTargets(
   first: BulkLinkRequest,
   hydrated: Map<string, HydratedObject>,
 ): Promise<void> {
-  const { meta, chunks } = await pkFilteredSets(client, targetType, pks);
+  const meta =
+    await client[additionalContext].ontologyProvider.getObjectDefinition(
+      targetType,
+    );
   let select: readonly string[] | undefined = first.select?.length
     ? first.select
     : undefined;
@@ -248,12 +251,19 @@ async function hydrateTargets(
     select = mapped.every((p): p is string => Boolean(p)) ? mapped : undefined;
   }
 
-  for (const { objectSet, size } of chunks) {
+  const def: ObjectTypeDefinition = { type: "object", apiName: targetType };
+  const baseSet = client(def);
+  for (let i = 0; i < pks.length; i += HYDRATE_CHUNK_SIZE) {
+    const slice = pks.slice(i, i + HYDRATE_CHUNK_SIZE);
+    const objectSet = baseSet.where({
+      [meta.primaryKeyApiName]:
+        slice.length === 1 ? { $eq: slice[0] } : { $in: slice },
+    });
     let $nextPageToken: string | undefined;
     do {
       const page = await objectSet.fetchPage({
         $nextPageToken,
-        $pageSize: size,
+        $pageSize: slice.length,
         $includeRid: true,
         ...(select ? { $select: select } : {}),
       });

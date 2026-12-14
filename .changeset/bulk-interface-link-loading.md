@@ -4,4 +4,4 @@
 "@osdk/faux": patch
 ---
 
-Support bulk link loading on interface object sets and coalesce multi origin observeLinks fetches through OntologyObjectSets.loadLinks with shared cache hydration.
+Coalesce multi origin observeLinks fetches through OntologyObjectsV2.loadLinks with shared cache hydration.

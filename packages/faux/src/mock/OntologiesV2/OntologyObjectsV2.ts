@@ -35,3 +35,11 @@ export const list: CallFactory<
   "ontologyApiName",
   "objectType",
 ]);
+
+export const loadLinks: CallFactory<
+  "ontologyApiName" | "objectType",
+  typeof OntologyObjectsV2.loadLinks
+> = handleOpenApiCall(OntologyObjectsV2.loadLinks, [
+  "ontologyApiName",
+  "objectType",
+]);

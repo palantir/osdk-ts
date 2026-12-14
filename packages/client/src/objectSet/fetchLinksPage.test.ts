@@ -14,15 +14,8 @@
  * limitations under the License.
  */
 
-import { FooInterface } from "@osdk/client.test.ontology";
-import {
-  LegacyFauxFoundry,
-  MockOntologiesV2,
-  startNodeApiServer,
-} from "@osdk/shared.test";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createClient } from "../createClient.js";
 import { remapLinksPage, remapObjectLocator } from "./fetchLinksPage.js";
 
 describe("remapObjectLocator", () => {
@@ -87,63 +80,5 @@ describe("remapLinksPage", () => {
         },
       ],
     });
-  });
-});
-
-describe("fetchLinksPage on interface object sets", () => {
-  const { client, apiServer } = startNodeApiServer(
-    new LegacyFauxFoundry(),
-    createClient,
-  );
-
-  afterAll(() => apiServer.close());
-
-  it("loads paginated links via experimental_asyncIterLinks", async () => {
-    await apiServer.boundary(async () => {
-      const page = (pk: number, office: string, nextPageToken?: string) => ({
-        data: [
-          {
-            sourceObject: { __apiName: "Employee", __primaryKey: pk },
-            linkedObjects: [
-              {
-                targetObject: { __apiName: "Office", __primaryKey: office },
-                linkType: "toBar",
-              },
-            ],
-          },
-        ],
-        nextPageToken,
-      });
-
-      apiServer.use(
-        MockOntologiesV2.OntologyObjectSets.loadLinks(
-          "https://stack.palantir.com/",
-          async ({ request }) => {
-            const { pageToken } = await request.json();
-            return pageToken == null ? page(1, "NYC", "page-2") : page(2, "SF");
-          },
-        ),
-      );
-
-      const edges = [];
-      for await (const edge of client(FooInterface).experimental_asyncIterLinks(
-        ["toBar"],
-      )) {
-        edges.push(edge);
-      }
-
-      expect(edges).toEqual([
-        {
-          source: { $apiName: "Employee", $primaryKey: 1 },
-          target: { $apiName: "Office", $primaryKey: "NYC" },
-          linkType: "toBar",
-        },
-        {
-          source: { $apiName: "Employee", $primaryKey: 2 },
-          target: { $apiName: "Office", $primaryKey: "SF" },
-          linkType: "toBar",
-        },
-      ]);
-    })();
   });
 });

@@ -21,7 +21,7 @@ import {
   FooInterface,
   Office,
 } from "@osdk/client.test.ontology";
-import type { LoadObjectSetLinksRequestV2 } from "@osdk/foundry.ontologies";
+import type { LoadObjectLinksRequest } from "@osdk/foundry.ontologies";
 import {
   FauxFoundry,
   msw,
@@ -157,11 +157,24 @@ describe("BulkLinkLoader", () => {
   it("batches mixed interface origins per concrete type, deduplicates hydration, and projects target interfaces", async () => {
     const observableClient = new ObservableClientImpl(new Store(client));
     const { data: foos } = await client(FooInterface).fetchPage();
-    const linkCalls: Array<Promise<LoadObjectSetLinksRequestV2>> = [];
+    const linkCalls: Array<
+      Promise<{ url: string; body: LoadObjectLinksRequest }>
+    > = [];
     let objectCalls = 0;
     const onRequest = ({ request }: { request: Request }) => {
-      if (request.url.includes("/objectSets/loadLinks")) {
-        linkCalls.push(request.clone().json());
+      if (
+        request.url.includes("/objects/") &&
+        request.url.includes("/loadLinks")
+      ) {
+        linkCalls.push(
+          request
+            .clone()
+            .json()
+            .then((body: LoadObjectLinksRequest) => ({
+              url: request.url,
+              body,
+            })),
+        );
       } else if (request.url.includes("/objectSets/loadObjects")) {
         objectCalls += 1;
       }
@@ -175,10 +188,29 @@ describe("BulkLinkLoader", () => {
         foos,
         { linkName: "toBar" },
       );
-      const bodies = await Promise.all(linkCalls);
+      const calls = await Promise.all(linkCalls);
 
-      expect(bodies.map((b) => b.links)).toEqual(
-        expect.arrayContaining([["officeLink"], ["personOffice"]]),
+      expect(
+        calls.map(({ url, body }) => ({
+          objectType: url.match(/\/objects\/([^/]+)\/loadLinks/u)?.[1],
+          primaryKeys: [...body.primaryKeys].sort(
+            (a, b) => Number(a) - Number(b),
+          ),
+          links: body.links,
+        })),
+      ).toEqual(
+        expect.arrayContaining([
+          {
+            objectType: "Employee",
+            primaryKeys: [1, 2],
+            links: ["officeLink"],
+          },
+          {
+            objectType: "Person",
+            primaryKeys: [10, 11],
+            links: ["personOffice"],
+          },
+        ]),
       );
       expect(objectCalls).toBe(1);
       expect(payload.resolvedList).toEqual(
@@ -210,7 +242,7 @@ describe("BulkLinkLoader", () => {
     const observableClient = new ObservableClientImpl(new Store(client));
     const { data: foos } = await client(FooInterface).fetchPage();
     apiServer.use(
-      msw.http.post("*/objectSets/loadLinks", () =>
+      msw.http.post("*/objects/*/loadLinks", () =>
         msw.HttpResponse.json(
           {
             errorCode: "NOT_FOUND",

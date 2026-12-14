@@ -41,18 +41,18 @@ export const fetchLinksPage = async <
   links: LINK_TYPES[],
   pageToken: string | undefined,
 ): Promise<FetchLinksPageResult<Q, LINK_TYPES>> => {
-  void (
-    objectType.type === "interface"
-      ? client.ontologyProvider.getInterfaceDefinition(objectType.apiName)
-      : client.ontologyProvider.getObjectDefinition(objectType.apiName)
-  ).catch(() => {});
+  if (objectType.type === "interface") {
+    throw new Error("Interface object sets are not supported yet.");
+  }
+
+  void client.ontologyProvider
+    .getObjectDefinition(objectType.apiName)
+    .catch(() => {});
 
   const normalizedObjectSet = await normalizeInterfaceLinkSearchArounds(
     client,
     objectSet,
   );
-
-  await client.flushEdits?.();
 
   const result = await OntologyObjectSets.loadLinks(
     client,

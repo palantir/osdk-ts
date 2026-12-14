@@ -21,7 +21,7 @@ import type { BaseServerObject } from "./BaseServerObject.js";
 import type { FauxDataStore } from "./FauxDataStore.js";
 import { filterObjects } from "./filterObjects.js";
 
-export function resolveObjectLinkNames(
+function resolveObjectLinkNames(
   objMeta: OntologiesV2.ObjectTypeFullMetadata,
   linkName: string,
 ): readonly string[] {

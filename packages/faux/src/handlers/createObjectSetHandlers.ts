@@ -16,18 +16,11 @@
 
 import { randomUUID } from "node:crypto";
 
-import type {
-  LinkedObjectLocator,
-  LinksFromObject,
-} from "@osdk/foundry.ontologies";
 import type { RequestHandler } from "msw";
 
 import { aggregateObjects } from "../FauxFoundry/aggregateObjects.js";
 import type { FauxFoundry } from "../FauxFoundry/FauxFoundry.js";
-import {
-  getObjectsFromSet,
-  resolveObjectLinkNames,
-} from "../FauxFoundry/getObjectsFromSet.js";
+import { getObjectsFromSet } from "../FauxFoundry/getObjectsFromSet.js";
 import { OntologiesV2 } from "../mock/index.js";
 
 export const createObjectSetHandlers = (
@@ -94,48 +87,6 @@ export const createObjectSetHandlers = (
         ...pagedResponse,
         propertySecurities: [],
       };
-    },
-  ),
-
-  OntologiesV2.OntologyObjectSets.loadLinks(
-    baseUrl,
-    async ({ params, request }) => {
-      const body = await request.json();
-      const ds = fauxFoundry.getDataStore(params.ontologyApiName);
-      const ontology = fauxFoundry.getOntology(params.ontologyApiName);
-      const data: LinksFromObject[] = [];
-
-      for (const obj of getObjectsFromSet(ds, body.objectSet, undefined)) {
-        const objMeta = ontology.getObjectTypeFullMetadataOrThrow(
-          obj.__apiName,
-        );
-        const linkedObjects: LinkedObjectLocator[] = body.links.flatMap(
-          (requestedLink) =>
-            resolveObjectLinkNames(objMeta, requestedLink).flatMap((linkName) =>
-              ds
-                .getLinksOrThrow(obj.__apiName, obj.__primaryKey, linkName)
-                .map((target) => ({
-                  targetObject: {
-                    __apiName: target.__apiName,
-                    __primaryKey: target.__primaryKey,
-                  },
-                  linkType: linkName,
-                })),
-            ),
-        );
-
-        if (linkedObjects.length > 0) {
-          data.push({
-            sourceObject: {
-              __apiName: obj.__apiName,
-              __primaryKey: obj.__primaryKey,
-            },
-            linkedObjects,
-          });
-        }
-      }
-
-      return { data };
     },
   ),
 ];

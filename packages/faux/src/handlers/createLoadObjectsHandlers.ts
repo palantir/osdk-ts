@@ -16,6 +16,8 @@
 
 /* eslint-disable @typescript-eslint/require-await */
 
+import type { LinksFromObject } from "@osdk/foundry.ontologies";
+
 import { InvalidRequest } from "../errors.js";
 import {
   subSelectProperties,
@@ -115,6 +117,57 @@ export const createLoadObjectsHandlers: FauxFoundryHandlersFactory = (
         .getLinkOrThrow(objectType, primaryKey, linkType, targetPrimaryKey);
 
       return subSelectPropertiesUrl(object, new URL(request.url));
+    },
+  ),
+
+  /**
+   * Bulk load links from objects of a given type
+   */
+  OntologiesV2.OntologyObjectsV2.loadLinks(
+    baseUrl,
+    async ({ request, params: { ontologyApiName, objectType } }) => {
+      const { primaryKeys, links } = await request.json();
+      const ontology = fauxFoundry.getOntology(ontologyApiName);
+      for (const linkType of links) {
+        ontology.getLinkTypeSideV2(objectType, linkType);
+      }
+      const ds = fauxFoundry.getDataStore(ontologyApiName);
+      const seen = new Set<string>();
+      const data: LinksFromObject[] = [];
+
+      for (const pk of primaryKeys) {
+        const key = String(pk);
+        if (seen.has(key)) {
+          continue;
+        }
+        seen.add(key);
+        const obj = ds.getObject(objectType, pk);
+        if (!obj) {
+          continue;
+        }
+        const linkedObjects = links.flatMap((linkType) =>
+          ds
+            .getLinksOrThrow(objectType, obj.__primaryKey, linkType)
+            .map((target) => ({
+              targetObject: {
+                __apiName: target.__apiName,
+                __primaryKey: target.__primaryKey,
+              },
+              linkType,
+            })),
+        );
+        if (linkedObjects.length > 0) {
+          data.push({
+            sourceObject: {
+              __apiName: obj.__apiName,
+              __primaryKey: obj.__primaryKey,
+            },
+            linkedObjects,
+          });
+        }
+      }
+
+      return { data };
     },
   ),
 ];
