@@ -1320,6 +1320,7 @@ describe("Action Types", () => {
           bare: { type: "decimal" },
           bareRates: { type: "decimal", array: true },
           unset: { type: { type: "decimal" } },
+          unsetRates: { type: { type: "decimal" }, array: true },
           rates: {
             type: { type: "decimal", precision: 10, scale: 4 },
             array: true,
@@ -1356,12 +1357,22 @@ describe("Action Types", () => {
           type: "decimalList",
           decimalList: { precision: 5, scale: 0 },
         });
-        expect(parameters.bare.type).toEqual({ type: "decimal", decimal: {} });
+        expect(parameters.bare.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 2 },
+        });
         expect(parameters.bareRates.type).toEqual({
           type: "decimalList",
-          decimalList: {},
+          decimalList: { precision: 5, scale: 2 },
         });
-        expect(parameters.unset.type).toEqual({ type: "decimal", decimal: {} });
+        expect(parameters.unset.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 2 },
+        });
+        expect(parameters.unsetRates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 5, scale: 2 },
+        });
         expect(parameters.rates.type).toEqual({
           type: "decimalList",
           decimalList: { precision: 10, scale: 4 },
@@ -1374,6 +1385,7 @@ describe("Action Types", () => {
           "bare",
           "bareRates",
           "unset",
+          "unsetRates",
           "rates",
         ]) {
           expect(
