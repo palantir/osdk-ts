@@ -364,6 +364,37 @@ describe("Object Types", () => {
     });
   });
 
+  it("Validates SPT-backed decimal properties using the referenced type", () => {
+    const amount = defineSharedPropertyType({
+      apiName: "amount",
+      type: "decimal",
+    });
+    const interfaceType = defineInterface({
+      apiName: "priceInterface",
+      properties: { amount },
+    });
+    const objectType = defineObject({
+      apiName: "price",
+      displayName: "Price",
+      pluralDisplayName: "Prices",
+      primaryKeyPropertyApiName: "id",
+      titlePropertyApiName: "id",
+      properties: {
+        id: { type: "string" },
+        amount: { type: "decimal", sharedPropertyType: amount },
+      },
+      implementsInterfaces: [
+        {
+          implements: interfaceType,
+          propertyMapping: [
+            { interfaceProperty: amount.apiName, mapsTo: "amount" },
+          ],
+        },
+      ],
+    });
+    expect(objectType.properties?.amount.type).toEqual(amount.type);
+  });
+
   it("Allows inherited optional interface properties to be omitted", () => {
     const optionalProperty = defineSharedPropertyType({
       apiName: "optionalProperty",

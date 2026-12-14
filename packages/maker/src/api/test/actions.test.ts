@@ -1477,6 +1477,10 @@ describe("Action Types", () => {
           amount: { type: "decimal", sharedPropertyType },
         },
       });
+      expect(objectType.properties?.amount.type).toEqual({
+        type: "decimal",
+        scale: 8,
+      });
       const interfaceType = defineInterface({
         apiName: "priceInterface",
         properties: { amount: sharedPropertyType },

@@ -81,9 +81,8 @@ export function defineObject(
         {
           ...property,
           type:
-            property.sharedPropertyType === undefined
-              ? applyDecimalDefaults(property.type)
-              : property.type,
+            property.sharedPropertyType?.type ??
+            applyDecimalDefaults(property.type),
         },
       ],
     ),
