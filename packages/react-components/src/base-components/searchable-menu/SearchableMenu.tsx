@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import { Menu } from "@base-ui/react/menu";
-import classnames from "classnames";
+import { Button, Menu, MenuItem, PopoverNext } from "@blueprintjs/core";
 import React, { memo, useCallback, useMemo, useState } from "react";
 
+import { useBlueprintPortalContainer } from "../../shared/blueprintPortalContainer.js";
 import { usePortalContainer } from "../../shared/PortalContainerContext.js";
 import { SearchBar } from "../search-bar/SearchBar.js";
 
@@ -40,6 +40,8 @@ interface SearchableMenuProps {
   collisionBoundary?: Element | Element[] | "clipping-ancestors";
 }
 
+const MENU_MIDDLEWARE = { offset: { mainAxis: 4 } };
+
 function SearchableMenuInner({
   items,
   onItemSelected,
@@ -52,7 +54,9 @@ function SearchableMenuInner({
   collisionBoundary,
 }: SearchableMenuProps): React.ReactElement {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
   const portalContainer = usePortalContainer();
+  const resolvedPortal = useBlueprintPortalContainer(portalContainer);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
@@ -68,6 +72,7 @@ function SearchableMenuInner({
   );
 
   const handleMenuOpenChange = useCallback((open: boolean) => {
+    setIsOpen(open);
     if (open) {
       setSearchQuery("");
     }
@@ -80,40 +85,64 @@ function SearchableMenuInner({
     [],
   );
 
-  return (
-    <Menu.Root onOpenChange={handleMenuOpenChange}>
-      <Menu.Trigger className={triggerClassName} disabled={disabled}>
-        {trigger}
-      </Menu.Trigger>
-      <Menu.Portal container={portalContainer}>
-        <Menu.Positioner
-          className={classnames(styles.positioner, className)}
-          sideOffset={4}
-          collisionBoundary={collisionBoundary}
-        >
-          <Menu.Popup className={styles.popup}>
-            <SearchBar
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className={styles.searchContainer}
-              onKeyDown={handleKeyDown}
+  const content = useMemo(
+    () => (
+      <div className={styles.popup}>
+        <div className={styles.searchContainer}>
+          <SearchBar
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
+        <Menu>
+          {filteredItems.map((item) => (
+            <SearchableMenuItemRow
+              key={item.key}
+              item={item}
+              onItemSelected={onItemSelected}
             />
-            {filteredItems.map((item) => (
-              <SearchableMenuItemRow
-                key={item.key}
-                item={item}
-                onItemSelected={onItemSelected}
-              />
-            ))}
-            {filteredItems.length === 0 && (
-              <div className={styles.emptyState}>{emptyMessage}</div>
-            )}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+          ))}
+        </Menu>
+        {filteredItems.length === 0 && (
+          <div className={styles.emptyState}>{emptyMessage}</div>
+        )}
+      </div>
+    ),
+    [
+      searchQuery,
+      handleSearchChange,
+      searchPlaceholder,
+      handleKeyDown,
+      filteredItems,
+      onItemSelected,
+      emptyMessage,
+    ],
+  );
+
+  return (
+    <PopoverNext
+      content={content}
+      isOpen={isOpen && resolvedPortal.ready}
+      onInteraction={handleMenuOpenChange}
+      portalContainer={resolvedPortal.portalContainer}
+      popoverClassName={className}
+      boundary={
+        collisionBoundary === "clipping-ancestors"
+          ? undefined
+          : collisionBoundary
+      }
+      middleware={MENU_MIDDLEWARE}
+      placement="bottom-start"
+      matchTargetWidth={true}
+      transitionDuration={0}
+    >
+      <Button className={triggerClassName} disabled={disabled}>
+        {trigger}
+      </Button>
+    </PopoverNext>
   );
 }
 
@@ -133,11 +162,7 @@ function SearchableMenuItemRowInner({
     [onItemSelected, item.key],
   );
 
-  return (
-    <Menu.Item className={styles.menuItem} onClick={handleClick}>
-      {item.label}
-    </Menu.Item>
-  );
+  return <MenuItem onClick={handleClick} text={item.label} />;
 }
 
 const SearchableMenuItemRow = memo(SearchableMenuItemRowInner);

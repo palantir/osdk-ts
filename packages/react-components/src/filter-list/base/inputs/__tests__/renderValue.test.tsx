@@ -29,9 +29,9 @@ import { LinkedPropertyInput } from "../../../inputs/LinkedPropertyInput.js";
 import type { PropertyAggregationValue } from "../../../types/AggregationTypes.js";
 import type { LinkedPropertyFilterDefinition } from "../../../types/LinkedFilterTypes.js";
 import { NO_VALUE } from "../../../utils/filterValues.js";
-import { createRenderValueFilter } from "../comboboxFilter.js";
 import { ListogramInput } from "../ListogramInput.js";
 import { MultiSelectInput } from "../MultiSelectInput.js";
+import { createRenderValuePredicate } from "../selectFilter.js";
 import { SingleSelectInput } from "../SingleSelectInput.js";
 
 vi.mock("@osdk/react", () => ({
@@ -266,36 +266,27 @@ describe("MultiSelectInput renderValue (ReactNode)", () => {
   });
 });
 
-describe("createRenderValueFilter", () => {
-  // Covers the search-fallback behavior shared by MultiSelectInput and
-  // SingleSelectInput's `comboboxFilter`. Dropdown items live in a Combobox
-  // portal that jsdom can't mount, so the filter is tested directly.
-
+describe("createRenderValuePredicate", () => {
   it("matches against the rendered string when renderValue returns a string", () => {
-    const filter = createRenderValueFilter((value) => LABELS[value] ?? value);
+    const filter = createRenderValuePredicate(
+      (value) => LABELS[value] ?? value,
+    );
 
-    expect(filter("abc-123", "alice")).toBe(true);
-    expect(filter("def-456", "alice")).toBe(false);
+    expect(filter("alice", "abc-123")).toBe(true);
+    expect(filter("alice", "def-456")).toBe(false);
   });
 
   it("falls back to the raw value when renderValue returns JSX", () => {
-    const filter = createRenderValueFilter((value) => (
+    const filter = createRenderValuePredicate((value) => (
       <a href={`/user/${value}`}>{LABELS[value] ?? value}</a>
     ));
 
-    expect(filter("abc-123", "abc")).toBe(true);
-    expect(filter("abc-123", "alice")).toBe(false);
+    expect(filter("abc", "abc-123")).toBe(true);
+    expect(filter("alice", "abc-123")).toBe(false);
   });
 });
 
 describe("SingleSelectInput renderValue", () => {
-  // SingleSelectInput renders dropdown items inside a Combobox portal
-  // which only mounts when opened — not testable in jsdom without
-  // full browser event sequences. Filter behavior (including the
-  // ReactNode fallback) is covered by the `createRenderValueFilter`
-  // tests above. These tests verify the component accepts the prop
-  // and renders without errors.
-
   it("mounts with renderValue without error", () => {
     const { container } = render(
       <SingleSelectInput
@@ -491,10 +482,6 @@ describe("LinkedPropertyInput renderValue", () => {
   });
 
   it("mounts SINGLE_SELECT with renderValue without error", () => {
-    // LinkedSingleSelectInput renders dropdown items inside a Combobox portal
-    // that jsdom can't mount — see the SingleSelectInput renderValue block
-    // above. Smoke-check that LinkedPropertyInput accepts renderValue on the
-    // SINGLE_SELECT path without throwing.
     mockLinkedAggregationData([
       { name: "abc-123", count: 4 },
       { name: "def-456", count: 2 },

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Menu } from "@base-ui/react/menu";
+import { Button, Menu, MenuItem, PopoverNext } from "@blueprintjs/core";
 import {
   ChevronDown,
   Pin,
@@ -28,6 +28,7 @@ import type { Header, RowData, Table } from "@tanstack/react-table";
 import classNames from "classnames";
 import React, { useCallback, useMemo, useState } from "react";
 
+import { blueprintPortalContainer } from "../shared/blueprintPortalContainer.js";
 import { usePortalContainer } from "../shared/PortalContainerContext.js";
 import { TableHeaderContent } from "./TableHeaderContent.js";
 import { getSortIcons } from "./utils/getSortIcons.js";
@@ -49,8 +50,8 @@ function HeaderMenuItem({
   active = false,
 }: HeaderMenuItemProps): React.ReactElement {
   return (
-    <Menu.Item
-      closeOnClick={true}
+    <MenuItem
+      shouldDismissPopover={true}
       className={classNames(
         styles.osdkCenterContainer,
         styles.osdkContentGap,
@@ -58,10 +59,13 @@ function HeaderMenuItem({
         active && styles.osdkHeaderActiveMenuItem,
       )}
       onClick={onClick}
-    >
-      <Icon className={styles.osdkHeaderIcon} />
-      <span>{label}</span>
-    </Menu.Item>
+      text={
+        <>
+          <Icon className={styles.osdkHeaderIcon} />
+          <span>{label}</span>
+        </>
+      }
+    />
   );
 }
 
@@ -170,6 +174,19 @@ export function TableHeaderWithPopover<TData extends RowData>({
     setIsOpen((prev) => !prev);
   }, []);
 
+  const handleMenuInteraction = useCallback(
+    (nextOpen: boolean, event?: React.SyntheticEvent<HTMLElement>) => {
+      if (
+        !nextOpen ||
+        (event?.target instanceof Element &&
+          event.target.closest("[data-header-menu-trigger]") != null)
+      ) {
+        setIsOpen(nextOpen);
+      }
+    },
+    [],
+  );
+
   const handleHeaderClick = useCallback(() => {
     onColumnHeaderClick?.(header.column.id);
   }, [header.column.id, onColumnHeaderClick]);
@@ -202,10 +219,106 @@ export function TableHeaderWithPopover<TData extends RowData>({
     showResizeItem ||
     showConfigItem;
 
+  const menuContent = useMemo(
+    () => (
+      <Menu className={styles.osdkHeaderPopup}>
+        {showPinningItems && !isColumnPinned && (
+          <HeaderMenuItem
+            onClick={handlePinLeft}
+            icon={Pin}
+            label="Pin column"
+          />
+        )}
+
+        {showPinningItems && isColumnPinned && (
+          <HeaderMenuItem
+            onClick={handleUnpin}
+            icon={Unpin}
+            label="Unpin Column"
+            active={true}
+          />
+        )}
+        {showSortingItems && isSortable && (
+          <>
+            <HeaderMenuItem
+              onClick={handleSortAscending}
+              icon={SortAscendingIcon}
+              label="Sort ascending"
+              active={isSorted === "asc"}
+            />
+            <HeaderMenuItem
+              onClick={handleSortDescending}
+              icon={SortDescendingIcon}
+              label="Sort descending"
+              active={isSorted === "desc"}
+            />
+            {columnOptions?.some((col) => col.canSort) && (
+              <HeaderMenuItem
+                onClick={handleOpenMultiSort}
+                icon={Sort}
+                label="Sort on multiple columns"
+              />
+            )}
+          </>
+        )}
+        {showSortingItems && !!currentSorting?.length && (
+          <HeaderMenuItem
+            onClick={handleClearAllSorts}
+            icon={Remove}
+            label="Clear all sorts"
+          />
+        )}
+        {showResizeItem && (
+          <HeaderMenuItem
+            onClick={handleResetSize}
+            icon={VerticalDistribution}
+            label="Reset Column Size"
+          />
+        )}
+        {showConfigItem && (
+          <HeaderMenuItem
+            onClick={handleOpenColumnConfig}
+            icon={Settings}
+            label="Configure Columns"
+          />
+        )}
+      </Menu>
+    ),
+    [
+      showPinningItems,
+      isColumnPinned,
+      handlePinLeft,
+      handleUnpin,
+      showSortingItems,
+      isSortable,
+      handleSortAscending,
+      handleSortDescending,
+      columnOptions,
+      handleOpenMultiSort,
+      currentSorting,
+      handleClearAllSorts,
+      showResizeItem,
+      handleResetSize,
+      showConfigItem,
+      handleOpenColumnConfig,
+      SortAscendingIcon,
+      SortDescendingIcon,
+      isSorted,
+    ],
+  );
+
   return (
     <>
       {/* Header menus should not lock drawer/table scrolling; they dismiss like lightweight contextual menus. */}
-      <Menu.Root open={isOpen} onOpenChange={setIsOpen} modal={false}>
+      <PopoverNext
+        isOpen={isOpen}
+        onInteraction={handleMenuInteraction}
+        content={menuContent}
+        portalContainer={blueprintPortalContainer(portalContainer)}
+        placement="bottom-end"
+        arrow={false}
+        transitionDuration={0}
+      >
         <div
           className={classNames(
             styles.osdkCenterContainer,
@@ -246,7 +359,8 @@ export function TableHeaderWithPopover<TData extends RowData>({
               </div>
             )}
             {hasAnyMenuItems && (
-              <Menu.Trigger
+              <Button
+                data-header-menu-trigger=""
                 aria-label={`Open header menu for column with id=${header.column.id}`}
                 className={classNames(
                   styles.osdkCenterContainer,
@@ -254,77 +368,11 @@ export function TableHeaderWithPopover<TData extends RowData>({
                 )}
               >
                 <ChevronDown className={styles.osdkHeaderIcon} />
-              </Menu.Trigger>
+              </Button>
             )}
           </div>
-          <Menu.Portal container={portalContainer}>
-            <Menu.Positioner sideOffset={4}>
-              <Menu.Popup className={styles.osdkHeaderPopup}>
-                {showPinningItems && !isColumnPinned && (
-                  <HeaderMenuItem
-                    onClick={handlePinLeft}
-                    icon={Pin}
-                    label="Pin column"
-                  />
-                )}
-
-                {showPinningItems && isColumnPinned && (
-                  <HeaderMenuItem
-                    onClick={handleUnpin}
-                    icon={Unpin}
-                    label="Unpin Column"
-                    active={true}
-                  />
-                )}
-                {showSortingItems && isSortable && (
-                  <>
-                    <HeaderMenuItem
-                      onClick={handleSortAscending}
-                      icon={SortAscendingIcon}
-                      label="Sort ascending"
-                      active={isSorted === "asc"}
-                    />
-                    <HeaderMenuItem
-                      onClick={handleSortDescending}
-                      icon={SortDescendingIcon}
-                      label="Sort descending"
-                      active={isSorted === "desc"}
-                    />
-                    {columnOptions?.some((col) => col.canSort) && (
-                      <HeaderMenuItem
-                        onClick={handleOpenMultiSort}
-                        icon={Sort}
-                        label="Sort on multiple columns"
-                      />
-                    )}
-                  </>
-                )}
-                {showSortingItems && !!currentSorting?.length && (
-                  <HeaderMenuItem
-                    onClick={handleClearAllSorts}
-                    icon={Remove}
-                    label="Clear all sorts"
-                  />
-                )}
-                {showResizeItem && (
-                  <HeaderMenuItem
-                    onClick={handleResetSize}
-                    icon={VerticalDistribution}
-                    label="Reset Column Size"
-                  />
-                )}
-                {showConfigItem && (
-                  <HeaderMenuItem
-                    onClick={handleOpenColumnConfig}
-                    icon={Settings}
-                    label="Configure Columns"
-                  />
-                )}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
         </div>
-      </Menu.Root>
+      </PopoverNext>
     </>
   );
 }

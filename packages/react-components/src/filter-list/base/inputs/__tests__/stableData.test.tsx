@@ -114,7 +114,7 @@ describe("MultiSelectInput stableData", () => {
 });
 
 describe("SingleSelectInput stableData", () => {
-  it("keeps the combobox mounted when values drop during a refetch", () => {
+  it("keeps the select mounted when values drop during a refetch", () => {
     const { container, rerender } = render(
       <SingleSelectInput
         values={mockValues}
@@ -125,7 +125,7 @@ describe("SingleSelectInput stableData", () => {
       />,
     );
 
-    expect(container.querySelector("input")).not.toBeNull();
+    expect(container.querySelector("button")).not.toBeNull();
 
     rerender(
       <SingleSelectInput
@@ -137,7 +137,7 @@ describe("SingleSelectInput stableData", () => {
       />,
     );
 
-    expect(container.querySelector("input")).not.toBeNull();
+    expect(container.querySelector("button")).not.toBeNull();
     expect(screen.queryByText("Loading options...")).toBeNull();
   });
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
+import { Button } from "@blueprintjs/core";
 import { Cross } from "@blueprintjs/icons";
 import classnames from "classnames";
 import React from "react";

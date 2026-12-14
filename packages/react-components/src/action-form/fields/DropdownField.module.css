@@ -14,10 +14,17 @@
  * limitations under the License.
  */
 
-.osdkSelectDismissLayer {
-  --osdk-portal-dismiss-layer-z-index: var(--osdk-select-z-index);
+.dropdownControl {
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 
-.osdkComboboxDismissLayer {
-  --osdk-portal-dismiss-layer-z-index: var(--osdk-combobox-z-index);
+.dropdownControl > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.dismissLayer {
+  --osdk-portal-dismiss-layer-z-index: var(--osdk-surface-z-index-3);
 }

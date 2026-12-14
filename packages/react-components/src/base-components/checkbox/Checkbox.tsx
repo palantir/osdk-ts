@@ -15,56 +15,36 @@
  */
 
 import {
-  Checkbox as BaseUICheckbox,
-  type CheckboxIndicatorProps,
-  type CheckboxRootProps,
-} from "@base-ui/react/checkbox";
-import { SmallCross, SmallMinus, SmallTick } from "@blueprintjs/icons";
-import classnames from "classnames";
-import React from "react";
+  Checkbox as BlueprintCheckbox,
+  type CheckboxProps as BlueprintCheckboxProps,
+} from "@blueprintjs/core";
+import React, { useCallback } from "react";
 
-import styles from "./Checkbox.module.css";
-
-interface CheckboxProps extends Omit<CheckboxRootProps, "className"> {
-  className?: string;
+interface CheckboxProps extends Omit<BlueprintCheckboxProps, "onChange"> {
   isExcluding?: boolean;
-  indicatorProps?: Omit<CheckboxIndicatorProps, "className"> & {
-    className?: string;
-  };
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export function Checkbox({
-  indeterminate,
   className,
   isExcluding,
-  indicatorProps,
+  onCheckedChange,
   ...rest
 }: CheckboxProps): React.ReactElement {
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      onCheckedChange?.(event.currentTarget.checked);
+    },
+    [onCheckedChange],
+  );
+
   return (
-    <BaseUICheckbox.Root
-      className={classnames(styles.osdkCheckboxRoot, className)}
-      indeterminate={indeterminate}
-      data-excluding={isExcluding || undefined}
+    <BlueprintCheckbox
       {...rest}
-    >
-      <BaseUICheckbox.Indicator
-        {...indicatorProps}
-        className={classnames(
-          styles.osdkCheckboxIndicator,
-          indicatorProps?.className,
-        )}
-      >
-        {/* Color is used as the "fill" attribute on the svg. Icon size is
-            driven by the --osdk-checkbox-icon-size token via CSS, not the
-            Blueprint `size` prop. */}
-        {indeterminate ? (
-          <SmallMinus />
-        ) : isExcluding ? (
-          <SmallCross />
-        ) : (
-          <SmallTick />
-        )}
-      </BaseUICheckbox.Indicator>
-    </BaseUICheckbox.Root>
+      className={className}
+      data-excluding={isExcluding || undefined}
+      onChange={handleChange}
+      tagName="span"
+    />
   );
 }

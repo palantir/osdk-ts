@@ -17,7 +17,7 @@
 import { Button, Dialog as BlueprintDialog, Drawer } from "@blueprintjs/core";
 import { ObjectTable } from "@osdk/react-components/object-table";
 import type { ObjectTableProps } from "@osdk/react-components/object-table";
-import { Dialog as BaseUIDialog } from "@osdk/react-components/primitives";
+import { Dialog as OsdkDialog } from "@osdk/react-components/primitives";
 import React, { memo, useCallback, useState } from "react";
 
 import type { Employee } from "../../../types/Employee.js";
@@ -118,36 +118,34 @@ export const ObjectTableInBlueprintDialog = memo(
   },
 );
 
-export const ObjectTableInBaseUIDialog = memo(
-  function ObjectTableInBaseUIDialogFn({
-    tableProps,
-  }: ObjectTableOverlayStoryProps): React.ReactElement {
-    const [isOpen, setIsOpen] = useState(true);
+export const ObjectTableInOsdkDialog = memo(function ObjectTableInOsdkDialogFn({
+  tableProps,
+}: ObjectTableOverlayStoryProps): React.ReactElement {
+  const [isOpen, setIsOpen] = useState(true);
 
-    const handleOpen = useCallback(() => {
-      setIsOpen(true);
-    }, []);
+  const handleOpen = useCallback(() => {
+    setIsOpen(true);
+  }, []);
 
-    const handleOpenChange = useCallback((open: boolean) => {
-      setIsOpen(open);
-    }, []);
+  const handleOpenChange = useCallback((open: boolean) => {
+    setIsOpen(open);
+  }, []);
 
-    return (
-      <>
-        <Button
-          className={styles.reopenButton}
-          onClick={handleOpen}
-          text="Open Base UI dialog"
-        />
-        <BaseUIDialog
-          className={styles.baseUiDialog}
-          isOpen={isOpen}
-          onOpenChange={handleOpenChange}
-          title="ObjectTable in Base UI Dialog"
-        >
-          <HeaderMenuOverlayContent tableProps={tableProps} />
-        </BaseUIDialog>
-      </>
-    );
-  },
-);
+  return (
+    <>
+      <Button
+        className={styles.reopenButton}
+        onClick={handleOpen}
+        text="Open OSDK dialog"
+      />
+      <OsdkDialog
+        className={styles.osdkDialog}
+        isOpen={isOpen}
+        onOpenChange={handleOpenChange}
+        title="ObjectTable in OSDK Dialog"
+      >
+        <HeaderMenuOverlayContent tableProps={tableProps} />
+      </OsdkDialog>
+    </>
+  );
+});

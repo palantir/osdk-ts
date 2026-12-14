@@ -14,14 +14,11 @@
  * limitations under the License.
  */
 
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
-import React, { memo, useCallback, useId, useMemo } from "react";
+import { Radio, RadioGroup } from "@blueprintjs/core";
+import React, { useCallback, useMemo } from "react";
 
 import { typedReactMemo } from "../../shared/typedMemo.js";
-import type { Option, RadioButtonsFieldProps } from "../FormFieldApi.js";
-
-import styles from "./RadioButtonsField.module.css";
+import type { RadioButtonsFieldProps } from "../FormFieldApi.js";
 
 export const RadioButtonsField: <V>(
   props: RadioButtonsFieldProps<V>,
@@ -42,8 +39,10 @@ export const RadioButtonsField: <V>(
   );
 
   const handleValueChange = useCallback(
-    (nextLabel: unknown) => {
-      const match = options.find((opt) => opt.label === nextLabel);
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const match = options.find(
+        (opt) => opt.label === event.currentTarget.value,
+      );
       onChange?.(match?.value ?? null);
     },
     [options, onChange],
@@ -52,42 +51,20 @@ export const RadioButtonsField: <V>(
   return (
     <RadioGroup
       id={id}
-      className={styles.osdkRadioGroup}
       data-orientation={orientation ?? "vertical"}
-      value={selectedLabel}
-      onValueChange={handleValueChange}
+      inline={orientation === "horizontal"}
+      selectedValue={selectedLabel}
+      onChange={handleValueChange}
       disabled={disabled}
     >
       {options.map((option) => (
-        <RadioItem key={option.label} option={option} disabled={disabled} />
+        <Radio
+          key={option.label}
+          value={option.label}
+          disabled={disabled}
+          label={option.label}
+        />
       ))}
     </RadioGroup>
-  );
-});
-
-const RadioItem = memo(function RadioItemFn({
-  option,
-  disabled,
-}: {
-  option: Option<unknown>;
-  disabled: boolean | undefined;
-}): React.ReactElement {
-  const labelId = useId();
-
-  return (
-    <label className={styles.osdkRadioItem}>
-      <Radio.Root
-        value={option.label}
-        className={styles.osdkRadioRoot}
-        disabled={disabled}
-        aria-labelledby={labelId}
-        tabIndex={disabled === true ? -1 : undefined}
-      >
-        <Radio.Indicator className={styles.osdkRadioIndicator} />
-      </Radio.Root>
-      <span id={labelId} className={styles.osdkRadioLabel}>
-        {option.label}
-      </span>
-    </label>
   );
 });

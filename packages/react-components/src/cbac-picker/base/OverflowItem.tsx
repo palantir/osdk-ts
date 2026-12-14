@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Tooltip } from "@base-ui/react/tooltip";
+import { Button } from "@blueprintjs/core";
 import classnames from "classnames";
 import React from "react";
 
+import { Tooltip } from "../../base-components/tooltip/Tooltip.js";
 import type { MarkingSelectionState } from "../types.js";
 import {
   getDisplayLabel,

@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import { Popover } from "@base-ui/react/popover";
 import { InfoSign } from "@blueprintjs/icons";
 import React, { memo } from "react";
+
+import { Popover } from "../base-components/popover/Popover.js";
 
 import styles from "./FormField.module.css";
 
@@ -101,7 +102,6 @@ interface InfoTipProps {
 
 // Uses Popover (not Tooltip) because helper text may contain interactive
 // content like links that need focus management and keyboard navigation.
-// See https://base-ui.com/react/components/tooltip#infotips
 function InfoTip({ label, children }: InfoTipProps): React.ReactElement {
   const ariaLabel = label != null ? `Info about ${label}` : "More information";
   return (
@@ -117,6 +117,7 @@ function InfoTip({ label, children }: InfoTipProps): React.ReactElement {
       <Popover.Portal>
         <Popover.Positioner sideOffset={4}>
           <Popover.Popup
+            role="dialog"
             aria-label={ariaLabel}
             className={styles.osdkFormFieldInfoPopup}
           >

@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import {
   ChevronLeft,
   ChevronRight,
@@ -32,6 +31,7 @@ import {
 import classnames from "classnames";
 import React, { useCallback, useEffect, useState } from "react";
 
+import { Input } from "../../base-components/input/Input.js";
 import { MAX_SCALE, MIN_SCALE } from "../constants.js";
 
 import styles from "./PdfViewerToolbar.module.css";

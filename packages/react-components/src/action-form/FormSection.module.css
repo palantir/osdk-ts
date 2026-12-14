@@ -78,7 +78,7 @@
   transition: transform var(--osdk-form-section-transition-duration) ease;
 }
 
-.osdkFormSectionTrigger[data-panel-open] .osdkFormSectionChevron {
+.osdkFormSectionTrigger[aria-expanded="true"] .osdkFormSectionChevron {
   transform: rotate(180deg);
 }
 

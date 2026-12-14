@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
@@ -23,6 +22,7 @@ import type {
 import classnames from "classnames";
 import React, { memo, useCallback, useMemo, useState } from "react";
 
+import { Input } from "../../base-components/input/Input.js";
 import { ErrorBoundary } from "../../shared/ErrorBoundary.js";
 import type { FilterState } from "../FilterListItemApi.js";
 import {

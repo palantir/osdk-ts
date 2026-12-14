@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-import { Menu } from "@base-ui/react/menu";
-import React, { memo, useCallback } from "react";
+import { Button, Menu, MenuItem, PopoverNext } from "@blueprintjs/core";
+import React, { memo, useCallback, useMemo } from "react";
 
 import { CheckIcon, ChevronDownIcon, ExcludeIcon } from "./FilterIcons.js";
 import { useFilterListBoundary } from "./FilterListBoundaryContext.js";
-
-import styles from "./ExcludeDropdown.module.css";
 
 interface ExcludeDropdownProps {
   isExcluding: boolean;
   onToggleExclude: () => void;
 }
+
+const MENU_MIDDLEWARE = { offset: { mainAxis: 4 } };
 
 function ExcludeDropdownInner({
   isExcluding,
@@ -46,48 +46,41 @@ function ExcludeDropdownInner({
     }
   }, [isExcluding, onToggleExclude]);
 
+  const content = useMemo(
+    () => (
+      <Menu>
+        <MenuItem
+          onClick={handleSelectKeeping}
+          icon={!isExcluding ? <CheckIcon /> : <span />}
+          text="Keeping"
+        />
+        <MenuItem
+          onClick={handleSelectExcluding}
+          icon={isExcluding ? <CheckIcon /> : <span />}
+          text="Excluding"
+        />
+      </Menu>
+    ),
+    [handleSelectKeeping, handleSelectExcluding, isExcluding],
+  );
+
   return (
-    <div className={styles.excludeDropdownContainer}>
-      <Menu.Root>
-        <Menu.Trigger
-          className={styles.trigger}
-          aria-label={label}
-          data-excluding={isExcluding || undefined}
-        >
-          {isExcluding && <ExcludeIcon />}
-          <span className={styles.triggerLabel}>{label}</span>
-          <ChevronDownIcon />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner
-            className={styles.positioner}
-            sideOffset={4}
-            collisionBoundary={collisionBoundary}
-          >
-            <Menu.Popup className={styles.popup}>
-              <Menu.Item
-                className={styles.menuItem}
-                onClick={handleSelectKeeping}
-              >
-                <span className={styles.menuItemCheck}>
-                  {!isExcluding && <CheckIcon />}
-                </span>
-                Keeping
-              </Menu.Item>
-              <Menu.Item
-                className={styles.menuItem}
-                onClick={handleSelectExcluding}
-              >
-                <span className={styles.menuItemCheck}>
-                  {isExcluding && <CheckIcon />}
-                </span>
-                Excluding
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
-    </div>
+    <PopoverNext
+      content={content}
+      boundary={collisionBoundary}
+      middleware={MENU_MIDDLEWARE}
+      placement="bottom-start"
+      transitionDuration={0}
+    >
+      <Button
+        variant="minimal"
+        icon={isExcluding ? <ExcludeIcon /> : undefined}
+        rightIcon={<ChevronDownIcon />}
+        text={label}
+        aria-label={label}
+        data-excluding={isExcluding || undefined}
+      />
+    </PopoverNext>
   );
 }
 
