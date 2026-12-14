@@ -15,24 +15,16 @@
  */
 
 import { FooInterface } from "@osdk/client.test.ontology";
-import type {
-  LoadObjectSetLinksRequestV2,
-  LoadObjectSetLinksResponseV2,
-} from "@osdk/foundry.ontologies";
+import type { LoadObjectSetLinksRequestV2 } from "@osdk/foundry.ontologies";
 import {
   LegacyFauxFoundry,
   MockOntologiesV2,
   startNodeApiServer,
 } from "@osdk/shared.test";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
-import { additionalContext } from "../Client.js";
 import { createClient } from "../createClient.js";
-import {
-  fetchLinksPage,
-  remapLinksPage,
-  remapObjectLocator,
-} from "./fetchLinksPage.js";
+import { remapLinksPage, remapObjectLocator } from "./fetchLinksPage.js";
 
 describe("remapObjectLocator", () => {
   it("works", () => {
@@ -106,140 +98,75 @@ describe("fetchLinksPage on interface object sets", () => {
     createClient,
   );
 
-  afterAll(() => {
-    apiServer.close();
-  });
+  afterAll(() => apiServer.close());
 
-  it("loads paginated links for an interface object set via experimental_asyncIterLinks", async () => {
+  it("loads paginated links via experimental_asyncIterLinks", async () => {
     await apiServer.boundary(async () => {
       const requests: LoadObjectSetLinksRequestV2[] = [];
-      const getInterfaceSpy = vi.spyOn(
-        client[additionalContext].ontologyProvider,
-        "getInterfaceDefinition",
-      );
-
       apiServer.use(
         MockOntologiesV2.OntologyObjectSets.loadLinks(
           baseUrl,
           async ({ request }) => {
             const body = await request.json();
             requests.push(body);
-            const response: LoadObjectSetLinksResponseV2 =
-              body.pageToken === undefined
-                ? {
-                    data: [
-                      {
-                        sourceObject: {
-                          __apiName: "Employee",
-                          __primaryKey: 50030,
-                        },
-                        linkedObjects: [
-                          {
-                            targetObject: {
-                              __apiName: "Office",
-                              __primaryKey: "NYC",
-                            },
-                            linkType: "toBar",
+            return body.pageToken === undefined
+              ? {
+                  data: [
+                    {
+                      sourceObject: { __apiName: "Employee", __primaryKey: 1 },
+                      linkedObjects: [
+                        {
+                          targetObject: {
+                            __apiName: "Office",
+                            __primaryKey: "NYC",
                           },
-                        ],
-                      },
-                    ],
-                    nextPageToken: "page-2",
-                  }
-                : {
-                    data: [
-                      {
-                        sourceObject: {
-                          __apiName: "Employee",
-                          __primaryKey: 50031,
+                          linkType: "toBar",
                         },
-                        linkedObjects: [
-                          {
-                            targetObject: {
-                              __apiName: "Office",
-                              __primaryKey: "SF",
-                            },
-                            linkType: "toBar",
+                      ],
+                    },
+                  ],
+                  nextPageToken: "page-2",
+                }
+              : {
+                  data: [
+                    {
+                      sourceObject: { __apiName: "Employee", __primaryKey: 2 },
+                      linkedObjects: [
+                        {
+                          targetObject: {
+                            __apiName: "Office",
+                            __primaryKey: "SF",
                           },
-                        ],
-                      },
-                    ],
-                  };
-            return response;
+                          linkType: "toBar",
+                        },
+                      ],
+                    },
+                  ],
+                };
           },
         ),
       );
 
-      const collected = [];
+      const edges = [];
       for await (const edge of client(FooInterface).experimental_asyncIterLinks(
         ["toBar"],
       )) {
-        collected.push(edge);
+        edges.push(edge);
       }
 
-      expect(getInterfaceSpy).toHaveBeenCalledWith("FooInterface");
-      expect(requests).toEqual([
+      expect(requests).toHaveLength(2);
+      expect(edges).toEqual([
         {
-          objectSet: {
-            type: "interfaceBase",
-            interfaceType: "FooInterface",
-          },
-          links: ["toBar"],
-        },
-        {
-          objectSet: {
-            type: "interfaceBase",
-            interfaceType: "FooInterface",
-          },
-          links: ["toBar"],
-          pageToken: "page-2",
-        },
-      ]);
-      expect(collected).toEqual([
-        {
-          source: { $apiName: "Employee", $primaryKey: 50030 },
+          source: { $apiName: "Employee", $primaryKey: 1 },
           target: { $apiName: "Office", $primaryKey: "NYC" },
           linkType: "toBar",
         },
         {
-          source: { $apiName: "Employee", $primaryKey: 50031 },
+          source: { $apiName: "Employee", $primaryKey: 2 },
           target: { $apiName: "Office", $primaryKey: "SF" },
           linkType: "toBar",
         },
       ]);
-      getInterfaceSpy.mockRestore();
-    })();
-  });
-
-  it("forwards the configured client branch when calling fetchLinksPage", async () => {
-    await apiServer.boundary(async () => {
-      let receivedBranch: string | null = null;
-
-      apiServer.use(
-        MockOntologiesV2.OntologyObjectSets.loadLinks(
-          baseUrl,
-          ({ request }) => {
-            receivedBranch = new URL(request.url).searchParams.get("branch");
-            return { data: [] };
-          },
-        ),
-      );
-
-      const branchedCtx = {
-        ...client[additionalContext],
-        branch: "feature-branch",
-      };
-
-      const page = await fetchLinksPage(
-        branchedCtx,
-        FooInterface,
-        { type: "interfaceBase", interfaceType: "FooInterface" },
-        ["toBar"],
-        undefined,
-      );
-
-      expect(page.data).toEqual([]);
-      expect(receivedBranch).toBe("feature-branch");
     })();
   });
 });

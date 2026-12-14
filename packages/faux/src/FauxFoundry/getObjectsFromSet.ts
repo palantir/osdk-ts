@@ -21,6 +21,19 @@ import type { BaseServerObject } from "./BaseServerObject.js";
 import type { FauxDataStore } from "./FauxDataStore.js";
 import { filterObjects } from "./filterObjects.js";
 
+export function resolveObjectLinkNames(
+  objMeta: OntologiesV2.ObjectTypeFullMetadata,
+  linkName: string,
+): readonly string[] {
+  if (objMeta.linkTypes.some((l) => l.apiName === linkName)) {
+    return [linkName];
+  }
+  const mapped = Object.values(objMeta.implementsInterfaces2).flatMap(
+    (impl) => impl.links?.[linkName] ?? [],
+  );
+  return mapped.length > 0 ? mapped : [linkName];
+}
+
 export function getObjectsFromSet(
   ds: FauxDataStore,
   objectSet: OntologiesV2.ObjectSet,
@@ -112,32 +125,9 @@ export function getObjectsFromSet(
         const objMeta = ds.ontology.getObjectTypeFullMetadataOrThrow(
           o.__apiName,
         );
-        const directLinks = new Set<string>(
-          objMeta.linkTypes.map((l) => l.apiName),
-        );
-        if (directLinks.has(objectSet.interfaceLink)) {
-          return ds.getLinksOrThrow(
-            o.__apiName,
-            o.__primaryKey,
-            objectSet.interfaceLink,
-          );
-        }
-        const mapped: string[] = [];
-        for (const impl of Object.values(objMeta.implementsInterfaces2)) {
-          const implLinks = impl.links?.[objectSet.interfaceLink];
-          if (implLinks) {
-            mapped.push(...implLinks);
-          }
-        }
-        if (mapped.length > 0) {
-          return mapped.flatMap((linkName) =>
+        return resolveObjectLinkNames(objMeta, objectSet.interfaceLink).flatMap(
+          (linkName) =>
             ds.getLinksOrThrow(o.__apiName, o.__primaryKey, linkName),
-          );
-        }
-        return ds.getLinksOrThrow(
-          o.__apiName,
-          o.__primaryKey,
-          objectSet.interfaceLink,
         );
       });
     }

@@ -28,32 +28,20 @@ export const InterfaceDefinitions: unique symbol = Symbol(
   process.env.MODE !== "production" ? "InterfaceDefinitions" : undefined,
 );
 
+export const InterfaceLinkMappings: unique symbol = Symbol(
+  process.env.MODE !== "production" ? "InterfaceLinkMappings" : undefined,
+);
+
 export type InterfaceLinkMap = Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 >;
-
-const interfaceLinkMaps = new WeakMap<ObjectMetadata, InterfaceLinkMap>();
-
-/** @internal */
-export function setInterfaceLinkMap(
-  objectDef: ObjectMetadata,
-  linkMap: InterfaceLinkMap,
-): void {
-  interfaceLinkMaps.set(objectDef, linkMap);
-}
-
-/** @internal */
-export function getInterfaceLinkMap(
-  objectDef: ObjectMetadata,
-): InterfaceLinkMap | undefined {
-  return interfaceLinkMaps.get(objectDef);
-}
 
 export interface FetchedObjectTypeDefinition extends ObjectMetadata {
   // we keep this here so we can depend on these synchronously
   [InterfaceDefinitions]: {
     [key: string]: { def: InterfaceMetadata };
   };
+  [InterfaceLinkMappings]?: InterfaceLinkMap;
 }
 
 export interface OntologyProvider {

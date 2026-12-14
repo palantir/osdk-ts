@@ -281,15 +281,14 @@ export class ObservableClientImpl implements ObservableClient {
     >,
   ) => Unsubscribable = (objects, linkName, options, subFn) => {
     const rawObjects = Array.isArray(objects) ? objects : [objects];
-    const uniqueObjects: Array<Osdk.Instance<ObjectOrInterfaceDefinition>> = [];
-    const seenOrigins = new Set<string>();
-    for (const obj of rawObjects) {
-      const originKey = `${obj.$apiName}\0${obj.$objectType ?? obj.$apiName}\0${typeof obj.$primaryKey}:${String(obj.$primaryKey)}`;
-      if (!seenOrigins.has(originKey)) {
-        seenOrigins.add(originKey);
-        uniqueObjects.push(obj);
-      }
-    }
+    const uniqueObjects = Array.from(
+      new Map(
+        rawObjects.map((obj) => [
+          `${obj.$apiName}\0${obj.$objectType ?? obj.$apiName}\0${String(obj.$primaryKey)}`,
+          obj,
+        ]),
+      ).values(),
+    );
     const observer = subFn as unknown as Observer<SpecificLinkPayload>;
 
     return uniqueObjects.length <= 1

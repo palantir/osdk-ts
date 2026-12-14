@@ -41,24 +41,18 @@ export const fetchLinksPage = async <
   links: LINK_TYPES[],
   pageToken: string | undefined,
 ): Promise<FetchLinksPageResult<Q, LINK_TYPES>> => {
-  if (objectType.type === "interface") {
-    void client.ontologyProvider
-      .getInterfaceDefinition(objectType.apiName)
-      .catch(() => {});
-  } else {
-    void client.ontologyProvider
-      .getObjectDefinition(objectType.apiName)
-      .catch(() => {});
-  }
+  void (
+    objectType.type === "interface"
+      ? client.ontologyProvider.getInterfaceDefinition(objectType.apiName)
+      : client.ontologyProvider.getObjectDefinition(objectType.apiName)
+  ).catch(() => {});
 
   const normalizedObjectSet = await normalizeInterfaceLinkSearchArounds(
     client,
     objectSet,
   );
 
-  if (client.flushEdits != null) {
-    await client.flushEdits();
-  }
+  await client.flushEdits?.();
 
   const result = await OntologyObjectSets.loadLinks(
     client,

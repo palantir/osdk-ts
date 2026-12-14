@@ -24,7 +24,10 @@ import type { RequestHandler } from "msw";
 
 import { aggregateObjects } from "../FauxFoundry/aggregateObjects.js";
 import type { FauxFoundry } from "../FauxFoundry/FauxFoundry.js";
-import { getObjectsFromSet } from "../FauxFoundry/getObjectsFromSet.js";
+import {
+  getObjectsFromSet,
+  resolveObjectLinkNames,
+} from "../FauxFoundry/getObjectsFromSet.js";
 import { OntologiesV2 } from "../mock/index.js";
 
 export const createObjectSetHandlers = (
@@ -94,60 +97,32 @@ export const createObjectSetHandlers = (
     },
   ),
 
-  /**
-   * Load links for an ObjectSet
-   */
   OntologiesV2.OntologyObjectSets.loadLinks(
     baseUrl,
     async ({ params, request }) => {
       const body = await request.json();
       const ds = fauxFoundry.getDataStore(params.ontologyApiName);
       const ontology = fauxFoundry.getOntology(params.ontologyApiName);
-      const objects = getObjectsFromSet(ds, body.objectSet, undefined);
       const data: LinksFromObject[] = [];
 
-      for (const obj of objects) {
+      for (const obj of getObjectsFromSet(ds, body.objectSet, undefined)) {
         const objMeta = ontology.getObjectTypeFullMetadataOrThrow(
           obj.__apiName,
         );
-        const directLinks = new Set(objMeta.linkTypes.map((l) => l.apiName));
-        const linkedObjects: LinkedObjectLocator[] = [];
-
-        for (const requestedLink of body.links) {
-          let linkNamesToRead: readonly string[];
-          if (directLinks.has(requestedLink)) {
-            linkNamesToRead = [requestedLink];
-          } else {
-            const mapped: string[] = [];
-            for (const impl of Object.values(objMeta.implementsInterfaces2)) {
-              for (const [ifaceLink, implLinks] of Object.entries(
-                impl.links ?? {},
-              )) {
-                if (ifaceLink === requestedLink) {
-                  mapped.push(...implLinks);
-                }
-              }
-            }
-            linkNamesToRead = mapped.length > 0 ? mapped : [requestedLink];
-          }
-
-          for (const linkName of linkNamesToRead) {
-            const targets = ds.getLinksOrThrow(
-              obj.__apiName,
-              obj.__primaryKey,
-              linkName,
-            );
-            for (const target of targets) {
-              linkedObjects.push({
-                targetObject: {
-                  __apiName: target.__apiName,
-                  __primaryKey: target.__primaryKey,
-                },
-                linkType: linkName,
-              });
-            }
-          }
-        }
+        const linkedObjects: LinkedObjectLocator[] = body.links.flatMap(
+          (requestedLink) =>
+            resolveObjectLinkNames(objMeta, requestedLink).flatMap((linkName) =>
+              ds
+                .getLinksOrThrow(obj.__apiName, obj.__primaryKey, linkName)
+                .map((target) => ({
+                  targetObject: {
+                    __apiName: target.__apiName,
+                    __primaryKey: target.__primaryKey,
+                  },
+                  linkType: linkName,
+                })),
+            ),
+        );
 
         if (linkedObjects.length > 0) {
           data.push({

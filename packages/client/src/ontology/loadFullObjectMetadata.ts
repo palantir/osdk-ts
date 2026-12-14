@@ -20,13 +20,15 @@ import * as ObjectTypesV2 from "@osdk/foundry.ontologies/ObjectTypeV2";
 import type { MinimalClient } from "../MinimalClientContext.js";
 import {
   type InterfaceLinkMap,
-  setInterfaceLinkMap,
+  InterfaceLinkMappings,
 } from "./OntologyProvider.js";
 
 export async function loadFullObjectMetadata(
   client: MinimalClient,
   objectType: string,
-): Promise<ObjectMetadata & { rid: string }> {
+): Promise<
+  ObjectMetadata & { rid: string; [InterfaceLinkMappings]?: InterfaceLinkMap }
+> {
   const full = await ObjectTypesV2.getFullMetadata(
     client,
     await client.ontologyRid,
@@ -37,24 +39,16 @@ export async function loadFullObjectMetadata(
     await import("@osdk/generator-converters");
   const ret = { ...wireObjectTypeFullMetadataToSdkObjectMetadata(full, true) };
   if (full.implementsInterfaces2) {
-    const linkMapEntries: Array<[string, Record<string, readonly string[]>]> =
-      [];
+    const linkMap: Record<string, Record<string, readonly string[]>> = {};
     for (const [interfaceApiName, impl] of Object.entries(
       full.implementsInterfaces2,
     )) {
       if (impl.links && Object.keys(impl.links).length > 0) {
-        const perInterfaceLinks: Record<string, readonly string[]> = {};
-        for (const [interfaceLinkApiName, concreteLinks] of Object.entries(
-          impl.links,
-        )) {
-          perInterfaceLinks[interfaceLinkApiName] = [...concreteLinks];
-        }
-        linkMapEntries.push([interfaceApiName, perInterfaceLinks]);
+        linkMap[interfaceApiName] = impl.links;
       }
     }
-    if (linkMapEntries.length > 0) {
-      const linkMap: InterfaceLinkMap = Object.fromEntries(linkMapEntries);
-      setInterfaceLinkMap(ret, linkMap);
+    if (Object.keys(linkMap).length > 0) {
+      return { ...ret, [InterfaceLinkMappings]: linkMap };
     }
   }
   return ret;

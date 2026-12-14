@@ -30,7 +30,6 @@ import type { QuerySubscription } from "../QuerySubscription.js";
 import type { SelectCanonicalizer } from "../SelectCanonicalizer.js";
 import type { Store } from "../Store.js";
 import type { WhereClauseCanonicalizer } from "../WhereClauseCanonicalizer.js";
-import { BulkLinkLoader } from "./BulkLinkLoader.js";
 import type { SpecificLinkCacheKey } from "./SpecificLinkCacheKey.js";
 import { SpecificLinkQuery } from "./SpecificLinkQuery.js";
 
@@ -55,7 +54,6 @@ export class LinksHelper extends AbstractHelper<
   SpecificLinkQuery,
   ObserveLinks.Options<ObjectOrInterfaceDefinition, string>
 > {
-  readonly bulkLoader: BulkLinkLoader;
   whereCanonicalizer: WhereClauseCanonicalizer;
   orderByCanonicalizer: OrderByCanonicalizer;
   selectCanonicalizer: SelectCanonicalizer;
@@ -69,32 +67,9 @@ export class LinksHelper extends AbstractHelper<
   ) {
     super(store, cacheKeys);
 
-    this.bulkLoader = new BulkLinkLoader(store);
     this.whereCanonicalizer = whereCanonicalizer;
     this.orderByCanonicalizer = orderByCanonicalizer;
     this.selectCanonicalizer = selectCanonicalizer;
-  }
-
-  protected override _subscribe<PAYLOAD extends SpecificLinkPayload>(
-    query: SpecificLinkQuery,
-    options: ObserveLinks.Options<ObjectOrInterfaceDefinition, string>,
-    subFn: Observer<PAYLOAD>,
-  ): QuerySubscription<SpecificLinkQuery> {
-    const hasExplicitPagination =
-      options.pageSize != null || typeof options.autoFetchMore === "number";
-    const paginationToken = query.beginSubscriberPagination(
-      hasExplicitPagination,
-    );
-    try {
-      const querySub = super._subscribe(query, options, subFn);
-      querySub.subscription.add(() => {
-        query.endSubscriberPagination(paginationToken);
-      });
-      return querySub;
-    } catch (error) {
-      query.endSubscriberPagination(paginationToken);
-      throw error;
-    }
   }
 
   getQuery<

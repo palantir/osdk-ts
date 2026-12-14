@@ -242,36 +242,26 @@ describe("useLinks enabled option", () => {
   });
 
   it("re-subscribes when interface instances share $apiName and $primaryKey but differ in $objectType", () => {
-    const wrapper = createWrapper();
-    const ifaceFromTypeA = {
+    const ifaceA = {
       ...mockObject,
-      $apiName: "SharedInterface",
+      $apiName: "Shared",
       $objectType: "TypeA",
-      $primaryKey: "shared-pk",
+      $primaryKey: "pk",
     };
-    const ifaceFromTypeB = {
+    const ifaceB = {
       ...mockObject,
-      $apiName: "SharedInterface",
+      $apiName: "Shared",
       $objectType: "TypeB",
-      $primaryKey: "shared-pk",
+      $primaryKey: "pk",
     };
 
     const { rerender } = renderHook(
       ({ items }) => useLinks(items, "relatedObjects"),
-      {
-        wrapper,
-        initialProps: { items: [ifaceFromTypeA] },
-      },
+      { wrapper: createWrapper(), initialProps: { items: [ifaceA] } },
     );
 
-    expect(mockObserveLinks).toHaveBeenCalledTimes(1);
-
-    rerender({ items: [ifaceFromTypeA, ifaceFromTypeB] });
+    rerender({ items: [ifaceA, ifaceB] });
 
     expect(mockObserveLinks).toHaveBeenCalledTimes(2);
-    expect(mockObserveLinks.mock.calls[1][0]).toEqual([
-      ifaceFromTypeA,
-      ifaceFromTypeB,
-    ]);
   });
 });

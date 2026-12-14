@@ -28,8 +28,6 @@ import deepEqual from "fast-deep-equal";
 import { type Subject } from "rxjs";
 
 import { additionalContext } from "../../../Client.js";
-import type { InterfaceHolder } from "../../../object/convertWireToOsdkObjects/InterfaceHolder.js";
-import type { ObjectHolder } from "../../../object/convertWireToOsdkObjects/ObjectHolder.js";
 import type { SpecificLinkPayload } from "../../LinkPayload.js";
 import type { Status } from "../../ObservableClient/common.js";
 import type { ObserveLinks } from "../../ObservableClient/ObserveLink.js";
@@ -40,7 +38,6 @@ import type { CacheKey } from "../CacheKey.js";
 import type { Canonical } from "../Canonical.js";
 import type { Changes } from "../Changes.js";
 import type { Entry } from "../Layer.js";
-import type { ObjectCacheKey } from "../object/ObjectCacheKey.js";
 import type { OptimisticId } from "../OptimisticId.js";
 import type { Rdp } from "../RdpCanonicalizer.js";
 import type { SimpleWhereClause } from "../SimpleWhereClause.js";
@@ -49,6 +46,7 @@ import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
 import { tombstone } from "../tombstone.js";
 import { reloadDataAsFullObjects } from "../utils/reloadDataAsFullObjects.js";
+import { getBulkLinkLoader } from "./BulkLinkLoader.js";
 import {
   INCLUDE_ALL_BASE_PROPERTIES_IDX as LINK_INCLUDE_ALL_BASE_PROPERTIES_IDX,
   RESOLVE_TO_OBJECT_TYPE_IDX as LINK_RESOLVE_TO_OBJECT_TYPE_IDX,
@@ -78,28 +76,19 @@ export class SpecificLinkQuery extends BaseListQuery<
   #select: Canonical<readonly string[]> | undefined;
   #resolveToObjectType: boolean;
   #targetInterfaceApiName: string | undefined;
-  #subscriberPagination: Map<symbol, boolean> = new Map();
-
-  #wrapTarget(object: ObjectHolder): ObjectHolder | InterfaceHolder {
-    if (this.#resolveToObjectType || this.#targetInterfaceApiName == null) {
-      return object;
-    }
-    if (object.$apiName === this.#targetInterfaceApiName) {
-      return object;
-    }
-    try {
-      return object.$as(this.#targetInterfaceApiName);
-    } catch {
-      return object;
-    }
-  }
 
   protected override createPayload(
     params: CollectionConnectableParams,
   ): SpecificLinkPayload {
-    const resolvedList = params.resolvedData?.map((obj) =>
-      this.#wrapTarget(obj),
-    );
+    const targetInterface = this.#resolveToObjectType
+      ? undefined
+      : this.#targetInterfaceApiName;
+    const resolvedList =
+      targetInterface != null
+        ? params.resolvedData?.map((obj) =>
+            obj.$apiName === targetInterface ? obj : obj.$as(targetInterface),
+          )
+        : params.resolvedData;
     return {
       ...super.createPayload(params),
       resolvedList,
@@ -107,112 +96,6 @@ export class SpecificLinkQuery extends BaseListQuery<
         [this.#sourcePk, resolvedList ?? []],
       ]),
     };
-  }
-
-  /** @internal */
-  beginSubscriberPagination(hasExplicitPagination: boolean): symbol {
-    const token = Symbol();
-    this.#subscriberPagination.set(token, hasExplicitPagination);
-    return token;
-  }
-
-  /** @internal */
-  endSubscriberPagination(token: symbol): void {
-    this.#subscriberPagination.delete(token);
-  }
-
-  #hasExplicitPagination(): boolean {
-    if (this.#subscriberPagination.size > 0) {
-      for (const paginated of this.#subscriberPagination.values()) {
-        if (paginated) {
-          return true;
-        }
-      }
-      return false;
-    }
-    return (
-      this.options.pageSize != null ||
-      typeof this.options.autoFetchMore === "number"
-    );
-  }
-
-  #isBulkEligible(): boolean {
-    if (Object.keys(this.#whereClause).length > 0) {
-      return false;
-    }
-    if (Object.keys(this.#orderBy).length > 0) {
-      return false;
-    }
-    if (this.#hasExplicitPagination()) {
-      return false;
-    }
-    // loadLinks does not accept scenario or transaction query parameters, so
-    // stay on per-origin queries when either is active.
-    const clientCtx = this.store.client[additionalContext];
-    if (clientCtx.scenarioRid != null || clientCtx.transactionId != null) {
-      return false;
-    }
-    return true;
-  }
-
-  protected override async _fetchAndStore(): Promise<void> {
-    if (!this.#isBulkEligible()) {
-      return super._fetchAndStore();
-    }
-
-    const signal = this.abortController?.signal;
-    if (signal?.aborted) {
-      return;
-    }
-
-    const outcome = await this.store.links.bulkLoader.enqueue({
-      query: this,
-      originApiName: this.#sourceApiName,
-      originTypeKind: this.#sourceTypeKind,
-      originUnderlyingObjectType: this.#sourceUnderlyingObjectType,
-      pk: this.#sourcePk,
-      linkName: this.#linkName,
-      select: this.#select,
-      includeAllBaseObjectProperties: this.includeAllBaseObjectProperties,
-      resolveToObjectType: this.#resolveToObjectType,
-      signal,
-    });
-
-    if (outcome.kind === "loaded" || outcome.kind === "aborted") {
-      return;
-    }
-
-    if (signal?.aborted) {
-      return;
-    }
-
-    return super._fetchAndStore();
-  }
-
-  /** @internal */
-  applyBulkFetchResult(
-    objectKeys: ObjectCacheKey[],
-    targetInterfaceApiName: string | undefined,
-    batch: BatchContext,
-  ): void {
-    this.#targetInterfaceApiName = targetInterfaceApiName;
-    this.nextPageToken = undefined;
-    this.currentTotalCount = String(objectKeys.length);
-    this._updateList(
-      objectKeys,
-      "loaded",
-      batch,
-      { type: "serverOrdered", append: false },
-      this.currentTotalCount,
-    );
-    for (const key of objectKeys) {
-      this.fetchedObjects.add(key);
-    }
-  }
-
-  /** @internal */
-  recordBulkFetchError(error: unknown, batch: BatchContext): void {
-    this.handleFetchError(error, "error", batch);
   }
 
   /**
@@ -282,7 +165,8 @@ export class SpecificLinkQuery extends BaseListQuery<
     signal: AbortSignal | undefined,
   ): Promise<PageResult<Osdk.Instance<any>>> {
     const client = this.store.client;
-    const ontologyProvider = client[additionalContext].ontologyProvider;
+    const clientCtx = client[additionalContext];
+    const ontologyProvider = clientCtx.ontologyProvider;
     const isInterface = this.#sourceTypeKind === "interface";
 
     // Resolve the link target's apiName + kind once if needed for sorting or
@@ -294,41 +178,73 @@ export class SpecificLinkQuery extends BaseListQuery<
       this.includeAllBaseObjectProperties ||
       this.#resolveToObjectType;
     let target: { apiName: string; kind: "object" | "interface" } | undefined;
-    if (isInterface || requiresTargetMetadata) {
-      if (isInterface) {
-        const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
-          this.#sourceApiName,
-        );
-        const linkDef = interfaceMetadata.links?.[this.#linkName];
-        if (!linkDef) {
-          if (requiresTargetMetadata) {
-            throw new Error(
-              `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
-            );
-          }
-        } else {
-          target = {
-            apiName: linkDef.targetTypeApiName,
-            kind: linkDef.targetType,
-          };
-        }
-      } else {
-        const objectMetadata = await ontologyProvider.getObjectDefinition(
-          this.#sourceApiName,
-        );
-        const linkDef = objectMetadata.links?.[this.#linkName];
-        if (!linkDef?.targetType) {
+    if (isInterface) {
+      const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
+        this.#sourceApiName,
+      );
+      const linkDef = interfaceMetadata.links?.[this.#linkName];
+      if (!linkDef) {
+        if (requiresTargetMetadata) {
           throw new Error(
-            `Missing link definition or targetType for link '${this.#linkName}' on object type '${this.#sourceApiName}'`,
+            `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
           );
         }
-        // Object link defs always target an object type.
-        target = { apiName: linkDef.targetType, kind: "object" };
+      } else {
+        target = {
+          apiName: linkDef.targetTypeApiName,
+          kind: linkDef.targetType,
+        };
       }
     }
 
     this.#targetInterfaceApiName =
       target?.kind === "interface" ? target.apiName : undefined;
+
+    // loadLinks does not accept where, orderBy, pageSize, scenario, or transaction parameters.
+    const canBulkLoad =
+      this.nextPageToken == null &&
+      Object.keys(this.#whereClause).length === 0 &&
+      !hasOrderBy &&
+      this.options.pageSize == null &&
+      clientCtx.scenarioRid == null &&
+      clientCtx.transactionId == null;
+
+    if (canBulkLoad) {
+      const bulkData = await getBulkLinkLoader(client).fetch({
+        originApiName: this.#sourceApiName,
+        originTypeKind: this.#sourceTypeKind,
+        originObjectType: this.#sourceUnderlyingObjectType,
+        pk: this.#sourcePk,
+        linkName: this.#linkName,
+        targetInterfaceApiName: this.#targetInterfaceApiName,
+        select:
+          this.includeAllBaseObjectProperties || this.#resolveToObjectType
+            ? undefined
+            : this.#select,
+      });
+      if (bulkData !== undefined) {
+        this.nextPageToken = undefined;
+        return {
+          data: bulkData,
+          nextPageToken: undefined,
+          totalCount: String(bulkData.length),
+        };
+      }
+    }
+
+    if (!isInterface && requiresTargetMetadata) {
+      const objectMetadata = await ontologyProvider.getObjectDefinition(
+        this.#sourceApiName,
+      );
+      const linkDef = objectMetadata.links?.[this.#linkName];
+      if (!linkDef?.targetType) {
+        throw new Error(
+          `Missing link definition or targetType for link '${this.#linkName}' on object type '${this.#sourceApiName}'`,
+        );
+      }
+      // Object link defs always target an object type.
+      target = { apiName: linkDef.targetType, kind: "object" };
+    }
 
     if (target && hasOrderBy) {
       this.sortingStrategy = new OrderBySortingStrategy(
