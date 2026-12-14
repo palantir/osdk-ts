@@ -185,6 +185,8 @@ export function mergeOntologyImports(
           : "actionType" in entity
           ? entity.actionType
           : entity;
+        // Maker can regenerate a temporary RID for the same external import.
+        // Ignore these RIDs for conflict detection; their metadata is still merged.
         if (rid.startsWith("ri.ontology-metadata.temp.")) {
           continue;
         }
