@@ -1,5 +1,21 @@
 # @osdk/maker-experimental
 
+## 0.101.0
+
+### Minor Changes
+
+- aced6b5: Allow virtual tables, including Iceberg tables, as Marketplace inputs for dataset-backed object types.
+- 9f712db: allow multiple import jsons in generate-sdk
+
+### Patch Changes
+
+- Updated dependencies [8611f87]
+- Updated dependencies [9f712db]
+  - @osdk/generator-converters.ontologyir@2.106.0
+  - @osdk/generator-converters.preview@0.73.0
+  - @osdk/api@2.106.0
+  - @osdk/client.unstable@2.106.0
+
 ## 0.100.0
 
 ### Minor Changes

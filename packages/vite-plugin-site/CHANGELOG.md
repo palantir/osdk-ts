@@ -1,5 +1,12 @@
 # @osdk/vite-plugin-site
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [cec9759]
+  - @osdk/foundry-config-json@1.16.0
+
 ## 0.1.0
 
 ### Minor Changes
