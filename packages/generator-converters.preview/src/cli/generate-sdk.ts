@@ -24,7 +24,8 @@ import * as path from "node:path";
 import { generatePackage } from "@osdk/foundry-sdk-generator";
 import type { OntologyFullMetadata } from "@osdk/foundry.ontologies";
 import {
-  normalizeOntologyImports,
+  type ImportsFile,
+  mergeOntologyImports,
   OntologyIrToFullMetadataConverter,
 } from "@osdk/generator-converters.ontologyir";
 import { consola } from "consola";
@@ -177,6 +178,16 @@ function generatePythonSdk(
   consola.info(`Python SDK installed to ${destPackage}`);
 }
 
+async function loadSdkImports(
+  files: readonly string[] = [],
+): Promise<OntologyFullMetadata | undefined> {
+  const inputs: (ImportsFile | OntologyFullMetadata)[] = [];
+  for (const file of files) {
+    inputs.push(JSON.parse(await fs.readFile(file, "utf-8")));
+  }
+  return mergeOntologyImports(inputs);
+}
+
 async function main(): Promise<void> {
   const argv = await yargs(hideBin(process.argv))
     .strict()
@@ -249,9 +260,11 @@ async function main(): Promise<void> {
       },
       "import-json": {
         describe:
-          "Path to imports.json or legacy ontology metadata produced by 'foundry import ontology'. Cached ontology entities are merged into the generated SDK.",
+          "Paths to imports.json or legacy ontology metadata. Earlier files take precedence for entries with the same API name.",
         type: "string",
-        coerce: path.resolve,
+        array: true,
+        coerce: (files: string[]): string[] =>
+          files.map(file => path.resolve(file)),
       },
     })
     .parse();
@@ -266,11 +279,7 @@ async function main(): Promise<void> {
   });
   consola.info(`Converting ${argv.input ?? argv.blockResultsInput}...`);
 
-  const importJson = argv.importJson
-    ? normalizeOntologyImports(
-      JSON.parse(await fs.readFile(argv.importJson, "utf-8")),
-    ).metadata
-    : undefined;
+  const importJson = await loadSdkImports(argv.importJson);
 
   const previewMetadata = PreviewOntologyIrConverter
     .getPreviewFullMetadataFromBlockData(
