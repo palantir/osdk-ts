@@ -29,6 +29,10 @@ import {
 
 const headers: SiteHeadersConfig = {
   "Cache-Control": [{ path: "/index.html", value: "no-cache" }],
+  "CDN-Cache-Control": [{ path: "/index.html", value: "max-age=60" }],
+  "Cloudflare-CDN-Cache-Control": [
+    { path: "/index.html", value: "max-age=300" },
+  ],
 };
 
 describe("warnOnSiteHeadersFileMismatch", () => {
@@ -81,10 +85,15 @@ describe("warnOnSiteHeadersFileMismatch", () => {
     );
   });
 
-  it("warns when the file contains different headers", async () => {
+  it.each([
+    "Cache-Control",
+    "CDN-Cache-Control",
+    "Cloudflare-CDN-Cache-Control",
+  ])("warns when the file contains different %s rules", async (header) => {
     await writeHeadersFile(
       JSON.stringify({
-        "Cache-Control": [{ path: "/index.html", value: "no-store" }],
+        ...headers,
+        [header]: [{ path: "/index.html", value: "no-store" }],
       }),
     );
 
