@@ -67,7 +67,10 @@ import type {
   SuperRepoShapeSpec,
 } from "./marketplaceSerialization/BlockGeneratorResult.js";
 import type { InputMappingEntry } from "./marketplaceSerialization/supportingTypes.js";
-import { writeOntologyBuildMetadata } from "./writeOntologyBuildMetadata.js";
+import {
+  writeAtomic,
+  writeOntologyBuildMetadata,
+} from "./writeOntologyBuildMetadata.js";
 
 const apiNamespaceRegex = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.$/u;
 const uuidRegex =
@@ -388,16 +391,6 @@ export default async function main(
     commandLineOpts.buildDir,
     "oac-imported-metadata.json",
   );
-  await fs.promises.writeFile(
-    importedMetadataPath,
-    JSON.stringify(
-      { ...importedMetadata, directlyImportedInterfaceTypes },
-      null,
-      2,
-    ),
-  );
-  consola.info(`Wrote oac-imported-metadata.json to ${importedMetadataPath}`);
-
   const folderResults = await generateFolderBlockResults(
     folders,
     commandLineOpts.buildDir,
@@ -670,6 +663,13 @@ export default async function main(
       `Ontology build metadata written to ${commandLineOpts.importedBlockDataOutput}`,
     );
   }
+
+  // Publish SDK imports last. Failed evaluations leave the previous successful imports intact.
+  await writeAtomic(importedMetadataPath, {
+    ...importedMetadata,
+    directlyImportedInterfaceTypes,
+  });
+  consola.info(`Wrote oac-imported-metadata.json to ${importedMetadataPath}`);
 }
 
 function toShapeSpec(

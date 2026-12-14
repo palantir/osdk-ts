@@ -42,7 +42,14 @@ export async function writeOntologyBuildMetadata(
     transitiveImportedOntology: ontologyIr.transitiveImportedOntology,
     importedValueTypes: ontologyIr.importedValueTypes,
   };
-  const contents = JSON.stringify(snapshot, null, 2);
+  await writeAtomic(output, snapshot);
+}
+
+export async function writeAtomic(
+  output: string,
+  value: unknown,
+): Promise<void> {
+  const contents = JSON.stringify(value, null, 2);
   await fs.mkdir(path.dirname(output), { recursive: true });
   const temporaryFile = `${output}.${randomUUID()}.tmp`;
   try {
