@@ -30,6 +30,7 @@ import type {
 } from "@osdk/client.unstable/api";
 import type {
   ActionType,
+  InterfaceDefinedProperty,
   InterfaceType,
   ObjectTypeDatasourceMarkingConstraints,
   PropertyTypeTypeVector,
@@ -54,6 +55,7 @@ import invariant from "tiny-invariant";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
+import { simulatePackageDependency } from "../testUtils/simulatePackageDependency.js";
 import type { ReadableId } from "../util/generateRid.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
 import { defineFunctionBackedAction } from "./defineFunctionBackedAction.js";
@@ -2354,6 +2356,69 @@ describe("Experimental Test Suite", () => {
         result.shapes.inputShapes.entries(),
       ).filter(([_, shape]) => shape.type === "actionParameter");
       expect(paramInputShapes).toHaveLength(0);
+    });
+
+    it("does not require phantom SPT inputs when extending inline properties with redundant apiNames", async () => {
+      const { upstream, downstream } = await simulatePackageDependency(
+        () => {
+          // Model JavaScript authoring with redundant property apiNames.
+          const properties = {
+            mediaItemRid: {
+              apiName: "mediaItemRid",
+              type: "string",
+              required: true,
+            },
+            mediaReference: {
+              apiName: "mediaReference",
+              type: "mediaReference",
+              required: true,
+            },
+          } satisfies Record<
+            string,
+            InterfaceDefinedProperty & { apiName: string }
+          >;
+          return {
+            mediaObject: defineInterface({
+              apiName: "MediaObject",
+              properties,
+            }),
+          };
+        },
+        ({ mediaObject }) => {
+          defineInterface({
+            apiName: "StreamVideoSegment",
+            extends: mediaObject,
+          });
+        },
+      );
+
+      expect([...downstream.shapes.inputShapes.keys()].sort()).toEqual([
+        "interface-property-type-upstream.MediaObject-mediaItemRid",
+        "interface-property-type-upstream.MediaObject-mediaReference",
+        "interface-upstream.MediaObject",
+        "migration-input",
+      ]);
+      expect(
+        downstream.shapes.inputShapes.get(
+          ReadableIdGenerator.getForInterface("upstream.MediaObject"),
+        ),
+      ).toMatchObject({
+        type: "interfaceType",
+        interfaceType: {
+          properties: [],
+          propertiesV2: [expect.any(String), expect.any(String)],
+        },
+      });
+      const upstreamInterface = Object.values(
+        upstream.ontologyIr.ontology.interfaceTypes,
+      )[0].interfaceType;
+      const importedInterface = Object.values(
+        downstream.ontologyIr.importedOntology.interfaceTypes,
+      )[0].interfaceType;
+      expect(upstreamInterface.propertiesV2).toEqual({});
+      expect(importedInterface.propertiesV3).toEqual(
+        upstreamInterface.propertiesV3,
+      );
     });
 
     it("generates input shapes for imported interface types", async () => {

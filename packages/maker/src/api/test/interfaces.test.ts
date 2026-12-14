@@ -26,6 +26,7 @@ import {
 } from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
 import type { InterfaceActionTypeEditsValidationDefinition } from "../interface/InterfaceActionTypeEditsValidationDefinition.js";
+import type { InterfaceDefinedProperty } from "../interface/InterfacePropertyType.js";
 import { expectValidationIssues } from "./testUtils.js";
 
 describe("Interfaces", () => {
@@ -88,6 +89,48 @@ describe("Interfaces", () => {
   });
 
   describe("Interface properties", () => {
+    it("keeps inline properties with redundant apiNames out of legacy SPT metadata", () => {
+      const id = defineSharedPropertyType({
+        apiName: "id",
+        type: "string",
+      });
+      const label = defineSharedPropertyType({
+        apiName: "label",
+        type: "string",
+      });
+      // JavaScript definitions can include this redundant field.
+      const mediaItemRid: InterfaceDefinedProperty & { apiName: string } = {
+        apiName: "mediaItemRid",
+        type: "string",
+        required: true,
+      };
+      const iface = defineInterface({
+        apiName: "MediaObject",
+        properties: {
+          id,
+          label: { sharedPropertyType: label, required: false },
+          mediaItemRid,
+        },
+      });
+
+      expect(iface.propertiesV2).toEqual({
+        "com.palantir.id": { sharedPropertyType: id, required: true },
+        "com.palantir.label": { sharedPropertyType: label, required: false },
+      });
+      expect(
+        dumpOntologyFullMetadata().ontology.interfaceTypes[
+          "com.palantir.MediaObject"
+        ].interfaceType.propertiesV3.mediaItemRid,
+      ).toMatchObject({
+        type: "interfaceDefinedPropertyType",
+        interfaceDefinedPropertyType: {
+          apiName: "mediaItemRid",
+          type: { type: "string" },
+          constraints: { requireImplementation: true },
+        },
+      });
+    });
+
     it("IDPs and SPTs on the same interface", () => {
       const spt = defineSharedPropertyType({
         apiName: "spt",
