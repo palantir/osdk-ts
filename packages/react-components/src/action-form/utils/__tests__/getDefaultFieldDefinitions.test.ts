@@ -38,6 +38,7 @@ describe("getDefaultFieldDefinitions", () => {
     "marking",
     "geohash",
     "geoshape",
+    "geotimeSeriesReference",
     "objectType",
     "scenarioReference",
   ] satisfies ReadonlyArray<ActionMetadata.DataType.BaseActionParameterTypes>)(
@@ -60,11 +61,14 @@ describe("getDefaultFieldDefinitions", () => {
     },
   );
 
-  it("renders interface parameters as unsupported", () => {
+  it.each([
+    { type: "interface", interface: "Employee" },
+    { type: "interfaceObjectSet", objectSet: "Employee" },
+  ] as const)("renders $type parameters as unsupported", (parameterType) => {
     const [fieldDefinition] = getDefaultFieldDefinitions(
       makeMetadata({
         tags: {
-          type: { type: "interface", interface: "Employee" },
+          type: parameterType,
           nullable: false,
         },
       }),

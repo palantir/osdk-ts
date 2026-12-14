@@ -392,6 +392,12 @@ export interface AdditionalOutputShapeResult {
   shape: OutputShape;
 }
 /**
+ * Migration instruction to make a link type constraint of an interface type required.
+ */
+export interface AddRequiredInterfaceLinkTypeConstraintMigration {
+  linkTypeConstraint: InterfaceLinkTypeReference;
+}
+/**
  * Migration instruction to make an action type constraint of an interface type required.
  */
 export interface AddRequiredInterfaceActionTypeConstraintMigration {
@@ -13543,6 +13549,11 @@ export interface InterfaceTypeSchemaMigrationInstruction_addRequiredProperty {
   addRequiredProperty: AddRequiredInterfacePropertyMigration;
 }
 
+export interface InterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint {
+  type: "addRequiredLinkTypeConstraint";
+  addRequiredLinkTypeConstraint: AddRequiredInterfaceLinkTypeConstraintMigration;
+}
+
 export interface InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint {
   type: "addRequiredActionTypeConstraint";
   addRequiredActionTypeConstraint: AddRequiredInterfaceActionTypeConstraintMigration;
@@ -13557,6 +13568,7 @@ export interface InterfaceTypeSchemaMigrationInstruction_replace {
  */
 export type InterfaceTypeSchemaMigrationInstruction =
   | InterfaceTypeSchemaMigrationInstruction_addRequiredProperty
+  | InterfaceTypeSchemaMigrationInstruction_addRequiredLinkTypeConstraint
   | InterfaceTypeSchemaMigrationInstruction_addRequiredActionTypeConstraint
   | InterfaceTypeSchemaMigrationInstruction_replace;
 

@@ -40,7 +40,7 @@ At runtime the host injects `window.__PALANTIR_WIDGET_API__` into the widget's p
 | `@osdk/widget.api` | The contract itself: message, manifest, and parameter value types, `BrowserPermission`, and `MANIFEST_FILE_LOCATION`. `@osdk/widget.client` re-exports the parts you need, so you rarely import it directly. |
 | `@osdk/widget.client` | `defineConfig` for widget configs, `createFoundryWidgetClient` for widgets without React, and `createFoundryWidgetTokenProvider` for OSDK clients inside a widget. |
 | `@osdk/widget.client-react` | The `FoundryWidget` provider and the `useFoundryWidgetContext` hook. Supports React 18 and 19. |
-| `@osdk/widget.vite-plugin` | Generates the manifest during `vite build` and runs developer mode during `vite`. Supports Vite 6 and 7. |
+| `@osdk/widget.vite-plugin` | Generates the manifest during `vite build` and runs developer mode during `vite`. Supports Vite 6, 7, and 8. |
 | `@osdk/create-widget` | A CLI that scaffolds a React widget set project with all of the above wired in. |
 | `@osdk/cli` | `osdk widgetset deploy` and `osdk widgetset version` for publishing and managing versions. See [Build and publish](./publish.mdx). |
 

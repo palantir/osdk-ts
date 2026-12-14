@@ -52,6 +52,7 @@ export function getObjectTypesFromQueryDataType(
       return;
 
     case "attachment":
+    case "binary":
     case "boolean":
     case "date":
     case "double":
@@ -59,6 +60,12 @@ export function getObjectTypesFromQueryDataType(
     case "geoshape":
     case "integer":
     case "long":
+    case "marking":
+    case "user":
+    case "group":
+    case "principal":
+    case "vector":
+    case "range":
     case "mediaReference":
     case "null":
     case "string":

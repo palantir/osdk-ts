@@ -20,11 +20,13 @@ export { loadFoundryConfig } from "./config.js";
 export type {
   AutoVersionConfig,
   AutoVersionConfigType,
+  CacheControlRule,
   FoundryConfig,
   GitDescribeAutoVersionConfig,
   LoadedFoundryConfig,
   LoadFoundryConfigOptions,
   PackageJsonAutoVersionConfig,
   SiteConfig,
+  SiteHeadersConfig,
   WidgetSetConfig,
 } from "./config.js";

@@ -46,6 +46,13 @@ function proseFor(
         finalization: `set "${actionTypeConstraint}" to \`requireImplementation: true\``,
       };
     }
+    case "addRequiredLinkTypeConstraint": {
+      const { linkTypeConstraint } = instruction;
+      return {
+        describe: `addRequiredLinkTypeConstraint("${linkTypeConstraint}")`,
+        finalization: `set "${linkTypeConstraint}" to \`required: true\``,
+      };
+    }
     case "replace": {
       const { interfaceType } = instruction.replacement;
       const replacementApiName =
@@ -109,6 +116,14 @@ export function describeSuggestedTransition(
         `{ id: "require-${actionTypeConstraint}", title: "Require ${actionTypeConstraint}", ` +
         `gracePeriod: { type: "afterInstall", days: 30 }, ` +
         `instructions: [{ type: "addRequiredActionTypeConstraint", actionTypeConstraint: "${actionTypeConstraint}" }] }`
+      );
+    }
+    case "addRequiredLinkTypeConstraint": {
+      const { linkTypeConstraint } = instruction;
+      return (
+        `{ id: "require-${linkTypeConstraint}", title: "Require ${linkTypeConstraint}", ` +
+        `gracePeriod: { type: "afterInstall", days: 30 }, ` +
+        `instructions: [{ type: "addRequiredLinkTypeConstraint", linkTypeConstraint: "${linkTypeConstraint}" }] }`
       );
     }
     default: {

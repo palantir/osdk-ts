@@ -34,13 +34,15 @@ const MockInterface = {
 
 describe("useOsdkObjects enabled option", () => {
   const mockObserveList = vitest.fn();
-  const mockInvalidateObjectType = vitest.fn().mockResolvedValue(undefined);
+  const mockInvalidateObjectOrInterfaceType = vitest
+    .fn()
+    .mockResolvedValue(undefined);
 
   const createWrapper = () => {
     const observableClient = {
       observeList: mockObserveList,
       canonicalizeOptions: vitest.fn((opts) => opts),
-      invalidateObjectType: mockInvalidateObjectType,
+      invalidateObjectOrInterfaceType: mockInvalidateObjectOrInterfaceType,
     } as any;
 
     return ({ children }: React.PropsWithChildren) => (
@@ -55,6 +57,36 @@ describe("useOsdkObjects enabled option", () => {
   beforeEach(() => {
     mockObserveList.mockClear();
     mockObserveList.mockReturnValue({ unsubscribe: vitest.fn() });
+  });
+
+  it("exposes a fetch error from a payload until a successful fetch", () => {
+    const { result } = renderHook(() => useOsdkObjects(MockObjectType), {
+      wrapper: createWrapper(),
+    });
+    const observer = mockObserveList.mock.calls[0][1];
+    const fetchError = new Error("fetch failed");
+    const rows = [{ $primaryKey: "1", name: "Existing" }];
+
+    act(() => {
+      observer.next({ status: "error", error: fetchError, resolvedList: rows });
+    });
+    expect(result.current.error).toBe(fetchError);
+    expect(result.current.data).toEqual(rows);
+
+    act(() => {
+      observer.next({
+        status: "loading",
+        error: fetchError,
+        resolvedList: rows,
+      });
+    });
+    expect(result.current.error).toBe(fetchError);
+    expect(result.current.data).toEqual(rows);
+
+    act(() => {
+      observer.next({ status: "loaded", resolvedList: [] });
+    });
+    expect(result.current.error).toBeUndefined();
   });
 
   it("should NOT call observeList when enabled is false", () => {
@@ -212,7 +244,7 @@ describe("useOsdkObjects enabled option", () => {
     expect(result.current.objectSet).toBe(mockObjectSet);
   });
 
-  it("should call invalidateObjectType when refetch is called", async () => {
+  it("should call invalidateObjectOrInterfaceType when refetch is called", async () => {
     const wrapper = createWrapper();
 
     const { result } = renderHook(() => useOsdkObjects(MockObjectType), {
@@ -223,7 +255,9 @@ describe("useOsdkObjects enabled option", () => {
       await result.current.refetch();
     });
 
-    expect(mockInvalidateObjectType).toHaveBeenCalledWith("MockObject");
+    expect(mockInvalidateObjectOrInterfaceType).toHaveBeenCalledWith(
+      MockObjectType,
+    );
   });
 
   it("should pass $includeAllBaseObjectProperties to observeList when true", () => {
@@ -255,7 +289,7 @@ describe("useOsdkObjects enabled option", () => {
         ...opts,
         withProperties: canonicalWithProperties,
       })),
-      invalidateObjectType: mockInvalidateObjectType,
+      invalidateObjectOrInterfaceType: mockInvalidateObjectOrInterfaceType,
     } as any;
 
     const wrapper = ({ children }: React.PropsWithChildren) => (

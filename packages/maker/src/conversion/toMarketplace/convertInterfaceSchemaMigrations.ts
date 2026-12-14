@@ -104,6 +104,7 @@ function convertInstruction(
         },
       };
     case "addRequiredActionTypeConstraint":
+    case "addRequiredLinkTypeConstraint":
     case "replace":
       throw new Error(
         `${instruction.type} schema migrations are not supported in ontology IR. Define the ontology with SuperRepo instead to use them.`,

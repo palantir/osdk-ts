@@ -14,7 +14,7 @@ aliases:
     --filter=!@psdk/examples.*
     --filter=!@osdk/e2e.sandbox.todowidget
     --filter=!@osdk/ontology-explorer-app
-    --filter=!@osdk/ontology-explorer-server
+    --filter=!@osdk/ontology-explorer
     --filter=!@osdk/react-components-storybook
     --filter=!@osdk/e2e.sandbox.catchall
 
@@ -525,39 +525,46 @@ jobs:
       - store_artifacts:
           path: pnpm-publish-summary.json
 
-  # `changeset publish` has no dry run, so we use `pnpm publish -r`. Same flags
-  # here as every publishable package sets `publishConfig.access`
-  snapshot-dry-run:
+  snapshot:
     executor:
       name: node
       resource-class: xlarge
-    environment:
-      npm_config_dry_run: "true"
     steps:
       - prepare
       - restore-turbo-cache:
           scope: apps
-      # `circleci-` so GHA hasn't already published these versions, otherwise
-      # pnpm skips them. Remove once we publish from CircleCI
       - run:
           name: Update versions for snapshots
-          command: pnpm exec changeset version --snapshot "circleci-${CIRCLE_BRANCH//\//-}"
+          command: pnpm exec changeset version --snapshot "${CIRCLE_BRANCH//\//-}"
+      - run:
+          name: Skip unless @osdk/oauth has a snapshot version
+          command: |
+            version="$(jq -r .version packages/oauth/package.json)"
+            if [[ "$version" != *"-${CIRCLE_BRANCH//\//-}-$CIRCLE_SHA1" ]]; then
+              echo "@osdk/oauth is $version, nothing to snapshot."
+              circleci-agent step halt
+            fi
       - run:
           name: Make sure code is up to date
           command: pnpm exec turbo run postVersioning
       - run:
-          name: Build publishable packages
-          command: |
-            filters="$(pnpm m ls --depth -1 --json \
-              | jq -r '.[] | select(.private != true) | "--filter=\(.name)"')"
-            pnpm exec turbo run build $filters
+          name: Build @osdk/oauth
+          command: pnpm exec turbo run build --filter=@osdk/oauth
       - run:
-          name: Publish snapshots (dry run)
+          name: Skip if a newer commit has landed
           command: |
-            pnpm publish -r --dry-run --no-git-checks --report-summary \
+            tip="$(git ls-remote origin "refs/heads/$CIRCLE_BRANCH" | cut -f1)"
+            if [ "$tip" != "$CIRCLE_SHA1" ]; then
+              echo "$CIRCLE_BRANCH has moved on to $tip, skipping publish."
+              circleci-agent step halt
+            fi
+      - run:
+          name: Publish @osdk/oauth snapshot
+          command: |
+            NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
+            export NPM_ID_TOKEN
+            pnpm -r --filter @osdk/oauth publish --no-git-checks \
               --tag "next-${CIRCLE_BRANCH//\//__}"
-      - store_artifacts:
-          path: pnpm-publish-summary.json
 
   ci-all:
     executor:
@@ -621,12 +628,12 @@ workflows:
               only:
                 - main
                 - /release\/.*/
-      - snapshot-dry-run:
+      - snapshot:
           requires: [ci-all]
+          context: trusted-publishing-guard
           serial-group: << pipeline.project.slug >>/snapshot-<< pipeline.git.branch >>
           filters:
             branches:
               only:
                 - main
-                - next
                 - /release\/.*/

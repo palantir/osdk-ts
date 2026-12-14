@@ -62,6 +62,12 @@ function addRequiredActionTypeConstraint(
   return { type: "addRequiredActionTypeConstraint", actionTypeConstraint };
 }
 
+function addRequiredLinkTypeConstraint(
+  linkTypeConstraint: string,
+): InterfaceSchemaMigrationInstruction {
+  return { type: "addRequiredLinkTypeConstraint", linkTypeConstraint };
+}
+
 /** A replacement that is never resolved, for checks that reject an instruction before resolving it. */
 const UNRESOLVED_REPLACEMENT: InterfaceTypeReplacement = {
   interfaceType: "com.other.Bar",
@@ -522,6 +528,25 @@ describe("Interface schema migrations", () => {
         `[Error: Invariant failed: Schema migration transition "t2" on interface com.palantir.Foo declares addRequiredActionTypeConstraint("com.palantir.doThing"), which conflicts with addRequiredActionTypeConstraint("doThing") already declared by transition "t1". Each element of an interface schema may be migrated by at most one in-flight transition.]`,
       );
     });
+
+    it("rejects two transitions migrating the same link type constraint, however it is named", () => {
+      expect(() =>
+        defineWithMigrations([
+          transition({
+            id: "t1",
+            instructions: [addRequiredLinkTypeConstraint("toTarget")],
+          }),
+          transition({
+            id: "t2",
+            instructions: [
+              addRequiredLinkTypeConstraint("com.palantir.toTarget"),
+            ],
+          }),
+        ]),
+      ).toThrowErrorMatchingInlineSnapshot(
+        `[Error: Invariant failed: Schema migration transition "t2" on interface com.palantir.Foo declares addRequiredLinkTypeConstraint("com.palantir.toTarget"), which conflicts with addRequiredLinkTypeConstraint("toTarget") already declared by transition "t1". Each element of an interface schema may be migrated by at most one in-flight transition.]`,
+      );
+    });
   });
 
   describe("addRequiredProperty", () => {
@@ -694,6 +719,93 @@ describe("Interface schema migrations", () => {
         }),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
         `[Error: Invariant failed: Schema migration transition "t1" on interface com.palantir.Foo declares addRequiredActionTypeConstraint("doThing"), but action type constraint "com.palantir.doThing" is \`requireImplementation: true\`. Only action type constraints declared \`requireImplementation: false\` may be targeted.]`,
+      );
+    });
+  });
+
+  describe("addRequiredLinkTypeConstraint", () => {
+    function defineTargeting(linkTypeConstraint: string): InterfaceType {
+      return defineWithMigrations([
+        transition({
+          instructions: [addRequiredLinkTypeConstraint(linkTypeConstraint)],
+        }),
+      ]);
+    }
+
+    function defineLink(
+      from: InterfaceType,
+      required: boolean | undefined,
+    ): void {
+      defineInterfaceLinkConstraint({
+        apiName: "toTarget",
+        from,
+        toOne: defineInterface({ apiName: "Target" }),
+        ...(required === undefined ? {} : { required }),
+      });
+    }
+
+    it("is not supported in ontology IR", async () => {
+      await expect(
+        inOntology(() => {
+          defineLink(defineTargeting("toTarget"), false);
+        }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: addRequiredLinkTypeConstraint schema migrations are not supported in ontology IR. Define the ontology with SuperRepo instead to use them.]`,
+      );
+    });
+
+    it("rejects a link type constraint that is not declared", async () => {
+      await expect(
+        inOntology(() => {
+          defineTargeting("toTarget");
+        }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: Invariant failed: Schema migration transition "t1" on interface com.palantir.Foo declares addRequiredLinkTypeConstraint("toTarget"), but interface com.palantir.Foo does not declare link type constraint "com.palantir.toTarget". Declare it with \`defineInterfaceLinkConstraint\` and \`required: false\`.]`,
+      );
+    });
+
+    it("rejects a link type constraint inherited from an extended interface", async () => {
+      await expect(
+        inOntology(() => {
+          const parent = defineInterface({
+            apiName: "Parent",
+            schemaMigrations: { transitions: [] },
+          });
+          defineLink(parent, false);
+          defineInterface({
+            apiName: "Child",
+            extends: parent,
+            schemaMigrations: {
+              transitions: [
+                transition({
+                  instructions: [addRequiredLinkTypeConstraint("toTarget")],
+                }),
+              ],
+            },
+          });
+        }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: Invariant failed: Schema migration transition "t1" on interface com.palantir.Child declares addRequiredLinkTypeConstraint("toTarget"), but interface com.palantir.Child does not declare link type constraint "com.palantir.toTarget". Link type constraints inherited from an extended interface must be migrated by a transition on the interface that declares them.]`,
+      );
+    });
+
+    it("rejects a link type constraint that is already required:true", async () => {
+      await expect(
+        inOntology(() => {
+          defineLink(defineTargeting("toTarget"), true);
+        }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: Invariant failed: Schema migration transition "t1" on interface com.palantir.Foo declares addRequiredLinkTypeConstraint("toTarget"), but link type constraint "com.palantir.toTarget" is \`required: true\`. Only link type constraints declared \`required: false\` may be targeted.]`,
+      );
+    });
+
+    it("rejects a link type constraint that is required by default (required omitted)", async () => {
+      await expect(
+        inOntology(() => {
+          defineLink(defineTargeting("toTarget"), undefined);
+        }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: Invariant failed: Schema migration transition "t1" on interface com.palantir.Foo declares addRequiredLinkTypeConstraint("toTarget"), but link type constraint "com.palantir.toTarget" is \`required: true\`. Only link type constraints declared \`required: false\` may be targeted.]`,
       );
     });
   });
@@ -1231,6 +1343,7 @@ describe("Interface schema migrations", () => {
       const instructions: InterfaceSchemaMigrationInstruction[] = [
         addRequiredProperty("optional0"),
         addRequiredActionTypeConstraint("doThing"),
+        addRequiredLinkTypeConstraint("toTarget"),
         replace(),
       ];
       expect(
@@ -1247,6 +1360,10 @@ describe("Interface schema migrations", () => {
           [
             "addRequiredActionTypeConstraint("doThing")",
             "set "doThing" to \`requireImplementation: true\`",
+          ],
+          [
+            "addRequiredLinkTypeConstraint("toTarget")",
+            "set "toTarget" to \`required: true\`",
           ],
           [
             "replace("com.other.Bar")",

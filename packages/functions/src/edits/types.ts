@@ -17,6 +17,7 @@
 import type {
   CompileTimeMetadata,
   InterfaceDefinition,
+  InterfaceMetadata,
   ObjectMetadata,
   ObjectTypeDefinition,
   Osdk,
@@ -57,6 +58,13 @@ export namespace Edits {
     | CreateObjectForInterface<S>
     | UpdateObjectForInterface<S>
     | DeleteObjectForInterface<S>;
+
+  export type InterfaceLink<
+    S extends InterfaceDefinition,
+    L extends keyof CompileTimeMetadata<S>["links"],
+  > = {
+    [K in L]: AddInterfaceLink<S, K> | RemoveInterfaceLink<S, K>;
+  }[L];
 }
 
 export interface AddLink<
@@ -87,6 +95,41 @@ export interface RemoveLink<
   >
     ? ObjectLocator<T>
     : never;
+}
+
+type InterfaceLinkTarget<
+  S extends InterfaceDefinition,
+  L extends keyof CompileTimeMetadata<S>["links"],
+> =
+  CompileTimeMetadata<S>["links"][L] extends InterfaceMetadata.Link<
+    infer T,
+    boolean
+  >
+    ? T extends InterfaceDefinition
+      ? InterfaceLocator<T>
+      : T extends ObjectTypeDefinition
+        ? ObjectLocator<T>
+        : never
+    : never;
+
+export interface AddInterfaceLink<
+  S extends InterfaceDefinition,
+  L extends keyof CompileTimeMetadata<S>["links"],
+> {
+  type: "addInterfaceLink";
+  apiName: L;
+  source: InterfaceLocator<S>;
+  target: InterfaceLinkTarget<S, L>;
+}
+
+export interface RemoveInterfaceLink<
+  S extends InterfaceDefinition,
+  L extends keyof CompileTimeMetadata<S>["links"],
+> {
+  type: "removeInterfaceLink";
+  apiName: L;
+  source: InterfaceLocator<S>;
+  target: InterfaceLinkTarget<S, L>;
 }
 
 type PartialForOptionalProperties<T> = {
@@ -231,7 +274,9 @@ export type AnyEdit =
   | UpdateObject<any>
   | CreateObjectForInterface<any>
   | UpdateObjectForInterface<any>
-  | DeleteObjectForInterface<any>;
+  | DeleteObjectForInterface<any>
+  | AddInterfaceLink<InterfaceDefinition, string>
+  | RemoveInterfaceLink<InterfaceDefinition, string>;
 
 // Check if locator is for an interface by comparing $apiName and $objectType.
 // Both object types and interfaces store the object type API name in $objectType,

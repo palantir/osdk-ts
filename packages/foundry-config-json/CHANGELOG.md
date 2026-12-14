@@ -1,5 +1,17 @@
 # @osdk/foundry-config-json
 
+## 1.16.0
+
+### Minor Changes
+
+- cec9759: Add support for CDN-Cache-Control and Cloudflare-CDN-Cache-Control rules in site.headers, with the same validation and build output as Cache-Control.
+
+## 1.15.0
+
+### Minor Changes
+
+- 3463460: Add site headers config to foundry.config.json
+
 ## 1.14.0
 
 ### Minor Changes

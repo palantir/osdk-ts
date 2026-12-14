@@ -1,5 +1,59 @@
 # @osdk/create-app
 
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.106.0
+
+## 2.105.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.104.0
+
+## 2.103.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.103.0
+
+## 2.102.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.102.0
+
+## 2.101.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.101.0
+
+## 2.100.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.99.0
+
+## 2.98.0
+
+### Patch Changes
+
+- @osdk/generator-utils@2.98.0
+
 ## 2.97.0
 
 ### Patch Changes

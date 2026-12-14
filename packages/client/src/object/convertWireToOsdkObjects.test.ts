@@ -25,6 +25,7 @@ import {
   $ontologyRid,
   Employee,
   FooInterface,
+  Office,
   objectTypeWithAllPropertyTypes,
 } from "@osdk/client.test.ontology";
 import type {
@@ -34,7 +35,7 @@ import type {
 } from "@osdk/foundry.ontologies";
 import { createSharedClientContext } from "@osdk/shared.client.impl";
 import { LegacyFauxFoundry, startNodeApiServer } from "@osdk/shared.test";
-import { beforeAll, describe, expect, expectTypeOf, it } from "vitest";
+import { beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { additionalContext, type Client } from "../Client.js";
 import { createClient } from "../createClient.js";
@@ -209,6 +210,49 @@ describe("convertWireToOsdkObjects", () => {
     expect(() => {
       (objAsFoo as any).somePropertyThatShouldNotExist = 5;
     }).toThrow();
+  });
+
+  it("resolves distinct object type definitions concurrently", async () => {
+    const clientCtx = client[additionalContext];
+    const releaseByApiName = new Map<string, () => void>();
+    const ontologyProvider = {
+      ...clientCtx.ontologyProvider,
+      getObjectDefinition: async (apiName: string) => {
+        await new Promise<void>((resolve) => {
+          releaseByApiName.set(apiName, resolve);
+        });
+        return clientCtx.ontologyProvider.getObjectDefinition(apiName);
+      },
+    };
+
+    const conversion = convertWireToOsdkObjects(
+      { ...clientCtx, ontologyProvider },
+      [
+        { __apiName: Employee.apiName, __primaryKey: 1 },
+        { __apiName: Office.apiName, __primaryKey: "NYC" },
+        { __apiName: Employee.apiName, __primaryKey: 2 },
+      ],
+      undefined,
+      {},
+      undefined,
+    );
+
+    await vi.waitFor(() => {
+      expect([...releaseByApiName.keys()]).toEqual([
+        Employee.apiName,
+        Office.apiName,
+      ]);
+    });
+    for (const release of releaseByApiName.values()) {
+      release();
+    }
+
+    const converted = await conversion;
+    expect(converted.map((obj) => obj.$apiName)).toEqual([
+      Employee.apiName,
+      Office.apiName,
+      Employee.apiName,
+    ]);
   });
 
   it("works even with unknown apiNames", async () => {

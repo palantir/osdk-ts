@@ -34,6 +34,7 @@ import type {
 import {
   type ReadableId,
   ReadableIdGenerator,
+  type ShapeSpec,
 } from "../../util/generateRid.js";
 
 interface RecommendationContext {
@@ -42,6 +43,7 @@ interface RecommendationContext {
   producedValueTypes: ValueTypeBlockData[];
   importedTypes: OntologyDefinition;
   inputShapes: Map<string, InputShape>;
+  shapeSpec?: ShapeSpec;
 }
 
 const DEFAULT_VERSION_RANGE: BlockSetVersionRange = {
@@ -157,12 +159,20 @@ function externalRecsForInterfaceProperties({
 function externalRecsForInterfaceLinks({
   importedOntology,
   importedPackageNames,
+  inputShapes,
+  shapeSpec,
 }: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
     const interfaceApiName = interfaceBlock.interfaceType.apiName;
-    const links = interfaceBlock.interfaceType.links ?? [];
+    const links = (interfaceBlock.interfaceType.links ?? []).filter((link) => {
+      const id = ReadableIdGenerator.getForInterfaceLinkType(
+        interfaceApiName,
+        link.metadata.apiName,
+      );
+      return inputShapes.has(id) || shapeSpec?.inputs.has(id);
+    });
 
     results.push(
       ...getExternalRecommendationsForType(

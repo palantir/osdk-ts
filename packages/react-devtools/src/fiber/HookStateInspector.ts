@@ -39,9 +39,11 @@ export interface OsdkHookMetadata {
     | "useLinks"
     | "useOsdkAggregation"
     | "useOsdkFunction"
+    | "useExperimentalAgentSessionState"
     | "useObjectSet";
   readonly actionName?: string;
   readonly objectType?: string;
+  readonly agentVersion?: string;
   readonly primaryKey?: string;
   readonly sourceObjectType?: string;
   readonly linkName?: string;
@@ -321,6 +323,7 @@ const VALID_HOOK_TYPES = new Set<OsdkHookMetadata["hookType"]>([
   "useLinks",
   "useOsdkAggregation",
   "useOsdkFunction",
+  "useExperimentalAgentSessionState",
   "useObjectSet",
 ]);
 
@@ -393,6 +396,10 @@ export function extractOsdkMetadataFromFiber(fiber: Fiber): OsdkHookMetadata[] {
                 objectType:
                   typeof validated.objectType === "string"
                     ? validated.objectType
+                    : undefined,
+                agentVersion:
+                  typeof validated.agentVersion === "string"
+                    ? validated.agentVersion
                     : undefined,
                 primaryKey:
                   typeof validated.primaryKey === "string"

@@ -54,6 +54,7 @@ export function convertOntologyDefinition(
   const importedOntology = convertOntologyDefinitionToWireBlockData(
     importedTypes,
     ridGenerator,
+    allOntologies,
   );
 
   validateRequiredActionParameters(ontology, [

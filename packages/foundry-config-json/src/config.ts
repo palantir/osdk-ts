@@ -40,11 +40,36 @@ export interface FoundryWidgetSetConfig {
   widgetSet: WidgetSetConfig;
 }
 
+export interface SiteHeadersConfig {
+  "Cache-Control"?: CacheControlRule[];
+  "CDN-Cache-Control"?: CacheControlRule[];
+  "Cloudflare-CDN-Cache-Control"?: CacheControlRule[];
+}
+
+export interface CacheControlRule {
+  /**
+   * Absolute path pattern with one or more nonempty segments separated by `/`.
+   *
+   * Each segment must be one of:
+   * - A literal name containing no `*`.
+   * - `**`.
+   * - `*` or `*.<suffix>` (final segment only). The suffix must be a nonempty
+   * literal and may contain dots, as in `*.min.js`.
+   *
+   * Literal names and suffixes are matched case-sensitively against the stored
+   * file path without URL decoding.
+   */
+  path: string;
+  /** Cache control header value. */
+  value: string;
+}
+
 export interface SiteConfig {
   application: string;
   directory: string;
   autoVersion?: AutoVersionConfig;
   uploadOnly?: boolean;
+  headers?: SiteHeadersConfig;
 }
 
 export interface WidgetSetConfig {
@@ -69,6 +94,24 @@ export interface PackageJsonAutoVersionConfig {
 }
 
 const CONFIG_FILE_NAMES: string[] = ["foundry.config.json"];
+
+const CACHE_CONTROL_RULES_SCHEMA = {
+  type: "array",
+  // Required by JSONSchemaType for optional properties; reject explicit null.
+  nullable: true,
+  not: { type: "null" },
+  minItems: 1,
+  maxItems: 100,
+  items: {
+    type: "object",
+    required: ["path", "value"],
+    additionalProperties: false,
+    properties: {
+      path: { type: "string" },
+      value: { type: "string" },
+    },
+  },
+} as const satisfies JSONSchemaType<CacheControlRule[] | undefined>;
 
 const FOUNDRY_SITE_CONFIG_SCHEMA = {
   type: "object",
@@ -98,6 +141,18 @@ const FOUNDRY_SITE_CONFIG_SCHEMA = {
           required: ["type"],
         },
         uploadOnly: { type: "boolean", nullable: true },
+        headers: {
+          type: "object",
+          nullable: true,
+          minProperties: 1,
+          additionalProperties: false,
+          required: [],
+          properties: {
+            "Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
+            "CDN-Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
+            "Cloudflare-CDN-Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
+          },
+        },
       },
       required: ["application", "directory"],
     },

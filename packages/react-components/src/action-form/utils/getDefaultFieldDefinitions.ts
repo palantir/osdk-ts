@@ -75,6 +75,7 @@ function buildFieldDefinition(
           },
         };
       case "interface":
+      case "interfaceObjectSet":
       case "struct":
         return {
           ...base,
@@ -96,6 +97,7 @@ function buildFieldDefinition(
     case "marking":
     case "geohash":
     case "geoshape":
+    case "geotimeSeriesReference":
     case "objectType":
     case "scenarioReference":
     case "timeSeriesReference":

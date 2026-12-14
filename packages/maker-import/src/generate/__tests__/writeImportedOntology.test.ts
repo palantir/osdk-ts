@@ -314,6 +314,7 @@ describe("writeImportedOntology", () => {
       displayName: "Test",
       description: "",
       rid: "ri.ontology.main.ontology.test",
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     },
     objectTypes: {
       Employee: {
@@ -560,6 +561,7 @@ describe("writeImportedOntology", () => {
         displayName: "Empty",
         description: "",
         rid: "ri.empty",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {},
       actionTypes: {},
@@ -583,6 +585,7 @@ describe("writeImportedOntology", () => {
         displayName: "Test",
         description: "",
         rid: "ri.test",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {
         "com.a.Foo": {
@@ -677,6 +680,7 @@ describe("writeImportedOntology", () => {
         displayName: "Test",
         description: "",
         rid: "ri.test",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {
         Foo: {

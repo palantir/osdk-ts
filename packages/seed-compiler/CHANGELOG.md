@@ -1,5 +1,35 @@
 # @osdk/seed-compiler
 
+## 0.21.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+  - @osdk/seed-helpers@0.37.0
+
+## 0.20.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+  - @osdk/seed-helpers@0.36.0
+
 ## 0.19.0
 
 ### Minor Changes

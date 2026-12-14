@@ -1,5 +1,62 @@
 # @osdk/maker-import
 
+## 0.65.0
+
+### Minor Changes
+
+- 4c509fe: Republish `@osdk/maker-experimental` and `@osdk/maker-import` with updated `~0.102.0` `@osdk/maker` dependency ranges.
+
+## 0.64.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [a35e1c1]
+- Updated dependencies [718ed16]
+- Updated dependencies [667e686]
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/maker@0.100.0
+  - @osdk/client.unstable@2.102.0
+
+## 0.63.0
+
+### Patch Changes
+
+- Updated dependencies [949a982]
+- Updated dependencies [2f42b53]
+  - @osdk/maker@0.99.0
+  - @osdk/client.unstable@2.101.0
+  - @osdk/generator-converters.ontologyir@2.101.0
+
+## 0.62.0
+
+### Patch Changes
+
+- @osdk/maker@0.98.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.61.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [e11de05]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
 ## 0.60.0
 
 ### Patch Changes

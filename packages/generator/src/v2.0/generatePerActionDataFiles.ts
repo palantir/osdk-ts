@@ -29,6 +29,7 @@ import { deleteUndefineds } from "../util/deleteUndefineds.js";
 import { escapeJsDocText } from "../util/escapeJsDocText.js";
 import { stringify } from "../util/stringify.js";
 import { formatTs } from "../util/test/formatTs.js";
+import { getActionReturnType } from "./getActionReturnType.js";
 import { getDescriptionIfPresent } from "./getDescriptionIfPresent.js";
 
 export async function generatePerActionDataFiles(
@@ -65,6 +66,23 @@ export async function generatePerActionDataFiles(
           action.unsanitizedApiName,
         ),
       );
+
+      function createReturnTypeDef() {
+        if (fullActionDef.returnType == null) {
+          return "";
+        }
+        const type = getActionReturnType(fullActionDef.returnType);
+        if (fullActionDef.returnType.nullable) {
+          return `export type ReturnType = ${type} | undefined;`;
+        }
+        return fullActionDef.returnType.type === "struct"
+          ? `export interface ReturnType ${type}`
+          : `export type ReturnType = ${type};`;
+      }
+
+      const applyActionReturnType = fullActionDef.returnType == null
+        ? "ActionReturnTypeForOptions<OP>"
+        : `ActionReturnTypeForOptions<OP, ${action.shortApiName}.ReturnType>`;
 
       function createParamsDef() {
         const entries = Object.entries(fullActionDef.parameters ?? {});
@@ -105,6 +123,13 @@ export async function generatePerActionDataFiles(
                     return `ActionMetadata.DataType.Interface<${
                       obj.getImportedDefinitionIdentifier(true)
                     }>`;
+                  } else if (type.type === "interfaceObjectSet") {
+                    const obj = enhancedOntology.requireInterfaceType(
+                      type.objectSet,
+                    );
+                    return `ActionMetadata.DataType.InterfaceObjectSet<${
+                      obj.getImportedDefinitionIdentifier(true)
+                    }>`;
                   } else if (type.type === "struct") {
                     return `ActionMetadata.DataType.Struct<${
                       JSON.stringify(type.struct)
@@ -139,6 +164,11 @@ export async function generatePerActionDataFiles(
         } else if (input.type === "interface") {
           return `ActionParam.InterfaceType<${
             enhancedOntology.requireInterfaceType(input.interface)
+              .getImportedDefinitionIdentifier(true)
+          }>`;
+        } else if (input.type === "interfaceObjectSet") {
+          return `ActionParam.ObjectSetType<${
+            enhancedOntology.requireInterfaceType(input.objectSet)
               .getImportedDefinitionIdentifier(true)
           }>`;
         } else if (input.type === "struct") {
@@ -202,10 +232,12 @@ export async function generatePerActionDataFiles(
         }
             }
 
+            ${createReturnTypeDef()}
+
             // Represents a fqn of the action
             export interface Signatures {
               ${getDescriptionIfPresent(action.description)}
-              applyAction<OP extends ApplyActionOptions>(args: ${action.paramsIdentifier}, options?: OP): Promise<ActionReturnTypeForOptions<OP>>;
+              applyAction<OP extends ApplyActionOptions>(args: ${action.paramsIdentifier}, options?: OP): Promise<${applyActionReturnType}>;
 
               batchApplyAction<OP extends ApplyBatchActionOptions>(args: ReadonlyArray<${action.paramsIdentifier}>, options?: OP): Promise<ActionReturnTypeForOptions<OP>>;
             }
@@ -231,6 +263,7 @@ export async function generatePerActionDataFiles(
             "displayName": () => undefined,
             "modifiedEntities": () => undefined,
             "parameters": () => undefined,
+            "returnType": () => undefined,
             "rid": () => undefined,
             "status": () => undefined,
           })
@@ -249,6 +282,7 @@ export async function generatePerActionDataFiles(
             "displayName": () => undefined,
             "modifiedEntities": () => undefined,
             "parameters": () => undefined,
+            "returnType": () => undefined,
             "rid": () => undefined,
             "status": () => undefined,
           })
@@ -272,7 +306,10 @@ export async function generatePerActionDataFiles(
             );
           }
         }
-        if (p.dataType.type === "interfaceObject") {
+        if (
+          p.dataType.type === "interfaceObject"
+          || p.dataType.type === "interfaceObjectSet"
+        ) {
           if (p.dataType.interfaceTypeApiName) {
             referencedObjectDefs.add(
               enhancedOntology.requireInterfaceType(
@@ -303,6 +340,7 @@ export async function generatePerActionDataFiles(
           }
           if (
             p.dataType.subType.type === "interfaceObject"
+            || p.dataType.subType.type === "interfaceObjectSet"
           ) {
             if (p.dataType.subType.interfaceTypeApiName) {
               referencedObjectDefs.add(
@@ -329,6 +367,7 @@ export async function generatePerActionDataFiles(
             ActionDefinition,
             ActionMetadata,
             ActionParam,
+            ${fullActionDef.returnType != null ? "ActionResult," : ""}
             ActionReturnTypeForOptions,
             ApplyActionOptions,
             ApplyBatchActionOptions,

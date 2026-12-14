@@ -1,5 +1,67 @@
 # @osdk/widget.vite-plugin
 
+## 3.106.0
+
+### Patch Changes
+
+- Updated dependencies [cec9759]
+  - @osdk/foundry-config-json@1.16.0
+  - @osdk/widget.api@3.106.0
+
+## 3.105.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.105.0
+
+## 3.104.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.104.0
+
+## 3.103.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.103.0
+
+## 3.102.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.102.0
+
+## 3.101.0
+
+### Minor Changes
+
+- 9d8bb69: Scaffold new apps and widgets on Vite 8, with @vitejs/plugin-react 6, @vitejs/plugin-vue 6 and vitest 4. @osdk/widget.vite-plugin now accepts Vite 8 as a peer.
+
+### Patch Changes
+
+- Updated dependencies [3463460]
+  - @osdk/foundry-config-json@1.15.0
+  - @osdk/widget.api@3.101.0
+
+## 3.100.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.100.0
+
+## 3.99.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.99.0
+
+## 3.98.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
 ## 3.97.0
 
 ### Patch Changes

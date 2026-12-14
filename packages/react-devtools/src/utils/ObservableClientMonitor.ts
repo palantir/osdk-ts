@@ -99,7 +99,6 @@ interface MockActionEdits {
 
 interface ExperimentalStore {
   invalidateObject?(objectType: string, primaryKey: string): Promise<void>;
-  invalidateObjectType?(objectType: string): Promise<void>;
 }
 
 function getDebugMetadata(value: unknown): ObservableDebugMetadata | undefined {
@@ -888,7 +887,7 @@ export class ObservableClientMonitor {
   private wrapApplyAction(
     original: ObservableClient["applyAction"],
   ): ObservableClient["applyAction"] {
-    return async (actionDef, args, options) => {
+    return (async (actionDef, args, options) => {
       const actionName =
         typeof actionDef === "string" ? actionDef : actionDef.apiName;
       const signature = `action:${actionName}`;
@@ -953,9 +952,7 @@ export class ObservableClientMonitor {
               }
 
               for (const objectType of mockResult.editedObjectTypes || []) {
-                if (store.invalidateObjectType) {
-                  promises.push(store.invalidateObjectType(objectType));
-                }
+                promises.push(this.invalidateObjectType(objectType));
               }
 
               await Promise.allSettled(promises);
@@ -1078,7 +1075,7 @@ export class ObservableClientMonitor {
         this.captureActionError(actionName, error, args);
         throw error;
       }
-    };
+    }) as ObservableClient["applyAction"];
   }
 
   private wrapValidateAction(

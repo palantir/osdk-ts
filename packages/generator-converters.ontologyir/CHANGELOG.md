@@ -1,5 +1,79 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.106.0
+
+### Minor Changes
+
+- 8611f87: Fix ontology preview failing to load when an imported object type includes a link also defined locally.
+- 9f712db: allow multiple import jsons in generate-sdk
+
+### Patch Changes
+
+- @osdk/client.unstable@2.106.0
+
+## 2.105.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.104.0
+
+## 2.103.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- 667e686: Drop imported interface links to types that are neither imported nor defined locally
+
+### Patch Changes
+
+- @osdk/client.unstable@2.102.0
+
+## 2.101.0
+
+### Patch Changes
+
+- Updated dependencies [2f42b53]
+  - @osdk/client.unstable@2.101.0
+
+## 2.100.0
+
+### Patch Changes
+
+- @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Minor Changes
+
+- 602f966: Filter out links with missing sides in new ImportsFile format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- @osdk/client.unstable@2.98.0
+
 ## 2.97.0
 
 ### Patch Changes

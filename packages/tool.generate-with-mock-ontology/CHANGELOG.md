@@ -1,5 +1,44 @@
 # @osdk/tool.generate-with-mock-ontology
 
+## 0.69.0
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+
+## 0.68.0
+
+### Patch Changes
+
+- Updated dependencies [16bc4e9]
+- Updated dependencies [a9dc340]
+  - @osdk/client@2.101.0
+  - @osdk/api@2.101.0
+
+## 0.67.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/api@2.100.0
+
+## 0.66.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+
 ## 0.65.0
 
 ### Patch Changes

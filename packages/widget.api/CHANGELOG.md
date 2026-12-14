@@ -1,5 +1,63 @@
 # @osdk/widget.api
 
+## 3.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+
+## 3.105.0
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+
+## 3.104.0
+
+### Patch Changes
+
+- @osdk/api@2.104.0
+
+## 3.103.0
+
+### Patch Changes
+
+- @osdk/api@2.103.0
+
+## 3.102.0
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+
+## 3.101.0
+
+### Patch Changes
+
+- @osdk/api@2.101.0
+
+## 3.100.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
+## 3.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+
+## 3.98.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+  - @osdk/api@2.98.0
+
 ## 3.97.0
 
 ### Patch Changes

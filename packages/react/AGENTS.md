@@ -37,6 +37,8 @@ To find the exact compatible `@osdk/client` and `@osdk/api` for any installed `@
 
 **Main entry** (`@osdk/react`): `OsdkProvider`, `useOsdkObjects`, `useOsdkObject`, `useOsdkAction`, `useLinks`, `useObjectSet`, `useOsdkAggregation`, `useOsdkFunction`, `useOsdkFunctions`, `useStableObjectSet`, `useRegisterUserAgent`, `useDebouncedCallback`, `useOsdkClient`, `useOsdkMetadata`, plus the devtools registry re-exports (`registerDevTools`, `getRegisteredDevTools`).
 
+**Experimental agents** (`@osdk/react/experimental/agents`): `useExperimentalAgentSessionState`, `UseExperimentalAgentSessionStateOptions`, `UseExperimentalAgentSessionStateResult`.
+
 **Platform APIs** (`@osdk/react/platform-apis`): `useCurrentFoundryUser`, `useFoundryUser`, `useFoundryUsersList`, `useMarkings`, `useMarkingCategories`, `useUserViewMarkings`, `useCbacBanner`, `useCbacMarkingRestrictions` — requires `@osdk/foundry.admin` + `@osdk/foundry.core` to be installed.
 
 **DevTools** (`@osdk/react/devtools-registry`): `registerDevTools`, `getRegisteredDevTools`, `DevToolsRegistry` (also re-exported from main).
@@ -51,18 +53,20 @@ To find the exact compatible `@osdk/client` and `@osdk/api` for any installed `@
 - `useObjectSet` - Advanced set operations (union, intersect, subtract, pivot)
 - `useOsdkAggregation` - Server-side aggregations with groupBy/select
 - `useOsdkFunction` / `useOsdkFunctions` - Call ontology functions
+- `useExperimentalAgentSessionState` - Subscribe to changes in an agent session
 
 ## Correct Patterns
 
-| Hook                 | Key Options                                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useOsdkObjects`     | `where`, `orderBy`, `pageSize`, `withProperties`, `enabled`, `autoFetchMore`, `dedupeIntervalMs`, `streamUpdates`, `intersectWith`, `pivotTo` |
-| `useObjectSet`       | Same as above plus `union`, `intersect`, `subtract`. Use when you need set operations.                                                        |
-| `useOsdkObject`      | `enabled` is **positional** (2nd param for instance, 3rd for type+key)                                                                        |
-| `useLinks`           | `where`, `pageSize`, `enabled`, `mode` (`"force"` / `"offline"`), `dedupeIntervalMs`. Accepts single object or array.                         |
-| `useOsdkAction`      | Returns `applyAction`, `validateAction`, `isPending`, `error`, `validationResult`. Pass `$optimisticUpdate` with `$` prefix in action params. |
-| `useOsdkAggregation` | `where`, `aggregate: { $groupBy, $select }`. Metrics: `$count`, `sum`, `avg`, `min`, `max`, `exactDistinct`, `approximateDistinct`.           |
-| `useOsdkFunction`    | `params`, `dependsOn` (object types), `dependsOnObjects` (instances), `enabled`, `dedupeIntervalMs`                                           |
+| Hook                               | Key Options                                                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useOsdkObjects`                   | `where`, `orderBy`, `pageSize`, `withProperties`, `enabled`, `autoFetchMore`, `dedupeIntervalMs`, `streamUpdates`, `intersectWith`, `pivotTo` |
+| `useObjectSet`                     | Same as above plus `union`, `intersect`, `subtract`. Use when you need set operations.                                                        |
+| `useOsdkObject`                    | `enabled` is **positional** (2nd param for instance, 3rd for type+key)                                                                        |
+| `useLinks`                         | `where`, `pageSize`, `enabled`, `mode` (`"force"` / `"offline"`), `dedupeIntervalMs`. Accepts single object or array.                         |
+| `useOsdkAction`                    | Returns `applyAction`, `validateAction`, `isPending`, `error`, `validationResult`. Pass `$optimisticUpdate` with `$` prefix in action params. |
+| `useOsdkAggregation`               | `where`, `aggregate: { $groupBy, $select }`. Metrics: `$count`, `sum`, `avg`, `min`, `max`, `exactDistinct`, `approximateDistinct`.           |
+| `useOsdkFunction`                  | `params`, `dependsOn` (object types), `dependsOnObjects` (instances), `enabled`, `dedupeIntervalMs`                                           |
+| `useExperimentalAgentSessionState` | `enabled`, `pollIntervalMs`                                                                                                                   |
 
 ## Text Search Filters
 
@@ -74,7 +78,7 @@ Use `useOsdkObjects` by default (more optimized). Use `useObjectSet` only when y
 
 ## Cache
 
-The `ObservableClient` maintains a normalized cache. Objects update automatically after actions. For manual invalidation: `observableClient.invalidateObjects()`, `.invalidateObjectType()`, `.invalidateFunction()`, `.invalidateAll()`.
+The `ObservableClient` maintains a normalized cache. Objects update automatically after actions. For manual invalidation: `observableClient.invalidateObjects()`, `.invalidateObjectType()`, `.invalidateFunction()`, `.experimental_invalidateAgentSession(agent, id)`, `.invalidateAll()`.
 
 ## Anti-Patterns
 

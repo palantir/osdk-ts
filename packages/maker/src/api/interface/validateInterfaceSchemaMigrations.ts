@@ -212,6 +212,10 @@ function validateInstruction(
       // action type constraints aren't defined by defineInterface, so these are checked post-facto
       // once the ontology is fully-defined
       return;
+    case "addRequiredLinkTypeConstraint":
+      // link type constraints aren't defined by defineInterface, so these are checked post-facto
+      // once the ontology is fully-defined
+      return;
     case "replace": {
       const description = describeInstruction(instruction);
       // A replace is never finalized, so this also keeps any further migration off the interface
@@ -320,6 +324,10 @@ function getClaims(
     case "addRequiredActionTypeConstraint":
       return [
         `actionTypeConstraint:${addNamespaceIfNone(instruction.actionTypeConstraint)}`,
+      ];
+    case "addRequiredLinkTypeConstraint":
+      return [
+        `linkTypeConstraint:${addNamespaceIfNone(instruction.linkTypeConstraint)}`,
       ];
     case "replace":
       // Always the only instruction of the only transition, so it can never conflict

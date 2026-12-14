@@ -1,0 +1,283 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generatePerActionDataFiles > generates geotime reference and geohash struct parameter signatures 1`] = `
+"import type {
+  ActionDefinition,
+  ActionMetadata,
+  ActionParam,
+  ActionReturnTypeForOptions,
+  ApplyActionOptions,
+  ApplyBatchActionOptions,
+} from '@osdk/client';
+import { $osdkMetadata } from '../../OntologyMetadata';
+
+export namespace recordLocation {
+  // Represents the definition of the parameters for the action
+  export type ParamsDefinition = {
+    locations: {
+      description: 'A Todo to mark completed';
+      displayName: 'markTodoCompleted';
+      multiplicity: false;
+      nullable: true;
+      type: ActionMetadata.DataType.Struct<{
+        location: { type: 'geohash'; nullable: false };
+        destination: { type: 'geohash'; nullable: true };
+      }>;
+    };
+    reference: {
+      description: 'A Todo to mark completed';
+      displayName: 'markTodoCompleted';
+      multiplicity: false;
+      nullable: false;
+      type: 'geotimeSeriesReference';
+    };
+    references: {
+      description: 'A Todo to mark completed';
+      displayName: 'markTodoCompleted';
+      multiplicity: true;
+      nullable: true;
+      type: 'geotimeSeriesReference';
+    };
+  };
+
+  /**
+   * An action which takes different types of parameters
+   */
+  export interface Params {
+    /**
+     * A Todo to mark completed
+     */
+    readonly locations?: ActionParam.StructType<{
+      location: { type: 'geohash'; nullable: false };
+      destination: { type: 'geohash'; nullable: true };
+    }> | null;
+    /**
+     * A Todo to mark completed
+     */
+    readonly reference: ActionParam.PrimitiveType<'geotimeSeriesReference'>;
+    /**
+     * A Todo to mark completed
+     */
+    readonly references?: ReadonlyArray<ActionParam.PrimitiveType<'geotimeSeriesReference'>> | null;
+  }
+
+  // Represents a fqn of the action
+  export interface Signatures {
+    /**
+     * An action which takes different types of parameters
+     */
+    applyAction<OP extends ApplyActionOptions>(
+      args: recordLocation.Params,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+
+    batchApplyAction<OP extends ApplyBatchActionOptions>(
+      args: ReadonlyArray<recordLocation.Params>,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+  }
+}
+
+/**
+ * An action which takes different types of parameters
+ *
+ * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
+ * can change the behavior of the applied action. If prefills are configured, null prevents them
+ * from being applied. If a parameter modifies an object's property, null will clear the data from
+ * the object, whereas undefined would not modify that property._
+ * @param {ActionParam.StructType<{"location":{"type":"geohash","nullable":false},"destination":{"type":"geohash","nullable":true}}>} [locations] A Todo to mark completed
+ * @param {ActionParam.PrimitiveType<"geotimeSeriesReference">} reference A Todo to mark completed
+ * @param {ActionParam.PrimitiveType<"geotimeSeriesReference">} [references] A Todo to mark completed
+ */
+export interface recordLocation extends ActionDefinition<recordLocation.Signatures> {
+  __DefinitionMetadata?: {
+    apiName: 'recordLocation';
+    description: 'An action which takes different types of parameters';
+    modifiedEntities: {
+      Todo: {
+        created: false;
+        modified: true;
+      };
+    };
+    parameters: recordLocation.ParamsDefinition;
+    rid: 'ri.ontology.main.action-type.9f84017d-cf17-4fa8-84c3-8e01e5d594f2';
+    status: 'ACTIVE';
+    type: 'action';
+    unsanitizedApiName: 'recordLocation';
+
+    signatures: recordLocation.Signatures;
+  };
+  apiName: 'recordLocation';
+  type: 'action';
+  unsanitizedApiName: 'recordLocation';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+export const recordLocation: recordLocation = {
+  apiName: 'recordLocation',
+  type: 'action',
+  unsanitizedApiName: 'recordLocation',
+  osdkMetadata: $osdkMetadata,
+};
+"
+`;
+
+exports[`generatePerActionDataFiles > imports namespaced interface object sets with multiplicity false 1`] = `
+"import type {
+  ActionDefinition,
+  ActionMetadata,
+  ActionParam,
+  ActionReturnTypeForOptions,
+  ApplyActionOptions,
+  ApplyBatchActionOptions,
+} from '@osdk/client';
+import { $osdkMetadata } from '../../OntologyMetadata';
+import type { SomeInterface } from '../interfaces/SomeInterface';
+
+export namespace updateTargets {
+  // Represents the definition of the parameters for the action
+  export type ParamsDefinition = {
+    targets: {
+      description: undefined;
+      displayName: 'Targets';
+      multiplicity: false;
+      nullable: false;
+      type: ActionMetadata.DataType.InterfaceObjectSet<SomeInterface>;
+    };
+  };
+
+  /**
+   * An action which takes different types of parameters
+   */
+  export interface Params {
+    readonly targets: ActionParam.ObjectSetType<SomeInterface>;
+  }
+
+  // Represents a fqn of the action
+  export interface Signatures {
+    /**
+     * An action which takes different types of parameters
+     */
+    applyAction<OP extends ApplyActionOptions>(
+      args: updateTargets.Params,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+
+    batchApplyAction<OP extends ApplyBatchActionOptions>(
+      args: ReadonlyArray<updateTargets.Params>,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+  }
+}
+
+/**
+ * An action which takes different types of parameters
+ * @param {ActionParam.ObjectSetType<SomeInterface>} targets
+ */
+export interface updateTargets extends ActionDefinition<updateTargets.Signatures> {
+  __DefinitionMetadata?: {
+    apiName: 'updateTargets';
+    description: 'An action which takes different types of parameters';
+    modifiedEntities: {};
+    parameters: updateTargets.ParamsDefinition;
+    rid: 'ri.ontology.main.action-type.9f84017d-cf17-4fa8-84c3-8e01e5d594f2';
+    status: 'ACTIVE';
+    type: 'action';
+    unsanitizedApiName: 'updateTargets';
+
+    signatures: updateTargets.Signatures;
+  };
+  apiName: 'updateTargets';
+  type: 'action';
+  unsanitizedApiName: 'updateTargets';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+export const updateTargets: updateTargets = {
+  apiName: 'updateTargets',
+  type: 'action',
+  unsanitizedApiName: 'updateTargets',
+  osdkMetadata: $osdkMetadata,
+};
+"
+`;
+
+exports[`generatePerActionDataFiles > imports namespaced interface object sets with multiplicity true 1`] = `
+"import type {
+  ActionDefinition,
+  ActionMetadata,
+  ActionParam,
+  ActionReturnTypeForOptions,
+  ApplyActionOptions,
+  ApplyBatchActionOptions,
+} from '@osdk/client';
+import { $osdkMetadata } from '../../OntologyMetadata';
+import type { SomeInterface } from '../interfaces/SomeInterface';
+
+export namespace updateTargets {
+  // Represents the definition of the parameters for the action
+  export type ParamsDefinition = {
+    targets: {
+      description: undefined;
+      displayName: 'Targets';
+      multiplicity: true;
+      nullable: false;
+      type: ActionMetadata.DataType.InterfaceObjectSet<SomeInterface>;
+    };
+  };
+
+  /**
+   * An action which takes different types of parameters
+   */
+  export interface Params {
+    readonly targets: ReadonlyArray<ActionParam.ObjectSetType<SomeInterface>>;
+  }
+
+  // Represents a fqn of the action
+  export interface Signatures {
+    /**
+     * An action which takes different types of parameters
+     */
+    applyAction<OP extends ApplyActionOptions>(
+      args: updateTargets.Params,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+
+    batchApplyAction<OP extends ApplyBatchActionOptions>(
+      args: ReadonlyArray<updateTargets.Params>,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+  }
+}
+
+/**
+ * An action which takes different types of parameters
+ * @param {ActionParam.ObjectSetType<SomeInterface>} targets
+ */
+export interface updateTargets extends ActionDefinition<updateTargets.Signatures> {
+  __DefinitionMetadata?: {
+    apiName: 'updateTargets';
+    description: 'An action which takes different types of parameters';
+    modifiedEntities: {};
+    parameters: updateTargets.ParamsDefinition;
+    rid: 'ri.ontology.main.action-type.9f84017d-cf17-4fa8-84c3-8e01e5d594f2';
+    status: 'ACTIVE';
+    type: 'action';
+    unsanitizedApiName: 'updateTargets';
+
+    signatures: updateTargets.Signatures;
+  };
+  apiName: 'updateTargets';
+  type: 'action';
+  unsanitizedApiName: 'updateTargets';
+  osdkMetadata: typeof $osdkMetadata;
+}
+
+export const updateTargets: updateTargets = {
+  apiName: 'updateTargets',
+  type: 'action',
+  unsanitizedApiName: 'updateTargets',
+  osdkMetadata: $osdkMetadata,
+};
+"
+`;

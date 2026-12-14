@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { AgentSessionCacheKey } from "./agent/AgentSessionCacheKey.js";
 import type { AggregationCacheKey } from "./aggregation/AggregationCacheKey.js";
 import type { FunctionCacheKey } from "./function/FunctionCacheKey.js";
 import type { SpecificLinkCacheKey } from "./links/SpecificLinkCacheKey.js";
@@ -23,6 +24,7 @@ import type { ObjectCacheKey } from "./object/ObjectCacheKey.js";
 import type { ObjectSetCacheKey } from "./objectset/ObjectSetCacheKey.js";
 
 export type KnownCacheKey =
+  | AgentSessionCacheKey
   | AggregationCacheKey
   | FunctionCacheKey
   | ObjectCacheKey

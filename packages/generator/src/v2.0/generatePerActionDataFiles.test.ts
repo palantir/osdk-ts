@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { ActionTypeV2, QueryDataType } from "@osdk/foundry.ontologies";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { enhanceOntology } from "../GenerateContext/enhanceOntology.js";
@@ -22,6 +23,25 @@ import { TodoWireOntology } from "../util/test/TodoWireOntology.js";
 import { generatePerActionDataFiles } from "./generatePerActionDataFiles.js";
 
 describe(generatePerActionDataFiles, () => {
+  async function generateActions(
+    actionTypes: Record<string, ActionTypeV2>,
+    interfaceTypes = TodoWireOntology.interfaceTypes,
+  ): Promise<Record<string, string>> {
+    const helper = createMockMinimalFiles();
+    await generatePerActionDataFiles({
+      fs: helper.minimalFiles,
+      outDir: "/foo",
+      ontology: enhanceOntology({
+        sanitized: { ...TodoWireOntology, actionTypes, interfaceTypes },
+        importExt: "",
+        externalObjects: new Map(),
+        externalInterfaces: new Map(),
+        externalSpts: new Map(),
+      }),
+    });
+    return helper.getFiles();
+  }
+
   it("guards against empty actions", async () => {
     const helper = createMockMinimalFiles();
     const BASE_PATH = "/foo";
@@ -65,5 +85,236 @@ describe(generatePerActionDataFiles, () => {
     expect(helper.getFiles()[`${BASE_PATH}/deleteTodos.ts`]).toContain(
       "import type { Todo } from '../objects/Todo';\n",
     );
+  });
+
+  it.each([false, true])(
+    "imports namespaced interface object sets with multiplicity %s",
+    async (isArray) => {
+      const interfaceApiName = "com.example.SomeInterface";
+      const objectSet = {
+        type: "interfaceObjectSet",
+        interfaceTypeApiName: interfaceApiName,
+      } as const;
+      const action: ActionTypeV2 = {
+        ...TodoWireOntology.actionTypes.markTodoCompleted,
+        apiName: "updateTargets",
+        operations: [],
+        parameters: {
+          targets: {
+            displayName: "Targets",
+            typeClasses: [],
+            dataType: isArray
+              ? { type: "array", subType: objectSet }
+              : objectSet,
+            required: true,
+          },
+        },
+      };
+      const files = await generateActions({ updateTargets: action }, {
+        [interfaceApiName]: {
+          ...TodoWireOntology.interfaceTypes.SomeInterface,
+          apiName: interfaceApiName,
+        },
+      });
+      expect(files["/foo/ontology/actions/updateTargets.ts"]).toMatchSnapshot();
+    },
+  );
+
+  it("generates geotime reference and geohash struct parameter signatures", async () => {
+    const parameter = TodoWireOntology.actionTypes.markTodoCompleted.parameters
+      .object;
+    const files = await generateActions({
+      recordLocation: {
+        ...TodoWireOntology.actionTypes.markTodoCompleted,
+        apiName: "recordLocation",
+        parameters: {
+          reference: {
+            ...parameter,
+            required: true,
+            dataType: { type: "geotimeSeriesReference" },
+          },
+          references: {
+            ...parameter,
+            required: false,
+            dataType: {
+              type: "array",
+              subType: { type: "geotimeSeriesReference" },
+            },
+          },
+          locations: {
+            ...parameter,
+            dataType: {
+              type: "struct",
+              fields: [
+                {
+                  name: "location",
+                  fieldType: { type: "geohash" },
+                  required: true,
+                },
+                {
+                  name: "destination",
+                  fieldType: { type: "geohash" },
+                  required: false,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+    expect(files["/foo/ontology/actions/recordLocation.ts"]).toMatchSnapshot();
+  });
+
+  describe("return values", () => {
+    function actionReturning(
+      apiName: string,
+      returnType: QueryDataType,
+    ): ActionTypeV2 {
+      return {
+        apiName,
+        parameters: {},
+        rid: `ri.actions.main.action-type.${apiName}`,
+        status: "ACTIVE",
+        operations: [],
+        returnType,
+      };
+    }
+
+    it("types applyAction with the action's return type", async () => {
+      const files = await generateActions({
+        returnsName: actionReturning("returnsName", { type: "string" }),
+      });
+
+      expect(files["/foo/ontology/actions/returnsName.ts"])
+        .toMatchInlineSnapshot(`
+          "import type {
+            ActionDefinition,
+            ActionMetadata,
+            ActionParam,
+            ActionResult,
+            ActionReturnTypeForOptions,
+            ApplyActionOptions,
+            ApplyBatchActionOptions,
+          } from '@osdk/client';
+          import { $osdkMetadata } from '../../OntologyMetadata';
+
+          export namespace returnsName {
+            // Represents the definition of the parameters for the action
+            export type ParamsDefinition = Record<string, never>;
+
+            export interface Params {}
+
+            export type ReturnType = ActionResult.PrimitiveType<'string'>;
+
+            // Represents a fqn of the action
+            export interface Signatures {
+              applyAction<OP extends ApplyActionOptions>(
+                args: returnsName.Params,
+                options?: OP,
+              ): Promise<ActionReturnTypeForOptions<OP, returnsName.ReturnType>>;
+
+              batchApplyAction<OP extends ApplyBatchActionOptions>(
+                args: ReadonlyArray<returnsName.Params>,
+                options?: OP,
+              ): Promise<ActionReturnTypeForOptions<OP>>;
+            }
+          }
+
+          /**
+           */
+          export interface returnsName extends ActionDefinition<returnsName.Signatures> {
+            __DefinitionMetadata?: {
+              apiName: 'returnsName';
+              modifiedEntities: {};
+              parameters: returnsName.ParamsDefinition;
+              returnType: {
+                type: 'string';
+                nullable: false;
+              };
+              rid: 'ri.actions.main.action-type.returnsName';
+              status: 'ACTIVE';
+              type: 'action';
+              unsanitizedApiName: 'returnsName';
+
+              signatures: returnsName.Signatures;
+            };
+            apiName: 'returnsName';
+            type: 'action';
+            unsanitizedApiName: 'returnsName';
+            osdkMetadata: typeof $osdkMetadata;
+          }
+
+          export const returnsName: returnsName = {
+            apiName: 'returnsName',
+            type: 'action',
+            unsanitizedApiName: 'returnsName',
+            osdkMetadata: $osdkMetadata,
+          };
+          "
+        `);
+    });
+
+    it("generates optional, struct and map return types", async () => {
+      const files = await generateActions({
+        returnsOptional: actionReturning("returnsOptional", {
+          type: "union",
+          unionTypes: [{ type: "integer" }, { type: "null" }],
+        }),
+        returnsStruct: actionReturning("returnsStruct", {
+          type: "struct",
+          fields: [{ name: "name", fieldType: { type: "string" } }],
+        }),
+        returnsMap: actionReturning("returnsMap", {
+          type: "entrySet",
+          keyType: { type: "string" },
+          valueType: { type: "long" },
+        }),
+      });
+
+      expect(files["/foo/ontology/actions/returnsOptional.ts"]).toContain(
+        "export type ReturnType = ActionResult.PrimitiveType<'integer'> | undefined;",
+      );
+      expect(files["/foo/ontology/actions/returnsStruct.ts"]).toMatch(
+        /export interface ReturnType \{\s+name: ActionResult.PrimitiveType<'string'>;\s+\}/,
+      );
+      expect(files["/foo/ontology/actions/returnsMap.ts"]).toMatch(
+        /export type ReturnType = Partial<\s*Record<ActionResult.PrimitiveType<'string'>,\s*ActionResult.PrimitiveType<'long'>>\s*>;/,
+      );
+    });
+
+    it("allows undefined items in list and set return types", async () => {
+      const nullableInteger: QueryDataType = {
+        type: "union",
+        unionTypes: [{ type: "integer" }, { type: "null" }],
+      };
+      const files = await generateActions({
+        returnsList: actionReturning("returnsList", {
+          type: "array",
+          subType: nullableInteger,
+        }),
+        returnsSet: actionReturning("returnsSet", {
+          type: "set",
+          subType: nullableInteger,
+        }),
+      });
+
+      expect(files["/foo/ontology/actions/returnsList.ts"]).toMatch(
+        /export type ReturnType = Array<\s*ActionResult.PrimitiveType<'integer'> \| undefined\s*>;/,
+      );
+      expect(files["/foo/ontology/actions/returnsSet.ts"]).toMatch(
+        /export type ReturnType = Array<\s*ActionResult.PrimitiveType<'integer'> \| undefined\s*>;/,
+      );
+    });
+
+    it("leaves actions without a return type unchanged", async () => {
+      const files = await generateActions(TodoWireOntology.actionTypes);
+      const generated = files["/foo/ontology/actions/markTodoCompleted.ts"];
+
+      expect(generated).not.toContain("export type ReturnType");
+      expect(generated).not.toContain("ActionResult");
+      expect(generated).toContain(
+        "Promise<ActionReturnTypeForOptions<OP>>",
+      );
+    });
   });
 });

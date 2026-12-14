@@ -9,6 +9,15 @@ import type { Point } from 'geojson';
 import type { Polygon } from 'geojson';
 import type { SingleKeyObject } from 'type-fest';
 
+// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionArrayDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionSetDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionMapDataType" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "ActionStructDataType" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type ActionDataTypeDefinition = ActionPrimitiveDataType | ActionArrayDataType | ActionSetDataType | ActionMapDataType | ActionStructDataType;
+
 // @public (undocumented)
 export interface ActionDefinition<T_signatures = never> {
     	// Warning: (ae-forgotten-export) The symbol "ActionCompileTimeMetadata" needs to be exported by the entry point index.d.ts
@@ -30,7 +39,7 @@ export interface ActionDefinition<T_signatures = never> {
 // Warning: (ae-forgotten-export) The symbol "ActionResults" needs to be exported by the entry point index.d.ts
 //
 // @public (undocumented)
-export type ActionEditResponse = ActionResults;
+export type ActionEditResponse<ReturnValue = never> = ActionResults<ReturnValue>;
 
 // @public (undocumented)
 export interface ActionMetadata {
@@ -48,6 +57,8 @@ export interface ActionMetadata {
     	// (undocumented)
     parameters: Record<any, ActionMetadata.Parameter<any>>;
     	// (undocumented)
+    returnType?: ActionDataTypeDefinition;
+    	// (undocumented)
     rid: string;
     	// Warning: (ae-forgotten-export) The symbol "ReleaseStatus" needs to be exported by the entry point index.d.ts
     //
@@ -64,7 +75,7 @@ export namespace ActionMetadata {
     	// (undocumented)
     export namespace DataType {
         		// (undocumented)
-        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "timeSeriesReference" | "objectType" | "geoshape" | "geohash";
+        export type BaseActionParameterTypes = "boolean" | "string" | "integer" | "long" | "double" | "decimal" | "datetime" | "timestamp" | "attachment" | "marking" | "mediaReference" | "scenarioReference" | "timeSeriesReference" | "geotimeSeriesReference" | "objectType" | "geoshape" | "geohash";
         		// (undocumented)
         export interface Interface<T_Target extends InterfaceDefinition = never> {
             			// (undocumented)
@@ -75,6 +86,15 @@ export namespace ActionMetadata {
             type: "interface";
             		}
         		// (undocumented)
+        export interface InterfaceObjectSet<T_Target extends InterfaceDefinition = never> {
+            // (undocumented)
+            __OsdkTargetType?: T_Target;
+            // (undocumented)
+            objectSet: T_Target["apiName"];
+            // (undocumented)
+            type: "interfaceObjectSet";
+            }
+        // (undocumented)
         export interface Object<T_Target extends ObjectTypeDefinition = never> {
             			// (undocumented)
             __OsdkTargetType?: T_Target;
@@ -116,7 +136,7 @@ export namespace ActionMetadata {
         		// (undocumented)
         nullable?: boolean;
         		// (undocumented)
-        type: DataType.BaseActionParameterTypes | DataType.Object<any> | DataType.ObjectSet<any> | DataType.Interface<any> | DataType.Struct<any>;
+        type: DataType.BaseActionParameterTypes | DataType.Object<any> | DataType.ObjectSet<any> | DataType.InterfaceObjectSet<any> | DataType.Interface<any> | DataType.Struct<any>;
         	}
 }
 
@@ -134,7 +154,7 @@ export namespace ActionParam {
     // (undocumented)
     export type NullValueType = typeof NULL_VALUE;
     	// (undocumented)
-    export type ObjectSetType<T extends ObjectTypeDefinition> = ObjectSet<T>;
+    export type ObjectSetType<T extends ObjectOrInterfaceDefinition> = ObjectSet<T>;
     	// Warning: (ae-forgotten-export) The symbol "OsdkObjectPrimaryKeyType" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -161,11 +181,27 @@ export namespace ActionParam {
 }
 
 // @public (undocumented)
-export type ActionReturnTypeForOptions<Op extends ApplyActionOptions | ApplyBatchActionOptions> = Op extends {
+export namespace ActionResult {
+    	// Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataTypes" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    export type PrimitiveType<T extends ActionPrimitiveDataTypes> = DataValueWireToClient[T];
+}
+
+// @public (undocumented)
+export type ActionReturnTypeForOptions<
+	Op extends ApplyActionOptions | ApplyBatchActionOptions,
+	ReturnValue = never
+> = Op extends {
     	$validateOnly: true
 } ? ActionValidationResponse : Op extends {
     	$returnEdits: true
-} ? ActionEditResponse : undefined;
+} ? ActionEditResponse<ReturnValue> : [ReturnValue] extends [never] ? undefined : ActionReturnValue<ReturnValue>;
+
+// @public
+export type ActionReturnValue<ReturnValue> = {
+    	returnValue: ReturnValue
+};
 
 // Warning: (ae-forgotten-export) The symbol "ValidateActionResponseV2" needs to be exported by the entry point index.d.ts
 //
@@ -317,7 +353,7 @@ export interface Attachment {
 
 // @public (undocumented)
 export interface AttachmentMetadata {
-	// (undocumented)
+    	// (undocumented)
     filename: string;
     	// (undocumented)
     mediaType: string;
@@ -486,6 +522,8 @@ export interface DataValueClientToWire {
     	// (undocumented)
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
+    geotimeSeriesReference: GeotimeSeriesReference;
+    // (undocumented)
     integer: number;
     	// (undocumented)
     long: string | number;
@@ -550,6 +588,8 @@ export interface DataValueWireToClient {
     	// (undocumented)
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
+    geotimeSeriesReference: GeotimeSeriesReference;
+    // (undocumented)
     integer: number;
     	// (undocumented)
     long: string;
@@ -988,6 +1028,14 @@ export interface GeotimeSeriesProperty<T extends GeoJSON.Point> {
     	readonly getAllValues: (query?: TimeSeriesQuery) => Promise<Array<TimeSeriesPoint<T>>>;
     	readonly getLatestValue: () => Promise<TimeSeriesPoint<T> | undefined>;
     	readonly lastFetchedValue: TimeSeriesPoint<T> | undefined;
+}
+
+// @public
+export interface GeotimeSeriesReference {
+    // (undocumented)
+    geotimeSeriesId: string;
+    // (undocumented)
+    geotimeSeriesIntegrationRid: string;
 }
 
 // @public (undocumented)
@@ -1716,6 +1764,19 @@ export namespace ObjectSetSubscription {
     		P extends PropertyKeys<O> = PropertyKeys<O>,
     		R extends boolean = false
     	> {
+        		readonly EXPERIMENTAL__websocketLifecycleCbs?: {
+            			readonly onClose?: (event: {
+                				readonly code: number
+                				readonly reason: string
+                				readonly wasClean: boolean
+                			}) => void
+            			readonly onError?: (event: {
+                				readonly error?: unknown
+                				readonly message?: string
+                				readonly type: string
+                			}) => void
+            			readonly onOpen?: () => void
+            		};
         		// Warning: (ae-forgotten-export) The symbol "ObjectUpdate" needs to be exported by the entry point index.d.ts
         onChange?: (objectUpdate: ObjectUpdate<O, P, R>) => void;
         		onError?: (errors: {
