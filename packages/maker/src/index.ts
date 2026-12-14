@@ -96,14 +96,17 @@ export {
   dumpOntologyFullMetadata,
   extractNamespace,
   getFolderDefinitions,
+  getImportedPackageName,
   getImportedTypes,
   getNamespace,
   getOntologyDefinition,
+  getProductIdentity,
   initializeOntologyState,
   withoutNamespace,
   writeDependencyFile,
   writeStaticObjects,
 } from "./api/defineOntology.js";
+export type { OntologyProductIdentity } from "./api/OntologyProductIdentity.js";
 export { defineSharedPropertyType } from "./api/defineSpt.js";
 export { defineValueType } from "./api/defineValueType.js";
 export { importOntologyEntity } from "./api/importOntologyEntity.js";

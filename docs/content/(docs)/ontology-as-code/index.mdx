@@ -180,8 +180,10 @@ maker [options]
 | `-o`, `--output` | `string` | `ontology.json` | Where to write the IR. |
 | `--valueTypesOutput` | `string` | `value-types.json` | Where to write value types. Written only when the ontology defines or imports value types. |
 | `--apiNamespace` | `string` | `""` | Prefix for API names, such as `com.example`. A trailing `.` is added for you. Must match `^[a-z0-9-]+(\.[a-z0-9-]+)*\.$`. |
+| `--packageName` | `string` | | Marketplace package name for generated exports. Defaults to `--mavenCoordinate`, then `--apiNamespace`. |
+| `--mavenCoordinate` | `string` | | Maven product ID (`group:artifact`) recorded for downstream product dependencies. |
 | `-d`, `--outputDir` | `string` | | Also write each defined type as a TypeScript module under `<dir>/codegen`, with an `index.ts` that re-exports them. Other ontologies can import this output; see [Import existing types](./import.mdx#share-types-between-ontology-as-code-projects). |
-| `--dependencies` | `string` | | Write the namespaces and versions of imported ontology packages to this JSON file. |
+| `--dependencies` | `string` | | Write the Maven coordinates (or legacy namespaces) and versions of imported ontology packages to this JSON file. |
 | `--generateCodeSnippets` | `boolean` | `false` | Write OSDK usage snippets for each object type, action type, and interface. |
 | `--codeSnippetPackageName` | `string` | `""` | The SDK package name shown in the snippets. |
 | `--codeSnippetDir` | `string` | `./` | Where to write the snippets. |

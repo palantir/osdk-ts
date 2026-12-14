@@ -80,6 +80,8 @@ export default async function main(
     output: string;
     valueTypesOutput: string;
     apiNamespace: string;
+    packageName?: string;
+    mavenCoordinate?: string;
     buildDir: string;
     codegenDir?: string;
     temporaryBlockDataFile?: string;
@@ -124,6 +126,18 @@ export default async function main(
         describe: "Api name prefix for namespaced ontology types",
         type: "string",
         default: "",
+      },
+      packageName: {
+        describe:
+          "Marketplace package name (defaults to mavenCoordinate, then apiNamespace)",
+        type: "string",
+        requiresArg: true,
+      },
+      mavenCoordinate: {
+        describe:
+          "Maven product ID (group:artifact) for downstream product dependencies",
+        type: "string",
+        requiresArg: true,
       },
       targetEnvironment: {
         describe: "Package for CLOUD, or for both cloud and edge with EDGE",
@@ -342,7 +356,11 @@ export default async function main(
     commandLineOpts.randomnessKey,
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
-    { targetEnvironment: commandLineOpts.targetEnvironment },
+    {
+      targetEnvironment: commandLineOpts.targetEnvironment,
+      packageName: commandLineOpts.packageName,
+      mavenCoordinate: commandLineOpts.mavenCoordinate,
+    },
     // An ontology that fails lockfile checks would fail at installation-time, so its block data
     // should never reach disk at all.
     (context) =>

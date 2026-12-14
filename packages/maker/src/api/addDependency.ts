@@ -17,13 +17,41 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { dependencies } from "./defineOntology.js";
+import type { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
+import { dependencies, importedPackageNames } from "./defineOntology.js";
+import { resolveOntologyProductIdentity } from "./OntologyProductIdentity.js";
 
 const MAX_SEARCH_DEPTH = 5;
 
+function registerImportedPackageName(
+  entityType: OntologyEntityTypeEnum,
+  apiName: string,
+  owner: string,
+): void {
+  let owners = importedPackageNames.get(entityType);
+  if (owners === undefined) {
+    owners = new Map<string, string>();
+    importedPackageNames.set(entityType, owners);
+  }
+  owners.set(apiName, owner);
+}
+
+/**
+ * Registers a generated package's product dependency and the Marketplace owner of its exports.
+ * apiNames groups exports by entity kind, using canonical link IDs for link types.
+ */
 export function addDependency(
   namespaceNoDot: string,
   fileInPackage: string,
+  product?: {
+    packageName?: string;
+    mavenCoordinate?: string;
+    apiNames?: Partial<Record<OntologyEntityTypeEnum, readonly string[]>>;
+    /** Ownership of embedded references to other as-code packages. */
+    importedPackageNames?: Partial<
+      Record<OntologyEntityTypeEnum, Readonly<Record<string, string>>>
+    >;
+  },
 ): void {
   let dir = path.dirname(fileInPackage);
   let packageJsonPath = null;
@@ -46,5 +74,29 @@ export function addDependency(
   }
 
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
-  dependencies[namespaceNoDot] = packageJson.version ?? "";
+  const identity = resolveOntologyProductIdentity({
+    apiNamespace: namespaceNoDot,
+    packageName: product?.packageName,
+    mavenCoordinate: product?.mavenCoordinate,
+  });
+  dependencies[identity.dependencyKey] = packageJson.version ?? "";
+
+  if (product === undefined) {
+    return;
+  }
+
+  for (const [type, names] of Object.entries(
+    product.importedPackageNames ?? {},
+  )) {
+    const entityType = type as OntologyEntityTypeEnum;
+    for (const [apiName, owner] of Object.entries(names)) {
+      registerImportedPackageName(entityType, apiName, owner);
+    }
+  }
+  for (const [type, apiNames] of Object.entries(product.apiNames ?? {})) {
+    const entityType = type as OntologyEntityTypeEnum;
+    for (const apiName of apiNames) {
+      registerImportedPackageName(entityType, apiName, identity.packageName);
+    }
+  }
 }

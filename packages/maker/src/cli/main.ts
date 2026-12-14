@@ -40,6 +40,8 @@ export default async function main(
     input: string;
     output: string;
     apiNamespace: string;
+    packageName?: string;
+    mavenCoordinate?: string;
     snapshotDir: string;
     valueTypesOutput: string;
     outputDir?: string;
@@ -76,6 +78,18 @@ export default async function main(
         describe: "Api name prefix for namespaced ontology types",
         type: "string",
         default: "",
+      },
+      packageName: {
+        describe:
+          "Marketplace package name (defaults to mavenCoordinate, then apiNamespace)",
+        type: "string",
+        requiresArg: true,
+      },
+      mavenCoordinate: {
+        describe:
+          "Maven product ID (group:artifact) for downstream product dependencies",
+        type: "string",
+        requiresArg: true,
       },
       snapshotDir: {
         alias: "s",
@@ -224,6 +238,10 @@ export default async function main(
         writeLocks: commandLineOpts.writeLocks ?? false,
         assumeYes: commandLineOpts.yes ?? false,
       }),
+    {
+      packageName: commandLineOpts.packageName,
+      mavenCoordinate: commandLineOpts.mavenCoordinate,
+    },
   );
 
   consola.info(`Saving ontology to ${commandLineOpts.output}`);
@@ -263,6 +281,7 @@ async function loadOntology(
   codeSnippetDir: string,
   randomnessKey: string | undefined,
   beforeWrite: (context: OntologyContext) => Promise<void>,
+  productIdentity: { packageName?: string; mavenCoordinate?: string },
 ) {
   const q = await defineOntology(
     apiNamespace,
@@ -274,6 +293,7 @@ async function loadOntology(
     codeSnippetDir,
     randomnessKey,
     beforeWrite,
+    productIdentity,
   );
   return q;
 }

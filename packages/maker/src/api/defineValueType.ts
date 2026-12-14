@@ -24,6 +24,7 @@ import { createValidationIssueCollector } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
+  getProductIdentity,
   namespace,
   ontologyDefinition,
   updateOntology,
@@ -180,7 +181,7 @@ export function defineValueType(
 
   const vt: ValueTypeDefinitionVersion = {
     apiName,
-    packageNamespace: namespace.substring(0, namespace.length - 1),
+    packageNamespace: getProductIdentity().packageName,
     displayMetadata: {
       displayName: displayName,
       description: description ?? "",

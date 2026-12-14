@@ -22,8 +22,8 @@ import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir"
 import type {
   LinkType,
   ObjectType,
-  OntologyDefinition,
   OntologyContext,
+  OntologyDefinition,
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
@@ -64,6 +64,10 @@ import type { OntologyIrV2 } from "./OntologyIrV2.js";
 export interface OntologyPackagingOptions {
   // EDGE packages datasource definitions for both cloud and edge. Defaults to CLOUD.
   targetEnvironment?: "CLOUD" | "EDGE";
+  /** Marketplace CodeBlockSetSpec.packageName. Defaults to mavenCoordinate, then the API namespace. */
+  packageName?: string;
+  /** Maven group:artifact used for product dependencies, not the Marketplace package name. */
+  mavenCoordinate?: string;
 }
 
 export interface OntologyV2Result {
@@ -106,7 +110,10 @@ export async function defineOntologyV2(
   /** Runs once the ontology is fully converted, but before any block data is written to disk. */
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyV2Result> {
-  initializeOntologyState(ns);
+  initializeOntologyState(ns, {
+    packageName: packagingOptions.packageName,
+    mavenCoordinate: packagingOptions.mavenCoordinate,
+  });
   const functionsIr: FunctionsIr | undefined = functionsIrFile
     ? JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"))
     : undefined;

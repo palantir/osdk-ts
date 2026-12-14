@@ -59,6 +59,10 @@ import type { InterfaceImplementation } from "./object/InterfaceImplementation.j
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
+import {
+  type OntologyProductIdentity,
+  resolveOntologyProductIdentity,
+} from "./OntologyProductIdentity.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
 
 // type -> apiName -> entity
@@ -72,9 +76,18 @@ export let folderDefinitions: Map<string, FolderDefinition>;
 /** @internal */
 export let importedTypes: OntologyDefinition;
 
-// namespace -> version
+// Maven product ID (or legacy API namespace) -> version
 /** @internal */
 export let dependencies: Record<string, string>;
+
+// Entity kind -> API name -> Marketplace package name
+/** @internal */
+export let importedPackageNames: Map<
+  OntologyEntityTypeEnum,
+  Map<string, string>
+>;
+
+let productIdentity: OntologyProductIdentity;
 
 /** @internal */
 export let namespace: string;
@@ -107,25 +120,9 @@ export async function defineOntology(
   randomnessKey?: string,
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
+  identity?: { packageName?: string; mavenCoordinate?: string },
 ): Promise<OntologyIr> {
-  namespace = ns;
-  dependencies = {};
-  ontologyDefinition = {
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    SHARED_PROPERTY_TYPE: {},
-    VALUE_TYPE: {},
-  };
-  importedTypes = {
-    SHARED_PROPERTY_TYPE: {},
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    VALUE_TYPE: {},
-  };
+  initializeOntologyState(ns, identity);
   try {
     await body();
   } catch (e) {
@@ -802,14 +799,57 @@ export function writeDependencyFile(dependencyFile: string): void {
   fs.writeFileSync(dependencyFile, JSON.stringify(dependencies, null, 2));
 }
 
+/**
+ * Emits the `addDependency(...)` call placed in generated `index.ts`.
+ *
+ * When explicit product identity or transitive upstream ownership is present, passes a
+ * metadata payload so downstream builds know:
+ * - `packageName` / `mavenCoordinate`: Marketplace block-set name and Maven dependency key
+ * - `apiNames`: entities owned by this package (grouped by kind; canonical IDs for links;
+ *   value types are omitted because they carry `packageNamespace` on the definition itself)
+ * - `importedPackageNames`: upstream ownership for entities embedded in this package's exports
+ */
 function dependencyInjectionString(): string {
-  const namespaceNoDot: string = namespace.endsWith(".")
-    ? namespace.slice(0, -1)
-    : namespace;
+  const shouldEmitProduct =
+    productIdentity.hasExplicitIdentity || importedPackageNames.size > 0;
+  const metadata = shouldEmitProduct
+    ? `, ${JSON.stringify(
+        {
+          packageName: productIdentity.packageName,
+          mavenCoordinate: productIdentity.mavenCoordinate,
+          importedPackageNames: importedPackageNames.size > 0
+            ? Object.fromEntries(
+                [...importedPackageNames].map(([type, names]) => [
+                  type,
+                  Object.fromEntries(names),
+                ]),
+              )
+            : undefined,
+          apiNames: Object.fromEntries(
+            Object.entries(ontologyDefinition)
+              .filter(
+                ([type, entities]) =>
+                  type !== OntologyEntityTypeEnum.VALUE_TYPE &&
+                  Object.keys(entities).length > 0,
+              )
+              .map(([type, entities]) => [
+                type,
+                Object.keys(entities).map((apiName) =>
+                  type === OntologyEntityTypeEnum.LINK_TYPE
+                    ? cleanAndValidateLinkTypeId(apiName)
+                    : apiName,
+                ),
+              ]),
+          ),
+        },
+        null,
+        2,
+      )}`
+    : "";
 
   return `import { addDependency } from "@osdk/maker";
 // @ts-ignore
-addDependency("${namespaceNoDot}", new URL(import.meta.url).pathname);
+addDependency(${JSON.stringify(productIdentity.apiNamespace)}, new URL(import.meta.url).pathname${metadata});
 `;
 }
 
@@ -817,9 +857,17 @@ export function addNamespaceIfNone(apiName: string): string {
   return apiName.includes(".") ? apiName : namespace + apiName;
 }
 
-export function initializeOntologyState(ns: string): void {
+export function initializeOntologyState(
+  ns: string,
+  identity?: { packageName?: string; mavenCoordinate?: string },
+): void {
+  productIdentity = resolveOntologyProductIdentity({
+    apiNamespace: ns,
+    ...identity,
+  });
   namespace = ns;
   dependencies = {};
+  importedPackageNames = new Map();
   folderDefinitions = new Map();
   ontologyDefinition = {
     OBJECT_TYPE: {},
@@ -853,4 +901,17 @@ export function getImportedTypes(): OntologyDefinition {
 
 export function getNamespace(): string {
   return namespace;
+}
+
+/** Resolved product identity for the current ontology. */
+export function getProductIdentity(): OntologyProductIdentity {
+  return productIdentity;
+}
+
+/** Explicit upstream ownership, when supplied by a generated as-code package. */
+export function getImportedPackageName(
+  type: OntologyEntityTypeEnum,
+  apiName: string,
+): string | undefined {
+  return importedPackageNames.get(type)?.get(apiName);
 }

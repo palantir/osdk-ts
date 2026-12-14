@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`product identity > emits dependency injection in generated index.ts 1`] = `
+"import { addDependency } from "@osdk/maker";
+// @ts-ignore
+addDependency("com.example.local", new URL(import.meta.url).pathname, {
+  "packageName": "legacy.local",
+  "mavenCoordinate": "com.example:local-product",
+  "importedPackageNames": {
+    "SHARED_PROPERTY_TYPE": {
+      "com.example.upstream.Label": "com.example:upstream-product"
+    }
+  },
+  "apiNames": {
+    "OBJECT_TYPE": [
+      "com.example.local.Employee"
+    ],
+    "LINK_TYPE": [
+      "employee-manager"
+    ]
+  }
+});
+export { employee } from "./codegen/object-types/employee.js";
+export { employeeManager } from "./codegen/link-types/employeeManager.js";
+export { textValueType } from "./codegen/value-types/textValueType.js";
+"
+`;
+
+exports[`product identity > emits dependency injection in generated index.ts 2`] = `
+"import { addDependency } from "@osdk/maker";
+// @ts-ignore
+addDependency("com.example.legacy", new URL(import.meta.url).pathname);
+export { widget } from "./codegen/object-types/widget.js";
+"
+`;
