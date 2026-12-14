@@ -15,6 +15,7 @@
  */
 
 import type { ResolvedAliases } from "../types.js";
+import { extractCustomAliases } from "./extractCustomAliases.js";
 
 type BrowserAliases = Pick<ResolvedAliases, "custom">;
 
@@ -121,58 +122,6 @@ function parseJson(body: string, url: string): unknown {
       cause: error,
     });
   }
-}
-
-function extractCustomAliases(
-  aliases: unknown,
-  url: string,
-): Record<string, string> {
-  if (aliases == null) {
-    return {};
-  }
-  if (!isJsonObject(aliases)) {
-    throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'aliases' to look like ` +
-        `{ "custom": { "myAlias": { "value": "..." } } } in resources.json.`,
-    );
-  }
-
-  const declarations = aliases.custom;
-  if (declarations == null) {
-    return {};
-  }
-  if (!isJsonObject(declarations)) {
-    throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'aliases.custom' to map ` +
-        `alias names to declarations, for example ` +
-        `{ "myAlias": { "value": "..." } }.`,
-    );
-  }
-  const result = Object.create(null) as Record<string, string>;
-  for (const [key, declaration] of Object.entries(declarations)) {
-    if (!isJsonObject(declaration)) {
-      throw new TypeError(
-        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
-          `to be an object, for example { "value": "..." }.`,
-      );
-    }
-    if (!Object.hasOwn(declaration, "value")) {
-      throw new TypeError(
-        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
-          `to include a string 'value'.`,
-      );
-    }
-    const value = declaration.value;
-    if (typeof value !== "string") {
-      throw new TypeError(
-        `Custom alias '${key}' must be a string, got ${
-          Array.isArray(value) ? "array" : typeof value
-        }.`,
-      );
-    }
-    result[key] = value;
-  }
-  return result;
 }
 
 function asJsonObject(config: unknown, url: string): Record<string, unknown> {

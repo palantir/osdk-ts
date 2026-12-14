@@ -279,5 +279,14 @@ describe("browser aliases", () => {
         }),
       ).rejects.toThrow("not valid JSON");
     });
+
+    it.each([null, [], "not an object"])(
+      "rejects a non-object file: %j",
+      async (body) => {
+        await expect(
+          initAliases({ fetch: mockFetch({ body }) }),
+        ).rejects.toThrow("expected a JSON object");
+      },
+    );
   });
 });
