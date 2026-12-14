@@ -16,33 +16,19 @@
 
 import invariant from "tiny-invariant";
 
-/**
- * Resolved product identity for an ontology-as-code package.
- *
- * Three identities are independent and must not be conflated:
- * 1. `apiNamespace`: names ontology entities (without a trailing dot).
- * 2. `packageName`: Marketplace `CodeBlockSetSpec.packageName`, used to match
- *    downstream external recommendations to this product's block set.
- * 3. `dependencyKey`: key written to `dependencies.json` for product dependencies.
- *
- * Legacy fallback rules (when callers or older generated packages omit explicit identity):
- * - `packageName` falls back to `mavenCoordinate`, then `apiNamespace`.
- * - `dependencyKey` falls back to `mavenCoordinate`, then `apiNamespace`.
- */
+/** Resolved ontology naming, Marketplace ownership, and product dependency identity. */
 export interface OntologyProductIdentity {
+  /** Ontology API namespace without its trailing dot. */
   readonly apiNamespace: string;
+  /** Marketplace block-set name; defaults to the Maven coordinate, then API namespace. */
   readonly packageName: string;
+  /** dependencies.json key: Maven coordinate, or the legacy API namespace. */
   readonly dependencyKey: string;
-  readonly mavenCoordinate?: string;
-  readonly hasExplicitIdentity: boolean;
 }
 
 const MAVEN_COORDINATE_PATTERN = /^[^:\s]+:[^:\s]+$/u;
 
-/**
- * Validates and resolves product identity from an API namespace and optional
- * explicit Marketplace/Maven identifiers. All fallback and legacy rules live here.
- */
+/** Validates product identifiers and applies namespace-based compatibility defaults. */
 export function resolveOntologyProductIdentity(options: {
   apiNamespace: string;
   packageName?: string;
@@ -53,10 +39,7 @@ export function resolveOntologyProductIdentity(options: {
     ? apiNamespace.slice(0, -1)
     : apiNamespace;
 
-  invariant(
-    packageName !== "",
-    "Marketplace package name must not be empty",
-  );
+  invariant(packageName !== "", "Marketplace package name must not be empty");
   invariant(
     mavenCoordinate === undefined ||
       MAVEN_COORDINATE_PATTERN.test(mavenCoordinate),
@@ -67,8 +50,5 @@ export function resolveOntologyProductIdentity(options: {
     apiNamespace: normalizedNamespace,
     packageName: packageName ?? mavenCoordinate ?? normalizedNamespace,
     dependencyKey: mavenCoordinate ?? normalizedNamespace,
-    ...(mavenCoordinate !== undefined ? { mavenCoordinate } : {}),
-    hasExplicitIdentity:
-      packageName !== undefined || mavenCoordinate !== undefined,
   };
 }

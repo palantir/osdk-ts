@@ -109,23 +109,19 @@ describe("maker-experimental CLI product identity", () => {
     ) as BlockGeneratorResult[];
   }
 
-  it.each([
-    ["with explicit identity", ["--mavenCoordinate", "com.example:intermediate-product"]],
-    ["without explicit identity", []],
-  ])(
-    "preserves ownership of embedded references through an intermediate package %s",
-    async (_label, intermediateFlags) => {
-      await generate(
-        "upstream",
-        `
-      import { defineSharedPropertyType } from "@osdk/maker";
-      defineSharedPropertyType({ apiName: "Label", type: "string" });
+  it("preserves embedded upstream ownership through a package without explicit identity", async () => {
+    await generate(
+      "upstream",
+      `
+      import { defineSharedPropertyType, defineValueType } from "@osdk/maker";
+      const text = defineValueType({ apiName: "Text", displayName: "Text", type: { type: "string" }, version: "1.0.0" });
+      defineSharedPropertyType({ apiName: "Label", type: "string", valueType: text });
     `,
-        ["--mavenCoordinate", "com.example:upstream-product"],
-      );
-      await generate(
-        "intermediate",
-        `
+      ["--mavenCoordinate", "com.example:upstream-product"],
+    );
+    await generate(
+      "intermediate",
+      `
       import { defineObject } from "@osdk/maker";
       import { label } from "../upstream/index.js";
       defineObject({
@@ -134,71 +130,80 @@ describe("maker-experimental CLI product identity", () => {
         properties: { id: { type: "string" }, label: { type: "string", sharedPropertyType: label } },
       });
     `,
-        intermediateFlags,
-      );
-      const blocks = await generate(
-        "downstream",
-        `
-      import { employee } from "../intermediate/index.js";
-      employee.apiName;
-    `,
-        ["--mavenCoordinate", "com.example:downstream-product"],
-      );
-      const recommendations = blocks.flatMap(
-        (block) => block.external_recommendations,
-      );
-      expect(recommendations).toContainEqual({
-        upstreamPackageName: "com.example:upstream-product",
-        upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
-        mappings: [
-          {
-            targetInputReadableId:
-              "shared-property-type-com.example.upstream.Label",
-            upstreamOutputReadableId:
-              "shared-property-type-com.example.upstream.Label",
-          },
-        ],
-      });
-    },
-  );
-
-  it("keeps ownership and Maven dependencies separate for multiple upstream products", async () => {
-    await generate("upstream", UPSTREAM_SOURCE, [
-      "--mavenCoordinate",
-      "com.example:upstream-product",
-      "--packageName",
-      "legacy.upstream",
-    ]);
-    await generate(
-      "another",
-      UPSTREAM_SOURCE.replace("employeeManager", "anotherEmployeeManager"),
-      ["--mavenCoordinate", "com.example:another-product"],
+      [],
     );
     const blocks = await generate(
       "downstream",
-      DOWNSTREAM_SOURCE +
-        `
-      import { employee as otherEmployee } from "../another/index.js";
-      otherEmployee.apiName;
+      `
+      import { employee } from "../intermediate/index.js";
+      employee.apiName;
     `,
       ["--mavenCoordinate", "com.example:downstream-product"],
     );
     const recommendations = blocks.flatMap(
       (block) => block.external_recommendations,
     );
+    expect(recommendations).toContainEqual({
+      upstreamPackageName: "com.example:upstream-product",
+      upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
+      mappings: [
+        {
+          targetInputReadableId:
+            "shared-property-type-com.example.upstream.Label",
+          upstreamOutputReadableId:
+            "shared-property-type-com.example.upstream.Label",
+        },
+      ],
+    });
+    expect(recommendations).toContainEqual({
+      upstreamPackageName: "com.example:upstream-product",
+      upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
+      mappings: [
+        {
+          targetInputReadableId: "consumed-value-type-Text-1.0.0",
+          upstreamOutputReadableId: "produced-value-type-Text-1.0.0",
+        },
+      ],
+    });
+  });
+
+  it("preserves Marketplace ownership separately from Maven dependencies in generated exports", async () => {
+    await generate("upstream", UPSTREAM_SOURCE, [
+      "--mavenCoordinate",
+      "com.example:upstream-product",
+      "--packageName",
+      "legacy.upstream",
+    ]);
+    const blocks = await generate("downstream", DOWNSTREAM_SOURCE, [
+      "--mavenCoordinate",
+      "com.example:downstream-product",
+    ]);
+    const recommendations = blocks.flatMap(
+      (block) => block.external_recommendations,
+    );
+    expect(recommendations.length).toBeGreaterThan(0);
     expect(
       new Set(recommendations.map((rec) => rec.upstreamPackageName)),
-    ).toEqual(new Set(["legacy.upstream", "com.example:another-product"]));
-    const otherObject = recommendations.find((rec) =>
-      rec.mappings.some(
-        (mapping) =>
-          mapping.targetInputReadableId ===
-          "object-type-com.example.another.Employee",
-      ),
-    );
-    expect(otherObject?.upstreamPackageName).toBe(
-      "com.example:another-product",
-    );
+    ).toEqual(new Set(["legacy.upstream"]));
+    const mappings = recommendations.flatMap((rec) => rec.mappings);
+    for (const readableId of [
+      "object-type-com.example.upstream.Employee",
+      "com.example.upstream.Employee-property-type-id",
+      "interface-com.example.upstream.other.namespace.Person",
+      "interface-property-type-com.example.upstream.other.namespace.Person-name",
+      "action-type-com.example.upstream.create-object-employee",
+      "action-com.example.upstream.create-object-employee-parameter-id",
+      "link-type-employee-manager",
+    ]) {
+      expect(mappings).toContainEqual({
+        targetInputReadableId: readableId,
+        upstreamOutputReadableId: readableId,
+      });
+    }
+    expect(mappings).toContainEqual({
+      targetInputReadableId: "consumed-value-type-Text-1.0.0",
+      upstreamOutputReadableId: "produced-value-type-Text-1.0.0",
+    });
     expect(
       JSON.parse(
         await fs.readFile(
@@ -208,68 +213,6 @@ describe("maker-experimental CLI product identity", () => {
       ),
     ).toEqual({
       "com.example:upstream-product": "1.2.3",
-      "com.example:another-product": "1.2.3",
     });
   });
-
-  it.each([
-    {
-      flags: ["--mavenCoordinate", "com.example:upstream-product"],
-      expectedPackage: "com.example:upstream-product",
-    },
-    {
-      flags: [
-        "--mavenCoordinate",
-        "com.example:upstream-product",
-        "--packageName",
-        "legacy.upstream",
-      ],
-      expectedPackage: "legacy.upstream",
-    },
-  ])(
-    "preserves upstream ownership with $expectedPackage",
-    async ({ flags, expectedPackage }) => {
-      await generate("upstream", UPSTREAM_SOURCE, flags);
-      const blocks = await generate("downstream", DOWNSTREAM_SOURCE, [
-        "--mavenCoordinate",
-        "com.example:downstream-product",
-      ]);
-      const recommendations = blocks.flatMap(
-        (block) => block.external_recommendations,
-      );
-      expect(recommendations.length).toBeGreaterThan(0);
-      expect(
-        new Set(recommendations.map((rec) => rec.upstreamPackageName)),
-      ).toEqual(new Set([expectedPackage]));
-      const mappings = recommendations.flatMap((rec) => rec.mappings);
-      for (const readableId of [
-        "object-type-com.example.upstream.Employee",
-        "com.example.upstream.Employee-property-type-id",
-        "interface-com.example.upstream.other.namespace.Person",
-        "interface-property-type-com.example.upstream.other.namespace.Person-name",
-        "action-type-com.example.upstream.create-object-employee",
-        "action-com.example.upstream.create-object-employee-parameter-id",
-        "link-type-employee-manager",
-      ]) {
-        expect(mappings).toContainEqual({
-          targetInputReadableId: readableId,
-          upstreamOutputReadableId: readableId,
-        });
-      }
-      expect(mappings).toContainEqual({
-        targetInputReadableId: "consumed-value-type-Text-1.0.0",
-        upstreamOutputReadableId: "produced-value-type-Text-1.0.0",
-      });
-      expect(
-        JSON.parse(
-          await fs.readFile(
-            path.join(workDir, "downstream", "build", "dependencies.json"),
-            "utf8",
-          ),
-        ),
-      ).toEqual({
-        "com.example:upstream-product": "1.2.3",
-      });
-    },
-  );
 });

@@ -339,6 +339,7 @@ export default async function main(
   const {
     ontologyIr,
     importedTypes,
+    importedPackageNames,
     shapes,
     blockDataAddOn,
     importedInputPresets,
@@ -424,6 +425,7 @@ export default async function main(
       ontologyIr.valueTypes,
       commandLineOpts.buildDir,
       commandLineOpts.randomnessKey,
+      importedPackageNames,
     );
   }
 
@@ -628,12 +630,13 @@ export default async function main(
         : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
-    external_recommendations: getExternalRecommendations(
-      ontologyIr.importedOntology,
+    external_recommendations: getExternalRecommendations({
+      importedOntology: ontologyIr.importedOntology,
       producedValueTypes,
       importedTypes,
-      shapes.inputShapes,
-    ),
+      inputShapes: shapes.inputShapes,
+      importedPackageNames,
+    }),
     add_on_override: blockDataAddOn,
     input_shape_metadata: Object.fromEntries(shapes.inputShapeMetadata),
     block_type: "ONTOLOGY",

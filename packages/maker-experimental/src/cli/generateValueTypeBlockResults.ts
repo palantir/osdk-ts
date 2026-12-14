@@ -19,9 +19,12 @@ import * as path from "node:path";
 
 import type { ValueTypeBlockData } from "@osdk/client.unstable";
 import type { InputShape, OutputShape } from "@osdk/client.unstable/api";
+import type { ImportedPackageNames } from "@osdk/maker";
+import { getValueTypeReferenceKey } from "@osdk/maker";
 
 import type { ValueTypeDependency } from "../conversion/toMarketplace/convertValueTypeDataConstraints.js";
 import type { ValueTypeBlockDataWithDependencies } from "../conversion/toMarketplace/convertValueTypeToWireBlockData.js";
+import { getValueTypePackageName } from "../conversion/toMarketplace/RecommendationUtils.js";
 import { typeToMarketplaceBaseType } from "../conversion/toMarketplace/typeVisitors.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
 import type { BlockGeneratorResult } from "./marketplaceSerialization/BlockGeneratorResult.js";
@@ -40,12 +43,13 @@ export async function generateValueTypeBlockResults(
   valueTypeBlocks: ValueTypeBlockDataWithDependencies[],
   buildDir: string,
   randomnessKey: string | undefined,
+  importedPackageNames: ImportedPackageNames,
 ): Promise<BlockGeneratorResult[]> {
   const results: BlockGeneratorResult[] = [];
   const producedValueTypes = new Set(
     valueTypeBlocks.flatMap(({ blockData }) =>
       blockData.versions.map((version) =>
-        valueTypeKey(blockData.metadata.apiName, version.version),
+        getValueTypeReferenceKey(blockData.metadata.apiName, version.version),
       ),
     ),
   );
@@ -91,6 +95,7 @@ export async function generateValueTypeBlockResults(
       external_recommendations: buildExternalRecommendations(
         rawDependencies,
         producedValueTypes,
+        importedPackageNames,
       ),
       add_on_override: {
         idToBlockShapeId: {
@@ -157,7 +162,11 @@ function buildDependencies(
       toBlockShapeId(consumedId, randomnessKey),
     );
 
-    if (producedValueTypes.has(valueTypeKey(target.apiName, target.version))) {
+    if (
+      producedValueTypes.has(
+        getValueTypeReferenceKey(target.apiName, target.version),
+      )
+    ) {
       mappings.set(consumedId, {
         input: consumedId,
         output: ReadableIdGenerator.getForProducedValueType(
@@ -201,6 +210,7 @@ function dedupeDependencies(
 function buildExternalRecommendations(
   rawDependencies: ValueTypeDependency[],
   producedValueTypes: Set<string>,
+  importedPackageNames: ImportedPackageNames,
 ): GeneratedBlockExternalRecommendations[] {
   const mappingsByPackage = new Map<
     string,
@@ -208,15 +218,20 @@ function buildExternalRecommendations(
   >();
 
   for (const { target } of dedupeDependencies(rawDependencies)) {
-    if (producedValueTypes.has(valueTypeKey(target.apiName, target.version))) {
+    if (
+      producedValueTypes.has(
+        getValueTypeReferenceKey(target.apiName, target.version),
+      )
+    ) {
       continue;
     }
     const consumedId = ReadableIdGenerator.getForConsumedValueType(
       target.apiName,
       target.version,
     );
+    const packageName = getValueTypePackageName(importedPackageNames, target);
     const packageMappings =
-      mappingsByPackage.get(target.packageNamespace) ??
+      mappingsByPackage.get(packageName) ??
       new Map<string, ReadableIdMappingPair>();
     packageMappings.set(consumedId, {
       targetInputReadableId: consumedId,
@@ -225,7 +240,7 @@ function buildExternalRecommendations(
         target.version,
       ),
     });
-    mappingsByPackage.set(target.packageNamespace, packageMappings);
+    mappingsByPackage.set(packageName, packageMappings);
   }
 
   return [...mappingsByPackage].map(([upstreamPackageName, mappings]) => ({
@@ -233,10 +248,6 @@ function buildExternalRecommendations(
     upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
     mappings: [...mappings.values()],
   }));
-}
-
-function valueTypeKey(apiName: string, version: string): string {
-  return `${apiName}:${version}`;
 }
 
 function buildOutputShapes(

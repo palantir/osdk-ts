@@ -64,6 +64,7 @@ import {
   resolveOntologyProductIdentity,
 } from "./OntologyProductIdentity.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
+import { getValueTypeReferenceKey } from "./values/getValueTypeReferenceKey.js";
 
 // type -> apiName -> entity
 /** @internal */
@@ -80,7 +81,12 @@ export let importedTypes: OntologyDefinition;
 /** @internal */
 export let dependencies: Record<string, string>;
 
-// Entity kind -> API name -> Marketplace package name
+/** Entity kind -> entity key -> Marketplace package name. Keys are API names, canonical link IDs, or value-type reference keys. */
+export type ImportedPackageNames = ReadonlyMap<
+  OntologyEntityTypeEnum,
+  ReadonlyMap<string, string>
+>;
+
 /** @internal */
 export let importedPackageNames: Map<
   OntologyEntityTypeEnum,
@@ -799,57 +805,46 @@ export function writeDependencyFile(dependencyFile: string): void {
   fs.writeFileSync(dependencyFile, JSON.stringify(dependencies, null, 2));
 }
 
-/**
- * Emits the `addDependency(...)` call placed in generated `index.ts`.
- *
- * When explicit product identity or transitive upstream ownership is present, passes a
- * metadata payload so downstream builds know:
- * - `packageName` / `mavenCoordinate`: Marketplace block-set name and Maven dependency key
- * - `apiNames`: entities owned by this package (grouped by kind; canonical IDs for links;
- *   value types are omitted because they carry `packageNamespace` on the definition itself)
- * - `importedPackageNames`: upstream ownership for entities embedded in this package's exports
- */
+/** Records this package's exports and ownership of embedded upstream references. */
 function dependencyInjectionString(): string {
-  const shouldEmitProduct =
-    productIdentity.hasExplicitIdentity || importedPackageNames.size > 0;
-  const metadata = shouldEmitProduct
-    ? `, ${JSON.stringify(
-        {
-          packageName: productIdentity.packageName,
-          mavenCoordinate: productIdentity.mavenCoordinate,
-          importedPackageNames: importedPackageNames.size > 0
-            ? Object.fromEntries(
-                [...importedPackageNames].map(([type, names]) => [
-                  type,
-                  Object.fromEntries(names),
-                ]),
-              )
-            : undefined,
-          apiNames: Object.fromEntries(
-            Object.entries(ontologyDefinition)
-              .filter(
-                ([type, entities]) =>
-                  type !== OntologyEntityTypeEnum.VALUE_TYPE &&
-                  Object.keys(entities).length > 0,
-              )
-              .map(([type, entities]) => [
-                type,
-                Object.keys(entities).map((apiName) =>
-                  type === OntologyEntityTypeEnum.LINK_TYPE
-                    ? cleanAndValidateLinkTypeId(apiName)
-                    : apiName,
-                ),
-              ]),
-          ),
-        },
-        null,
-        2,
-      )}`
-    : "";
+  const packageNames: Partial<
+    Record<OntologyEntityTypeEnum, Record<string, string>>
+  > = Object.fromEntries(
+    [...importedPackageNames].map(([type, names]) => [
+      type,
+      Object.fromEntries(names),
+    ]),
+  );
+  for (const type of Object.values(OntologyEntityTypeEnum)) {
+    const keys =
+      type === OntologyEntityTypeEnum.VALUE_TYPE
+        ? Object.values(ontologyDefinition.VALUE_TYPE).flatMap((versions) =>
+            versions.map(({ apiName, version }) =>
+              getValueTypeReferenceKey(apiName, version),
+            ),
+          )
+        : Object.keys(ontologyDefinition[type]).map((apiName) =>
+            type === OntologyEntityTypeEnum.LINK_TYPE
+              ? cleanAndValidateLinkTypeId(apiName)
+              : apiName,
+          );
+    if (keys.length === 0) continue;
+    const owners = packageNames[type] ?? {};
+    for (const key of keys) owners[key] = productIdentity.packageName;
+    packageNames[type] = owners;
+  }
+  const metadata = JSON.stringify(
+    {
+      dependencyKey: productIdentity.dependencyKey,
+      packageNames,
+    },
+    null,
+    2,
+  );
 
   return `import { addDependency } from "@osdk/maker";
 // @ts-ignore
-addDependency(${JSON.stringify(productIdentity.apiNamespace)}, new URL(import.meta.url).pathname${metadata});
+addDependency(${JSON.stringify(productIdentity.apiNamespace)}, new URL(import.meta.url).pathname, ${metadata});
 `;
 }
 
@@ -908,10 +903,9 @@ export function getProductIdentity(): OntologyProductIdentity {
   return productIdentity;
 }
 
-/** Explicit upstream ownership, when supplied by a generated as-code package. */
-export function getImportedPackageName(
-  type: OntologyEntityTypeEnum,
-  apiName: string,
-): string | undefined {
-  return importedPackageNames.get(type)?.get(apiName);
+/** Captures upstream ownership independently of subsequent registration sessions. */
+export function getImportedPackageNames(): ImportedPackageNames {
+  return new Map(
+    [...importedPackageNames].map(([type, names]) => [type, new Map(names)]),
+  );
 }

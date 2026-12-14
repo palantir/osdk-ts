@@ -20,6 +20,7 @@ import type { MarkingType } from "@osdk/client.unstable";
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
 import type {
+  ImportedPackageNames,
   LinkType,
   ObjectType,
   OntologyContext,
@@ -27,6 +28,7 @@ import type {
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
+  getImportedPackageNames,
   getImportedTypes,
   getOntologyDefinition,
   importOntologyEntity,
@@ -73,6 +75,7 @@ export interface OntologyPackagingOptions {
 export interface OntologyV2Result {
   ontologyIr: OntologyIrV2;
   importedTypes: OntologyDefinition;
+  importedPackageNames: ImportedPackageNames;
   shapes: BlockShapes;
   blockDataAddOn: BlockDataAddOn;
   importedInputPresets: Map<ReadableId, InputPreset>;
@@ -150,6 +153,7 @@ export async function defineOntologyV2(
 
   const ontologyDefinition = getOntologyDefinition();
   const importedTypes = getImportedTypes();
+  const importedPackageNames = getImportedPackageNames();
   const context = { ontology: ontologyDefinition, importedTypes };
 
   const folderDefinitions = resolveFolderDefinitions(
@@ -353,6 +357,7 @@ export async function defineOntologyV2(
   return {
     ontologyIr,
     importedTypes,
+    importedPackageNames,
     shapes,
     blockDataAddOn,
     importedInputPresets: new Map([

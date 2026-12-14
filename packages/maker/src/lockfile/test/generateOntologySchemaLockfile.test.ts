@@ -23,8 +23,10 @@ import {
   defineOntology,
   getImportedTypes,
   getOntologyDefinition,
+  initializeOntologyState,
 } from "../../api/defineOntology.js";
 import { defineSharedPropertyType } from "../../api/defineSpt.js";
+import { defineValueType } from "../../api/defineValueType.js";
 import type { InterfaceSchemaTransition } from "../../api/interface/InterfaceSchemaMigrations.js";
 import type { InterfaceType } from "../../api/interface/InterfaceType.js";
 import { defaultTypeClasses } from "../../api/propertyConversionUtils.js";
@@ -239,6 +241,40 @@ describe("generateOntologySchemaLockfile", () => {
   });
 
   describe("value types", () => {
+    it.each([
+      { mavenCoordinate: "com.example:product" },
+      { packageName: "marketplace-product" },
+      {
+        packageName: "marketplace-product",
+        mavenCoordinate: "com.example:product",
+      },
+    ])(
+      "does not change the lockfile when product identity changes: %j",
+      (identity) => {
+        function lockWithIdentity(product: {
+          packageName?: string;
+          mavenCoordinate?: string;
+        }): OntologySchemaLockfile {
+          initializeOntologyState("com.palantir.", product);
+          const text = defineValueType({
+            apiName: "Text",
+            displayName: "Text",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+          defineInterface({
+            apiName: "Person",
+            properties: { name: { type: "string", valueType: text } },
+            schemaMigrations: { transitions: [] },
+          });
+          return generateOntologySchemaLockfile(definedContext());
+        }
+
+        const baseline = lockWithIdentity({});
+        expect(lockWithIdentity(identity)).toEqual(baseline);
+      },
+    );
+
     it("records what identifies the value type, without its display metadata", () => {
       defineInterface({
         apiName: "Person",

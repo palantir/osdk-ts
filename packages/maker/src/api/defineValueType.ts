@@ -181,7 +181,7 @@ export function defineValueType(
 
   const vt: ValueTypeDefinitionVersion = {
     apiName,
-    packageNamespace: getProductIdentity().packageName,
+    packageNamespace: getProductIdentity().apiNamespace,
     displayMetadata: {
       displayName: displayName,
       description: description ?? "",

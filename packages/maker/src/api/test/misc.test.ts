@@ -24,7 +24,12 @@ import { addDependency } from "../addDependency.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineInterface } from "../defineInterface.js";
 import { defineObject } from "../defineObject.js";
-import { defineOntology, dumpOntologyFullMetadata } from "../defineOntology.js";
+import {
+  defineOntology,
+  dumpOntologyFullMetadata,
+  getImportedPackageNames,
+  dependencies,
+} from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
 import { importOntologyEntity } from "../importOntologyEntity.js";
 import { importSharedPropertyType } from "../importSharedPropertyType.js";
@@ -240,6 +245,39 @@ describe("Miscellaneous Tests", () => {
   });
 
   describe("Dependencies", () => {
+    it("tracks Marketplace ownership by entity kind independently of Maven dependencies", () => {
+      const file = fileURLToPath(import.meta.url);
+      addDependency("objects", file, {
+        dependencyKey: "group:objects",
+        packageNames: {
+          OBJECT_TYPE: { "com.example.Employee": "object-package" },
+        },
+      });
+      addDependency("interfaces", file, {
+        dependencyKey: "group:interfaces",
+        packageNames: {
+          INTERFACE_TYPE: { "com.example.Employee": "interface-package" },
+        },
+      });
+
+      expect(Object.keys(dependencies)).toEqual([
+        "group:objects",
+        "group:interfaces",
+      ]);
+      expect(getImportedPackageNames()).toEqual(
+        new Map([
+          [
+            OntologyEntityTypeEnum.OBJECT_TYPE,
+            new Map([["com.example.Employee", "object-package"]]),
+          ],
+          [
+            OntologyEntityTypeEnum.INTERFACE_TYPE,
+            new Map([["com.example.Employee", "interface-package"]]),
+          ],
+        ]),
+      );
+    });
+
     it("Correctly adds dependencies", async () => {
       const generatedDir = path.resolve(
         path.join(
@@ -283,7 +321,7 @@ describe("Miscellaneous Tests", () => {
       expect(
         fs.readFileSync(path.join(generatedDir, "index.ts"), "utf8"),
       ).toContain(
-        `addDependency("com.palantir", new URL(import.meta.url).pathname);`,
+        `addDependency("com.palantir", new URL(import.meta.url).pathname, {`,
       );
 
       fs.rmSync(path.join(generatedDir, ".."), {
