@@ -18,7 +18,6 @@ import type {
   ActionType,
   IntermediaryLinkDefinition,
   ManyToManyLinkDefinition,
-  MarketplaceInterfaceLinkType,
   ObjectTypeRid,
   OntologyBlockDataV2,
 } from "@osdk/client.unstable";
@@ -144,6 +143,7 @@ function createLocalizedAbout(
 export function getImportedShapes(
   importedBlockData: OntologyBlockDataV2,
   ridGenerator: OntologyRidGenerator,
+  localOutputShapes: BlockShapes["outputShapes"],
   linkTypeIdsByApiName: LinkTypeIdsByApiName = {},
   externalImportedMetadata?: ExternalImportedOntologyMetadata,
   isImportsV1: boolean = false,
@@ -173,6 +173,7 @@ export function getImportedShapes(
     importedBlockData,
     ridGenerator,
     blockShapes,
+    localOutputShapes,
     externalImportedMetadata,
   );
   extractImportedSharedPropertyTypes(
@@ -498,9 +499,11 @@ function extractImportedInterfaceTypes(
   importedBlockData: OntologyBlockDataV2,
   ridGenerator: OntologyRidGenerator,
   blockShapes: ImportedBlockShapes,
+  localOutputShapes: BlockShapes["outputShapes"],
   externalImportedMetadata?: ExternalImportedOntologyMetadata,
 ): void {
   const knownIdentifiers = importedBlockData.knownIdentifiers;
+  const interfaceReadableIds = ridGenerator.getInterfaceRids().inverse();
 
   for (const [_rid, interfaceTypeBlock] of Object.entries(
     importedBlockData.interfaceTypes,
@@ -536,11 +539,27 @@ function extractImportedInterfaceTypes(
       propertiesV2.push(ridGenerator.toBlockInternalId(propReadableId));
     }
 
-    // Build links list
-    const links: string[] = (interfaceType.links ?? []).map(
-      (ilt: MarketplaceInterfaceLinkType) => {
-        const iltId = knownIdentifiers.interfaceLinkTypes?.[ilt.rid];
-        return iltId ?? ilt.rid;
+    const resolvedLinks = (interfaceType.links ?? []).flatMap(
+      (interfaceLinkType) => {
+        const target = interfaceLinkType.linkedEntityTypeId;
+        if (target.type !== "interfaceType") return [];
+        const targetRid = target.interfaceType;
+
+        // The RID registry also contains reference-only types with no shape in this block.
+        const targetReadableId = interfaceReadableIds.get(targetRid);
+        if (
+          !targetReadableId ||
+          (importedBlockData.interfaceTypes[targetRid] === undefined &&
+            !localOutputShapes.has(targetReadableId))
+        ) {
+          return [];
+        }
+
+        const linkReadableId = ReadableIdGenerator.getForInterfaceLinkType(
+          interfaceType.apiName,
+          interfaceLinkType.metadata.apiName,
+        );
+        return [{ interfaceLinkType, linkReadableId, targetReadableId }];
       },
     );
 
@@ -561,7 +580,9 @@ function extractImportedInterfaceTypes(
       actionTypeConstraints,
       properties,
       propertiesV2,
-      links,
+      links: resolvedLinks.map(({ linkReadableId }) =>
+        ridGenerator.toBlockInternalId(linkReadableId),
+      ),
     };
 
     blockShapes.inputShapes.set(interfaceReadableId, {
@@ -702,37 +723,21 @@ function extractImportedInterfaceTypes(
     }
 
     // Generate interface link type input shapes
-    for (const interfaceLinkType of interfaceType.links ?? []) {
-      const linkReadableId = ReadableIdGenerator.getForInterfaceLinkType(
-        interfaceType.apiName,
-        interfaceLinkType.metadata.apiName,
-      );
-
-      const linkedInterfaceRid =
-        interfaceLinkType.linkedEntityTypeId.type === "interfaceType"
-          ? interfaceLinkType.linkedEntityTypeId.interfaceType
-          : undefined;
-
-      const linkedReadableId = linkedInterfaceRid
-        ? ridGenerator.getInterfaceRids().inverse().get(linkedInterfaceRid)
-        : undefined;
-
-      const linkedEntityTypeRef = linkedReadableId
-        ? {
-            type: "interfaceType" as const,
-            interfaceType: ridGenerator.toBlockInternalId(linkedReadableId),
-          }
-        : undefined;
-
-      if (!linkedEntityTypeRef) continue;
-
+    for (const {
+      interfaceLinkType,
+      linkReadableId,
+      targetReadableId,
+    } of resolvedLinks) {
       const linkInputShape: InterfaceLinkTypeInputShape = {
         about: createLocalizedAbout(
           interfaceLinkType.metadata.displayName,
           interfaceLinkType.metadata.description,
         ),
         interfaceType: ridGenerator.toBlockInternalId(interfaceReadableId),
-        linkedEntityType: linkedEntityTypeRef,
+        linkedEntityType: {
+          type: "interfaceType",
+          interfaceType: ridGenerator.toBlockInternalId(targetReadableId),
+        },
         cardinality:
           interfaceLinkType.cardinality === "SINGLE" ? "SINGLE" : "MANY",
         required: interfaceLinkType.required,
