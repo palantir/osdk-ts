@@ -1,5 +1,11 @@
 # @osdk/maker-experimental
 
+## 0.102.0
+
+### Minor Changes
+
+- 8c4f603: Omit imported interface link inputs, parent references, and recommendations when their target has no declared shape in the ontology block.
+
 ## 0.101.0
 
 ### Minor Changes
