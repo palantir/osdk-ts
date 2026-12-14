@@ -16,6 +16,7 @@
 
 import type { ResolvedAliases } from "../types.js";
 import { extractCustomAliases } from "./extractCustomAliases.js";
+import { isJsonObject } from "./utils.js";
 
 type BrowserAliases = Pick<ResolvedAliases, "custom">;
 
@@ -131,10 +132,6 @@ function asJsonObject(config: unknown, url: string): Record<string, unknown> {
     );
   }
   return config;
-}
-
-function isJsonObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value != null && !Array.isArray(value);
 }
 
 export function resetAliasesCache(): void {

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { isJsonObject } from "./utils.js";
+
 export function extractCustomAliases(
   aliases: unknown,
   url: string,
@@ -64,8 +66,4 @@ export function extractCustomAliases(
     result[key] = value;
   }
   return result;
-}
-
-function isJsonObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value != null && !Array.isArray(value);
 }
