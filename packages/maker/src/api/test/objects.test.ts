@@ -338,6 +338,32 @@ describe("Object Types", () => {
     );
   });
 
+  it("Validates decimal shorthand against resolved interface properties", () => {
+    const interfaceType = defineInterface({
+      apiName: "priceInterface",
+      properties: { id: { type: "decimal" } },
+    });
+    const objectType = defineObject({
+      apiName: "price",
+      displayName: "Price",
+      pluralDisplayName: "Prices",
+      primaryKeyPropertyApiName: "id",
+      titlePropertyApiName: "id",
+      properties: { id: { type: "decimal" } },
+      implementsInterfaces: [
+        {
+          implements: interfaceType,
+          propertyMapping: [{ interfaceProperty: "id", mapsTo: "id" }],
+        },
+      ],
+    });
+    expect(objectType.properties?.id.type).toEqual({
+      type: "decimal",
+      precision: 5,
+      scale: 2,
+    });
+  });
+
   it("Allows inherited optional interface properties to be omitted", () => {
     const optionalProperty = defineSharedPropertyType({
       apiName: "optionalProperty",

@@ -47,6 +47,7 @@ import { mapSimplifiedStatusToInterfaceTypeStatus } from "./interface/mapSimplif
 import { validateInterfaceSchemaMigrations } from "./interface/validateInterfaceSchemaMigrations.js";
 import { validateSchemaMigrationsFamilyOptIn } from "./interface/validateSchemaMigrationsFamilyOptIn.js";
 import { combineApiNamespaceIfMissing } from "./namespace/combineApiNamespaceIfMissing.js";
+import { applyDecimalDefaults } from "./properties/applyDecimalDefaults.js";
 import { isExotic, isPropertyTypeType } from "./properties/PropertyTypeType.js";
 import { type SharedPropertyType } from "./properties/SharedPropertyType.js";
 import {
@@ -170,7 +171,10 @@ export function defineInterface(
         ];
       } else {
         // IDP
-        return [apiName, propertyBase];
+        return [apiName, {
+          ...propertyBase,
+          type: applyDecimalDefaults(propertyBase.type),
+        }];
       }
     }),
   );

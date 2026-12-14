@@ -46,6 +46,8 @@ import {
 import { defineSharedPropertyType } from "../defineSpt.js";
 import { importOntologyEntity } from "../importOntologyEntity.js";
 import { type InterfaceType } from "../interface/InterfaceType.js";
+import type { ObjectType } from "../object/ObjectType.js";
+import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";
 import { type SharedPropertyType } from "../properties/SharedPropertyType.js";
 import { expectValidationIssues } from "./testUtils.js";
 
@@ -1305,7 +1307,7 @@ describe("Action Types", () => {
 
   describe("Object Actions", () => {
     it("carries decimal precision and scale into derived parameters", () => {
-      const objectType = defineObject({
+      const input = {
         titlePropertyApiName: "id",
         displayName: "Price",
         pluralDisplayName: "Prices",
@@ -1326,6 +1328,25 @@ describe("Action Types", () => {
             array: true,
           },
         },
+      } satisfies ObjectTypeDefinition;
+      const objectType = defineObject(input);
+      const expectedBareType = { type: "decimal", precision: 5, scale: 2 };
+      expect(objectType.properties?.bare.type).toEqual(expectedBareType);
+      expect(objectType.properties?.unset.type).toEqual(expectedBareType);
+      expect(
+        ontologyDefinition.OBJECT_TYPE[objectType.apiName].properties?.find(
+          (property) => property.apiName === "bare",
+        )?.type,
+      ).toEqual(expectedBareType);
+      expect(input.properties.bare.type).toBe("decimal");
+      expect(input.properties.unset.type).toEqual({ type: "decimal" });
+      expect(input.properties.total.type).toEqual({
+        type: "decimal",
+        precision: 12,
+      });
+      expect(input.properties.wholeRates.type).toEqual({
+        type: "decimal",
+        scale: 0,
       });
 
       defineCreateObjectAction({ objectType });
@@ -1392,6 +1413,83 @@ describe("Action Types", () => {
             parameterValidations[id].defaultValidation.validation.allowedValues,
           ).toEqual({ type: "range", range: { type: "range", range: {} } });
         }
+      }
+    });
+
+    it("preserves supplied bounds without defaulting imported decimals", () => {
+      const objectType: ObjectType = {
+        __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+        apiName: "com.example.Price",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: [
+          { apiName: "id", displayName: "Id", type: "string" },
+          { apiName: "bare", displayName: "Bare", type: "decimal" },
+          { apiName: "unset", displayName: "Unset", type: { type: "decimal" } },
+          {
+            apiName: "amount",
+            displayName: "Amount",
+            type: { type: "decimal", precision: 12, scale: 0 },
+          },
+          {
+            apiName: "rates",
+            displayName: "Rates",
+            type: { type: "decimal", scale: 8 },
+            array: true,
+          },
+        ],
+      };
+      importOntologyEntity(objectType);
+      const action = defineModifyObjectAction({ objectType });
+      const { parameters } =
+        dumpOntologyFullMetadata().ontology.actionTypes[action.apiName]
+          .actionType.metadata;
+      expect(parameters.bare.type).toEqual({ type: "decimal", decimal: {} });
+      expect(parameters.unset.type).toEqual({ type: "decimal", decimal: {} });
+      expect(parameters.amount.type).toEqual({
+        type: "decimal",
+        decimal: { precision: 12, scale: 0 },
+      });
+      expect(parameters.rates.type).toEqual({
+        type: "decimalList",
+        decimalList: { scale: 8 },
+      });
+    });
+
+    it("preserves imported SPT bounds on local object and interface parameters", () => {
+      const sharedPropertyType: SharedPropertyType = {
+        __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName: "com.example.amount",
+        nonNameSpacedApiName: "amount",
+        type: { type: "decimal", scale: 8 },
+      };
+      importOntologyEntity(sharedPropertyType);
+      const objectType = defineObject({
+        apiName: "price",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          amount: { type: "decimal", sharedPropertyType },
+        },
+      });
+      const interfaceType = defineInterface({
+        apiName: "priceInterface",
+        properties: { amount: sharedPropertyType },
+      });
+      for (const action of [
+        defineCreateObjectAction({ objectType }),
+        defineCreateInterfaceObjectAction({ interfaceType }),
+      ]) {
+        expect(action.parameters).toContainEqual(
+          expect.objectContaining({
+            type: { type: "decimal", decimal: { scale: 8 } },
+          }),
+        );
       }
     });
 

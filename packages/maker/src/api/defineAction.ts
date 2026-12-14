@@ -76,8 +76,6 @@ import type { ObjectPropertyTypeUserDefinition } from "./object/ObjectPropertyTy
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import {
-  DEFAULT_DECIMAL_PRECISION,
-  DEFAULT_DECIMAL_SCALE,
   isStruct,
   isVector,
   type PropertyTypeType,
@@ -1117,8 +1115,8 @@ function extractDecimalActionParameterType(
     | ObjectPropertyTypeUserDefinition,
 ): ActionParameterType {
   const decimal = {
-    precision: type.precision ?? DEFAULT_DECIMAL_PRECISION,
-    scale: type.scale ?? DEFAULT_DECIMAL_SCALE,
+    precision: type.precision,
+    scale: type.scale,
   };
   return (pt.array ?? false)
     ? { type: "decimalList", decimalList: decimal }
