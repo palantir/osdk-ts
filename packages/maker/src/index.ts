@@ -100,14 +100,12 @@ export {
   getImportedTypes,
   getNamespace,
   getOntologyDefinition,
-  getProductIdentity,
   type ImportedPackageNames,
   initializeOntologyState,
   withoutNamespace,
   writeDependencyFile,
   writeStaticObjects,
 } from "./api/defineOntology.js";
-export type { OntologyProductIdentity } from "./api/OntologyProductIdentity.js";
 export { defineSharedPropertyType } from "./api/defineSpt.js";
 export { defineValueType } from "./api/defineValueType.js";
 export { getValueTypeReferenceKey } from "./api/values/getValueTypeReferenceKey.js";

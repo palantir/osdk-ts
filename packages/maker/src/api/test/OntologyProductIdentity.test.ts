@@ -52,6 +52,7 @@ describe("resolveOntologyProductIdentity", () => {
 
   it.each([
     { packageName: "" },
+    { packageName: "   " },
     { mavenCoordinate: "not-a-coordinate" },
     { mavenCoordinate: "group:artifact:version" },
     { mavenCoordinate: ":artifact" },

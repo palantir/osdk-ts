@@ -39,7 +39,10 @@ export function resolveOntologyProductIdentity(options: {
     ? apiNamespace.slice(0, -1)
     : apiNamespace;
 
-  invariant(packageName !== "", "Marketplace package name must not be empty");
+  invariant(
+    packageName === undefined || packageName.trim() !== "",
+    "Marketplace package name must not be empty",
+  );
   invariant(
     mavenCoordinate === undefined ||
       MAVEN_COORDINATE_PATTERN.test(mavenCoordinate),

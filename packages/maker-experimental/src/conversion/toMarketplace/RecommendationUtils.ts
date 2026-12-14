@@ -70,19 +70,19 @@ function getPackage(
  * are the same (the entity's readable ID).
  */
 function getExternalRecommendationsForType<T>(
-  importedPackageNames: ImportedPackageNames,
-  type: OntologyEntityTypeEnum,
   items: Iterable<T>,
   getApiName: (item: T) => string,
   getReadableId: (apiName: string) => ReadableId,
-  packageNameOverride?: string,
+  getPackageName: string | ((apiName: string) => string),
 ): GeneratedBlockExternalRecommendations[] {
   const groups = new Map<string, ReadableIdMappingPair[]>();
 
   for (const item of items) {
     const apiName = getApiName(item);
     const packageName =
-      packageNameOverride ?? getPackage(importedPackageNames, type, apiName);
+      typeof getPackageName === "string"
+        ? getPackageName
+        : getPackageName(apiName);
     const readableId = getReadableId(apiName);
     const pair: ReadableIdMappingPair = {
       targetInputReadableId: readableId,
@@ -109,11 +109,15 @@ function externalRecsForInterfaces({
   importedPackageNames,
 }: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
-    importedPackageNames,
-    OntologyEntityTypeEnum.INTERFACE_TYPE,
     Object.values(importedOntology.interfaceTypes),
     (i) => i.interfaceType.apiName,
     (apiName) => ReadableIdGenerator.getForInterface(apiName),
+    (apiName) =>
+      getPackage(
+        importedPackageNames,
+        OntologyEntityTypeEnum.INTERFACE_TYPE,
+        apiName,
+      ),
   );
 }
 
@@ -131,8 +135,6 @@ function externalRecsForInterfaceProperties({
 
     results.push(
       ...getExternalRecommendationsForType(
-        importedPackageNames,
-        OntologyEntityTypeEnum.INTERFACE_TYPE,
         interfaceDefinedProperties,
         (property) => property.interfaceDefinedPropertyType.apiName,
         (propertyApiName) =>
@@ -164,8 +166,6 @@ function externalRecsForInterfaceLinks({
 
     results.push(
       ...getExternalRecommendationsForType(
-        importedPackageNames,
-        OntologyEntityTypeEnum.INTERFACE_TYPE,
         links,
         (link) => link.metadata.apiName,
         (linkApiName) =>
@@ -198,8 +198,6 @@ function externalRecsForInterfaceActionTypeConstraints({
 
     results.push(
       ...getExternalRecommendationsForType(
-        importedPackageNames,
-        OntologyEntityTypeEnum.INTERFACE_TYPE,
         constraints,
         (constraint) => constraint.metadata.apiName,
         (constraintApiName) =>
@@ -232,8 +230,6 @@ function externalRecsForInterfaceParameterConstraints({
       .actionTypeConstraints ?? []) {
       results.push(
         ...getExternalRecommendationsForType(
-          importedPackageNames,
-          OntologyEntityTypeEnum.INTERFACE_TYPE,
           Object.values(constraint.parameters ?? {}),
           (parameter) => parameter.displayMetadata.apiName!,
           (parameterApiName) =>
@@ -280,11 +276,15 @@ function externalRecsForSpts({
   }
 
   return getExternalRecommendationsForType(
-    importedPackageNames,
-    OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
     sptApiNames,
     (apiName) => apiName,
     (apiName) => ReadableIdGenerator.getForSpt(apiName),
+    (apiName) =>
+      getPackage(
+        importedPackageNames,
+        OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName,
+      ),
   );
 }
 
@@ -293,13 +293,17 @@ function externalRecsForObjects({
   importedPackageNames,
 }: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
-    importedPackageNames,
-    OntologyEntityTypeEnum.OBJECT_TYPE,
     Object.values(importedOntology.objectTypes).filter(
       (o) => o.objectType.apiName != null,
     ),
     (o) => o.objectType.apiName as string,
     (apiName) => ReadableIdGenerator.getForObjectType(apiName),
+    (apiName) =>
+      getPackage(
+        importedPackageNames,
+        OntologyEntityTypeEnum.OBJECT_TYPE,
+        apiName,
+      ),
   );
 }
 
@@ -319,8 +323,6 @@ function externalRecsForProperties({
 
     results.push(
       ...getExternalRecommendationsForType(
-        importedPackageNames,
-        OntologyEntityTypeEnum.OBJECT_TYPE,
         properties,
         (p) => p.apiName as string,
         (propApiName) =>
@@ -342,11 +344,11 @@ function externalRecsForLinks({
   importedPackageNames,
 }: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
-    importedPackageNames,
-    OntologyEntityTypeEnum.LINK_TYPE,
     Object.values(importedOntology.linkTypes),
     (l) => l.linkType.id,
     (id) => ReadableIdGenerator.getForLinkType(id),
+    (id) =>
+      getPackage(importedPackageNames, OntologyEntityTypeEnum.LINK_TYPE, id),
   );
 }
 
@@ -355,11 +357,15 @@ function externalRecsForActions({
   importedPackageNames,
 }: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
-    importedPackageNames,
-    OntologyEntityTypeEnum.ACTION_TYPE,
     Object.values(importedOntology.actionTypes),
     (a) => (a.actionType as ActionType).metadata.apiName,
     (apiName) => ReadableIdGenerator.getForActionType(apiName),
+    (apiName) =>
+      getPackage(
+        importedPackageNames,
+        OntologyEntityTypeEnum.ACTION_TYPE,
+        apiName,
+      ),
   );
 }
 
@@ -378,8 +384,6 @@ function externalRecsForActionParams({
 
     results.push(
       ...getExternalRecommendationsForType(
-        importedPackageNames,
-        OntologyEntityTypeEnum.ACTION_TYPE,
         Object.keys(parameters),
         (paramId) => paramId,
         (paramId) =>
