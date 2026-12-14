@@ -20,6 +20,7 @@ import type {
   KnownMarketplaceIdentifiers,
 } from "@osdk/client.unstable";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
+import { asEntityStableId } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -161,6 +162,14 @@ function createMockRidGenerator(
     getObjectTypeIds: () => new MockBiMap([]) as any,
     generateObjectTypeId: (objectTypeApiName: string) =>
       objectTypeApiName.replace(/\./gu, "-").toLowerCase(),
+    resolveObjectTypeId: (apiName: string) => asEntityStableId(apiName),
+    resolvePropertyId: (_objectApiName: string, propApiName: string) =>
+      asEntityStableId(propApiName),
+    resolveInterfaceId: (apiName: string) => asEntityStableId(apiName),
+    resolveSptId: (apiName: string) => asEntityStableId(apiName),
+    resolveLinkTypeId: (apiNameOrId: string) => asEntityStableId(apiNameOrId),
+    resolveActionTypeId: (apiName: string) => asEntityStableId(apiName),
+    resolveValueTypeId: (apiName: string) => asEntityStableId(apiName),
     generateDatasourceRid: (datasourceName: string) =>
       `ri.ontology.main.datasource.${datasourceName}`,
     generateValidationRuleRid: (actionTypeApiName: string, index: number) =>

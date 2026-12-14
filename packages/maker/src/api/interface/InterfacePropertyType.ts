@@ -19,6 +19,7 @@ import type {
   OntologyIrValueTypeReferenceWithMetadata,
 } from "@osdk/client.unstable";
 
+import type { EntityStableId } from "../common/OntologyEntityBase.js";
 import type { TypeClass } from "../common/TypeClass.js";
 import type { Nullability } from "../properties/Nullability.js";
 import {
@@ -40,10 +41,25 @@ export type PrimaryKeyConstraint =
   | "CANNOT_BE_PK"
   | "NO_RESTRICTION";
 
-export interface InterfaceDefinedProperty extends PropertyType {
+export interface InterfaceDefinedPropertyUserDefinition extends PropertyType {
+  /**
+   * Stable identifier that uniquely identifies this interface property across renames.
+   * Defaults to the property's `apiName` when omitted. Do not change after
+   * deployment, or it will be treated as a new property.
+   */
+  id?: string;
   required?: boolean;
   primaryKeyConstraint?: PrimaryKeyConstraint;
   baseFormatter?: OntologyIrBaseFormatter;
+}
+
+export interface InterfaceDefinedProperty extends InterfaceDefinedPropertyUserDefinition {
+  /**
+   * Stable identifier that uniquely identifies this interface property across renames.
+   * Defaults to the property's `apiName` when omitted in definitions. Do not change
+   * after deployment, or it will be treated as a new property.
+   */
+  id: EntityStableId;
 }
 
 export interface InterfaceSharedPropertyType {
@@ -52,7 +68,10 @@ export interface InterfaceSharedPropertyType {
 }
 
 export function isInterfaceSharedPropertyType(
-  interfacePropertyType: InterfacePropertyType,
+  interfacePropertyType:
+    | InterfacePropertyType
+    | InterfaceDefinedPropertyUserDefinition
+    | SharedPropertyType,
 ): interfacePropertyType is InterfaceSharedPropertyType {
   return "sharedPropertyType" in interfacePropertyType;
 }

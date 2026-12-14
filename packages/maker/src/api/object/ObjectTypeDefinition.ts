@@ -27,6 +27,12 @@ import type { ObjectTypeStatus } from "./ObjectTypeStatus.js";
 
 export type ObjectTypeDefinition = {
   apiName: string;
+  /**
+   * Stable identifier that uniquely identifies this object type across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new object type.
+   */
+  id?: string;
   primaryKeyPropertyApiName: string;
   displayName: string;
   pluralDisplayName: string;

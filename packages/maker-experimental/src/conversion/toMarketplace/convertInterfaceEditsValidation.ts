@@ -88,13 +88,17 @@ export function convertInterfaceEditsValidation(
     ontologies,
     {
       convertObject: (apiName) =>
-        ridGenerator.generateRidForObjectType(apiName),
+        ridGenerator.generateRidForObjectType(
+          ridGenerator.resolveObjectTypeId?.(apiName) ?? apiName,
+        ),
       convertInterface: (apiName) =>
-        ridGenerator.generateRidForInterface(apiName),
+        ridGenerator.generateRidForInterface(
+          ridGenerator.resolveInterfaceId?.(apiName) ?? apiName,
+        ),
       convertParameter: (parameterApiName) =>
         ridGenerator.generateRidForInterfaceParameterConstraint(
           constraint.metadata.apiName,
-          interfaceType.apiName,
+          interfaceType.id,
           parameterApiName,
         ),
       convertLink: (apiName, declaringInterfaceApiName) => {
@@ -112,7 +116,8 @@ export function convertInterfaceEditsValidation(
         }
         return ridGenerator.generateRidForInterfaceLinkType(
           apiName,
-          declaringInterfaceApiName,
+          ridGenerator.resolveInterfaceId?.(declaringInterfaceApiName) ??
+            declaringInterfaceApiName,
         );
       },
     },

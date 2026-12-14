@@ -26,6 +26,7 @@ import {
   type MakerValidationIssueCollector,
 } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
   addNamespaceIfNone,
@@ -76,6 +77,7 @@ export function defineObject(
   const objectDef = cloneDefinition(objectDefInput);
   validateMediaReferences(objectDef, collector);
   const apiName = namespace + objectDef.apiName;
+  const objectId = asEntityStableId(objectDef.id ?? apiName);
   const propertyApiNames = objectDef.properties
     ? Object.keys(objectDef.properties)
     : [];
@@ -87,6 +89,16 @@ export function defineObject(
       code: "duplicate_definition",
       message: `Object type with apiName ${objectDef.apiName} is already defined`,
       path: ["apiName"],
+    },
+  );
+  collector.check(
+    !Object.values(ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE]).some(
+      (existing) => existing.apiName !== apiName && existing.id === objectId,
+    ),
+    {
+      code: "duplicate_definition",
+      message: `Object type with id "${objectId}" is already defined`,
+      path: ["id"],
     },
   );
 
@@ -359,10 +371,19 @@ export function defineObject(
   ).map(([apiName, property]) =>
     convertUserObjectPropertyType(apiName, property),
   );
+  const seenPropertyIds = new Set<string>();
+  for (const property of flattenedProperties) {
+    collector.check(
+      !seenPropertyIds.has(property.id),
+      `Duplicate property id "${property.id}" on object type "${objectDef.apiName}"`,
+    );
+    seenPropertyIds.add(property.id);
+  }
 
   const finalObject: ObjectType = {
     ...objectDef,
     apiName,
+    id: objectId,
     __type: OntologyEntityTypeEnum.OBJECT_TYPE,
     properties: flattenedProperties,
   };
@@ -444,6 +465,7 @@ function convertUserObjectPropertyType(
   return {
     ...property,
     apiName,
+    id: asEntityStableId(property.id ?? apiName),
     displayName: property.displayName ?? uppercaseFirstLetter(apiName),
     type: property.type,
   };

@@ -8,6 +8,7 @@ import type { InterfaceType } from '@osdk/maker';
 /** @type {import('@osdk/maker').InterfaceType} */
 const myInterface_base: InterfaceType = {
   "apiName": "com.my.package.myInterface",
+  "id": "com.my.package.myInterface",
   "displayMetadata": {
     "displayName": "myInterface",
     "description": "myInterface"
@@ -26,6 +27,7 @@ const myInterface_base: InterfaceType = {
       "sharedPropertyType": {
         "apiName": "com.my.package.mySpt",
         "type": "string",
+        "id": "com.my.package.mySpt",
         "nonNameSpacedApiName": "mySpt",
         "displayName": "mySpt",
         "typeClasses": [
@@ -48,6 +50,7 @@ const myInterface_base: InterfaceType = {
       "sharedPropertyType": {
         "apiName": "com.my.package.mySpt",
         "type": "string",
+        "id": "com.my.package.mySpt",
         "nonNameSpacedApiName": "mySpt",
         "displayName": "mySpt",
         "typeClasses": [
@@ -88,13 +91,15 @@ const myObject_base: ObjectType = {
     {
       "type": "string",
       "displayName": "Bar",
-      "apiName": "bar"
+      "apiName": "bar",
+      "id": "bar"
     }
   ],
   "implementsInterfaces": [
     {
       "implements": {
         "apiName": "com.my.package.myInterface",
+        "id": "com.my.package.myInterface",
         "displayMetadata": {
           "displayName": "myInterface",
           "description": "myInterface"
@@ -113,6 +118,7 @@ const myObject_base: ObjectType = {
             "sharedPropertyType": {
               "apiName": "com.my.package.mySpt",
               "type": "string",
+              "id": "com.my.package.mySpt",
               "nonNameSpacedApiName": "mySpt",
               "displayName": "mySpt",
               "typeClasses": [
@@ -135,6 +141,7 @@ const myObject_base: ObjectType = {
             "sharedPropertyType": {
               "apiName": "com.my.package.mySpt",
               "type": "string",
+              "id": "com.my.package.mySpt",
               "nonNameSpacedApiName": "mySpt",
               "displayName": "mySpt",
               "typeClasses": [
@@ -162,6 +169,7 @@ const myObject_base: ObjectType = {
       ]
     }
   ],
+  "id": "com.my.package.myObject",
   "__type": OntologyEntityTypeEnum.OBJECT_TYPE
 } as unknown as ObjectType;
         
@@ -178,6 +186,7 @@ import type { SharedPropertyType } from '@osdk/maker';
 const mySpt_base: SharedPropertyType = {
   "apiName": "com.my.package.mySpt",
   "type": "string",
+  "id": "com.my.package.mySpt",
   "nonNameSpacedApiName": "mySpt",
   "displayName": "mySpt",
   "typeClasses": [
@@ -811,6 +820,7 @@ import type { InterfaceType } from '@osdk/maker';
 /** @type {import('@osdk/maker').InterfaceType} */
 const childInterface_base: InterfaceType = {
   "apiName": "com.palantir.childInterface",
+  "id": "com.palantir.childInterface",
   "displayMetadata": {
     "displayName": "childInterface",
     "description": "childInterface"
@@ -818,6 +828,7 @@ const childInterface_base: InterfaceType = {
   "extendsInterfaces": [
     {
       "apiName": "com.palantir.parentInterface",
+      "id": "com.palantir.parentInterface",
       "displayMetadata": {
         "displayName": "parentInterface",
         "description": "parentInterface"
@@ -836,6 +847,7 @@ const childInterface_base: InterfaceType = {
           "sharedPropertyType": {
             "apiName": "com.palantir.property1",
             "type": "string",
+            "id": "com.palantir.property1",
             "nonNameSpacedApiName": "property1",
             "displayName": "property1",
             "typeClasses": [
@@ -858,6 +870,7 @@ const childInterface_base: InterfaceType = {
           "sharedPropertyType": {
             "apiName": "com.palantir.property1",
             "type": "string",
+            "id": "com.palantir.property1",
             "nonNameSpacedApiName": "property1",
             "displayName": "property1",
             "typeClasses": [
@@ -891,6 +904,7 @@ const childInterface_base: InterfaceType = {
       "sharedPropertyType": {
         "apiName": "com.palantir.property2",
         "type": "string",
+        "id": "com.palantir.property2",
         "nonNameSpacedApiName": "property2",
         "displayName": "property2",
         "typeClasses": [
@@ -913,6 +927,7 @@ const childInterface_base: InterfaceType = {
       "sharedPropertyType": {
         "apiName": "com.palantir.property2",
         "type": "string",
+        "id": "com.palantir.property2",
         "nonNameSpacedApiName": "property2",
         "displayName": "property2",
         "typeClasses": [

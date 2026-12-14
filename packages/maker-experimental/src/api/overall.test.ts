@@ -37,6 +37,7 @@ import type {
 } from "@osdk/maker";
 import {
   addDependency,
+  asEntityStableId,
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
@@ -2313,6 +2314,7 @@ describe("Experimental Test Suite", () => {
       const result = await defineTestOntology(() => {
         const importedAction: ActionType = {
           apiName: "importedAction",
+          id: asEntityStableId("importedAction"),
           displayName: "Imported Action",
           rules: [],
           status: "active",
@@ -2365,6 +2367,7 @@ describe("Experimental Test Suite", () => {
 
         const importedInterface: InterfaceType = {
           apiName: "importedInterface",
+          id: asEntityStableId("importedInterface"),
           displayMetadata: {
             displayName: "Imported Interface",
             description: "An imported interface",
@@ -2432,6 +2435,7 @@ describe("Experimental Test Suite", () => {
         });
         const importedInterface: InterfaceType = {
           apiName: interfaceApiName,
+          id: asEntityStableId(interfaceApiName),
           displayMetadata: {
             displayName: "Source System Metadata",
           },
@@ -2682,6 +2686,7 @@ describe("Experimental Test Suite", () => {
         const result = await defineTestOntology(() => {
           const importedInterface: InterfaceType = {
             apiName: "importedInterface",
+            id: asEntityStableId("importedInterface"),
             displayMetadata: {
               displayName: "Imported Interface",
               description: "An imported interface",
@@ -2867,6 +2872,7 @@ describe("Experimental Test Suite", () => {
       const result = await defineTestOntology(() => {
         const importedInterface: InterfaceType = {
           apiName: "importedInterface",
+          id: asEntityStableId("importedInterface"),
           displayMetadata: {
             displayName: "Imported Interface",
             description: "An imported interface",

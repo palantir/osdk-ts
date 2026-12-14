@@ -21,6 +21,7 @@ import type {
 } from "@osdk/client.unstable";
 
 import type { RequiredFields } from "../../util/RequiredFields.js";
+import type { EntityStableId } from "../common/OntologyEntityBase.js";
 import type { Nullability } from "../properties/Nullability.js";
 import type { PropertyTypeType } from "../properties/PropertyTypeType.js";
 import type { ReducerType } from "../properties/ReducerType.js";
@@ -29,14 +30,30 @@ import type { ValueTypeDefinitionVersion } from "../values/ValueTypeDefinitionVe
 import type { MediaPropertyReference } from "./MediaReference.js";
 import type { ObjectTypeStatus } from "./ObjectTypeStatus.js";
 
-export type ObjectPropertyType = RequiredFields<
-  Partial<ObjectPropertyTypeInner>,
-  "apiName" | "type" | "displayName"
->;
+export type ObjectPropertyType = Omit<
+  RequiredFields<
+    Partial<ObjectPropertyTypeInner>,
+    "apiName" | "type" | "displayName"
+  >,
+  "id"
+> & {
+  /**
+   * Stable identifier that uniquely identifies this property across renames.
+   * Defaults to `apiName` when omitted in definitions. Do not change after
+   * deployment, or it will be treated as a new property.
+   */
+  id: EntityStableId;
+};
 
 export interface ObjectPropertyTypeInner {
   // <These values are taken from OntologyIrPropertyType (Old code used an Omit)>
   apiName: string; // was: ObjectTypeFieldApiName;
+  /**
+   * Stable identifier that uniquely identifies this property across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new property.
+   */
+  id?: string;
 
   // FIXME: This still depends on conjure types
   baseFormatter?: OntologyIrBaseFormatter | null | undefined;

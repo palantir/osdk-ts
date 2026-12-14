@@ -15,6 +15,7 @@
  */
 
 import {
+  asEntityStableId,
   convertToDisplayName,
   convertToPluralDisplayName,
   importOntologyEntity,
@@ -37,12 +38,14 @@ export function defineImportObject(
     objectDef.properties ?? {},
   ).map(([apiName, type]) => ({
     apiName: apiName,
+    id: asEntityStableId(apiName),
     displayName: type.displayName ?? convertToDisplayName(apiName),
     description: type.description,
     type: type.type,
   }));
   const finalObject: ObjectType = {
     apiName: objectDef.apiName,
+    id: asEntityStableId(objectDef.apiName),
     properties: properties,
     __type: OntologyEntityTypeEnum.OBJECT_TYPE,
 

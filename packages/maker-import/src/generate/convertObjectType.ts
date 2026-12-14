@@ -20,7 +20,7 @@ import type {
   ObjectType,
   SharedPropertyType,
 } from "@osdk/maker";
-import { OntologyEntityTypeEnum } from "@osdk/maker";
+import { asEntityStableId, OntologyEntityTypeEnum } from "@osdk/maker";
 
 import { mapPropertyType } from "./mapPropertyType.js";
 import { withoutNamespace } from "./utils.js";
@@ -54,6 +54,8 @@ export function convertObjectType(
         : {
             __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
             apiName: sharedPropertyTypeApiName,
+            // Public API v2 does not expose OMS id; apiName keeps imported RIDs and shapes unique.
+            id: asEntityStableId(sharedPropertyTypeApiName),
             nonNameSpacedApiName: withoutNamespace(sharedPropertyTypeApiName),
             type: mapped.type,
             array: mapped.array,
@@ -62,6 +64,8 @@ export function convertObjectType(
 
     const prop: ObjectPropertyType = {
       apiName: propApiName,
+      // Public API v2 does not expose OMS id; apiName keeps imported property RIDs and shapes unique.
+      id: asEntityStableId(propApiName),
       displayName: propV2.displayName ?? propApiName,
       description: propV2.description,
       type: mapped.type,
@@ -79,6 +83,8 @@ export function convertObjectType(
     __type: OntologyEntityTypeEnum.OBJECT_TYPE,
     ridHint: obj.rid,
     apiName: obj.apiName,
+    // Public API v2 does not expose OMS id; apiName keeps imported RIDs and shapes unique.
+    id: asEntityStableId(obj.apiName),
     displayName: obj.displayName ?? shortName,
     pluralDisplayName: (obj.displayName ?? shortName) + "s",
     primaryKeyPropertyApiName: obj.primaryKey,

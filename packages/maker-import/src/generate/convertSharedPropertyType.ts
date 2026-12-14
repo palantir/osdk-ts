@@ -16,7 +16,7 @@
 
 import type * as Ontologies from "@osdk/foundry.ontologies";
 import type { SharedPropertyType } from "@osdk/maker";
-import { OntologyEntityTypeEnum } from "@osdk/maker";
+import { asEntityStableId, OntologyEntityTypeEnum } from "@osdk/maker";
 
 import { mapPropertyType } from "./mapPropertyType.js";
 import { withoutNamespace } from "./utils.js";
@@ -29,6 +29,8 @@ export function convertSharedPropertyType(
   return {
     __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
     apiName: spt.apiName,
+    // Public API v2 does not expose OMS id; apiName keeps imported RIDs and shapes unique.
+    id: asEntityStableId(spt.apiName),
     nonNameSpacedApiName: withoutNamespace(spt.apiName),
     displayName: spt.displayName ?? withoutNamespace(spt.apiName),
     type: mapped.type,

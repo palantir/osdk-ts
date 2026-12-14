@@ -22,6 +22,7 @@ import type {
 
 import { createValidationIssueCollector } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
   namespace,
@@ -108,6 +109,12 @@ function createAuthoringDataConstraint(
 
 export type ValueTypeDefinition = {
   apiName: string;
+  /**
+   * Stable identifier that uniquely identifies this value type across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new value type.
+   */
+  id?: string;
   displayName: string;
   description?: string;
   type: NewValueTypeDefinition;
@@ -139,6 +146,14 @@ export function defineValueType(
     namespacePrefix,
   } = valueTypeDef;
   const apiName = namespacePrefix ? namespace + inputApiName : inputApiName;
+  const vtId = asEntityStableId(valueTypeDef.id ?? apiName);
+  collector.check(
+    !Object.entries(ontologyDefinition[OntologyEntityTypeEnum.VALUE_TYPE]).some(
+      ([existingApiName, versions]) =>
+        existingApiName !== apiName && versions.some((v) => v.id === vtId),
+    ),
+    `Value type with id "${vtId}" is already defined`,
+  );
   const semverValidation =
     /^((([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?)(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?)$/u;
   collector.check(semverValidation.test(version), {
@@ -180,6 +195,7 @@ export function defineValueType(
 
   const vt: ValueTypeDefinitionVersion = {
     apiName,
+    id: vtId,
     packageNamespace: namespace.substring(0, namespace.length - 1),
     displayMetadata: {
       displayName: displayName,

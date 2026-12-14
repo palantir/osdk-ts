@@ -17,6 +17,7 @@
 import type * as Ontologies from "@osdk/foundry.ontologies";
 import type { ActionParameter, ActionType } from "@osdk/maker";
 import {
+  asEntityStableId,
   extractAllowedValuesFromActionParameterType,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
@@ -44,6 +45,8 @@ export function convertActionType(action: Ontologies.ActionTypeV2): ActionType {
   return {
     __type: OntologyEntityTypeEnum.ACTION_TYPE,
     apiName: action.apiName,
+    // Public API v2 does not expose OMS id; apiName keeps imported RIDs and shapes unique.
+    id: asEntityStableId(action.apiName),
     displayName: action.displayName ?? action.apiName,
     description: action.description,
     status: mapActionStatus(action.status),

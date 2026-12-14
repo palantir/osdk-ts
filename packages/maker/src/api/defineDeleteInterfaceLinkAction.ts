@@ -66,6 +66,12 @@ type DeleteInterfaceLinkActionBaseDefinition = {
   submissionMetadata?: SubmissionMetadata;
   permission?: EntityPermission;
   icon?: { locator: BlueprintIcon; color: string };
+  /**
+   * Stable identifier that uniquely identifies this action across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new action.
+   */
+  id?: string;
 };
 
 export type DeleteInterfaceLinkActionUserDefinition =
@@ -171,6 +177,7 @@ export function defineDeleteInterfaceLinkAction(
       `delete-interface-link-${kebab(withoutNamespace(from.apiName))}-${kebab(
         withoutNamespace(interfaceLinkApiName),
       )}`,
+    id: def.id,
     displayName:
       def.displayName ?? `Delete ${from.displayMetadata.displayName} link`,
     description: def.description,

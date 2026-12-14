@@ -125,6 +125,7 @@ export function defineModifyInterfaceObjectAction(
 
   return defineAction({
     apiName: actionApiName,
+    id: def.id,
     displayName:
       def.displayName ??
       `Modify ${def.interfaceType.displayMetadata.displayName}`,

@@ -94,6 +94,7 @@ export function defineModifyObjectAction(
 
   return defineAction({
     apiName: actionApiName,
+    id: def.id,
     displayName: def.displayName ?? `Modify ${def.objectType.displayName}`,
     description: def.description,
     parameters,

@@ -72,7 +72,7 @@ export function convertInterfaceSchemaMigrations(
       (transition): [string, InterfaceTypeSchemaTransition] => {
         const rid = ridGenerator.generateRidForInterfaceSchemaTransition(
           transition.id,
-          interfaceType.apiName,
+          interfaceType.id,
         );
         return [
           rid,
@@ -123,14 +123,14 @@ class WireReferences {
 
   property({
     apiName,
-    authoredKey,
     interfaceTypeApiName,
     property,
   }: ResolvedInterfaceProperty): string {
+    const interfaceId =
+      this.ridGenerator.resolveInterfaceId(interfaceTypeApiName);
     const rid = interfacePropertyWireRid(
       property,
-      authoredKey,
-      interfaceTypeApiName,
+      interfaceId,
       this.ridGenerator,
     );
     this.ridsToApiNames.interfacePropertyTypeRidsToApiNames[rid] = apiName;
@@ -145,7 +145,6 @@ class WireReferences {
   ): string {
     const rid = interfaceStructFieldWireRid(
       property.property,
-      property.authoredKey,
       apiName,
       this.ridGenerator,
     );
@@ -158,9 +157,12 @@ class WireReferences {
     apiName,
     interfaceTypeApiName,
   }: ResolvedInterfaceMember): string {
+    const interfaceId =
+      this.ridGenerator.resolveInterfaceId?.(interfaceTypeApiName) ??
+      interfaceTypeApiName;
     const rid = this.ridGenerator.generateRidForInterfaceActionTypeConstraint(
       apiName,
-      interfaceTypeApiName,
+      interfaceId,
     );
     this.ridsToApiNames.interfaceActionTypeConstraintRidsToApiNames[rid] =
       apiName;
@@ -172,9 +174,12 @@ class WireReferences {
     { apiName, interfaceTypeApiName }: ResolvedInterfaceMember,
     parameterApiName: string,
   ): string {
+    const interfaceId =
+      this.ridGenerator.resolveInterfaceId?.(interfaceTypeApiName) ??
+      interfaceTypeApiName;
     const rid = this.ridGenerator.generateRidForInterfaceParameterConstraint(
       apiName,
-      interfaceTypeApiName,
+      interfaceId,
       parameterApiName,
     );
     this.ridsToApiNames.interfaceParameterConstraintRidsToApiNames[rid] =
@@ -183,16 +188,21 @@ class WireReferences {
   }
 
   linkType({ apiName, interfaceTypeApiName }: ResolvedInterfaceMember): string {
+    const interfaceId =
+      this.ridGenerator.resolveInterfaceId?.(interfaceTypeApiName) ??
+      interfaceTypeApiName;
     const rid = this.ridGenerator.generateRidForInterfaceLinkType(
       apiName,
-      interfaceTypeApiName,
+      interfaceId,
     );
     this.ridsToApiNames.interfaceLinkTypeRidsToApiNames[rid] = apiName;
     return rid;
   }
 
   interfaceType(apiName: string): string {
-    const rid = this.ridGenerator.generateRidForInterface(apiName);
+    const interfaceId =
+      this.ridGenerator.resolveInterfaceId?.(apiName) ?? apiName;
+    const rid = this.ridGenerator.generateRidForInterface(interfaceId);
     this.ridsToApiNames.interfaceTypeRidsToApiNames[rid] = apiName;
     return rid;
   }

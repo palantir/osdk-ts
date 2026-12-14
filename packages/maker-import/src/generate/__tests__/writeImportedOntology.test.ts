@@ -505,6 +505,7 @@ describe("writeImportedOntology", () => {
       [sptApiName]: {
         __type: "SHARED_PROPERTY_TYPE",
         apiName: sptApiName,
+        id: sptApiName,
         nonNameSpacedApiName: "fullName",
         displayName: "Canonical Full Name",
         description: "Canonical description",

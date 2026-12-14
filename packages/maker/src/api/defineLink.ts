@@ -19,12 +19,17 @@ import type { LinkTypeMetadata } from "@osdk/client.unstable";
 import { isValidApiName } from "../util/ApiNameValidator.js";
 import { createValidationIssueCollector } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
   convertToPluralDisplayName,
   uppercaseFirstLetter,
 } from "./defineObject.js";
-import { ontologyDefinition, updateOntology } from "./defineOntology.js";
+import {
+  cleanAndValidateLinkTypeId,
+  ontologyDefinition,
+  updateOntology,
+} from "./defineOntology.js";
 import type {
   IntermediaryObjectLinkReference,
   IntermediaryObjectLinkReferenceUserDefinition,
@@ -41,6 +46,9 @@ import { validateDisplayMetadataLengths } from "./validateMetadataLengths.js";
 export function defineLink(linkDefinitionInput: LinkTypeDefinition): LinkType {
   const collector = createValidationIssueCollector();
   const linkDefinition = cloneDefinition(linkDefinitionInput);
+  const linkId = asEntityStableId(
+    cleanAndValidateLinkTypeId(linkDefinition.id ?? linkDefinition.apiName),
+  );
   collector.check(
     ontologyDefinition[OntologyEntityTypeEnum.LINK_TYPE][
       linkDefinition.apiName
@@ -49,6 +57,17 @@ export function defineLink(linkDefinitionInput: LinkTypeDefinition): LinkType {
       code: "duplicate_definition",
       message: `Link type with apiName ${linkDefinition.apiName} is already defined`,
       path: ["apiName"],
+    },
+  );
+  collector.check(
+    !Object.values(ontologyDefinition[OntologyEntityTypeEnum.LINK_TYPE]).some(
+      (existing) =>
+        existing.apiName !== linkDefinition.apiName && existing.id === linkId,
+    ),
+    {
+      code: "duplicate_definition",
+      message: `Link type with id "${linkId}" is already defined`,
+      path: ["id"],
     },
   );
   // Validation involving linked objects is deferred to convertLink.ts because
@@ -79,6 +98,7 @@ export function defineLink(linkDefinitionInput: LinkTypeDefinition): LinkType {
       "one" in linkDefinition ? linkDefinition.cardinality : undefined,
     ...fullLinkDefinition,
     apiName: linkDefinition.apiName,
+    id: linkId,
     __type: OntologyEntityTypeEnum.LINK_TYPE,
   };
   const sides =

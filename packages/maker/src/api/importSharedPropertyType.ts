@@ -16,6 +16,7 @@
 
 import invariant from "tiny-invariant";
 
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import { importOntologyEntity } from "./importOntologyEntity.js";
 import { type PropertyTypeType } from "./properties/PropertyTypeType.js";
@@ -46,6 +47,7 @@ export function importSharedPropertyType(opts: {
   }
   const spt: SharedPropertyType = {
     apiName: fullApiName,
+    id: asEntityStableId(fullApiName),
     type: typeHint,
     nonNameSpacedApiName: apiName,
     array: array ?? false,

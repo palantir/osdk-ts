@@ -81,6 +81,7 @@ export function defineCreateObjectAction(
 
   return defineAction({
     apiName: actionApiName,
+    id: def.id,
     displayName: def.displayName ?? `Create ${def.objectType.displayName}`,
     description: def.description,
     parameters,

@@ -16,6 +16,7 @@
 
 import type { ActionParameterRequirementConstraint } from "@osdk/maker";
 import {
+  asEntityStableId,
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
@@ -203,6 +204,7 @@ describe("interface action type constraints", () => {
         defineTaskObject(ACTION_NAME);
         importOntologyEntity({
           apiName: ACTION_NAME,
+          id: asEntityStableId(ACTION_NAME),
           displayName: "Existing Task Action",
           status: "active" as const,
           rules: [],

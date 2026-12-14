@@ -16,7 +16,26 @@
 
 import type { OntologyEntityTypeEnum } from "./OntologyEntityTypeEnum.js";
 
+/**
+ * Branded string representing a resolved stable entity or property ID.
+ * Assignable to `string`, but prevents accidentally passing a raw `apiName`
+ * where a stable `id` is required.
+ */
+export type EntityStableId = string & {
+  readonly __brand: "EntityStableId";
+};
+
+export function asEntityStableId(id: string): EntityStableId {
+  return id as EntityStableId;
+}
+
 export interface OntologyEntityBase {
   __type: OntologyEntityTypeEnum;
   apiName: string;
+  /**
+   * Stable identifier that uniquely identifies this entity across renames.
+   * Defaults to `apiName` when omitted in definitions. Do not change after
+   * deployment, or it will be treated as a new entity.
+   */
+  id: EntityStableId;
 }

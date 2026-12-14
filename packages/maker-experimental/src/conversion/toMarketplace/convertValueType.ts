@@ -23,8 +23,5 @@ export function convertValueType(
   valueType: ValueTypeDefinitionVersion,
   ridGenerator: OntologyRidGenerator,
 ): ValueTypeReference {
-  return ridGenerator.generateRidForValueType(
-    valueType.apiName,
-    valueType.version,
-  );
+  return ridGenerator.generateRidForValueType(valueType.id, valueType.version);
 }

@@ -15,7 +15,7 @@
  */
 
 import type { StructFieldType, Type } from "@osdk/client.unstable";
-import type { PropertyTypeType } from "@osdk/maker";
+import type { EntityStableId, PropertyTypeType } from "@osdk/maker";
 
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { distributeTypeHelper } from "../toConjure/distributeTypeHelper.js";
@@ -28,7 +28,7 @@ export const DEFAULT_DECIMAL_SCALE = 2;
 export function propertyTypeTypeToOntologyIrType(
   type: PropertyTypeType,
   ridGenerator: OntologyRidGenerator,
-  propertyApiName?: string,
+  propertyApiName?: EntityStableId,
 ): Type {
   switch (true) {
     case typeof type === "object" && type.type === "marking":

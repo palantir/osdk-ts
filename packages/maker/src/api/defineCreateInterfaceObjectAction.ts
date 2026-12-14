@@ -121,6 +121,7 @@ export function defineCreateInterfaceObjectAction(
 
   return defineAction({
     apiName: actionApiName,
+    id: def.id,
     displayName:
       def.displayName ??
       `Create ${def.interfaceType.displayMetadata.displayName}`,

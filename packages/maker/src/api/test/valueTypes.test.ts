@@ -431,6 +431,7 @@ describe("Value Types", () => {
       expect(targetModuleName).toBe("singleVersionValueType_1_0_0");
       expect(definition).toEqual({
         apiName: "singleVersion",
+        id: "singleVersion",
         packageNamespace: "com.palantir",
         displayMetadata: {
           displayName: "Single Version",

@@ -20,7 +20,7 @@ import type {
   InterfaceType,
   SharedPropertyType,
 } from "@osdk/maker";
-import { OntologyEntityTypeEnum } from "@osdk/maker";
+import { asEntityStableId, OntologyEntityTypeEnum } from "@osdk/maker";
 
 import { convertSharedPropertyType } from "./convertSharedPropertyType.js";
 import { mapPropertyType } from "./mapPropertyType.js";
@@ -55,7 +55,10 @@ export function convertInterfaceType(
       propertiesV3[withoutNamespace(prop.apiName)] = entry;
     } else if (prop.type === "interfaceDefinedPropertyType") {
       const mapped = mapPropertyType(prop.dataType);
-      propertiesV3[withoutNamespace(prop.apiName)] = {
+      const propShortName = withoutNamespace(prop.apiName);
+      propertiesV3[propShortName] = {
+        // Public API v2 does not expose OMS id; the short apiName keeps imported property RIDs unique.
+        id: asEntityStableId(propShortName),
         type: mapped.type,
         array: mapped.array,
         displayName: prop.displayName,
@@ -77,6 +80,8 @@ export function convertInterfaceType(
   return {
     __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
     apiName: iface.apiName,
+    // Public API v2 does not expose OMS id; apiName keeps imported RIDs and shapes unique.
+    id: asEntityStableId(iface.apiName),
     displayMetadata: {
       displayName: iface.displayName ?? shortName,
       description: iface.description ?? "",

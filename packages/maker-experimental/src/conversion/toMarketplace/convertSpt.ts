@@ -31,6 +31,7 @@ export function convertSpt(
     array,
     description,
     apiName,
+    id,
     displayName,
     visibility,
     gothamMapping,
@@ -48,8 +49,7 @@ export function convertSpt(
   validateVectorProperty(apiName, type, array);
   return {
     apiName,
-    // TODO: Generate proper RID based on apiName
-    rid: ridGenerator.generateSptRid(apiName),
+    rid: ridGenerator.generateSptRid(id),
     displayMetadata: {
       displayName: displayName ?? apiName,
       visibility: visibility ?? "NORMAL",
@@ -59,15 +59,11 @@ export function convertSpt(
       ? {
           type: "array" as const,
           array: {
-            subtype: propertyTypeTypeToOntologyIrType(
-              type,
-              ridGenerator,
-              apiName,
-            ),
+            subtype: propertyTypeTypeToOntologyIrType(type, ridGenerator, id),
             reducers: [],
           },
         }
-      : propertyTypeTypeToOntologyIrType(type, ridGenerator, apiName),
+      : propertyTypeTypeToOntologyIrType(type, ridGenerator, id),
     aliases: aliases ?? [],
     baseFormatter,
     dataConstraints: dataConstraint,
@@ -78,7 +74,8 @@ export function convertSpt(
       valueType === undefined
         ? undefined
         : ridGenerator.generateRidForValueType(
-            valueType.apiName,
+            ridGenerator.resolveValueTypeId?.(valueType.apiName) ??
+              valueType.apiName,
             valueType.version,
           ),
   };
