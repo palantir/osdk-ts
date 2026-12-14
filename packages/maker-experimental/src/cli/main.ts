@@ -618,6 +618,7 @@ export default async function main(
       producedValueTypes,
       importedTypes,
       shapes.inputShapes,
+      shapeSpec,
     ),
     add_on_override: blockDataAddOn,
     input_shape_metadata: Object.fromEntries(shapes.inputShapeMetadata),
