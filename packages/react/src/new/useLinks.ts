@@ -176,7 +176,9 @@ export function useLinks<
   const objectsKey = React.useMemo(() => {
     if (objects === undefined) return "";
     const arr = Array.isArray(objects) ? objects : [objects];
-    return arr.map((obj) => `${obj.$apiName}:${obj.$primaryKey}`).join(",");
+    return arr
+      .map((obj) => `${obj.$apiName}:${obj.$objectType}:${obj.$primaryKey}`)
+      .join(",");
   }, [objects]);
 
   // Convert single object to array for consistent handling

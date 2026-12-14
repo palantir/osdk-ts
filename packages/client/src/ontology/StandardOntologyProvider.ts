@@ -31,8 +31,10 @@ import { loadInterfaceMetadata } from "./loadInterfaceMetadata.js";
 import { loadQueryMetadata } from "./loadQueryMetadata.js";
 import {
   type FetchedObjectTypeDefinition,
+  getInterfaceLinkMap,
   InterfaceDefinitions,
   type OntologyProviderFactory,
+  setInterfaceLinkMap,
 } from "./OntologyProvider.js";
 
 export interface OntologyCachingOptions {}
@@ -64,6 +66,10 @@ export const createStandardOntologyProviderFactory: (
         ...objectDef,
         [InterfaceDefinitions]: interfaceDefs,
       };
+      const interfaceLinkMap = getInterfaceLinkMap(objectDef);
+      if (interfaceLinkMap) {
+        setInterfaceLinkMap(fullObjectDef, interfaceLinkMap);
+      }
 
       return deepFreeze(fullObjectDef);
     }

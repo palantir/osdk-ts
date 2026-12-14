@@ -16,6 +16,10 @@
 
 import { randomUUID } from "node:crypto";
 
+import type {
+  LinkedObjectLocator,
+  LinksFromObject,
+} from "@osdk/foundry.ontologies";
 import type { RequestHandler } from "msw";
 
 import { aggregateObjects } from "../FauxFoundry/aggregateObjects.js";
@@ -87,6 +91,76 @@ export const createObjectSetHandlers = (
         ...pagedResponse,
         propertySecurities: [],
       };
+    },
+  ),
+
+  /**
+   * Load links for an ObjectSet
+   */
+  OntologiesV2.OntologyObjectSets.loadLinks(
+    baseUrl,
+    async ({ params, request }) => {
+      const body = await request.json();
+      const ds = fauxFoundry.getDataStore(params.ontologyApiName);
+      const ontology = fauxFoundry.getOntology(params.ontologyApiName);
+      const objects = getObjectsFromSet(ds, body.objectSet, undefined);
+      const data: LinksFromObject[] = [];
+
+      for (const obj of objects) {
+        const objMeta = ontology.getObjectTypeFullMetadataOrThrow(
+          obj.__apiName,
+        );
+        const directLinks = new Set(objMeta.linkTypes.map((l) => l.apiName));
+        const linkedObjects: LinkedObjectLocator[] = [];
+
+        for (const requestedLink of body.links) {
+          let linkNamesToRead: readonly string[];
+          if (directLinks.has(requestedLink)) {
+            linkNamesToRead = [requestedLink];
+          } else {
+            const mapped: string[] = [];
+            for (const impl of Object.values(objMeta.implementsInterfaces2)) {
+              for (const [ifaceLink, implLinks] of Object.entries(
+                impl.links ?? {},
+              )) {
+                if (ifaceLink === requestedLink) {
+                  mapped.push(...implLinks);
+                }
+              }
+            }
+            linkNamesToRead = mapped.length > 0 ? mapped : [requestedLink];
+          }
+
+          for (const linkName of linkNamesToRead) {
+            const targets = ds.getLinksOrThrow(
+              obj.__apiName,
+              obj.__primaryKey,
+              linkName,
+            );
+            for (const target of targets) {
+              linkedObjects.push({
+                targetObject: {
+                  __apiName: target.__apiName,
+                  __primaryKey: target.__primaryKey,
+                },
+                linkType: linkName,
+              });
+            }
+          }
+        }
+
+        if (linkedObjects.length > 0) {
+          data.push({
+            sourceObject: {
+              __apiName: obj.__apiName,
+              __primaryKey: obj.__primaryKey,
+            },
+            linkedObjects,
+          });
+        }
+      }
+
+      return { data };
     },
   ),
 ];

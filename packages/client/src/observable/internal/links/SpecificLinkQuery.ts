@@ -28,6 +28,8 @@ import deepEqual from "fast-deep-equal";
 import { type Subject } from "rxjs";
 
 import { additionalContext } from "../../../Client.js";
+import type { InterfaceHolder } from "../../../object/convertWireToOsdkObjects/InterfaceHolder.js";
+import type { ObjectHolder } from "../../../object/convertWireToOsdkObjects/ObjectHolder.js";
 import type { SpecificLinkPayload } from "../../LinkPayload.js";
 import type { Status } from "../../ObservableClient/common.js";
 import type { ObserveLinks } from "../../ObservableClient/ObserveLink.js";
@@ -38,6 +40,7 @@ import type { CacheKey } from "../CacheKey.js";
 import type { Canonical } from "../Canonical.js";
 import type { Changes } from "../Changes.js";
 import type { Entry } from "../Layer.js";
+import type { ObjectCacheKey } from "../object/ObjectCacheKey.js";
 import type { OptimisticId } from "../OptimisticId.js";
 import type { Rdp } from "../RdpCanonicalizer.js";
 import type { SimpleWhereClause } from "../SimpleWhereClause.js";
@@ -74,16 +77,142 @@ export class SpecificLinkQuery extends BaseListQuery<
   #orderBy: Canonical<Record<string, "asc" | "desc" | undefined>>;
   #select: Canonical<readonly string[]> | undefined;
   #resolveToObjectType: boolean;
+  #targetInterfaceApiName: string | undefined;
+  #subscriberPagination: Map<symbol, boolean> = new Map();
+
+  #wrapTarget(object: ObjectHolder): ObjectHolder | InterfaceHolder {
+    if (this.#resolveToObjectType || this.#targetInterfaceApiName == null) {
+      return object;
+    }
+    if (object.$apiName === this.#targetInterfaceApiName) {
+      return object;
+    }
+    try {
+      return object.$as(this.#targetInterfaceApiName);
+    } catch {
+      return object;
+    }
+  }
 
   protected override createPayload(
     params: CollectionConnectableParams,
   ): SpecificLinkPayload {
+    const resolvedList = params.resolvedData?.map((obj) =>
+      this.#wrapTarget(obj),
+    );
     return {
       ...super.createPayload(params),
+      resolvedList,
       linkedObjectsBySourcePrimaryKey: new Map([
-        [this.#sourcePk, params.resolvedData ?? []],
+        [this.#sourcePk, resolvedList ?? []],
       ]),
     };
+  }
+
+  /** @internal */
+  beginSubscriberPagination(hasExplicitPagination: boolean): symbol {
+    const token = Symbol();
+    this.#subscriberPagination.set(token, hasExplicitPagination);
+    return token;
+  }
+
+  /** @internal */
+  endSubscriberPagination(token: symbol): void {
+    this.#subscriberPagination.delete(token);
+  }
+
+  #hasExplicitPagination(): boolean {
+    if (this.#subscriberPagination.size > 0) {
+      for (const paginated of this.#subscriberPagination.values()) {
+        if (paginated) {
+          return true;
+        }
+      }
+      return false;
+    }
+    return (
+      this.options.pageSize != null ||
+      typeof this.options.autoFetchMore === "number"
+    );
+  }
+
+  #isBulkEligible(): boolean {
+    if (Object.keys(this.#whereClause).length > 0) {
+      return false;
+    }
+    if (Object.keys(this.#orderBy).length > 0) {
+      return false;
+    }
+    if (this.#hasExplicitPagination()) {
+      return false;
+    }
+    // loadLinks does not accept scenario or transaction query parameters, so
+    // stay on per-origin queries when either is active.
+    const clientCtx = this.store.client[additionalContext];
+    if (clientCtx.scenarioRid != null || clientCtx.transactionId != null) {
+      return false;
+    }
+    return true;
+  }
+
+  protected override async _fetchAndStore(): Promise<void> {
+    if (!this.#isBulkEligible()) {
+      return super._fetchAndStore();
+    }
+
+    const signal = this.abortController?.signal;
+    if (signal?.aborted) {
+      return;
+    }
+
+    const outcome = await this.store.links.bulkLoader.enqueue({
+      query: this,
+      originApiName: this.#sourceApiName,
+      originTypeKind: this.#sourceTypeKind,
+      originUnderlyingObjectType: this.#sourceUnderlyingObjectType,
+      pk: this.#sourcePk,
+      linkName: this.#linkName,
+      select: this.#select,
+      includeAllBaseObjectProperties: this.includeAllBaseObjectProperties,
+      resolveToObjectType: this.#resolveToObjectType,
+      signal,
+    });
+
+    if (outcome.kind === "loaded" || outcome.kind === "aborted") {
+      return;
+    }
+
+    if (signal?.aborted) {
+      return;
+    }
+
+    return super._fetchAndStore();
+  }
+
+  /** @internal */
+  applyBulkFetchResult(
+    objectKeys: ObjectCacheKey[],
+    targetInterfaceApiName: string | undefined,
+    batch: BatchContext,
+  ): void {
+    this.#targetInterfaceApiName = targetInterfaceApiName;
+    this.nextPageToken = undefined;
+    this.currentTotalCount = String(objectKeys.length);
+    this._updateList(
+      objectKeys,
+      "loaded",
+      batch,
+      { type: "serverOrdered", append: false },
+      this.currentTotalCount,
+    );
+    for (const key of objectKeys) {
+      this.fetchedObjects.add(key);
+    }
+  }
+
+  /** @internal */
+  recordBulkFetchError(error: unknown, batch: BatchContext): void {
+    this.handleFetchError(error, "error", batch);
   }
 
   /**
@@ -160,26 +289,29 @@ export class SpecificLinkQuery extends BaseListQuery<
     // for gating the $includeAllBaseObjectProperties param. The ontology
     // provider caches its lookups, so calling it here is cheap.
     const hasOrderBy = this.#orderBy && Object.keys(this.#orderBy).length > 0;
-    let target: { apiName: string; kind: "object" | "interface" } | undefined;
-    if (
+    const requiresTargetMetadata =
       hasOrderBy ||
       this.includeAllBaseObjectProperties ||
-      this.#resolveToObjectType
-    ) {
+      this.#resolveToObjectType;
+    let target: { apiName: string; kind: "object" | "interface" } | undefined;
+    if (isInterface || requiresTargetMetadata) {
       if (isInterface) {
         const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
           this.#sourceApiName,
         );
         const linkDef = interfaceMetadata.links?.[this.#linkName];
         if (!linkDef) {
-          throw new Error(
-            `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
-          );
+          if (requiresTargetMetadata) {
+            throw new Error(
+              `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
+            );
+          }
+        } else {
+          target = {
+            apiName: linkDef.targetTypeApiName,
+            kind: linkDef.targetType,
+          };
         }
-        target = {
-          apiName: linkDef.targetTypeApiName,
-          kind: linkDef.targetType,
-        };
       } else {
         const objectMetadata = await ontologyProvider.getObjectDefinition(
           this.#sourceApiName,
@@ -194,6 +326,9 @@ export class SpecificLinkQuery extends BaseListQuery<
         target = { apiName: linkDef.targetType, kind: "object" };
       }
     }
+
+    this.#targetInterfaceApiName =
+      target?.kind === "interface" ? target.apiName : undefined;
 
     if (target && hasOrderBy) {
       this.sortingStrategy = new OrderBySortingStrategy(
@@ -266,7 +401,7 @@ export class SpecificLinkQuery extends BaseListQuery<
 
     // Only forward $includeAllBaseObjectProperties when the link target is an
     // interface — for object targets the flag is a no-op on the server.
-    if (target?.kind === "interface") {
+    if (this.includeAllBaseObjectProperties && target?.kind === "interface") {
       queryParams.$includeAllBaseObjectProperties = true;
     }
 

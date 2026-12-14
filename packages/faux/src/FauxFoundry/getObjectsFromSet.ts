@@ -109,12 +109,36 @@ export function getObjectsFromSet(
     case "interfaceLinkSearchAround": {
       const base = getObjectsFromSet(ds, objectSet.objectSet, methodInput);
       return base.flatMap((o) => {
-        const ret = ds.getLinksOrThrow(
+        const objMeta = ds.ontology.getObjectTypeFullMetadataOrThrow(
+          o.__apiName,
+        );
+        const directLinks = new Set<string>(
+          objMeta.linkTypes.map((l) => l.apiName),
+        );
+        if (directLinks.has(objectSet.interfaceLink)) {
+          return ds.getLinksOrThrow(
+            o.__apiName,
+            o.__primaryKey,
+            objectSet.interfaceLink,
+          );
+        }
+        const mapped: string[] = [];
+        for (const impl of Object.values(objMeta.implementsInterfaces2)) {
+          const implLinks = impl.links?.[objectSet.interfaceLink];
+          if (implLinks) {
+            mapped.push(...implLinks);
+          }
+        }
+        if (mapped.length > 0) {
+          return mapped.flatMap((linkName) =>
+            ds.getLinksOrThrow(o.__apiName, o.__primaryKey, linkName),
+          );
+        }
+        return ds.getLinksOrThrow(
           o.__apiName,
           o.__primaryKey,
           objectSet.interfaceLink,
         );
-        return ret;
       });
     }
 
