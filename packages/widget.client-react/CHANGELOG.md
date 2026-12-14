@@ -1,5 +1,12 @@
 # @osdk/widget.client-react
 
+## 3.106.0
+
+### Patch Changes
+
+- @osdk/client@2.106.0
+- @osdk/widget.client@3.106.0
+
 ## 3.105.0
 
 ### Patch Changes

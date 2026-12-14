@@ -1,5 +1,20 @@
 # @osdk/generator-converters.preview
 
+## 0.73.0
+
+### Minor Changes
+
+- 8611f87: Fix ontology preview failing to load when an imported object type includes a link also defined locally.
+- 9f712db: allow multiple import jsons in generate-sdk
+
+### Patch Changes
+
+- Updated dependencies [8611f87]
+- Updated dependencies [9f712db]
+  - @osdk/generator-converters.ontologyir@2.106.0
+  - @osdk/client.unstable@2.106.0
+  - @osdk/foundry-sdk-generator@2.106.0
+
 ## 0.72.0
 
 ### Minor Changes

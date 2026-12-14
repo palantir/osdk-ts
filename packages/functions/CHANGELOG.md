@@ -1,5 +1,13 @@
 # @osdk/functions
 
+## 1.34.0
+
+### Patch Changes
+
+- Updated dependencies [0adb920]
+  - @osdk/aliases@0.5.0
+  - @osdk/client@2.106.0
+
 ## 1.33.0
 
 ### Minor Changes
