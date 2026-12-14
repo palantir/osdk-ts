@@ -38,18 +38,16 @@ export async function loadFullObjectMetadata(
   const { wireObjectTypeFullMetadataToSdkObjectMetadata } =
     await import("@osdk/generator-converters");
   const ret = { ...wireObjectTypeFullMetadataToSdkObjectMetadata(full, true) };
-  if (full.implementsInterfaces2) {
-    const linkMap: Record<string, Record<string, readonly string[]>> = {};
-    for (const [interfaceApiName, impl] of Object.entries(
-      full.implementsInterfaces2,
-    )) {
-      if (impl.links && Object.keys(impl.links).length > 0) {
-        linkMap[interfaceApiName] = impl.links;
-      }
-    }
-    if (Object.keys(linkMap).length > 0) {
-      return { ...ret, [InterfaceLinkMappings]: linkMap };
-    }
+  const entries = Object.entries(full.implementsInterfaces2 ?? {}).filter(
+    ([, impl]) => impl.links && Object.keys(impl.links).length > 0,
+  );
+  if (entries.length === 0) {
+    return ret;
   }
-  return ret;
+  return {
+    ...ret,
+    [InterfaceLinkMappings]: Object.fromEntries(
+      entries.map(([iface, impl]) => [iface, impl.links!]),
+    ),
+  };
 }

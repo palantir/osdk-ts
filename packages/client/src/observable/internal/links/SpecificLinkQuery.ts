@@ -46,7 +46,7 @@ import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
 import { tombstone } from "../tombstone.js";
 import { reloadDataAsFullObjects } from "../utils/reloadDataAsFullObjects.js";
-import { getBulkLinkLoader } from "./BulkLinkLoader.js";
+import { fetchBulkLinks } from "./BulkLinkLoader.js";
 import {
   INCLUDE_ALL_BASE_PROPERTIES_IDX as LINK_INCLUDE_ALL_BASE_PROPERTIES_IDX,
   RESOLVE_TO_OBJECT_TYPE_IDX as LINK_RESOLVE_TO_OBJECT_TYPE_IDX,
@@ -178,22 +178,34 @@ export class SpecificLinkQuery extends BaseListQuery<
       this.includeAllBaseObjectProperties ||
       this.#resolveToObjectType;
     let target: { apiName: string; kind: "object" | "interface" } | undefined;
-    if (isInterface) {
-      const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
-        this.#sourceApiName,
-      );
-      const linkDef = interfaceMetadata.links?.[this.#linkName];
-      if (!linkDef) {
-        if (requiresTargetMetadata) {
+    if (isInterface || requiresTargetMetadata) {
+      if (isInterface) {
+        const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
+          this.#sourceApiName,
+        );
+        const linkDef = interfaceMetadata.links?.[this.#linkName];
+        if (linkDef) {
+          target = {
+            apiName: linkDef.targetTypeApiName,
+            kind: linkDef.targetType,
+          };
+        } else if (requiresTargetMetadata) {
           throw new Error(
             `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
           );
         }
       } else {
-        target = {
-          apiName: linkDef.targetTypeApiName,
-          kind: linkDef.targetType,
-        };
+        const objectMetadata = await ontologyProvider.getObjectDefinition(
+          this.#sourceApiName,
+        );
+        const linkDef = objectMetadata.links?.[this.#linkName];
+        if (!linkDef?.targetType) {
+          throw new Error(
+            `Missing link definition or targetType for link '${this.#linkName}' on object type '${this.#sourceApiName}'`,
+          );
+        }
+        // Object link defs always target an object type.
+        target = { apiName: linkDef.targetType, kind: "object" };
       }
     }
 
@@ -201,22 +213,20 @@ export class SpecificLinkQuery extends BaseListQuery<
       target?.kind === "interface" ? target.apiName : undefined;
 
     // loadLinks does not accept where, orderBy, pageSize, scenario, or transaction parameters.
-    const canBulkLoad =
+    if (
       this.nextPageToken == null &&
       Object.keys(this.#whereClause).length === 0 &&
       !hasOrderBy &&
       this.options.pageSize == null &&
       clientCtx.scenarioRid == null &&
-      clientCtx.transactionId == null;
-
-    if (canBulkLoad) {
-      const bulkData = await getBulkLinkLoader(client).fetch({
-        originApiName: this.#sourceApiName,
-        originTypeKind: this.#sourceTypeKind,
+      clientCtx.transactionId == null
+    ) {
+      const bulkData = await fetchBulkLinks(client, {
         originObjectType: this.#sourceUnderlyingObjectType,
+        originInterface: isInterface ? this.#sourceApiName : undefined,
         pk: this.#sourcePk,
         linkName: this.#linkName,
-        targetInterfaceApiName: this.#targetInterfaceApiName,
+        targetInterface: this.#targetInterfaceApiName,
         select:
           this.includeAllBaseObjectProperties || this.#resolveToObjectType
             ? undefined
@@ -230,20 +240,6 @@ export class SpecificLinkQuery extends BaseListQuery<
           totalCount: String(bulkData.length),
         };
       }
-    }
-
-    if (!isInterface && requiresTargetMetadata) {
-      const objectMetadata = await ontologyProvider.getObjectDefinition(
-        this.#sourceApiName,
-      );
-      const linkDef = objectMetadata.links?.[this.#linkName];
-      if (!linkDef?.targetType) {
-        throw new Error(
-          `Missing link definition or targetType for link '${this.#linkName}' on object type '${this.#sourceApiName}'`,
-        );
-      }
-      // Object link defs always target an object type.
-      target = { apiName: linkDef.targetType, kind: "object" };
     }
 
     if (target && hasOrderBy) {

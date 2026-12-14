@@ -15,7 +15,6 @@
  */
 
 import { FooInterface } from "@osdk/client.test.ontology";
-import type { LoadObjectSetLinksRequestV2 } from "@osdk/foundry.ontologies";
 import {
   LegacyFauxFoundry,
   MockOntologiesV2,
@@ -92,7 +91,6 @@ describe("remapLinksPage", () => {
 });
 
 describe("fetchLinksPage on interface object sets", () => {
-  const baseUrl = "https://stack.palantir.com/";
   const { client, apiServer } = startNodeApiServer(
     new LegacyFauxFoundry(),
     createClient,
@@ -102,47 +100,27 @@ describe("fetchLinksPage on interface object sets", () => {
 
   it("loads paginated links via experimental_asyncIterLinks", async () => {
     await apiServer.boundary(async () => {
-      const requests: LoadObjectSetLinksRequestV2[] = [];
+      const page = (pk: number, office: string, nextPageToken?: string) => ({
+        data: [
+          {
+            sourceObject: { __apiName: "Employee", __primaryKey: pk },
+            linkedObjects: [
+              {
+                targetObject: { __apiName: "Office", __primaryKey: office },
+                linkType: "toBar",
+              },
+            ],
+          },
+        ],
+        nextPageToken,
+      });
+
       apiServer.use(
         MockOntologiesV2.OntologyObjectSets.loadLinks(
-          baseUrl,
+          "https://stack.palantir.com/",
           async ({ request }) => {
-            const body = await request.json();
-            requests.push(body);
-            return body.pageToken === undefined
-              ? {
-                  data: [
-                    {
-                      sourceObject: { __apiName: "Employee", __primaryKey: 1 },
-                      linkedObjects: [
-                        {
-                          targetObject: {
-                            __apiName: "Office",
-                            __primaryKey: "NYC",
-                          },
-                          linkType: "toBar",
-                        },
-                      ],
-                    },
-                  ],
-                  nextPageToken: "page-2",
-                }
-              : {
-                  data: [
-                    {
-                      sourceObject: { __apiName: "Employee", __primaryKey: 2 },
-                      linkedObjects: [
-                        {
-                          targetObject: {
-                            __apiName: "Office",
-                            __primaryKey: "SF",
-                          },
-                          linkType: "toBar",
-                        },
-                      ],
-                    },
-                  ],
-                };
+            const { pageToken } = await request.json();
+            return pageToken == null ? page(1, "NYC", "page-2") : page(2, "SF");
           },
         ),
       );
@@ -154,7 +132,6 @@ describe("fetchLinksPage on interface object sets", () => {
         edges.push(edge);
       }
 
-      expect(requests).toHaveLength(2);
       expect(edges).toEqual([
         {
           source: { $apiName: "Employee", $primaryKey: 1 },

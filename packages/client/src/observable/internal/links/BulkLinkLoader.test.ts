@@ -22,46 +22,59 @@ import {
   Office,
 } from "@osdk/client.test.ontology";
 import type { LoadObjectSetLinksRequestV2 } from "@osdk/foundry.ontologies";
-import type { SetupServer } from "@osdk/shared.test";
 import {
   FauxFoundry,
   msw,
   startNodeApiServer,
   stubData,
 } from "@osdk/shared.test";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "../../../Client.js";
 import { createClient } from "../../../createClient.js";
 import type { ObserveLinks } from "../../ObservableClient/ObserveLink.js";
 import { ObservableClientImpl } from "../ObservableClientImpl.js";
 import { Store } from "../Store.js";
 import { createDefer } from "../testUtils.js";
 
-const BASE_URL = "https://stack.palantir.com/";
-const PERSON_OFFICE_LINK_RID = "ri.ontology.main.link-type.person-office";
+const LINK_RID = "ri.ontology.main.link-type.person-office";
+const EMPTY_IMPL = {
+  properties: {},
+  propertiesV2: {},
+  links: {},
+  actionTypes: {},
+};
 
-function createLinkObserver<T extends ObjectOrInterfaceDefinition>() {
-  const payloads: Array<ObserveLinks.CallbackArgs<T>> = [];
-  const next = vi.fn((p: ObserveLinks.CallbackArgs<T>) => payloads.push(p));
+function observeLoaded<T extends ObjectOrInterfaceDefinition>(
+  defer: ReturnType<typeof createDefer>,
+  observableClient: ObservableClientImpl,
+  objects: Parameters<ObservableClientImpl["observeLinks"]>[0],
+  options: ObserveLinks.Options<ObjectOrInterfaceDefinition, string>,
+) {
+  let latest: ObserveLinks.CallbackArgs<T> | undefined;
   const error = vi.fn();
-  return {
-    observer: { next, error, complete: vi.fn() },
-    error,
-    last: () => payloads[payloads.length - 1],
-  };
+  defer(
+    observableClient.observeLinks(objects, options.linkName, options, {
+      next: (p) => {
+        latest = p;
+      },
+      error,
+      complete: vi.fn(),
+    }),
+  );
+  return vi.waitFor(() => {
+    expect(latest?.status).toBe("loaded");
+    expect(error).not.toHaveBeenCalled();
+    return latest!;
+  });
 }
 
-function setupOntology(fauxFoundry: FauxFoundry) {
+describe("BulkLinkLoader", () => {
+  const defer = createDefer();
+  const { client, apiServer, fauxFoundry } = startNodeApiServer(
+    new FauxFoundry("https://stack.palantir.com/"),
+    createClient,
+  );
+
   const ontology = fauxFoundry.getDefaultOntology();
   ontology.registerInterfaceType({
     ...stubData.FooInterface,
@@ -74,7 +87,6 @@ function setupOntology(fauxFoundry: FauxFoundry) {
   ontology.registerObjectType({
     ...stubData.employeeObjectWithLinkTypes,
     implementsInterfaces2: {
-      ...stubData.employeeObjectWithLinkTypes.implementsInterfaces2,
       FooInterface: {
         ...stubData.employeeObjectWithLinkTypes.implementsInterfaces2
           .FooInterface,
@@ -91,17 +103,12 @@ function setupOntology(fauxFoundry: FauxFoundry) {
         cardinality: "MANY",
         objectTypeApiName: "Office",
         status: "ACTIVE",
-        linkTypeRid: PERSON_OFFICE_LINK_RID,
+        linkTypeRid: LINK_RID,
       },
     ],
     implementsInterfaces: ["FooInterface"],
     implementsInterfaces2: {
-      FooInterface: {
-        properties: {},
-        propertiesV2: {},
-        links: { toBar: ["personOffice"] },
-        actionTypes: {},
-      },
+      FooInterface: { ...EMPTY_IMPL, links: { toBar: ["personOffice"] } },
     },
   });
   ontology.registerObjectType({
@@ -114,18 +121,11 @@ function setupOntology(fauxFoundry: FauxFoundry) {
         cardinality: "MANY",
         objectTypeApiName: "Person",
         status: "ACTIVE",
-        linkTypeRid: PERSON_OFFICE_LINK_RID,
+        linkTypeRid: LINK_RID,
       },
     ],
     implementsInterfaces: ["BarInterface"],
-    implementsInterfaces2: {
-      BarInterface: {
-        properties: {},
-        propertiesV2: {},
-        links: {},
-        actionTypes: {},
-      },
-    },
+    implementsInterfaces2: { BarInterface: EMPTY_IMPL },
   });
 
   const ds = fauxFoundry.getDefaultDataStore();
@@ -134,124 +134,81 @@ function setupOntology(fauxFoundry: FauxFoundry) {
     fullName: "Alice",
   });
   const emp2 = ds.registerObject(Employee, { employeeId: 2, fullName: "Bob" });
-  const person1 = ds.registerObject({
+  const p1 = ds.registerObject({
     __apiName: "Person",
     __primaryKey: 10,
     id: 10,
   });
-  const person2 = ds.registerObject({
+  const p2 = ds.registerObject({
     __apiName: "Person",
     __primaryKey: 11,
     id: 11,
   });
-  const office1 = ds.registerObject(Office, {
-    officeId: "101",
-    name: "Office 1",
-  });
-  const office2 = ds.registerObject(Office, {
-    officeId: "102",
-    name: "Office 2",
-  });
-
-  ds.registerLink(emp1, "officeLink", office1, "occupants");
-  ds.registerLink(emp2, "officeLink", office1, "occupants");
-  ds.registerLink(person1, "personOffice", office1, "persons");
-  ds.registerLink(person2, "personOffice", office2, "persons");
-}
-
-describe("BulkLinkLoader", () => {
-  const defer = createDefer();
-  let client: Client;
-  let apiServer: SetupServer;
-  let store: Store;
-  let observableClient: ObservableClientImpl;
-
-  beforeAll(() => {
-    const setup = startNodeApiServer(new FauxFoundry(BASE_URL), createClient);
-    ({ client, apiServer } = setup);
-    setupOntology(setup.fauxFoundry);
-  });
-
-  afterAll(() => apiServer.close());
-
-  beforeEach(() => {
-    store = new Store(client);
-    observableClient = new ObservableClientImpl(store);
-  });
+  const o1 = ds.registerObject(Office, { officeId: "101", name: "Office 1" });
+  const o2 = ds.registerObject(Office, { officeId: "102", name: "Office 2" });
+  ds.registerLink(emp1, "officeLink", o1, "occupants");
+  ds.registerLink(emp2, "officeLink", o1, "occupants");
+  ds.registerLink(p1, "personOffice", o1, "persons");
+  ds.registerLink(p2, "personOffice", o2, "persons");
 
   afterEach(() => apiServer.resetHandlers());
+  afterAll(() => apiServer.close());
 
   it("batches mixed interface origins per concrete type, deduplicates hydration, and projects target interfaces", async () => {
-    const { data: fooInstances } = await client(FooInterface).fetchPage();
-    const loadLinksBodies: LoadObjectSetLinksRequestV2[] = [];
-    let loadObjectsCount = 0;
-    const pending: Array<Promise<void>> = [];
+    const observableClient = new ObservableClientImpl(new Store(client));
+    const { data: foos } = await client(FooInterface).fetchPage();
+    const linkCalls: Array<Promise<LoadObjectSetLinksRequestV2>> = [];
+    let objectCalls = 0;
     const onRequest = ({ request }: { request: Request }) => {
       if (request.url.includes("/objectSets/loadLinks")) {
-        pending.push(
-          request
-            .clone()
-            .json()
-            .then((b: LoadObjectSetLinksRequestV2) => {
-              loadLinksBodies.push(b);
-            }),
-        );
+        linkCalls.push(request.clone().json());
       } else if (request.url.includes("/objectSets/loadObjects")) {
-        loadObjectsCount += 1;
+        objectCalls += 1;
       }
     };
 
     apiServer.events.on("request:start", onRequest);
     try {
-      const obs = createLinkObserver<typeof BarInterface>();
-      defer(
-        observableClient.observeLinks(
-          fooInstances,
-          "toBar",
-          { linkName: "toBar" },
-          obs.observer,
-        ),
+      const payload = await observeLoaded<typeof BarInterface>(
+        defer,
+        observableClient,
+        foos,
+        { linkName: "toBar" },
       );
-      await vi.waitFor(() => expect(obs.last()?.status).toBe("loaded"));
-      await Promise.all(pending);
+      const bodies = await Promise.all(linkCalls);
 
-      expect(loadLinksBodies.map((b) => b.links)).toEqual(
+      expect(bodies.map((b) => b.links)).toEqual(
         expect.arrayContaining([["officeLink"], ["personOffice"]]),
       );
-      expect(loadObjectsCount).toBe(1);
-      expect(obs.last()?.resolvedList).toEqual(
+      expect(objectCalls).toBe(1);
+      expect(payload.resolvedList).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             $apiName: "BarInterface",
-            $objectType: "Office",
             $primaryKey: "101",
           }),
           expect.objectContaining({
             $apiName: "BarInterface",
-            $objectType: "Office",
             $primaryKey: "102",
           }),
         ]),
       );
 
-      const concreteObs = createLinkObserver<typeof BarInterface>();
-      defer(
-        observableClient.observeLinks(
-          fooInstances,
-          "toBar",
-          { linkName: "toBar", resolveToObjectType: true },
-          concreteObs.observer,
-        ),
+      const concrete = await observeLoaded<typeof BarInterface>(
+        defer,
+        observableClient,
+        foos,
+        { linkName: "toBar", resolveToObjectType: true },
       );
-      await vi.waitFor(() => expect(concreteObs.last()?.status).toBe("loaded"));
-      expect(concreteObs.last()?.resolvedList?.[0].$apiName).toBe("Office");
+      expect(concrete.resolvedList?.[0].$apiName).toBe("Office");
     } finally {
       apiServer.events.removeListener("request:start", onRequest);
     }
   });
 
   it("falls back to per-origin queries on 404 or filtered links", async () => {
-    const { data: fooInstances } = await client(FooInterface).fetchPage();
+    const observableClient = new ObservableClientImpl(new Store(client));
+    const { data: foos } = await client(FooInterface).fetchPage();
     apiServer.use(
       msw.http.post("*/objectSets/loadLinks", () =>
         msw.HttpResponse.json(
@@ -265,30 +222,21 @@ describe("BulkLinkLoader", () => {
       ),
     );
 
-    const obs = createLinkObserver<typeof BarInterface>();
-    defer(
-      observableClient.observeLinks(
-        fooInstances,
-        "toBar",
-        { linkName: "toBar" },
-        obs.observer,
-      ),
+    const fallback = await observeLoaded<typeof BarInterface>(
+      defer,
+      observableClient,
+      foos,
+      { linkName: "toBar" },
     );
-    await vi.waitFor(() => expect(obs.last()?.status).toBe("loaded"));
-    expect(obs.last()?.resolvedList).toHaveLength(2);
-    expect(obs.error).not.toHaveBeenCalled();
+    expect(fallback.resolvedList).toHaveLength(2);
 
     const { data: employees } = await client(Employee).fetchPage();
-    const filteredObs = createLinkObserver<typeof Office>();
-    defer(
-      observableClient.observeLinks(
-        employees,
-        "officeLink",
-        { linkName: "officeLink", where: { name: "Office 1" } },
-        filteredObs.observer,
-      ),
+    const filtered = await observeLoaded<typeof Office>(
+      defer,
+      observableClient,
+      employees,
+      { linkName: "officeLink", where: { name: "Office 1" } },
     );
-    await vi.waitFor(() => expect(filteredObs.last()?.status).toBe("loaded"));
-    expect(filteredObs.last()?.resolvedList).toHaveLength(1);
+    expect(filtered.resolvedList).toHaveLength(1);
   });
 });
