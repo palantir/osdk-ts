@@ -4,8 +4,7 @@ import { setAuthToken } from "@/foundry/Auth";
 import { CLIENT_ID, FOUNDRY_URL } from "@/foundry/osdkConst";
 import { exchangeCodeAsync, makeRedirectUri, useAuthRequest } from "expo-auth-session";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo } from "react";
-import React from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { Button, StyleSheet } from "react-native";
 
 // Endpoint
