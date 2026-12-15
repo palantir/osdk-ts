@@ -99,7 +99,7 @@ export namespace EsongIssues {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<EsongIssues, EsongIssues.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<EsongIssues> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

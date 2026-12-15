@@ -41,7 +41,7 @@ export namespace StructPersonOpisTeam {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<StructPersonOpisTeam, StructPersonOpisTeam.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<StructPersonOpisTeam> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

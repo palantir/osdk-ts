@@ -116,7 +116,7 @@ export namespace StatusUpdate {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<StatusUpdate, StatusUpdate.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<StatusUpdate> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

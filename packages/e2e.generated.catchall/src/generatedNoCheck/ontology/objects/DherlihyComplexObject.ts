@@ -35,7 +35,7 @@ export namespace DherlihyComplexObject {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<DherlihyComplexObject, DherlihyComplexObject.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<DherlihyComplexObject> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

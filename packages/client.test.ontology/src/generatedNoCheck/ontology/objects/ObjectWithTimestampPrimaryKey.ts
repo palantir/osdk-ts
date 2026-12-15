@@ -31,8 +31,7 @@ export namespace ObjectWithTimestampPrimaryKey {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet
-    extends $ObjectSet<ObjectWithTimestampPrimaryKey, ObjectWithTimestampPrimaryKey.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ObjectWithTimestampPrimaryKey> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

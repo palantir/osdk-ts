@@ -68,7 +68,7 @@ export namespace Floor {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Floor, Floor.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Floor> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

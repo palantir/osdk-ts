@@ -43,8 +43,7 @@ export namespace RhemmingsObjectWithGtsrProperty2 {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet
-    extends $ObjectSet<RhemmingsObjectWithGtsrProperty2, RhemmingsObjectWithGtsrProperty2.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<RhemmingsObjectWithGtsrProperty2> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

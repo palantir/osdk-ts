@@ -744,7 +744,7 @@ export namespace GraphqlFormatting {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<GraphqlFormatting, GraphqlFormatting.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<GraphqlFormatting> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

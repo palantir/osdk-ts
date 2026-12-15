@@ -35,7 +35,7 @@ export namespace GtfsTripTrackObject {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<GtfsTripTrackObject, GtfsTripTrackObject.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<GtfsTripTrackObject> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

@@ -35,7 +35,7 @@ export namespace MnayanOsdkMediaObject {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MnayanOsdkMediaObject, MnayanOsdkMediaObject.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MnayanOsdkMediaObject> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

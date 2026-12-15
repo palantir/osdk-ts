@@ -1135,7 +1135,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<SomeInterface, SomeInterface.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<SomeInterface> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -1221,7 +1221,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Person, Person.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Person> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -1335,7 +1335,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Todo, Todo.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Todo> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -1915,7 +1915,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<SomeInterface, SomeInterface.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<SomeInterface> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -2001,7 +2001,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Person, Person.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Person> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -2115,7 +2115,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Todo, Todo.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Todo> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -2611,7 +2611,7 @@ describe("generator", () => {
             }
             export type StrictProps = Props;
 
-            export interface ObjectSet extends $ObjectSet<UsesForeignSpt, UsesForeignSpt.ObjectSet> {}
+            export interface ObjectSet extends $ObjectSet<UsesForeignSpt> {}
 
             export type OsdkInstance<
               OPTIONS extends never | '$rid' = never,
@@ -2929,7 +2929,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Person, Person.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Person> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -3043,7 +3043,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Todo, Todo.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Todo> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -3399,7 +3399,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<SomeInterface, SomeInterface.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<SomeInterface> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,
@@ -3487,7 +3487,7 @@ describe("generator", () => {
           }
           export type StrictProps = Props;
 
-          export interface ObjectSet extends $ObjectSet<Task, Task.ObjectSet> {}
+          export interface ObjectSet extends $ObjectSet<Task> {}
 
           export type OsdkInstance<
             OPTIONS extends never | '$rid' = never,

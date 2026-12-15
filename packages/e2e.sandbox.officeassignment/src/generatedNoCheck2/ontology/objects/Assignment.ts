@@ -142,7 +142,7 @@ export namespace Assignment {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Assignment, Assignment.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Assignment> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

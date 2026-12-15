@@ -35,7 +35,7 @@ export namespace Game {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Game, Game.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Game> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

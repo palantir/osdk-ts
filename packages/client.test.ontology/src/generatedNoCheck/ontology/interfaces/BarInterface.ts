@@ -20,7 +20,7 @@ export namespace BarInterface {
   export interface Props {}
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<BarInterface, BarInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<BarInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

@@ -113,13 +113,11 @@ export function wireInterfaceTypeV2ToSdkObjectConst(
   definition.properties = mergedProperties;
 
   const objectSetIdentifier = `${interfaceDef.shortApiName}.ObjectSet`;
-  const propertyKeysIdentifier = `${interfaceDef.shortApiName}.PropertyKeys`;
   // const osdkObjectPropsIdentifier = `OsdkObjectProps$${objectDefIdentifier}`;
   const osdkObjectPropsIdentifier = `${interfaceDef.shortApiName}.Props`;
   const osdkObjectStrictPropsIdentifier =
     `${interfaceDef.shortApiName}.StrictProps`;
   const osdkObjectLinksIdentifier = `OsdkObjectLinks$${objectDefIdentifier}`;
-  const osdkObjectIdentifier = `${interfaceDef.shortApiName}.OsdkObject`;
 
   const ids: Identifiers = {
     objectDefIdentifier: interfaceDef.shortApiName,
@@ -127,8 +125,6 @@ export function wireInterfaceTypeV2ToSdkObjectConst(
     osdkObjectPropsIdentifier,
     osdkObjectStrictPropsIdentifier,
     objectSetIdentifier,
-    osdkObjectIdentifier,
-    propertyKeysIdentifier,
   };
 
   const maybeBadProperties = getInvalidInterfaceProperties(
@@ -197,7 +193,7 @@ ${
       ${createProps(interfaceDef, "StrictProps", true, ontology.raw.valueTypes)}
 
 
-      ${createObjectSet(interfaceDef, ids)}
+      ${createObjectSet(ids)}
 
       ${createOsdkObject(interfaceDef, "OsdkInstance", ids)}
       

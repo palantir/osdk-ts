@@ -53,7 +53,7 @@ export namespace Office {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Office, Office.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Office> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

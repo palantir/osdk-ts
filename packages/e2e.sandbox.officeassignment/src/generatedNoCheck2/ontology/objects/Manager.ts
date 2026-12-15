@@ -58,7 +58,7 @@ export namespace Manager {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Manager, Manager.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Manager> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

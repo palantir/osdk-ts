@@ -33,7 +33,7 @@ export namespace CollateralConcernCandidate {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<CollateralConcernCandidate, CollateralConcernCandidate.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<CollateralConcernCandidate> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

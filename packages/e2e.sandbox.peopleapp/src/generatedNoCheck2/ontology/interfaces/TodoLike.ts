@@ -27,7 +27,7 @@ export namespace TodoLike {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<TodoLike, TodoLike.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<TodoLike> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

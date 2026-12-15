@@ -35,7 +35,7 @@ export namespace UnstructuredImageExample {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<UnstructuredImageExample, UnstructuredImageExample.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<UnstructuredImageExample> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

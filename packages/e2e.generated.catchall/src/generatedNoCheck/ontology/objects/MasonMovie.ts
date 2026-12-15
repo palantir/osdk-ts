@@ -71,7 +71,7 @@ export namespace MasonMovie {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MasonMovie, MasonMovie.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MasonMovie> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

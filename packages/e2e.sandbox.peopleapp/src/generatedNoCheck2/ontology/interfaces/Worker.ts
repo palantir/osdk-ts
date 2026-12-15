@@ -31,7 +31,7 @@ export namespace Worker {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Worker, Worker.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Worker> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

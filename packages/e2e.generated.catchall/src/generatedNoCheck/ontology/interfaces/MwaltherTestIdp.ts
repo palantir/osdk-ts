@@ -37,7 +37,7 @@ export namespace MwaltherTestIdp {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MwaltherTestIdp, MwaltherTestIdp.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MwaltherTestIdp> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

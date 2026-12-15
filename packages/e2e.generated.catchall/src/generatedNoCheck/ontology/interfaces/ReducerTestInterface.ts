@@ -46,7 +46,7 @@ export namespace ReducerTestInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ReducerTestInterface, ReducerTestInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ReducerTestInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

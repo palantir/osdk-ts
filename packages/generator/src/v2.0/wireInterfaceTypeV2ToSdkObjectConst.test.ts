@@ -158,7 +158,7 @@ describe(wireInterfaceTypeV2ToSdkObjectConst, () => {
         }
         export type StrictProps = Props;
 
-        export interface ObjectSet extends $ObjectSet<Bar, Bar.ObjectSet> {}
+        export interface ObjectSet extends $ObjectSet<Bar> {}
 
         export type OsdkInstance<
           OPTIONS extends never | "$rid" = never,
@@ -261,7 +261,7 @@ describe(wireInterfaceTypeV2ToSdkObjectConst, () => {
         }
         export type StrictProps = Props;
 
-        export interface ObjectSet extends $ObjectSet<Foo, Foo.ObjectSet> {}
+        export interface ObjectSet extends $ObjectSet<Foo> {}
 
         export type OsdkInstance<
           OPTIONS extends never | "$rid" = never,
@@ -371,7 +371,7 @@ describe(wireInterfaceTypeV2ToSdkObjectConst, () => {
         }
         export type StrictProps = Props;
 
-        export interface ObjectSet extends $ObjectSet<Foo, Foo.ObjectSet> {}
+        export interface ObjectSet extends $ObjectSet<Foo> {}
 
         export type OsdkInstance<
           OPTIONS extends never | "$rid" = never,
@@ -481,7 +481,7 @@ describe(wireInterfaceTypeV2ToSdkObjectConst, () => {
         }
         export type StrictProps = Props;
 
-        export interface ObjectSet extends $ObjectSet<Foo, Foo.ObjectSet> {}
+        export interface ObjectSet extends $ObjectSet<Foo> {}
 
         export type OsdkInstance<
           OPTIONS extends never | "$rid" = never,

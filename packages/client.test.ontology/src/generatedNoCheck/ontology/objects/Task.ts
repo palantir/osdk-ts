@@ -36,7 +36,7 @@ export namespace Task {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Task, Task.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Task> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

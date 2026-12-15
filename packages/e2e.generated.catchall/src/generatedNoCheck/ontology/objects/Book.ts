@@ -47,7 +47,7 @@ export namespace Book {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Book, Book.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Book> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

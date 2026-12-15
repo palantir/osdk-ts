@@ -116,7 +116,7 @@ export namespace ExampleEw03osdkTodoTask {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ExampleEw03osdkTodoTask, ExampleEw03osdkTodoTask.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ExampleEw03osdkTodoTask> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

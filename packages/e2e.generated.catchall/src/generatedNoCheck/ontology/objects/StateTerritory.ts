@@ -38,7 +38,7 @@ export namespace StateTerritory {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<StateTerritory, StateTerritory.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<StateTerritory> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

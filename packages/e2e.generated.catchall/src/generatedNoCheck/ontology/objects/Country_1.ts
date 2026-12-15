@@ -43,7 +43,7 @@ export namespace Country_1 {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Country_1, Country_1.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Country_1> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

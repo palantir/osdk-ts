@@ -39,7 +39,7 @@ export namespace TestGeoAction {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<TestGeoAction, TestGeoAction.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<TestGeoAction> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

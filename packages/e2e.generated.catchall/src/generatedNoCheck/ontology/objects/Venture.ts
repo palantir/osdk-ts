@@ -38,7 +38,7 @@ export namespace Venture {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Venture, Venture.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Venture> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

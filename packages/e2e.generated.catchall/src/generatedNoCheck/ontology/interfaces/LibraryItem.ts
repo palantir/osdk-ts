@@ -27,7 +27,7 @@ export namespace LibraryItem {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<LibraryItem, LibraryItem.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<LibraryItem> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

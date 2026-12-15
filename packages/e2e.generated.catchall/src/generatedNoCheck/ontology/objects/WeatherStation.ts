@@ -33,7 +33,7 @@ export namespace WeatherStation {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<WeatherStation, WeatherStation.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<WeatherStation> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

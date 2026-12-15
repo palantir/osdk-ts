@@ -31,7 +31,7 @@ export namespace UsesForeignSpt {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<UsesForeignSpt, UsesForeignSpt.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<UsesForeignSpt> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

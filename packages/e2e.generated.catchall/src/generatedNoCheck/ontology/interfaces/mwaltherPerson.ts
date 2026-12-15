@@ -27,7 +27,7 @@ export namespace mwaltherPerson {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<mwaltherPerson, mwaltherPerson.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<mwaltherPerson> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

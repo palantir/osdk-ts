@@ -23,7 +23,7 @@ export namespace OsdkTestInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<OsdkTestInterface, OsdkTestInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<OsdkTestInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

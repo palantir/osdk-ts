@@ -43,7 +43,7 @@ export namespace SotSensor {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<SotSensor, SotSensor.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<SotSensor> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,
