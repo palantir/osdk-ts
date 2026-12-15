@@ -49,7 +49,7 @@ function callGetExternalRecommendations(
     ),
     importedTypes: result.importedTypes,
     inputShapes: result.shapes.inputShapes,
-    importedPackageNames: result.importedPackageNames,
+    importedProductMetadata: result.importedProductMetadata,
   });
 }
 
@@ -412,7 +412,8 @@ describe("RecommendationUtils", () => {
     expect(otherPkgRec!.mappings).toHaveLength(1);
   });
 
-  it("uses captured ownership after another ontology is registered", async () => {
+  it("uses captured ownership and salt after another ontology is registered", async () => {
+    const originalSalt = "11111111-1111-1111-1111-111111111111";
     const result = await defineOntologyV2("local.", () => {
       importSharedPropertyType({
         apiName: "com.example.Label",
@@ -423,6 +424,7 @@ describe("RecommendationUtils", () => {
         packageNames: {
           SHARED_PROPERTY_TYPE: { "com.example.Label": "original-package" },
         },
+        randomnessKeys: { "original-package": originalSalt },
       });
     });
 
@@ -432,14 +434,60 @@ describe("RecommendationUtils", () => {
         packageNames: {
           SHARED_PROPERTY_TYPE: { "com.example.Label": "replacement-package" },
         },
+        randomnessKeys: { "replacement-package": null },
       });
     });
 
     expect(
       callGetExternalRecommendations(result).map(
-        (rec) => rec.upstreamPackageName,
+        ({ upstreamPackageName, upstreamRandomnessKey }) => ({
+          upstreamPackageName,
+          upstreamRandomnessKey,
+        }),
       ),
-    ).toEqual(["original-package"]);
+    ).toEqual([
+      {
+        upstreamPackageName: "original-package",
+        upstreamRandomnessKey: originalSalt,
+      },
+    ]);
+  });
+
+  it("fails fast when strict metadata is missing an entity owner or randomnessKey", async () => {
+    const result = await defineOntologyV2("local.", () => {
+      importSharedPropertyType({
+        apiName: "com.example.Label",
+        typeHint: "string",
+      });
+      addDependency("com.example", fileURLToPath(import.meta.url), {
+        dependencyKey: "com.example",
+        packageNames: {},
+        randomnessKeys: {},
+      });
+    });
+
+    expect(() => callGetExternalRecommendations(result)).toThrow(
+      /Missing Marketplace package name for SHARED_PROPERTY_TYPE "com\.example\.Label"/u,
+    );
+
+    expect(() =>
+      getExternalRecommendations({
+        importedOntology: result.ontologyIr.importedOntology,
+        producedValueTypes: [],
+        importedTypes: result.importedTypes,
+        inputShapes: result.shapes.inputShapes,
+        importedProductMetadata: {
+          packageNames: new Map([
+            [
+              OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+              new Map([["com.example.Label", "pkg"]]),
+            ],
+          ]),
+          randomnessKeys: new Map(),
+          strict: true,
+        },
+      }),
+    ).toThrow(/Missing randomnessKeys entry for Marketplace package "pkg"/u);
   });
 
   it("resolves value-type ownership per version with legacy namespace fallback", () => {
@@ -472,30 +520,39 @@ describe("RecommendationUtils", () => {
         valueTypeShape,
       ]),
     );
-    const owners = new Map([
-      [
-        OntologyEntityTypeEnum.VALUE_TYPE,
-        new Map([
-          [getValueTypeReferenceKey("Text", "1.0.0"), "marketplace-product"],
-        ]),
-      ],
-    ]);
+    const productMetadata = {
+      packageNames: new Map([
+        [
+          OntologyEntityTypeEnum.VALUE_TYPE,
+          new Map([
+            [getValueTypeReferenceKey("Text", "1.0.0"), "marketplace-product"],
+          ]),
+        ],
+      ]),
+      randomnessKeys: new Map<string, string | null>([
+        ["marketplace-product", null],
+      ]),
+      strict: false,
+    };
 
     const recommendations = getValueTypeExternalRecommendations(
       [],
       { ...getImportedTypes(), VALUE_TYPE: { Text: values } },
       inputShapes,
-      owners,
+      productMetadata,
     );
 
     expect(
-      recommendations.map(({ upstreamPackageName, mappings }) => [
-        upstreamPackageName,
-        mappings.map(({ targetInputReadableId }) => targetInputReadableId),
-      ]),
+      recommendations.map(
+        ({ upstreamPackageName, upstreamRandomnessKey, mappings }) => [
+          upstreamPackageName,
+          upstreamRandomnessKey,
+          mappings.map(({ targetInputReadableId }) => targetInputReadableId),
+        ],
+      ),
     ).toEqual([
-      ["marketplace-product", ["consumed-value-type-Text-1.0.0"]],
-      ["com.palantir", ["consumed-value-type-Text-2.0.0"]],
+      ["marketplace-product", undefined, ["consumed-value-type-Text-1.0.0"]],
+      ["com.palantir", undefined, ["consumed-value-type-Text-2.0.0"]],
     ]);
   });
 

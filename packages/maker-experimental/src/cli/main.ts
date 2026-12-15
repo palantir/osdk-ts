@@ -347,7 +347,7 @@ export default async function main(
   const {
     ontologyIr,
     importedTypes,
-    importedPackageNames,
+    importedProductMetadata,
     shapes,
     blockDataAddOn,
     importedInputPresets,
@@ -425,7 +425,7 @@ export default async function main(
       ontologyIr.valueTypes,
       commandLineOpts.buildDir,
       commandLineOpts.randomnessKey,
-      importedPackageNames,
+      importedProductMetadata,
     );
   }
 
@@ -636,7 +636,7 @@ export default async function main(
       producedValueTypes,
       importedTypes,
       inputShapes: shapes.inputShapes,
-      importedPackageNames,
+      importedProductMetadata,
       shapeSpec,
     }),
     add_on_override: blockDataAddOn,

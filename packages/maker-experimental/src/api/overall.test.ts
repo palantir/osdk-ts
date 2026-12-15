@@ -1978,7 +1978,7 @@ describe("Experimental Test Suite", () => {
           producedValueTypes: [],
           importedTypes: result.importedTypes,
           inputShapes: result.shapes.inputShapes,
-          importedPackageNames: result.importedPackageNames,
+          importedProductMetadata: result.importedProductMetadata,
           shapeSpec: result.shapeSpec,
         }).flatMap((recommendation) => recommendation.mappings),
       ).toContainEqual({
@@ -2512,7 +2512,7 @@ describe("Experimental Test Suite", () => {
           producedValueTypes: [],
           importedTypes: result.importedTypes,
           inputShapes: result.shapes.inputShapes,
-          importedPackageNames: result.importedPackageNames,
+          importedProductMetadata: result.importedProductMetadata,
         })
           .flatMap((recommendation) => recommendation.mappings)
           .filter(({ targetInputReadableId }) =>

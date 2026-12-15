@@ -89,11 +89,36 @@ export type ImportedPackageNames = ReadonlyMap<
   ReadonlyMap<string, string>
 >;
 
+/** Snapshot of upstream ownership and salt metadata captured during ontology registration. */
+export interface ImportedProductMetadata {
+  readonly packageNames: ImportedPackageNames;
+  /** Marketplace package name -> upstream randomness key, or null when unsalted. */
+  readonly randomnessKeys: ReadonlyMap<string, string | null>;
+  /** True when all imported dependencies supplied explicit metadata (no legacy 2-arg or stack imports). */
+  readonly strict: boolean;
+}
+
 /** @internal */
 export let importedPackageNames: Map<
   OntologyEntityTypeEnum,
   Map<string, string>
 >;
+
+/** @internal */
+export let importedRandomnessKeys: Map<string, string | null>;
+
+let hasExplicitProductMetadata = false;
+let hasLegacyDependency = false;
+
+/** @internal */
+export function markExplicitProductMetadata(): void {
+  hasExplicitProductMetadata = true;
+}
+
+/** @internal */
+export function markLegacyDependency(): void {
+  hasLegacyDependency = true;
+}
 
 let productIdentity: OntologyProductIdentity;
 
@@ -142,7 +167,7 @@ export async function defineOntology(
   validateOntology(context);
   await beforeWrite?.(context);
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, randomnessKey);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -158,7 +183,10 @@ export async function defineOntology(
   return convertOntologyDefinition(ontologyDefinition, randomnessKey);
 }
 
-export function writeStaticObjects(outputDir: string): void {
+export function writeStaticObjects(
+  outputDir: string,
+  randomnessKey?: string,
+): void {
   const codegenDir = path.resolve(outputDir, "codegen");
   const typeDirs = {
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "shared-property-types",
@@ -272,7 +300,9 @@ export function writeStaticObjects(outputDir: string): void {
 
   if (topLevelExportStatements.length > 0) {
     const mainIndexContent =
-      dependencyInjectionString() + topLevelExportStatements.join("\n") + "\n";
+      dependencyInjectionString(randomnessKey) +
+      topLevelExportStatements.join("\n") +
+      "\n";
     const mainIndexFilePath = path.join(outputDir, "index.ts");
     fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
   }
@@ -866,8 +896,8 @@ export function writeDependencyFile(dependencyFile: string): void {
   fs.writeFileSync(dependencyFile, JSON.stringify(dependencies, null, 2));
 }
 
-/** Records this package's exports and ownership of embedded upstream references. */
-function dependencyInjectionString(): string {
+/** Records this package's exports, salt, and ownership of embedded upstream references. */
+function dependencyInjectionString(randomnessKey?: string): string {
   const packageNames: Partial<
     Record<OntologyEntityTypeEnum, Record<string, string>>
   > = Object.fromEntries(
@@ -894,10 +924,15 @@ function dependencyInjectionString(): string {
     for (const key of keys) owners[key] = productIdentity.packageName;
     packageNames[type] = owners;
   }
+  const randomnessKeys: Record<string, string | null> = {
+    ...Object.fromEntries(importedRandomnessKeys),
+    [productIdentity.packageName]: randomnessKey ?? null,
+  };
   const metadata = JSON.stringify(
     {
       dependencyKey: productIdentity.dependencyKey,
       packageNames,
+      randomnessKeys,
     },
     null,
     2,
@@ -924,6 +959,9 @@ export function initializeOntologyState(
   namespace = ns;
   dependencies = {};
   importedPackageNames = new Map();
+  importedRandomnessKeys = new Map();
+  hasExplicitProductMetadata = false;
+  hasLegacyDependency = false;
   folderDefinitions = new Map();
   ontologyDefinition = {
     OBJECT_TYPE: {},
@@ -964,9 +1002,13 @@ export function getProductIdentity(): OntologyProductIdentity {
   return productIdentity;
 }
 
-/** Captures upstream ownership independently of subsequent registration sessions. */
-export function getImportedPackageNames(): ImportedPackageNames {
-  return new Map(
-    [...importedPackageNames].map(([type, names]) => [type, new Map(names)]),
-  );
+/** Captures upstream ownership and salt metadata independently of subsequent registration sessions. */
+export function getImportedProductMetadata(): ImportedProductMetadata {
+  return {
+    packageNames: new Map(
+      [...importedPackageNames].map(([type, names]) => [type, new Map(names)]),
+    ),
+    randomnessKeys: new Map(importedRandomnessKeys),
+    strict: hasExplicitProductMetadata && !hasLegacyDependency,
+  };
 }

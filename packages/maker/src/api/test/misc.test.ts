@@ -27,7 +27,7 @@ import { defineObject } from "../defineObject.js";
 import {
   defineOntology,
   dumpOntologyFullMetadata,
-  getImportedPackageNames,
+  getImportedProductMetadata,
   dependencies,
 } from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
@@ -245,27 +245,30 @@ describe("Miscellaneous Tests", () => {
   });
 
   describe("Dependencies", () => {
-    it("tracks Marketplace ownership by entity kind independently of Maven dependencies", () => {
+    it("tracks Marketplace ownership and salt by entity kind independently of Maven dependencies", () => {
       const file = fileURLToPath(import.meta.url);
+      const objectsSalt = "11111111-1111-1111-1111-111111111111";
       addDependency("objects", file, {
         dependencyKey: "group:objects",
         packageNames: {
           OBJECT_TYPE: { "com.example.Employee": "object-package" },
         },
+        randomnessKeys: { "object-package": objectsSalt },
       });
       addDependency("interfaces", file, {
         dependencyKey: "group:interfaces",
         packageNames: {
           INTERFACE_TYPE: { "com.example.Employee": "interface-package" },
         },
+        randomnessKeys: { "interface-package": null },
       });
 
       expect(Object.keys(dependencies)).toEqual([
         "group:objects",
         "group:interfaces",
       ]);
-      expect(getImportedPackageNames()).toEqual(
-        new Map([
+      expect(getImportedProductMetadata()).toEqual({
+        packageNames: new Map([
           [
             OntologyEntityTypeEnum.OBJECT_TYPE,
             new Map([["com.example.Employee", "object-package"]]),
@@ -275,7 +278,39 @@ describe("Miscellaneous Tests", () => {
             new Map([["com.example.Employee", "interface-package"]]),
           ],
         ]),
-      );
+        randomnessKeys: new Map([
+          ["object-package", objectsSalt],
+          ["interface-package", null],
+        ]),
+        strict: true,
+      });
+    });
+
+    it("fails fast when addDependency omits a randomnessKeys entry for a packageName", () => {
+      const file = fileURLToPath(import.meta.url);
+      expect(() =>
+        addDependency("objects", file, {
+          dependencyKey: "group:objects",
+          packageNames: {
+            OBJECT_TYPE: { "com.example.Employee": "object-package" },
+          },
+          randomnessKeys: {},
+        }),
+      ).toThrow(/Missing randomnessKeys entry.*object-package/u);
+    });
+
+    it("disables strict mode when a legacy two-argument addDependency is used", () => {
+      const file = fileURLToPath(import.meta.url);
+      addDependency("objects", file, {
+        dependencyKey: "group:objects",
+        packageNames: {
+          OBJECT_TYPE: { "com.example.Employee": "object-package" },
+        },
+        randomnessKeys: { "object-package": null },
+      });
+      addDependency("legacy", file);
+
+      expect(getImportedProductMetadata().strict).toBe(false);
     });
 
     it("Correctly adds dependencies", async () => {

@@ -20,7 +20,7 @@ import type { MarkingType } from "@osdk/client.unstable";
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
 import type {
-  ImportedPackageNames,
+  ImportedProductMetadata,
   LinkType,
   ObjectType,
   OntologyContext,
@@ -28,7 +28,7 @@ import type {
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
-  getImportedPackageNames,
+  getImportedProductMetadata,
   getImportedTypes,
   getOntologyDefinition,
   importOntologyEntity,
@@ -81,7 +81,7 @@ export interface OntologyPackagingOptions {
 export interface OntologyV2Result {
   ontologyIr: OntologyIrV2;
   importedTypes: OntologyDefinition;
-  importedPackageNames: ImportedPackageNames;
+  importedProductMetadata: ImportedProductMetadata;
   shapes: BlockShapes;
   blockDataAddOn: BlockDataAddOn;
   importedInputPresets: Map<ReadableId, InputPreset>;
@@ -161,7 +161,11 @@ export async function defineOntologyV2(
 
   const ontologyDefinition = getOntologyDefinition();
   const importedTypes = getImportedTypes();
-  const importedPackageNames = getImportedPackageNames();
+  const baseImportedProductMetadata = getImportedProductMetadata();
+  const importedProductMetadata: ImportedProductMetadata =
+    externalImportedMetadata
+      ? { ...baseImportedProductMetadata, strict: false }
+      : baseImportedProductMetadata;
   const context = { ontology: ontologyDefinition, importedTypes };
 
   const folderDefinitions = resolveFolderDefinitions(
@@ -338,7 +342,7 @@ export async function defineOntologyV2(
   await beforeWrite?.(context);
 
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, randomnessKey);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -368,7 +372,7 @@ export async function defineOntologyV2(
   return {
     ontologyIr,
     importedTypes,
-    importedPackageNames,
+    importedProductMetadata,
     shapes,
     blockDataAddOn,
     importedInputPresets: new Map([

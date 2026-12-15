@@ -49,9 +49,19 @@ export function resolveOntologyProductIdentity(options: {
     "Maven coordinate must be group:artifact",
   );
 
+  const resolvedPackageName = (
+    packageName ??
+    mavenCoordinate ??
+    normalizedNamespace
+  )
+    // Marketplace's CodeBlockTranslator.fixUpstreamPackageNameIfNecessary replaces
+    // lastIndexOf('.') with ':' without checking for an existing ':', so keep
+    // packageName dotted until Marketplace guards colon-formatted coordinates.
+    .replaceAll(":", ".");
+
   return {
     apiNamespace: normalizedNamespace,
-    packageName: packageName ?? mavenCoordinate ?? normalizedNamespace,
+    packageName: resolvedPackageName,
     dependencyKey: mavenCoordinate ?? normalizedNamespace,
   };
 }

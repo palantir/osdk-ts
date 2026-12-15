@@ -22,7 +22,12 @@ describe("resolveOntologyProductIdentity", () => {
   it.each([
     [{}, "com.example", "com.example"],
     [{ packageName: "legacy" }, "legacy", "com.example"],
-    [{ mavenCoordinate: "group:artifact" }, "group:artifact", "group:artifact"],
+    [{ mavenCoordinate: "group:artifact" }, "group.artifact", "group:artifact"],
+    [
+      { packageName: "group:artifact", mavenCoordinate: "group:artifact" },
+      "group.artifact",
+      "group:artifact",
+    ],
     [
       { packageName: "legacy", mavenCoordinate: "group:artifact" },
       "legacy",

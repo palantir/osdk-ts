@@ -109,7 +109,8 @@ describe("maker-experimental CLI product identity", () => {
     ) as BlockGeneratorResult[];
   }
 
-  it("preserves embedded upstream ownership through a package without explicit identity", async () => {
+  it("preserves embedded upstream ownership and salt through a package without explicit identity", async () => {
+    const upstreamSalt = "b35a33b7-ab4e-4571-bc2a-832a11e45ae3";
     await generate(
       "upstream",
       `
@@ -117,7 +118,12 @@ describe("maker-experimental CLI product identity", () => {
       const text = defineValueType({ apiName: "Text", displayName: "Text", type: { type: "string" }, version: "1.0.0" });
       defineSharedPropertyType({ apiName: "Label", type: "string", valueType: text });
     `,
-      ["--mavenCoordinate", "com.example:upstream-product"],
+      [
+        "--mavenCoordinate",
+        "com.example:upstream-product",
+        "--randomnessKey",
+        upstreamSalt,
+      ],
     );
     await generate(
       "intermediate",
@@ -144,7 +150,8 @@ describe("maker-experimental CLI product identity", () => {
       (block) => block.external_recommendations,
     );
     expect(recommendations).toContainEqual({
-      upstreamPackageName: "com.example:upstream-product",
+      upstreamPackageName: "com.example.upstream-product",
+      upstreamRandomnessKey: upstreamSalt,
       upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
       mappings: [
         {
@@ -156,12 +163,25 @@ describe("maker-experimental CLI product identity", () => {
       ],
     });
     expect(recommendations).toContainEqual({
-      upstreamPackageName: "com.example:upstream-product",
+      upstreamPackageName: "com.example.upstream-product",
+      upstreamRandomnessKey: upstreamSalt,
       upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
       mappings: [
         {
           targetInputReadableId: "consumed-value-type-Text-1.0.0",
           upstreamOutputReadableId: "produced-value-type-Text-1.0.0",
+        },
+      ],
+    });
+    expect(recommendations).toContainEqual({
+      upstreamPackageName: "com.example.intermediate",
+      upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
+      mappings: [
+        {
+          targetInputReadableId:
+            "object-type-com.example.intermediate.Employee",
+          upstreamOutputReadableId:
+            "object-type-com.example.intermediate.Employee",
         },
       ],
     });
