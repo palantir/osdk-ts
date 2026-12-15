@@ -1,4 +1,5 @@
 import { type PropsWithChildren } from "react";
+
 import css from "./Dialog.module.css";
 
 interface DialogProps {
@@ -10,9 +11,7 @@ function Dialog({ children, isOpen, buttons }: PropsWithChildren<DialogProps>) {
   return (
     <dialog open={isOpen} className={css.dialog}>
       {children}
-      {buttons != null && buttons.length > 0 && (
-        <div className={css.buttons}>{buttons}</div>
-      )}
+      {buttons != null && buttons.length > 0 && <div className={css.buttons}>{buttons}</div>}
     </dialog>
   );
 }

@@ -1,10 +1,12 @@
 import aipLogo from "/aip-icon.svg";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import css from "./CreateTaskDialog.module.css";
+
 import Dialog from "./Dialog";
 import { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
+
+import css from "./CreateTaskDialog.module.css";
 
 interface CreateTaskDialogProps {
   project: IProject;
@@ -13,15 +15,8 @@ interface CreateTaskDialogProps {
   onTaskCreated: (taskId: string) => void;
 }
 
-function CreateTaskDialog({
-  project,
-  isOpen,
-  onClose,
-  onTaskCreated,
-}: CreateTaskDialogProps) {
-  const { createTask, getRecommendedTaskDescription } = useProjectTasks(
-    project,
-  );
+function CreateTaskDialog({ project, isOpen, onClose, onTaskCreated }: CreateTaskDialogProps) {
+  const { createTask, getRecommendedTaskDescription } = useProjectTasks(project);
 
   const [name, setName] = useState<string>("New task");
   const [description, setDescription] = useState<string>("");
@@ -78,12 +73,7 @@ function CreateTaskDialog({
           <Dialog
             isOpen={isOpen}
             buttons={[
-              <button
-                disabled={isCreating}
-                onClick={onClose}
-                key="cancel"
-                className={css.button}
-              >
+              <button disabled={isCreating} onClick={onClose} key="cancel" className={css.button}>
                 Cancel
               </button>,
               <button

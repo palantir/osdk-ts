@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Navigate } from "react-router-dom";
+
 import client from "./client";
 import Layout from "./Layout";
 
@@ -31,9 +32,7 @@ function Login() {
   return (
     <Layout>
       <h1>Ontology SDK</h1>
-      <button onClick={handleLogin}>
-        {isLoggingIn ? "Logging in…" : "Log in "}
-      </button>
+      <button onClick={handleLogin}>{isLoggingIn ? "Logging in…" : "Log in "}</button>
       {error && <div>Unable to log in: {error}</div>}
     </Layout>
   );

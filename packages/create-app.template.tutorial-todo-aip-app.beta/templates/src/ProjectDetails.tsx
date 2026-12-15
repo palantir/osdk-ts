@@ -1,10 +1,12 @@
 import aipLogo from "/aip-icon.svg";
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import CreateTaskButton from "./CreateTaskButton";
-import css from "./ProjectDetails.module.css";
 import TaskList from "./TaskList";
 import useProjects, { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
+
+import css from "./ProjectDetails.module.css";
 
 interface ProjectDetailsProps {
   project: IProject;

@@ -3,8 +3,9 @@ import { type Client, createClient } from "@osdk/client";
 {{else}}
 import { createPlatformClient, type PlatformClient } from "@osdk/client";
 {{/if}}
-import { FOUNDRY_URL{{#if osdkPackage}}, ONTOLOGY_RID{{/if}} } from "./osdkConst";
+
 import { getValidAuthToken } from "./Auth";
+import { FOUNDRY_URL{{#if osdkPackage}}, ONTOLOGY_RID{{/if}} } from "./osdkConst";
 {{#if osdkPackage}}
 {{#if unstableFeatures}}
 import { $branch } from "{{osdkPackage}}";

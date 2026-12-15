@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import useSWR from "swr";
+
 import Mocks, { type MockProject, type MockTask } from "./mocks";
 
 export function useProjectTasks(project: MockProject | undefined) {
@@ -47,17 +48,15 @@ export function useProjectTasks(project: MockProject | undefined) {
     [project, mutate],
   );
 
-  const getRecommendedTaskDescription: (taskName: string) => Promise<string> =
-    useCallback(
-      async (taskName: string) => {
-        // Try to implement this with the Ontology SDK!
-        const recommendedTaskDescription = await Mocks
-          .getRecommendedTaskDescription(taskName);
-        await mutate();
-        return recommendedTaskDescription;
-      },
-      [mutate],
-    );
+  const getRecommendedTaskDescription: (taskName: string) => Promise<string> = useCallback(
+    async (taskName: string) => {
+      // Try to implement this with the Ontology SDK!
+      const recommendedTaskDescription = await Mocks.getRecommendedTaskDescription(taskName);
+      await mutate();
+      return recommendedTaskDescription;
+    },
+    [mutate],
+  );
 
   return {
     tasks: data,
@@ -71,5 +70,5 @@ export function useProjectTasks(project: MockProject | undefined) {
 }
 
 function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

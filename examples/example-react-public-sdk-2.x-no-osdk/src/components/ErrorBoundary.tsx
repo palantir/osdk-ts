@@ -1,4 +1,5 @@
 import React from "react";
+
 import css from "./ErrorBoundary.module.css";
 
 interface ErrorBoundaryProps {
@@ -9,9 +10,7 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-class ErrorBoundary
-  extends React.Component<ErrorBoundaryProps, ErrorBoundaryState>
-{
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { error: null };
@@ -27,10 +26,7 @@ class ErrorBoundary
         <div className={css.container}>
           <h2>Something went wrong</h2>
           <p className={css.message}>{this.state.error.message}</p>
-          <button
-            className={css.retryButton}
-            onClick={() => this.setState({ error: null })}
-          >
+          <button className={css.retryButton} onClick={() => this.setState({ error: null })}>
             Try again
           </button>
         </div>

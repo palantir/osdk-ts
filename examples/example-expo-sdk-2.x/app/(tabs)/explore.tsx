@@ -1,3 +1,4 @@
+import { $Actions, $Objects, $Queries } from "@osdk/e2e.generated.catchall";
 import { StyleSheet, Image, Platform } from 'react-native';
 
 import { Collapsible } from '@/components/Collapsible';
@@ -6,7 +7,6 @@ import ParallaxScrollView from '@/components/ParallaxScrollView';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { $Actions, $Objects, $Queries } from "@osdk/e2e.generated.catchall";
 
 export default function TabTwoScreen() {
   const objectApiNames = Object.keys($Objects);

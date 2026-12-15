@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
+
 import CreateProjectButton from "./CreateProjectButton";
 import CreateTaskButton from "./CreateTaskButton";
 import DeleteProjectButton from "./DeleteProjectButton";
-import css from "./Home.module.css";
 import Layout from "./Layout";
 import { type MockProject } from "./mocks";
 import ProjectSelect from "./ProjectSelect";
 import TaskList from "./TaskList";
 import useProjects from "./useProjects";
 
+import css from "./Home.module.css";
+
 function Home() {
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const { projects } = useProjects();
   const project = projects?.find((p) => p.id === projectId);
 
-  const handleSelectProject = useCallback(
-    (p: MockProject) => setProjectId(p.id),
-    [],
-  );
+  const handleSelectProject = useCallback((p: MockProject) => setProjectId(p.id), []);
 
   useEffect(() => {
     if (project == null && projects != null && projects.length > 0) {
@@ -29,13 +28,11 @@ function Home() {
     <Layout>
       <div className={css.tutorialBannerWrapper}>
         <div className={css.tutorialBanner}>
-          <p className={css.tutorialBannerTitle}>
-            💡 Welcome to To Do app tutorial!
-          </p>
+          <p className={css.tutorialBannerTitle}>💡 Welcome to To Do app tutorial!</p>
           <p>
             The To Do App is implemented with mock in-memory data.
-            <br />Can you solve how to switch it to use the Ontology SDK
-            instead?
+            <br />
+            Can you solve how to switch it to use the Ontology SDK instead?
           </p>
         </div>
       </div>

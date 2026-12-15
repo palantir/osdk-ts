@@ -1,9 +1,10 @@
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
-import css from "./CreateProjectDialog.module.css";
 
 import Dialog from "./Dialog";
 import useProjects from "./useProjects";
+
+import css from "./CreateProjectDialog.module.css";
 
 interface CreateProjectDialogProps {
   isOpen: boolean;
@@ -11,11 +12,7 @@ interface CreateProjectDialogProps {
   onProjectCreated?: (projectId: string) => void;
 }
 
-function CreateProjectDialog({
-  isOpen,
-  onClose,
-  onProjectCreated,
-}: CreateProjectDialogProps) {
+function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjectDialogProps) {
   const { createProject } = useProjects();
 
   const [name, setName] = useState<string>("New project");
@@ -44,28 +41,17 @@ function CreateProjectDialog({
     <Dialog
       isOpen={isOpen}
       buttons={[
-        <button
-          disabled={isCreating}
-          onClick={onClose}
-          key="cancel"
-          className={css.button}
-        >
+        <button disabled={isCreating} onClick={onClose} key="cancel" className={css.button}>
           Cancel
         </button>,
-        <button
-          disabled={isCreating}
-          onClick={handleSubmit}
-          key="create"
-          className={css.button}
-        >
+        <button disabled={isCreating} onClick={handleSubmit} key="create" className={css.button}>
           Create project
         </button>,
       ]}
     >
       <div className={css.project}>
         <label className={css.label}>
-          Project name:{" "}
-          <input type="text" value={name} onChange={handleChangeProjectName} />
+          Project name: <input type="text" value={name} onChange={handleChangeProjectName} />
         </label>
       </div>
     </Dialog>

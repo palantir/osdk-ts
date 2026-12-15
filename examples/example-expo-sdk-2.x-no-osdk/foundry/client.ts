@@ -1,6 +1,7 @@
 import { createPlatformClient, type PlatformClient } from "@osdk/client";
-import { FOUNDRY_URL } from "./osdkConst";
+
 import { getValidAuthToken } from "./Auth";
+import { FOUNDRY_URL } from "./osdkConst";
 
 /**
  * Initialize the client to interact with the Platform SDK

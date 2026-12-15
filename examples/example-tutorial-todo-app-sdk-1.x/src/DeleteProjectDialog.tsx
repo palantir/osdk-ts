@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+
 import Dialog from "./Dialog";
 import { type MockProject } from "./mocks";
 import useProjects from "./useProjects";
@@ -9,11 +10,7 @@ interface DeleteProjectDialogProps {
   onClose: () => void;
 }
 
-function DeleteProjectDialog({
-  project,
-  isOpen,
-  onClose,
-}: DeleteProjectDialogProps) {
+function DeleteProjectDialog({ project, isOpen, onClose }: DeleteProjectDialogProps) {
   const { deleteProject } = useProjects();
 
   const [isDeleting, setIsDeleting] = useState(false);

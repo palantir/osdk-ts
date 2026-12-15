@@ -119,6 +119,7 @@ The terminal prints a setup URL. Open it to load your local widgets in Foundry, 
 <Files>
   <File name=".gitignore" />
   <File name=".npmrc" />
+  <File name=".oxfmtrc.json" />
   <File name=".oxlintrc.json" />
   <File name="README.md" />
   <File name="foundry.config.json" />
@@ -163,6 +164,7 @@ The `package.json` scripts:
 | --- | --- | --- |
 | `dev` | `vite` | Starts the dev server and developer mode. |
 | `build` | `tsc && vite build` | Typechecks, builds to `dist/`, and writes `dist/.palantir/widgets.config.json`. |
+| `format` | `oxfmt` | Formats the project. |
 | `lint` | `oxlint --report-unused-disable-directives --max-warnings 0` | Lints the project, including type-aware and React rules, and fails on any warning. |
 | `test` | `vitest run --passWithNoTests` | Runs tests. |
 | `preview` | `vite preview` | Serves the production build locally. |

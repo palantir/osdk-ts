@@ -1,11 +1,12 @@
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { setAuthToken } from "@/foundry/Auth";
-import { CLIENT_ID, FOUNDRY_URL } from "@/foundry/osdkConst";
 import { exchangeCodeAsync, makeRedirectUri, useAuthRequest } from "expo-auth-session";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { Button, StyleSheet } from "react-native";
+
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { setAuthToken } from "@/foundry/Auth";
+import { CLIENT_ID, FOUNDRY_URL } from "@/foundry/osdkConst";
 
 // Endpoint
 const discovery = {

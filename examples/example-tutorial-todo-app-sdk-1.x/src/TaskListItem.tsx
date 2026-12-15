@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
+
 import { type MockTask } from "./mocks";
+
 import css from "./TaskListItem.module.css";
 
 interface TaskListItemProps {
@@ -20,10 +22,7 @@ function TaskListItem({ task, deleteTask }: TaskListItemProps) {
 
   return (
     <li>
-      <label
-        className={`${css.label} ${isDeleting ? css.checked : ""}`}
-        htmlFor={`${task.id}`}
-      >
+      <label className={`${css.label} ${isDeleting ? css.checked : ""}`} htmlFor={`${task.id}`}>
         <input
           type="checkbox"
           onChange={handleClick}

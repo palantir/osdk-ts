@@ -1,6 +1,7 @@
 // import { useOsdkClient } from "@osdk/react";
 import { useCallback } from "react";
 import useSWR from "swr";
+
 import Mocks from "./mocks";
 export interface IProject {
   $apiName: string;
@@ -16,9 +17,7 @@ function useProjects() {
     "projects",
     async () => {
       // Try to implement this with the Ontology SDK!
-      const projectsList: IProject[] = (await Mocks.getProjects()).map((
-        project,
-      ) => ({
+      const projectsList: IProject[] = (await Mocks.getProjects()).map((project) => ({
         $apiName: project.$apiName,
         $primaryKey: project.$primaryKey,
         id: project.id,
@@ -28,16 +27,15 @@ function useProjects() {
     },
   );
 
-  const createProject: (name: string) => Promise<IProject["$primaryKey"]> =
-    useCallback(
-      async (name) => {
-        // Try to implement this with the Ontology SDK!
-        const id = await Mocks.createProject({ name });
-        await mutate();
-        return id;
-      },
-      [mutate],
-    );
+  const createProject: (name: string) => Promise<IProject["$primaryKey"]> = useCallback(
+    async (name) => {
+      // Try to implement this with the Ontology SDK!
+      const id = await Mocks.createProject({ name });
+      await mutate();
+      return id;
+    },
+    [mutate],
+  );
 
   const deleteProject: (project: IProject) => Promise<void> = useCallback(
     async (project) => {

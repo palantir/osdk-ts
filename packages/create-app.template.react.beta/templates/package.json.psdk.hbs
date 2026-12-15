@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "format": "prettier --write src/",
+    "format": "oxfmt",
     "lint": "oxlint --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "oxlint --report-unused-disable-directives --max-warnings 0 --fix",
     "typecheck": "tsc --noEmit",
@@ -21,9 +21,5 @@
     "@osdk/react": "{{clientVersion}}",
     "@blueprintjs/core": "^6.8.1",
     "@blueprintjs/icons": "^6.6.0"
-  },
-  "devDependencies": {
-    "@trivago/prettier-plugin-sort-imports": "^5.0.0",
-    "prettier": "^3.0.0"
   }
 }

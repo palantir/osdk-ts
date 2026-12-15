@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+
 import CreateProjectDialog from "./CreateProjectDialog";
 import useProjects from "./useProjects";
 
@@ -7,8 +8,7 @@ interface CreateProjectButtonProps {
 }
 
 function CreateProjectButton({ onProjectCreated }: CreateProjectButtonProps) {
-  const { isLoading: isLoadingProjects, isError: isErrorProjects } =
-    useProjects();
+  const { isLoading: isLoadingProjects, isError: isErrorProjects } = useProjects();
 
   const [isOpen, setIsOpen] = useState(false);
   const handleOpen = useCallback(() => setIsOpen(true), []);

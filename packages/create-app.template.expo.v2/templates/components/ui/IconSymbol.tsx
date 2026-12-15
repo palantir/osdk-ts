@@ -40,12 +40,5 @@ export function IconSymbol({
   style?: Omit<StyleProp<ViewStyle>, "string">;
   weight?: SymbolWeight;
 }) {
-  return (
-    <MaterialIcons
-      color={color}
-      size={size}
-      name={MAPPING[name]}
-      style={style}
-    />
-  );
+  return <MaterialIcons color={color} size={size} name={MAPPING[name]} style={style} />;
 }
