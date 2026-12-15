@@ -4,9 +4,5 @@
   "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
-  },
-  "search.exclude": {
-    "**/node_modules": true,
-    "**/dist": true
   }
 }
