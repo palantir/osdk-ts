@@ -15,7 +15,37 @@
  */
 
 import type { IconName } from "@blueprintjs/icons";
+import type { ObjectOrInterfaceDefinition, OsdkBase } from "@osdk/api";
 import type React from "react";
+
+/**
+ * Props for `ObjectEditHistory`, which loads and shows the action edits made
+ * to one object.
+ */
+export interface ObjectEditHistoryProps<
+  Q extends ObjectOrInterfaceDefinition = ObjectOrInterfaceDefinition,
+> {
+  /** The object whose edit history to show. */
+  object: OsdkBase<Q>;
+
+  /**
+   * The preferred number of edits to load per page.
+   * @default 20
+   */
+  pageSize?: number;
+
+  /**
+   * Renders the user who made each edit.
+   * @default the user's Foundry name
+   */
+  renderActor?: RenderEditHistoryActor;
+
+  /** Renders individual property values. */
+  renderPropertyValue?: RenderEditHistoryPropertyValue;
+
+  /** Class name applied to the root element. */
+  className?: string;
+}
 
 /**
  * A single edit made to an object, as rendered by `BaseObjectEditHistory`.

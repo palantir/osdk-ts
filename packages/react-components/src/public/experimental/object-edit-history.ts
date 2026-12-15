@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+// Object edit history - OSDK-aware component
+import { ObjectEditHistory as _ObjectEditHistory } from "../../object-edit-history/ObjectEditHistory.js";
+import { withOsdkMetrics } from "../../util/withOsdkMetrics.js";
+export const ObjectEditHistory: typeof _ObjectEditHistory = withOsdkMetrics(
+  _ObjectEditHistory,
+  "ObjectEditHistory",
+);
+
 // Object edit history - Base component
 export { BaseObjectEditHistory } from "../../object-edit-history/BaseObjectEditHistory.js";
 export type { BaseObjectEditHistoryProps } from "../../object-edit-history/BaseObjectEditHistory.js";
@@ -24,6 +32,7 @@ export type {
   EditHistoryActor,
   ObjectEditEvent,
   ObjectEditEventData,
+  ObjectEditHistoryProps,
   ObjectTypeIcon,
   PropertyChange,
   PropertyValue,
