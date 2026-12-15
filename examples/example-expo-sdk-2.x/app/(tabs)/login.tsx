@@ -2,7 +2,6 @@ import { exchangeCodeAsync, makeRedirectUri, useAuthRequest } from "expo-auth-se
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { Button, StyleSheet } from "react-native";
-
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { setAuthToken } from "@/foundry/Auth";

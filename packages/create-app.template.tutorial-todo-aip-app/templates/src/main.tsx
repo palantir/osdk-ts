@@ -1,11 +1,9 @@
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-
 import AuthCallback from "./AuthCallback";
 import AuthenticatedRoute from "./AuthenticatedRoute";
 import Home from "./Home";
 import Login from "./Login";
-
 import "./index.css";
 
 const router = createBrowserRouter(

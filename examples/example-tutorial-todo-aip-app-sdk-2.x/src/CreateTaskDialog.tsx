@@ -1,11 +1,9 @@
 import aipLogo from "/aip-icon.svg";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-
 import Dialog from "./Dialog";
 import { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
-
 import css from "./CreateTaskDialog.module.css";
 
 interface CreateTaskDialogProps {

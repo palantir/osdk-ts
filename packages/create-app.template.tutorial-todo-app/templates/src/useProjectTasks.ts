@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import useSWR from "swr";
-
 import Mocks, { type MockProject, type MockTask } from "./mocks";
 
 export function useProjectTasks(project: MockProject | undefined) {

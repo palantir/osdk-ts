@@ -1,6 +1,5 @@
 import client from "./client";
 import Layout from "./Layout";
-
 import css from "./Home.module.css";
 
 function Home() {

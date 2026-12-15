@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-
 import DeleteProjectDialog from "./DeleteProjectDialog";
 import useProjects, { type IProject } from "./useProjects";
 

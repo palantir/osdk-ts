@@ -1,7 +1,6 @@
 import TaskListItem from "./TaskListItem";
 import { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
-
 import css from "./TaskList.module.css";
 
 interface TaskListProps {

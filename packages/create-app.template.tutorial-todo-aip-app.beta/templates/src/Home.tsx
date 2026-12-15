@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-
 import CreateProjectButton from "./CreateProjectButton";
 import DeleteProjectButton from "./DeleteProjectButton";
 import Layout from "./Layout";
 import { ProjectDetails } from "./ProjectDetails";
 import ProjectSelect from "./ProjectSelect";
 import useProjects, { type IProject } from "./useProjects";
-
 import css from "./Home.module.css";
 
 function Home() {

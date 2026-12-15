@@ -1,8 +1,6 @@
 import { useCallback, useState } from "react";
-
 import Dialog from "./Dialog";
 import useProjects, { type IProject } from "./useProjects";
-
 import css from "./DeleteProjectDialog.module.css";
 
 interface DeleteProjectDialogProps {

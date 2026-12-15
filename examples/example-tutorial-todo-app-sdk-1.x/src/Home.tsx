@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-
 import CreateProjectButton from "./CreateProjectButton";
 import CreateTaskButton from "./CreateTaskButton";
 import DeleteProjectButton from "./DeleteProjectButton";
@@ -8,7 +7,6 @@ import { type MockProject } from "./mocks";
 import ProjectSelect from "./ProjectSelect";
 import TaskList from "./TaskList";
 import useProjects from "./useProjects";
-
 import css from "./Home.module.css";
 
 function Home() {

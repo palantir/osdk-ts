@@ -1,6 +1,5 @@
 import { $Actions, $Objects, $Queries } from "@osdk/e2e.generated.catchall";
 import { StyleSheet, Image, Platform } from "react-native";
-
 import { Collapsible } from "@/components/Collapsible";
 import { ExternalLink } from "@/components/ExternalLink";
 import ParallaxScrollView from "@/components/ParallaxScrollView";

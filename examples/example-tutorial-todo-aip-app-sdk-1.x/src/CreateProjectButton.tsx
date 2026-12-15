@@ -1,8 +1,6 @@
 import { useCallback, useState } from "react";
-
 import CreateProjectDialog from "./CreateProjectDialog";
 import useProjects from "./useProjects";
-
 import css from "./CreateProjectButton.module.css";
 
 interface CreateProjectButtonProps {

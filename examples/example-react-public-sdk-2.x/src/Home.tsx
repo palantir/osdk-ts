@@ -1,9 +1,7 @@
 import React from "react";
-
 import Header from "@/components/Header";
 import NextSteps from "@/components/NextSteps";
 import Osdk from "@/components/Osdk";
-
 // import { useOsdkClient } from "@osdk/react";
 import css from "./Home.module.css";
 

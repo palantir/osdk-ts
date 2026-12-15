@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
 import { type ITask } from "./useProjectTasks";
-
 import css from "./TaskListItem.module.css";
 
 interface TaskListItemProps {

@@ -1,5 +1,4 @@
 import { type PropsWithChildren } from "react";
-
 import css from "./Dialog.module.css";
 
 interface DialogProps {

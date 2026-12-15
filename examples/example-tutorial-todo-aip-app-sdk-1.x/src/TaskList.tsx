@@ -1,7 +1,6 @@
 import type { MockProject } from "./mocks";
 import TaskListItem from "./TaskListItem";
 import { useProjectTasks } from "./useProjectTasks";
-
 import css from "./TaskList.module.css";
 
 interface TaskListProps {

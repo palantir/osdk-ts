@@ -2,9 +2,7 @@ import { OsdkProvider } from "@osdk/react";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-
 import AuthCallback from "./AuthCallback";
-
 import "./index.css";
 import client from "./client";
 import Home from "./Home";

@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import useSWR from "swr";
-
 import type { MockProject } from "./mocks";
 import Mocks from "./mocks";
 
