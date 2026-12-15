@@ -40,6 +40,8 @@ export function addDependency(
     >;
     /** Marketplace package name -> upstream randomness key, or null when unsalted. */
     randomnessKeys: Readonly<Record<string, string | null>>;
+    /** True when an upstream dependency lacked explicit product metadata, so packageNames is incomplete. */
+    incompletePackageMetadata: boolean;
   },
 ): void {
   let dir = path.dirname(fileInPackage);
@@ -80,6 +82,9 @@ export function addDependency(
   }
 
   markExplicitProductMetadata();
+  if (product.incompletePackageMetadata) {
+    markLegacyDependency();
+  }
   dependencies[product.dependencyKey] = packageJson.version ?? "";
 
   for (const [packageName, randomnessKey] of Object.entries(

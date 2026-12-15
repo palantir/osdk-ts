@@ -425,6 +425,7 @@ describe("RecommendationUtils", () => {
           SHARED_PROPERTY_TYPE: { "com.example.Label": "original-package" },
         },
         randomnessKeys: { "original-package": originalSalt },
+        incompletePackageMetadata: false,
       });
     });
 
@@ -435,6 +436,7 @@ describe("RecommendationUtils", () => {
           SHARED_PROPERTY_TYPE: { "com.example.Label": "replacement-package" },
         },
         randomnessKeys: { "replacement-package": null },
+        incompletePackageMetadata: false,
       });
     });
 
@@ -463,6 +465,7 @@ describe("RecommendationUtils", () => {
         dependencyKey: "com.example",
         packageNames: {},
         randomnessKeys: {},
+        incompletePackageMetadata: false,
       });
     });
 

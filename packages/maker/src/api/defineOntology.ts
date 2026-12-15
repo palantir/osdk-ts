@@ -933,6 +933,7 @@ function dependencyInjectionString(randomnessKey?: string): string {
       dependencyKey: productIdentity.dependencyKey,
       packageNames,
       randomnessKeys,
+      incompletePackageMetadata: hasLegacyDependency,
     },
     null,
     2,

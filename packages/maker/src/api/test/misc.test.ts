@@ -254,6 +254,7 @@ describe("Miscellaneous Tests", () => {
           OBJECT_TYPE: { "com.example.Employee": "object-package" },
         },
         randomnessKeys: { "object-package": objectsSalt },
+        incompletePackageMetadata: false,
       });
       addDependency("interfaces", file, {
         dependencyKey: "group:interfaces",
@@ -261,6 +262,7 @@ describe("Miscellaneous Tests", () => {
           INTERFACE_TYPE: { "com.example.Employee": "interface-package" },
         },
         randomnessKeys: { "interface-package": null },
+        incompletePackageMetadata: false,
       });
 
       expect(Object.keys(dependencies)).toEqual([
@@ -295,6 +297,7 @@ describe("Miscellaneous Tests", () => {
             OBJECT_TYPE: { "com.example.Employee": "object-package" },
           },
           randomnessKeys: {},
+          incompletePackageMetadata: false,
         }),
       ).toThrow(/Missing randomnessKeys entry.*object-package/u);
     });
@@ -307,6 +310,7 @@ describe("Miscellaneous Tests", () => {
           OBJECT_TYPE: { "com.example.Employee": "object-package" },
         },
         randomnessKeys: { "object-package": null },
+        incompletePackageMetadata: false,
       });
       addDependency("legacy", file);
 
