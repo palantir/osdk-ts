@@ -88,6 +88,21 @@ describe("Interfaces", () => {
   });
 
   describe("Interface properties", () => {
+    it("accepts attachment shared property types", () => {
+      const attachment = defineSharedPropertyType({
+        apiName: "attachment",
+        type: "attachment",
+      });
+      const iface = defineInterface({
+        apiName: "attachments",
+        properties: { attachment },
+      });
+      expect(iface.propertiesV2[attachment.apiName]).toEqual({
+        required: true,
+        sharedPropertyType: attachment,
+      });
+    });
+
     it("IDPs and SPTs on the same interface", () => {
       const spt = defineSharedPropertyType({
         apiName: "spt",
@@ -175,7 +190,10 @@ describe("Interfaces", () => {
 
     it("Decimal IDPs default precision and scale", () => {
       const bare = Object.freeze({ type: "decimal" } as const);
-      const partialType = Object.freeze({ type: "decimal", precision: 10 } as const);
+      const partialType = Object.freeze({
+        type: "decimal",
+        precision: 10,
+      } as const);
       const partial = Object.freeze({ type: partialType });
       const interfaceType = defineInterface({
         apiName: "bar",

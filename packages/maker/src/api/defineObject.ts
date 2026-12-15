@@ -55,6 +55,7 @@ import type { ObjectTypeStatus } from "./object/ObjectTypeStatus.js";
 import { resolveDerivedPropertyLinks } from "./object/resolveDerivedPropertyLinks.js";
 import { validateMediaReferences } from "./object/validateMediaReferences.js";
 import { applyDecimalDefaults } from "./properties/applyDecimalDefaults.js";
+import { propertyTypesMatch } from "./properties/propertyTypesMatch.js";
 import type { PropertyTypeType } from "./properties/PropertyTypeType.js";
 import { isExotic, isStruct } from "./properties/PropertyTypeType.js";
 import {
@@ -282,9 +283,7 @@ export function defineObject(
       `Deprecated status deadline "${deadline}" on object "${objectDef.apiName}" is not a valid ISO 8601 datetime string`,
     );
   }
-  // These checks distinguish authored shorthand from object-form types.
-  const titleProp =
-    objectDefInput.properties?.[objectDef.titlePropertyApiName]?.type;
+  const titleProp = properties[objectDef.titlePropertyApiName]?.type;
   collector.check(
     !isExotic(titleProp) ||
       (isStruct(titleProp) &&
@@ -293,9 +292,7 @@ export function defineObject(
     `Title property ${objectDef.titlePropertyApiName} must be a primitive type`,
   );
   collector.check(
-    !isExotic(
-      objectDefInput.properties?.[objectDef.primaryKeyPropertyApiName]?.type,
-    ),
+    !isExotic(properties[objectDef.primaryKeyPropertyApiName]?.type),
     `Primary key property ${objectDef.primaryKeyPropertyApiName} can only be primitive types`,
   );
 
@@ -417,7 +414,7 @@ function validateInterfaceImplProperty(
     };
   }
   const propertyType = getInterfacePropertyTypeType(type);
-  if (JSON.stringify(propertyType) !== JSON.stringify(objProp?.type)) {
+  if (!propertyTypesMatch(propertyType, objProp.type)) {
     return {
       type: "invalid",
       reason: `Object property type does not match the interface property it is mapped to. Interface Property: ${apiName}, objectProperty: ${mappedObjectProp}`,

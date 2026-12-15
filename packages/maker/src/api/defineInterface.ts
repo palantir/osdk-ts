@@ -48,7 +48,7 @@ import { validateInterfaceSchemaMigrations } from "./interface/validateInterface
 import { validateSchemaMigrationsFamilyOptIn } from "./interface/validateSchemaMigrationsFamilyOptIn.js";
 import { combineApiNamespaceIfMissing } from "./namespace/combineApiNamespaceIfMissing.js";
 import { applyDecimalDefaults } from "./properties/applyDecimalDefaults.js";
-import { isExotic, isPropertyTypeType } from "./properties/PropertyTypeType.js";
+import { isPropertyTypeType } from "./properties/PropertyTypeType.js";
 import { type SharedPropertyType } from "./properties/SharedPropertyType.js";
 import {
   validateDisplayMetadataLengths,
@@ -171,10 +171,13 @@ export function defineInterface(
         ];
       } else {
         // IDP
-        return [apiName, {
-          ...propertyBase,
-          type: applyDecimalDefaults(propertyBase.type),
-        }];
+        return [
+          apiName,
+          {
+            ...propertyBase,
+            type: applyDecimalDefaults(propertyBase.type),
+          },
+        ];
       }
     }),
   );
@@ -281,7 +284,7 @@ function verifyBasePropertyDefinition(
 ): SharedPropertyType {
   const unNamespacedTypeApiName = withoutNamespace(type.apiName);
   collector.check(
-    type.type != null && (isPropertyTypeType(type.type) || isExotic(type.type)),
+    isPropertyTypeType(type.type),
     `Invalid data type ${JSON.stringify(
       type,
     )} for property ${apiName} on InterfaceType ${apiName}`,
