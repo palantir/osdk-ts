@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { MockTask } from "./mocks";
+import { type MockTask } from "./mocks";
 import css from "./TaskListItem.module.css";
 
 interface TaskListItemProps {

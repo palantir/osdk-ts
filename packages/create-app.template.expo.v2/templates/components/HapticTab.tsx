@@ -1,4 +1,4 @@
-import { BottomTabBarButtonProps } from "@react-navigation/bottom-tabs";
+import { type BottomTabBarButtonProps } from "@react-navigation/bottom-tabs";
 import { PlatformPressable } from "@react-navigation/elements";
 import * as haptics from "expo-haptics";
 

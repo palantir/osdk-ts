@@ -4,6 +4,7 @@
   "options": { "typeAware": true },
   "rules": {
     "import/no-duplicates": "error",
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
     "react/rules-of-hooks": "error",
     "jsx-a11y/control-has-associated-label": "off"
   }

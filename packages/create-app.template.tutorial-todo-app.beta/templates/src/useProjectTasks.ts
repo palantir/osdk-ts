@@ -2,7 +2,7 @@
 import { useCallback } from "react";
 import useSWR from "swr";
 import Mocks from "./mocks";
-import { IProject } from "./useProjects";
+import { type IProject } from "./useProjects";
 export interface ITask {
   $apiName: string;
   $primaryKey: string;

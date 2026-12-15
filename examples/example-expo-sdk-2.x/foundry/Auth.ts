@@ -1,4 +1,4 @@
-import { TokenResponse } from "expo-auth-session";
+import { type TokenResponse } from "expo-auth-session";
 
 let authToken: TokenResponse | undefined = undefined;
 

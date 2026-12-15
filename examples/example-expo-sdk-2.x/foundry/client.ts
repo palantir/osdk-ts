@@ -1,4 +1,4 @@
-import { Client, createClient } from "@osdk/client";
+import { type Client, createClient } from "@osdk/client";
 import { FOUNDRY_URL, ONTOLOGY_RID } from "./osdkConst";
 import { getValidAuthToken } from "./Auth";
 
