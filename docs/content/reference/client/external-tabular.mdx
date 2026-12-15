@@ -40,7 +40,7 @@ export async function inspectWafer(id: string) {
 
 Both methods return `{ rows, hasMore }`. Use the column API names from the property. The server resolves the object references and applies filters before grouping.
 
-| Option | Behaviour |
+| Option | Effect |
 | --- | --- |
 | `$select` | For `history`, select column names. For `aggregate`, map each output name to a metric. Use `COUNT` without a column to count rows. Supply a numeric column for `SUM`, `MIN`, `MAX`, `AVG` or `STDDEV`. |
 | `$groupBy` | For `aggregate`, include each grouping key in the result. Omit this option to aggregate across all matching rows. |
