@@ -10,10 +10,9 @@ interface CreateTaskDialogProps {
   project: MockProject;
   isOpen: boolean;
   onClose: () => void;
-  onTaskCreated: (taskId: string) => void;
 }
 
-function CreateTaskDialog({ project, isOpen, onClose, onTaskCreated }: CreateTaskDialogProps) {
+function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
   const { createTask, getRecommendedTaskDescription } = useProjectTasks(project);
 
   const [name, setName] = useState<string>("New task");
@@ -40,10 +39,6 @@ function CreateTaskDialog({ project, isOpen, onClose, onTaskCreated }: CreateTas
   }, [getRecommendedTaskDescription, name]);
 
   useEffect(() => {
-    setName("New task");
-    setDescription("");
-  }, [isOpen]);
-  useEffect(() => {
     if (textAreaRef.current) {
       const textArea = textAreaRef.current;
       textArea.style.height = "auto";
@@ -54,15 +49,12 @@ function CreateTaskDialog({ project, isOpen, onClose, onTaskCreated }: CreateTas
   const handleSubmit = useCallback(async () => {
     setIsCreating(true);
     try {
-      const taskId = await createTask(name, description);
-      if (taskId != null) {
-        onTaskCreated(taskId);
-      }
+      await createTask(name, description);
     } finally {
       setIsCreating(false);
       onClose();
     }
-  }, [onClose, createTask, onTaskCreated, name, description]);
+  }, [onClose, createTask, name, description]);
 
   return (
     <>

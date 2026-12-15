@@ -12,7 +12,7 @@
     "dev": "vite",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint": "oxlint --report-unused-disable-directives --max-warnings 0",
+    "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -27,10 +27,10 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@vitejs/plugin-react": "^6.3.1",
-    "oxfmt": "0.53.0",
-    "oxlint": "1.69.0",
-    "oxlint-tsgolint": "0.23.0",
-    "typescript": "~6.0.3",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "~7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },

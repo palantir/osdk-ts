@@ -1,4 +1,4 @@
-import { type ChangeEvent, useCallback, useEffect, useState } from "react";
+import { type ChangeEvent, useCallback, useState } from "react";
 import Dialog from "./Dialog";
 import { type MockProject } from "./mocks";
 import { useProjectTasks } from "./useProjectTasks";
@@ -17,8 +17,6 @@ function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
     (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value),
     [],
   );
-
-  useEffect(() => setName("New task"), [isOpen]);
 
   const [isCreating, setIsCreating] = useState(false);
   const handleSubmit = useCallback(async () => {

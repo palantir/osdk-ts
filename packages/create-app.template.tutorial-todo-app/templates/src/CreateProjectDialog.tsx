@@ -1,4 +1,4 @@
-import { type ChangeEvent, useCallback, useEffect, useState } from "react";
+import { type ChangeEvent, useCallback, useState } from "react";
 import Dialog from "./Dialog";
 import useProjects from "./useProjects";
 
@@ -16,8 +16,6 @@ function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjec
     (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value),
     [],
   );
-
-  useEffect(() => setName("New project"), [isOpen]);
 
   const [isCreating, setIsCreating] = useState(false);
   const handleSubmit = useCallback(async () => {

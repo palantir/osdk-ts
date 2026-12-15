@@ -23,11 +23,13 @@ function CreateProjectButton({ onProjectCreated }: CreateProjectButtonProps) {
       <button onClick={handleOpen} className={css.button}>
         Create Project
       </button>
-      <CreateProjectDialog
-        isOpen={isOpen}
-        onClose={handleClose}
-        onProjectCreated={onProjectCreated}
-      />
+      {isOpen && (
+        <CreateProjectDialog
+          isOpen={isOpen}
+          onClose={handleClose}
+          onProjectCreated={onProjectCreated}
+        />
+      )}
     </>
   );
 }

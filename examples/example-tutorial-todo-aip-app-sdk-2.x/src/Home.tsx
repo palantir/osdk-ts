@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import CreateProjectButton from "./CreateProjectButton";
 import DeleteProjectButton from "./DeleteProjectButton";
 import Layout from "./Layout";
@@ -11,15 +11,9 @@ function Home() {
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const { projects } = useProjects();
 
-  const project = projects?.find((p) => p.id === projectId);
+  const project = projects?.find((p) => p.id === projectId) ?? projects?.[0];
 
   const handleSelectProject = useCallback((p: IProject) => setProjectId(p.id), []);
-
-  useEffect(() => {
-    if (project == null && projects != null && projects.length > 0) {
-      setProjectId(projects[0].id);
-    }
-  }, [project, projects]);
 
   const handleOnProjectCreated = useCallback((projectId: string | undefined) => {
     setProjectId(projectId);
