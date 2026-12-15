@@ -88,6 +88,35 @@ describe("Interfaces", () => {
   });
 
   describe("Interface properties", () => {
+    it("preserves Foundry Username formatting on IDPs", () => {
+      defineInterface({
+        apiName: "Assigned",
+        properties: {
+          assignedTo: {
+            type: "string",
+            baseFormatter: {
+              type: "knownFormatter",
+              knownFormatter: { type: "userId", userId: {} },
+            },
+          },
+        },
+      });
+
+      const prop =
+        dumpOntologyFullMetadata().ontology.interfaceTypes[
+          "com.palantir.Assigned"
+        ].interfaceType.propertiesV3.assignedTo;
+      expect(prop).toMatchObject({
+        type: "interfaceDefinedPropertyType",
+        interfaceDefinedPropertyType: {
+          baseFormatter: {
+            type: "knownFormatter",
+            knownFormatter: { type: "userId", userId: {} },
+          },
+        },
+      });
+    });
+
     it("IDPs and SPTs on the same interface", () => {
       const spt = defineSharedPropertyType({
         apiName: "spt",
