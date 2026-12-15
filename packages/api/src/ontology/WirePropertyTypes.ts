@@ -33,6 +33,7 @@ export type BaseWirePropertyTypes =
   | "marking"
   | "cipherText"
   | "mediaReference"
+  | "externalTabular"
   | "numericTimeseries"
   | "stringTimeseries"
   | "sensorTimeseries"

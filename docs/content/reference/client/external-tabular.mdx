@@ -1,0 +1,68 @@
+---
+title: ExternalTabular
+description: Group measurements, read individual rows or run a configured query for an object.
+---
+
+Use a read-only `ExternalTabular` property on an [Osdk.Instance](./osdk-instance.mdx) to query rows for that object. If the reference is absent, the property is `undefined`.
+
+## Group rows and read history
+
+If the property exposes columns, your generated SDK checks the column names and infers the selected result fields. For a wafer with a `measurements` property, compare machine averages for one process step, then load the wafer's history across steps.
+
+```ts title="src/measurements.ts"
+import { Wafer } from "@my-app/sdk";
+import { client } from "./client";
+
+export async function inspectWafer(id: string) {
+  const wafer = await client(Wafer).fetchOne(id);
+  if (!wafer.measurements) return;
+
+  const byMachine = await wafer.measurements.aggregate({
+    $groupBy: ["machineId"],
+    $select: {
+      count: { op: "COUNT" },
+      mean: { op: "AVG", column: "value" },
+    },
+    $where: [{ column: "step", op: "EQ", values: ["ETCH"] }],
+    $orderBy: [{ column: "count", descending: true }],
+    $limit: 100,
+  });
+  const history = await wafer.measurements.history({
+    $select: ["machineId", "step", "measuredAt", "value"],
+    $orderBy: [{ column: "measuredAt", descending: true }],
+  });
+  return { byMachine, history };
+}
+```
+
+Both methods return `{ rows, hasMore }`. Use the column API names from the property. The server resolves the object references and applies filters before grouping.
+
+| Option | Behaviour |
+| --- | --- |
+| `$select` | For `history`, select column names. For `aggregate`, map each output name to a metric. Use `COUNT` without a column to count rows. Supply a numeric column for `SUM`, `MIN`, `MAX`, `AVG` or `STDDEV`. |
+| `$groupBy` | For `aggregate`, include each grouping key in the result. Omit this option to aggregate across all matching rows. |
+| `$where` | All predicates must match. Supply one string value for `EQ`, `NE`, `GT`, `GTE`, `LT` or `LTE`. Use `IN` for a list. |
+| `$orderBy` | Order by output columns, including grouping keys or metric aliases. Set `descending` for each key. |
+| `$limit`, `$offset` | Request 1 to 1,000 rows (default 1,000). If `hasMore` is true, advance the offset by the number of rows returned. A positive offset requires `$orderBy` and cannot exceed 100,000. For history, include a unique tie-breaker. Each page reads the current table, so concurrent changes can shift rows between pages. |
+| `$alsoInclude` | Include other objects by primary key, up to 100 distinct IDs including the current object. The request fails if you cannot read any of the references. |
+
+`LONG`, `DECIMAL` and `COUNT` results stay strings to preserve precision. `DOUBLE`, `AVG` and `STDDEV` return numbers, including non-finite values present in the source. `STDDEV` computes the sample standard deviation and returns `null` for fewer than two non-null readings. Booleans return as booleans, dates and UTC timestamps as ISO strings. Null cells remain `null`.
+
+## Run a published query
+
+```ts
+import type { ExternalTabular, QueryDefinition } from "@osdk/client";
+
+export function execute<T>(
+  property: ExternalTabular,
+  query: QueryDefinition<(params: { id: string; objectTypeRid: string; property: string }) => Promise<T>>,
+): Promise<T> {
+  return property.execute(query);
+}
+```
+
+Pass a generated query whose API name is configured on the property. The promise resolves to the query's generated return type. An unconfigured query rejects before execution. See [Query an ExternalTabular property](../../sdk/functions.mdx#query-an-externaltabular-property) for an example.
+
+## Access and limits
+
+This preview requires a single string primary key on the default branch, outside scenarios and transactions. You need read access to each object, its reference and the backing table. For `execute`, you also need permission to run the function. The row limit bounds the response size. A query may still scan many files.

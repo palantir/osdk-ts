@@ -28,6 +28,7 @@ import type { DataValueWireToClient } from '@osdk/api';
 import { DerivedProperty } from '@osdk/api';
 import type { Experiment } from '@osdk/api/unstable';
 import type { ExperimentFns } from '@osdk/api/unstable';
+import { ExternalTabular } from '@osdk/api';
 import { InterfaceDefinition } from '@osdk/api';
 import { InterfaceMetadata } from '@osdk/api';
 import type { InterfaceQueryDataType } from '@osdk/api';
@@ -203,6 +204,8 @@ export interface EXPERIMENTAL_DO_NOT_USE_ConflictingObjectsPage<Q extends Object
     	// (undocumented)
     nextPageToken?: string;
 }
+
+export { ExternalTabular }
 
 // @public
 export const extractDate: (dateTime: string) => string;

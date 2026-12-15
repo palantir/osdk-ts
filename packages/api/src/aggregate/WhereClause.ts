@@ -162,7 +162,9 @@ type BaseFilterFor<T> =
             ? BooleanFilter
             : T extends WhereClauseNumberPropertyTypes
               ? NumberFilter
-              : BaseFilter<string>; // Fallback for unknown types
+              : T extends "externalTabular"
+                ? BaseFilter.$isNull<string>
+                : BaseFilter<string>; // Fallback for unknown types
 
 type FilterFor<PD extends ObjectMetadata.Property> =
   PD["multiplicity"] extends true

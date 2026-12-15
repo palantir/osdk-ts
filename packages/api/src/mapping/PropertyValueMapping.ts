@@ -22,6 +22,7 @@ import type {
   UpdateCipherText,
 } from "../object/CipherText.js";
 import type { Media, MediaReference } from "../object/Media.js";
+import type { ExternalTabular } from "../queries/Queries.js";
 import type {
   GeotimeSeriesProperty,
   TimeSeriesProperty,
@@ -38,6 +39,7 @@ export interface PropertyValueWireToClient {
   datetime: string;
   decimal: string;
   double: number;
+  externalTabular: ExternalTabular;
   float: number;
   geopoint: GeoJSON.Point;
   geoshape: GeoJSON.GeoJSON;
@@ -76,6 +78,7 @@ export interface PropertyValueClientToWire {
   datetime: string;
   decimal: string | number;
   double: number;
+  externalTabular: never;
   float: number;
   geopoint: GeoJSON.Point;
   geoshape: GeoJSON.GeoJSON;
@@ -110,6 +113,7 @@ interface PropertyValueWireToCreateBase {
   datetime: string;
   decimal: string;
   double: number;
+  externalTabular: never;
   float: number;
   geopoint: GeoJSON.Point;
   geoshape: GeoJSON.GeoJSON;

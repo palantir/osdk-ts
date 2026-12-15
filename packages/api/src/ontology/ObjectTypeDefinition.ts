@@ -15,6 +15,7 @@
  */
 
 import type { OsdkMetadata } from "../OsdkMetadata.js";
+import type { ExternalTabular } from "../queries/Queries.js";
 import type {
   ObjectOrInterfaceDefinition,
   PropertyKeys,
@@ -123,15 +124,17 @@ export namespace ObjectMetadata {
    * Discriminated union of per-`type` property metadata. Narrow on
    * `typeMetadata.type` to access the variant-specific fields.
    */
-  export type PropertyTypeMetadata = {
-    /**
-     * Marking subtype: `"CBAC"` for classification-based access control,
-     * `"MANDATORY"` for mandatory markings. Absent for marking properties
-     * whose subtype is not exposed by the platform.
-     */
-    type: "marking";
-    markingType?: "CBAC" | "MANDATORY";
-  };
+  export type PropertyTypeMetadata =
+    | {
+        /**
+         * Marking subtype: `"CBAC"` for classification-based access control,
+         * `"MANDATORY"` for mandatory markings. Absent for marking properties
+         * whose subtype is not exposed by the platform.
+         */
+        type: "marking";
+        markingType?: "CBAC" | "MANDATORY";
+      }
+    | ExternalTabular.Metadata;
 
   export interface Link<Q extends ObjectTypeDefinition, M extends boolean> {
     __OsdkLinkTargetType?: Q;

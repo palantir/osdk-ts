@@ -39,12 +39,16 @@ type PropertyApiNameUnion = PropertyApiName | SharedPropertyTypeApiName;
 
 export function getRequiredProps(
   objectType: ObjectTypeFullMetadata["objectType"],
+  properties: ObjectMetadata["properties"],
 ): string[] {
   const requiredKeys = new Set([objectType.primaryKey]);
   for (
     const [propertyName, property] of Object.entries(objectType.properties)
   ) {
-    if (property.dataConstraints?.nullability === "NOT_NULLABLE") {
+    if (
+      property.dataConstraints?.nullability === "NOT_NULLABLE"
+      && properties[propertyName]?.type !== "externalTabular"
+    ) {
       requiredKeys.add(propertyName);
     }
   }
@@ -104,10 +108,13 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
     object: EnhancedObjectType,
     forInternalUse: boolean = false,
   ) {
+    const hasExternalTabular = Object.values(definition.properties)
+      .some(property => property.type === "externalTabular");
     return `import type {
       PropertyKeys as $PropertyKeys,  
       ObjectTypeDefinition as $ObjectTypeDefinition,
       ObjectMetadata as $ObjectMetadata,
+      ${hasExternalTabular ? "ExternalTabular as $ExternalTabular," : ""}
     } from "${forInternalUse ? "@osdk/api" : "@osdk/client"}";
      import type {
       ObjectSet as $ObjectSet, 
@@ -303,7 +310,7 @@ export function createDefinition(
 ) {
   const definition = object.getCleanedUpDefinition(true);
   const requiredProps = object instanceof EnhancedObjectType
-    ? getRequiredProps(object.raw.objectType)
+    ? getRequiredProps(object.raw.objectType, definition.properties)
     : [];
   const propertyMetadata = object instanceof EnhancedObjectType
     ? object.raw.objectType.properties
@@ -471,6 +478,11 @@ function getPropTypeOrValueTypeEnum(
   propertyDefinition: ObjectMetadata.Property,
   valueTypeMetadata: Record<ValueTypeApiName, OntologyValueType>,
 ): string {
+  if (propertyDefinition.typeMetadata?.type === "externalTabular") {
+    return `$ExternalTabular<${
+      JSON.stringify(propertyDefinition.typeMetadata.columns)
+    }>`;
+  }
   const defaultPropString = `$PropType[${
     JSON.stringify(propertyDefinition.type)
   }]`;

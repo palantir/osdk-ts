@@ -26,6 +26,7 @@ import type {
 import invariant from "tiny-invariant";
 
 import { CipherTextPropertyImpl } from "../../createCipherTextProperty.js";
+import { ExternalTabularPropertyImpl } from "../../createExternalTabularProperty.js";
 import { GeotimeSeriesPropertyImpl } from "../../createGeotimeSeriesProperty.js";
 import { MediaReferencePropertyImpl } from "../../createMediaReferenceProperty.js";
 import { TimeSeriesPropertyImpl } from "../../createTimeseriesProperty.js";
@@ -53,6 +54,7 @@ import type { ObjectHolder } from "./ObjectHolder.js";
 const specialPropertyTypes = new Set<BaseWirePropertyTypes>([
   "attachment",
   "cipherText",
+  "externalTabular",
   "geotimeSeriesReference",
   "mediaReference",
   "numericTimeseries",
@@ -285,10 +287,10 @@ function createSpecialProperty(
   client: MinimalClient,
   objectDef: FetchedObjectTypeDefinition,
   rawObject: ObjectHolder,
-  p: (keyof typeof rawObject & string) | symbol,
+  p: string,
 ) {
-  const rawValue = rawObject[p as any];
-  const propDef = objectDef.properties[p as any];
+  const rawValue = rawObject[p];
+  const propDef = objectDef.properties[p];
   if (process.env.NODE_ENV !== "production") {
     invariant(
       propDef != null &&
@@ -312,9 +314,25 @@ function createSpecialProperty(
       client,
       objectApiName: objectDef.apiName,
       primaryKey: rawObject[objectDef.primaryKeyApiName as string],
-      propertyName: p as string,
+      propertyName: p,
       value: rawValue as string,
     });
+  }
+  if (propDef.type === "externalTabular") {
+    const { $primaryKey } = rawObject;
+    if (
+      typeof $primaryKey !== "string" ||
+      propDef.typeMetadata?.type !== "externalTabular" ||
+      (!(rawValue instanceof ExternalTabularPropertyImpl) &&
+        (typeof rawValue !== "string" || rawValue.trim() === ""))
+    ) {
+      return undefined;
+    }
+    return new ExternalTabularPropertyImpl(
+      client,
+      { id: $primaryKey, objectTypeRid: objectDef.rid, property: p },
+      propDef.typeMetadata,
+    );
   }
   if (
     propDef.type === "numericTimeseries" ||
@@ -331,7 +349,7 @@ function createSpecialProperty(
       client,
       objectDef.apiName,
       rawObject[objectDef.primaryKeyApiName as string],
-      p as string,
+      p,
     );
   }
 
@@ -340,7 +358,7 @@ function createSpecialProperty(
       client,
       objectDef.apiName,
       rawObject[objectDef.primaryKeyApiName as string],
-      p as string,
+      p,
       (rawValue as ReferenceValue).type === "geotimeSeriesValue"
         ? {
             time: (rawValue as ReferenceValue).timestamp,
@@ -357,7 +375,7 @@ function createSpecialProperty(
       client,
       objectApiName: objectDef.apiName,
       primaryKey: rawObject[objectDef.primaryKeyApiName as string],
-      propertyName: p as string,
+      propertyName: p,
       mediaReference: rawValue as MediaReference,
     });
   }

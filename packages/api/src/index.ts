@@ -267,7 +267,11 @@ export type {
   ThreeDimensionalAggregation,
   TwoDimensionalAggregation,
 } from "./queries/Aggregations.js";
-export type { QueryParam, QueryResult } from "./queries/Queries.js";
+export type {
+  ExternalTabular,
+  QueryParam,
+  QueryResult,
+} from "./queries/Queries.js";
 export { TimeseriesDurationMapping } from "./timeseries/timeseries.js";
 export type {
   GeotimeSeriesProperty,

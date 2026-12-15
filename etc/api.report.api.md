@@ -5,8 +5,10 @@
 ```ts
 
 import type { BBox } from 'geojson';
+import type { Includes } from 'type-fest';
 import type { Point } from 'geojson';
 import type { Polygon } from 'geojson';
+import type { Simplify } from 'type-fest';
 import type { SingleKeyObject } from 'type-fest';
 
 // Warning: (ae-forgotten-export) The symbol "ActionPrimitiveDataType" needs to be exported by the entry point index.d.ts
@@ -415,7 +417,7 @@ export interface BaseObjectSet<Q extends ObjectOrInterfaceDefinition> {
 }
 
 // @public (undocumented)
-export type BaseWirePropertyTypes = "string" | "datetime" | "double" | "boolean" | "integer" | "timestamp" | "short" | "long" | "float" | "decimal" | "byte" | "marking" | "cipherText" | "mediaReference" | "numericTimeseries" | "stringTimeseries" | "sensorTimeseries" | "attachment" | "geopoint" | "geoshape" | "geotimeSeriesReference" | "vector";
+export type BaseWirePropertyTypes = "string" | "datetime" | "double" | "boolean" | "integer" | "timestamp" | "short" | "long" | "float" | "decimal" | "byte" | "marking" | "cipherText" | "mediaReference" | "externalTabular" | "numericTimeseries" | "stringTimeseries" | "sensorTimeseries" | "attachment" | "geopoint" | "geoshape" | "geotimeSeriesReference" | "vector";
 
 // @public (undocumented)
 export type CipherChannelStrategy = "PREFER_EXISTING" | "PREFER_DEFAULT" | "EXISTING_ONLY" | "DEFAULT_ONLY";
@@ -873,6 +875,92 @@ export interface EmailMediaItemMetadata {
     subject?: string;
     	// (undocumented)
     to: Array<MailboxOrGroup>;
+}
+
+// @public
+export interface ExternalTabular<C extends ExternalTabular.Columns = ExternalTabular.Columns> {
+    	aggregate<
+    		const M extends Record<string, ExternalTabular.Metric<C>>,
+    		const G extends readonly (keyof C & string)[] = []
+    	>(options: ExternalTabular.Options<keyof C & string, NoInfer<G[number] | (keyof M & string)>> & {
+        		$select: M
+        		$groupBy?: G
+        	}): Promise<ExternalTabular.Page<ExternalTabular.Row<C, G> & { -readonly [K in keyof M] : ExternalTabular.MetricValue<C, M[K]> }>>;
+    	execute<T>(query: QueryDefinition<(params: {
+        		id: string
+        		objectTypeRid: string
+        		property: string
+        	}) => Promise<T>>): Promise<T>;
+    	history<const K extends readonly (keyof C & string)[]>(options: ExternalTabular.Options<keyof C & string, NoInfer<K[number]>> & {
+        		$select: K
+        	}): Promise<ExternalTabular.Page<ExternalTabular.Row<C, K>>>;
+}
+
+// @public (undocumented)
+export namespace ExternalTabular {
+    	// (undocumented)
+    export type Columns = Record<string, ColumnType>;
+    	// (undocumented)
+    export type ColumnType = "STRING" | "LONG" | "DOUBLE" | "DECIMAL" | "TIMESTAMP" | "DATE" | "BOOLEAN";
+    	// (undocumented)
+    export interface Metadata {
+        		// (undocumented)
+        columns: Columns;
+        		// (undocumented)
+        queryApiNames: readonly string[];
+        		// (undocumented)
+        type: "externalTabular";
+        	}
+    	// (undocumented)
+    export type Metric<C extends Columns> = {
+        		op: "COUNT"
+        		column?: never
+        	} | {
+        		op: "SUM" | "MIN" | "MAX" | "AVG" | "STDDEV"
+        		column: { [K in keyof C] : Extract<C[K], "LONG" | "DOUBLE" | "DECIMAL"> extends never ? never : K }[keyof C] & string
+        	};
+    	// (undocumented)
+    export type MetricValue<
+    		C extends Columns,
+    		M extends Metric<C>
+    	> = M extends {
+        		op: "COUNT"
+        	} ? string : M extends {
+        		op: infer Op
+        		column: infer K extends keyof C
+        	} ? Op extends "AVG" | "STDDEV" ? number | null : Value<C[K]> : never;
+    	// (undocumented)
+    export interface Options<
+    		Column extends string,
+    		Output extends string
+    	> {
+        		$alsoInclude?: readonly string[];
+        		$limit?: number;
+        		$offset?: number;
+        		$orderBy?: readonly {
+            			column: Output
+            			descending: boolean
+            		}[];
+        		$where?: readonly {
+            			column: Column
+            			op: "EQ" | "NE" | "GT" | "GTE" | "LT" | "LTE" | "IN"
+            			values: readonly string[]
+            		}[];
+        	}
+    	// (undocumented)
+    export interface Page<R> {
+        		// (undocumented)
+        hasMore: boolean;
+        		// (undocumented)
+        rows: R[];
+        	}
+    	// (undocumented)
+    export type Row<
+    		C extends Columns,
+    		K extends readonly (keyof C)[]
+    	> = Simplify<{ [P in K[number]]? : Value<C[P]> } & { [P in K[number] as Includes<K, P> extends true ? P : never] : Value<C[P]> }>;
+    	// (undocumented)
+    export type Value<T extends ColumnType> = (T extends "DOUBLE" ? number : T extends "BOOLEAN" ? boolean : string) | null;
 }
 
 // @public (undocumented)
@@ -1655,7 +1743,7 @@ export namespace ObjectMetadata {
     export type PropertyTypeMetadata = {
         		type: "marking"
         		markingType?: "CBAC" | "MANDATORY"
-        	};
+        	} | ExternalTabular.Metadata;
 }
 
 // @public (undocumented)
@@ -2080,6 +2168,8 @@ export interface PropertyValueWireToClient {
     decimal: string;
     	// (undocumented)
     double: number;
+    	// (undocumented)
+    externalTabular: ExternalTabular;
     	// (undocumented)
     float: number;
     	// (undocumented)

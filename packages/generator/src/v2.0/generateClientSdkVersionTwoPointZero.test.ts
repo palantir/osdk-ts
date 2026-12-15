@@ -543,6 +543,36 @@ describe("generator", () => {
     helper = createMockMinimalFiles();
   });
 
+  it("generates external tabular props and property definitions", async () => {
+    const ontology = immer.produce(TodoWireOntology, draft => {
+      draft.objectTypes.Todo.objectType.properties.logs = {
+        dataType: { type: "string" },
+        rid: "ridForLogs",
+        typeClasses: [
+          { kind: "externalTabular", name: "getLogs" },
+          { kind: "externalTabularColumn", name: "machineId:STRING" },
+          { kind: "externalTabularColumn", name: "value:DOUBLE" },
+        ],
+        dataConstraints: { nullability: "NOT_NULLABLE" },
+      };
+    });
+    await generateClientSdkVersionTwoPointZero(
+      ontology,
+      "",
+      helper.minimalFiles,
+      BASE_PATH,
+    );
+    const todo = helper.getFiles()[`${BASE_PATH}/ontology/objects/Todo.ts`];
+    expect(todo).toContain(
+      "readonly logs: $ExternalTabular<{ machineId: 'STRING'; value: 'DOUBLE' }> | undefined;",
+    );
+    expect(todo).toContain(
+      "logs: $PropertyDef<'externalTabular', 'nullable', 'single'>;",
+    );
+    expect(todo).toContain("readonly body: $PropType['string'] | undefined;");
+    expect(todo).toContain("requiredProps: 'id';");
+  });
+
   describe("value type constraints", () => {
     const enumConstraint: ValueTypeConstraint = {
       type: "enum",

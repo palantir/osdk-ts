@@ -265,6 +265,98 @@ describe(wireObjectTypeFullMetadataToSdkObjectMetadata, () => {
     expect(linkKeys).toEqual(["linkA", "linkC", "linkZ"]);
   });
 
+  it("maps external tabular queries only on scalar string references", () => {
+    const typeClasses = [
+      { kind: "externalTabular", name: "getLogs" },
+      { kind: "other", name: "ignored" },
+      { kind: "externalTabular", name: "analytics.countLogs" },
+      { kind: "externalTabularColumn", name: "machineId:STRING" },
+      { kind: "externalTabularColumn", name: "value:DOUBLE" },
+    ];
+    const reference = {
+      dataType: { type: "string" } as const,
+      rid: "rid",
+      typeClasses,
+    };
+    const convert = () =>
+      wireObjectTypeFullMetadataToSdkObjectMetadata({
+        implementsInterfaces: [],
+        implementsInterfaces2: {},
+        linkTypes: [],
+        sharedPropertyTypeMapping: {},
+        objectType: {
+          apiName: "Experiment",
+          displayName: "Experiment",
+          pluralDisplayName: "Experiments",
+          aliases: [],
+          datasources: [],
+          icon: { type: "blueprint", name: "blueprint", color: "blue" },
+          primaryKey: "id",
+          titleProperty: "title",
+          status: "ACTIVE",
+          rid: "rid",
+          properties: {
+            id: reference,
+            logs: reference,
+            title: {
+              ...reference,
+              typeClasses: [{ kind: "other", name: "title" }],
+            },
+            tags: {
+              ...reference,
+              dataType: {
+                type: "array",
+                subType: { type: "string" },
+                reducers: [],
+              },
+            },
+          },
+        },
+      }, true);
+
+    const { properties } = convert();
+    expect(properties.logs).toMatchObject({
+      type: "externalTabular",
+      multiplicity: false,
+      nullable: true,
+      typeMetadata: {
+        type: "externalTabular",
+        queryApiNames: ["getLogs", "analytics.countLogs"],
+        columns: { machineId: "STRING", value: "DOUBLE" },
+      },
+    });
+    expect(properties.id.type).toBe("string");
+    expect(properties.title.type).toBe("string");
+    expect(properties.tags).toMatchObject({
+      type: "string",
+      multiplicity: true,
+    });
+
+    typeClasses.splice(0, 3);
+    expect(convert().properties.logs.typeMetadata).toEqual({
+      type: "externalTabular",
+      queryApiNames: [],
+      columns: { machineId: "STRING", value: "DOUBLE" },
+    });
+    for (
+      const name of [
+        "missingType",
+        "raw:key:LONG",
+        "name:UNKNOWN",
+        "Value:LONG",
+        "_bad:DATE",
+      ]
+    ) {
+      typeClasses.push({ kind: "externalTabularColumn", name });
+      expect(convert).toThrow("Invalid or duplicate external tabular column");
+      typeClasses.pop();
+    }
+    typeClasses.push({ kind: "externalTabular", name: " " });
+    expect(convert).toThrow(
+      "External tabular query API name must not be blank",
+    );
+  });
+
   it("forwards marking subtype via typeMetadata on marking properties", () => {
     const result = wireObjectTypeFullMetadataToSdkObjectMetadata({
       implementsInterfaces: [],

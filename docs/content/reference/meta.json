@@ -29,6 +29,7 @@
     "client/create-platform-client",
     "client/object-set",
     "client/osdk-instance",
+    "client/external-tabular",
     "client/where-clause",
     "client/errors",
     "---@osdk/oauth---",
