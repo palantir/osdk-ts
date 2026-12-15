@@ -48,6 +48,7 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
           `Unknown external tabular column '${column}' on '${params.property}'.`,
         );
       }
+
       return columns[column];
     }
 
@@ -60,20 +61,23 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
         $alsoInclude = [],
       }: ExternalTabular.Options<string, string>,
       select: readonly string[],
-      groupBy: readonly string[],
+      groupBy: readonly string[] = [],
       metrics: (ExternalTabular.Metric<ExternalTabular.Columns> & {
         alias: string;
-      })[],
+      })[] = [],
     ): Promise<ExternalTabular.Page<Row>> {
       checkContext();
+
       if (Object.keys(columns).length === 0) {
         throw new Error(
           `External tabular property '${params.property}' has no projected columns. Use execute with a configured query.`,
         );
       }
+
       const outputs: [string, OutputType][] = [...select, ...groupBy].map(
         (column) => [column, columnType(column)],
       );
+
       for (const { alias, op, column } of metrics) {
         const type = op === "COUNT" ? op : columnType(column);
         outputs.push([
@@ -81,6 +85,7 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
           op === "AVG" || op === "STDDEV" ? "DOUBLE" : type,
         ]);
       }
+
       const { id, objectTypeRid, property } = params;
       const response = await client.fetch(
         new URL(
@@ -110,23 +115,29 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
           }),
         },
       );
+
       const {
         rows,
         hasMore,
       }: ExternalTabular.Page<Record<string, string | null>> =
         await response.json();
+
       if (!Array.isArray(rows) || typeof hasMore !== "boolean") {
         throw new TypeError(
           "Expected external tabular rows and a hasMore flag.",
         );
       }
+
       return {
-        rows: rows.map(
-          (row) =>
-            Object.fromEntries(
-              outputs.map(([name, type]) => [name, decode(row[name], type)]),
-            ) as Row,
-        ),
+        rows: rows.map((row) => {
+          if (row == null || typeof row !== "object" || Array.isArray(row)) {
+            throw new TypeError("Expected an external tabular row object.");
+          }
+
+          return Object.fromEntries(
+            outputs.map(([name, type]) => [name, decode(row[name], type)]),
+          ) as Row;
+        }),
         hasMore,
       };
     }
@@ -135,13 +146,14 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
       loadRows(
         options,
         [],
-        options.$groupBy ?? [],
+        options.$groupBy,
         Object.entries(options.$select).map(([alias, metric]) => ({
           ...metric,
           alias,
         })),
       );
-    this.history = (options) => loadRows(options, options.$select, [], []);
+
+    this.history = (options) => loadRows(options, options.$select);
 
     this.execute = async (query) => {
       if (query.type !== "query" || !queryApiNames.includes(query.apiName)) {
@@ -149,7 +161,9 @@ export class ExternalTabularPropertyImpl implements ExternalTabular {
           `Query '${query.apiName}' is not configured for this external tabular property. Expected ${queryApiNames.join(", ")}.`,
         );
       }
+
       checkContext();
+
       const { createClientFromContext } = await import("./createClient.js");
       return createClientFromContext(client)(query).executeFunction(params);
     };
@@ -165,32 +179,42 @@ function decode(value: unknown, type: OutputType) {
     ) {
       throw new TypeError("Invalid external tabular COUNT.");
     }
+
     return value;
   }
+
   if (value == null) return null;
+
   if (typeof value !== "string") {
     throw new TypeError(
       `Expected a string or null for external tabular ${type}.`,
     );
   }
+
   if (type === "DOUBLE") {
     const number = Number(value);
+
     if (value === "NaN" || value === "Infinity" || value === "-Infinity") {
       return number;
     }
+
     if (
       !/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/u.test(value) ||
       !Number.isFinite(number)
     ) {
       throw new TypeError("Invalid external tabular DOUBLE.");
     }
+
     return number;
   }
+
   if (type === "BOOLEAN") {
     if (value !== "true" && value !== "false") {
       throw new TypeError("Invalid external tabular BOOLEAN.");
     }
+
     return value === "true";
   }
+
   return value;
 }

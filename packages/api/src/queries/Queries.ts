@@ -99,6 +99,7 @@ export namespace ExternalTabular {
     | "DATE"
     | "BOOLEAN";
   export type Columns = Record<string, ColumnType>;
+
   export interface Metadata {
     type: "externalTabular";
     queryApiNames: readonly string[];
@@ -108,6 +109,7 @@ export namespace ExternalTabular {
   export type Value<T extends ColumnType> =
     | (T extends "DOUBLE" ? number : T extends "BOOLEAN" ? boolean : string)
     | null;
+
   export type Row<C extends Columns, K extends readonly (keyof C)[]> = Simplify<
     { [P in K[number]]?: Value<C[P]> } & {
       [P in K[number] as Includes<K, P> extends true ? P : never]: Value<C[P]>;

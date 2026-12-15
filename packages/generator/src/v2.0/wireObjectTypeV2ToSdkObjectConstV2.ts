@@ -110,6 +110,7 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
   ) {
     const hasExternalTabular = Object.values(definition.properties)
       .some(property => property.type === "externalTabular");
+
     return `import type {
       PropertyKeys as $PropertyKeys,  
       ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -483,6 +484,7 @@ function getPropTypeOrValueTypeEnum(
       JSON.stringify(propertyDefinition.typeMetadata.columns)
     }>`;
   }
+
   const defaultPropString = `$PropType[${
     JSON.stringify(propertyDefinition.type)
   }]`;

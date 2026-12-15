@@ -318,8 +318,10 @@ function createSpecialProperty(
       value: rawValue as string,
     });
   }
+
   if (propDef.type === "externalTabular") {
     const { $primaryKey } = rawObject;
+
     if (
       typeof $primaryKey !== "string" ||
       propDef.typeMetadata?.type !== "externalTabular" ||
@@ -328,12 +330,14 @@ function createSpecialProperty(
     ) {
       return undefined;
     }
+
     return new ExternalTabularPropertyImpl(
       client,
       { id: $primaryKey, objectTypeRid: objectDef.rid, property: p },
       propDef.typeMetadata,
     );
   }
+
   if (
     propDef.type === "numericTimeseries" ||
     propDef.type === "stringTimeseries" ||

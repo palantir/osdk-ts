@@ -139,8 +139,10 @@ export async function remapQueryResponse<
             "Query returned a long outside the safe integer range. Return the value as a string to preserve precision.",
           );
         }
+
         return String(responseValue) as QueryReturnType<T>;
       }
+
       break;
     }
 

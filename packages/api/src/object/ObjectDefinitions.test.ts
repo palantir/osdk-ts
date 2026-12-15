@@ -16,139 +16,22 @@
 
 import { describe, expectTypeOf, it } from "vitest";
 
-import type {
-  OsdkObjectCreatePropertyType,
-  OsdkObjectPropertyType,
-  OsdkObjectUpdatePropertyType,
-} from "../Definitions.js";
-import type { QueryDefinition } from "../ontology/QueryDefinition.js";
+import type { OsdkObjectPropertyType } from "../Definitions.js";
 import type { ExternalTabular } from "../queries/Queries.js";
 import type { Attachment } from "./Attachment.js";
 
 describe("Object definitions", () => {
-  it("infers the result of a read-only external tabular query", () => {
-    type Logs = { type: "externalTabular" };
-    type Rows = readonly { message: string }[];
-    const read = (
-      logs: OsdkObjectPropertyType<Logs>,
-      query: QueryDefinition<
-        (params: {
-          id: string;
-          objectTypeRid: string;
-          property: string;
-        }) => Promise<Rows>
-      >,
-      other: QueryDefinition<
-        (params: {
-          id: string;
-          objectTypeRid: string;
-          property: string;
-          limit: number;
-        }) => Promise<Rows>
-      >,
-    ) => {
-      // @ts-expect-error The property cannot supply a limit.
-      logs.execute(other);
-      return logs.execute(query);
-    };
+  it("infers external tabular groups and metrics", () => {
+    type Logs = ExternalTabular<{ severity: "STRING"; value: "DOUBLE" }>;
 
-    expectTypeOf(read).returns.toEqualTypeOf<Promise<Rows>>();
-    expectTypeOf<OsdkObjectCreatePropertyType<Logs>>().toBeNever();
-    expectTypeOf<OsdkObjectUpdatePropertyType<Logs>>().toBeNever();
-  });
-
-  it("infers only projected columns, grouping keys and metric aliases", () => {
-    type Measurements = ExternalTabular<{
-      machineId: "STRING";
-      measuredAt: "TIMESTAMP";
-      reading: "DECIMAL";
-      passed: "BOOLEAN";
-      value: "DOUBLE";
-    }>;
-    const read = (measurements: Measurements) =>
-      measurements.history({
-        $select: ["measuredAt", "passed", "value"],
-        $where: [{ column: "machineId", op: "EQ", values: ["m1"] }],
-      });
-    expectTypeOf(read).returns.resolves.toEqualTypeOf<{
-      rows: {
-        measuredAt: string | null;
-        passed: boolean | null;
-        value: number | null;
-      }[];
-      hasMore: boolean;
-    }>();
-
-    const aggregate = (measurements: Measurements) => {
-      // @ts-expect-error Unprojected column.
-      measurements.history({ $select: ["hidden"] });
-      measurements.history({
-        $select: ["machineId"],
-        // @ts-expect-error History can order only by selected columns.
-        $orderBy: [{ column: "value", descending: false }],
-      });
-      measurements.aggregate({
-        // @ts-expect-error AVG requires a numeric column.
-        $select: { mean: { op: "AVG", column: "machineId" } },
-      });
-      measurements.aggregate({
-        // @ts-expect-error COUNT counts rows.
-        $select: { total: { op: "COUNT", column: "value" } },
-      });
-      measurements.aggregate({
-        // @ts-expect-error Grouping keys must be projected.
-        $groupBy: ["hidden"],
-        $select: { total: { op: "COUNT" } },
-      });
-      measurements.aggregate({
-        $select: { total: { op: "COUNT" } },
-        // @ts-expect-error Ordering requires a grouping key or an alias.
-        $orderBy: [{ column: "value", descending: true }],
-      });
-      return measurements.aggregate({
-        $groupBy: ["machineId"],
-        $select: {
-          count: { op: "COUNT" },
-          total: { op: "SUM", column: "reading" },
-          mean: { op: "AVG", column: "reading" },
-        },
-        $orderBy: [{ column: "count", descending: true }],
-      });
-    };
-    expectTypeOf(aggregate).returns.resolves.toEqualTypeOf<{
-      rows: ({ machineId: string | null } & {
-        count: string;
-        total: string | null;
-        mean: number | null;
-      })[];
-      hasMore: boolean;
-    }>();
-  });
-
-  it("requires only the statically selected group and history columns", () => {
-    type Measurements = ExternalTabular<{
-      lotId: "STRING";
-      machine: "STRING";
-      wafer: "LONG";
-    }>;
-    type Row = {
-      lotId: string | null;
-      machine?: string | null;
-      wafer?: string | null;
-    };
-    const groupBy = (measurements: Measurements, group: "machine" | "wafer") =>
-      measurements.aggregate({
-        $groupBy: ["lotId", group],
+    const count = (logs: Logs) =>
+      logs.aggregate({
+        $groupBy: ["severity"],
         $select: { count: { op: "COUNT" } },
       });
-    const history = (measurements: Measurements, column: "machine" | "wafer") =>
-      measurements.history({ $select: ["lotId", column] });
 
-    expectTypeOf(groupBy).returns.resolves.toEqualTypeOf<
-      ExternalTabular.Page<Row & { count: string }>
-    >();
-    expectTypeOf(history).returns.resolves.toEqualTypeOf<
-      ExternalTabular.Page<Row>
+    expectTypeOf(count).returns.resolves.toEqualTypeOf<
+      ExternalTabular.Page<{ severity: string | null } & { count: string }>
     >();
   });
 

@@ -129,7 +129,9 @@ export function wireObjectTypeFullMetadataToSdkObjectMetadata(
           !(v2 && isPrimaryKey),
           log,
         );
+
         if (property == null) return [];
+
         if (
           v2 && !isPrimaryKey && value.dataType.type === "string"
           && value.typeClasses?.length
@@ -139,11 +141,13 @@ export function wireObjectTypeFullMetadataToSdkObjectMetadata(
             objectTypeWithLink.objectType.apiName,
             key,
           );
+
           if (metadata) {
             property.type = metadata.type;
             property.typeMetadata = metadata;
           }
         }
+
         return [[key, property] as const];
       }).sort(([a], [b]) => a.localeCompare(b)),
     ),
@@ -187,6 +191,7 @@ function externalTabularMetadata(
   const queryApiNames: string[] = [];
   const columns: ExternalTabular.Columns = {};
   const seen = new Set<string>();
+
   for (const { kind, name } of typeClasses) {
     if (kind === "externalTabular") {
       if (name.trim() === "") {
@@ -195,9 +200,11 @@ function externalTabularMetadata(
           { objectTypeApiName, propertyApiName },
         );
       }
+
       queryApiNames.push(name);
     } else if (kind === "externalTabularColumn") {
       const [column, type, extra] = name.split(":");
+
       if (
         !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(column)
         || extra !== undefined
@@ -209,11 +216,14 @@ function externalTabularMetadata(
           { objectTypeApiName, propertyApiName, column: name },
         );
       }
+
       seen.add(column.toLowerCase());
       columns[column] = type;
     }
   }
+
   if (queryApiNames.length === 0 && seen.size === 0) return undefined;
+
   return { type: "externalTabular", queryApiNames, columns };
 }
 
