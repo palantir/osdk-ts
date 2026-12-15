@@ -9,7 +9,7 @@ export function HapticTab(props: BottomTabBarButtonProps) {
       onPressIn={(ev: any) => {
         if (process.env.EXPO_OS === "ios") {
           // Add a soft haptic feedback when pressing down on the tabs.
-          haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
+          void haptics.impactAsync(haptics.ImpactFeedbackStyle.Light);
         }
         props.onPressIn?.(ev);
       }}

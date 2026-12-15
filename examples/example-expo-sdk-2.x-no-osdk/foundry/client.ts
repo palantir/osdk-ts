@@ -1,9 +1,4 @@
-import {
-  Client,
-  createClient,
-  createPlatformClient,
-  PlatformClient,
-} from "@osdk/client";
+import { createPlatformClient, PlatformClient } from "@osdk/client";
 import { FOUNDRY_URL } from "./osdkConst";
 import { getValidAuthToken } from "./Auth";
 

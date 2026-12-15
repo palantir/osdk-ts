@@ -1,9 +1,8 @@
-import {
-  Client,
-  createClient,
-  createPlatformClient,
-  PlatformClient,
-} from "@osdk/client";
+{{#if osdkPackage}}
+import { Client, createClient } from "@osdk/client";
+{{else}}
+import { createPlatformClient, PlatformClient } from "@osdk/client";
+{{/if}}
 import { FOUNDRY_URL{{#if osdkPackage}}, ONTOLOGY_RID{{/if}} } from "./osdkConst";
 import { getValidAuthToken } from "./Auth";
 {{#if osdkPackage}}
