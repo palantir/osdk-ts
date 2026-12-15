@@ -104,9 +104,12 @@ describe("browser aliases", () => {
     );
 
     it.each([
-      "https://example.com/apps/my-app/",
-      "https://cdn.example.com/assets/",
-    ])("ignores document.baseURI when it is %s", async (baseURI) => {
+      [
+        "https://example.com/apps/my-app/",
+        "https://example.com/resources.json",
+      ],
+      ["http://localhost:8080/", "http://localhost:8080/resources.json"],
+    ])("uses the origin of document.baseURI %s", async (baseURI, url) => {
       vi.stubGlobal("window", {
         location: new URL("https://example.com/reports/123"),
       });
@@ -115,9 +118,7 @@ describe("browser aliases", () => {
 
       await initAliases({ fetch: fetchImpl });
 
-      expect(fetchImpl).toHaveBeenCalledWith(
-        "https://example.com/resources.json",
-      );
+      expect(fetchImpl).toHaveBeenCalledWith(url);
     });
 
     it.each(["", "reports/123", "reports/123/?view=summary#details"])(
@@ -130,7 +131,7 @@ describe("browser aliases", () => {
           location: new URL(`https://example.com/preview/app/${route}`),
         });
         vi.stubGlobal("document", {
-          baseURI: "https://cdn.example.com/assets/",
+          baseURI: `https://example.com/preview/app/${route}`,
         });
         const fetchImpl = mockFetch({ body: RESOURCES_JSON });
         vi.stubGlobal("fetch", fetchImpl);
@@ -156,8 +157,8 @@ describe("browser aliases", () => {
         vi.stubEnv("MODE", mode);
         vi.stubEnv("DEV", dev);
         vi.stubEnv("BASE_URL", base);
-        vi.stubGlobal("window", {
-          location: new URL("https://example.com/reports/123"),
+        vi.stubGlobal("document", {
+          baseURI: "https://example.com/reports/123",
         });
         const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
@@ -226,6 +227,14 @@ describe("browser aliases", () => {
               ...RESOURCES_JSON.aliases.custom,
               invalid: { value: false },
             },
+          },
+        },
+      },
+      {
+        body: {
+          ...RESOURCES_JSON,
+          resources: {
+            datasets: [{ alias: "datasetAlias", identifier: { rid: 123 } }],
           },
         },
       },

@@ -26,7 +26,11 @@ import { resetAliasesCache } from "./browser/loaders.js";
 import * as experimental from "./public/experimental.js";
 import { Aliases } from "./public/experimental.js";
 
+const identifier = { rid: "ri.foundry.main.dataset.0" };
 const RESOURCES_JSON = {
+  resources: {
+    datasets: [{ identifier, alias: "datasetAlias" }],
+  },
   aliases: {
     custom: { apiBaseUrl: { value: "https://api.example.com" } },
   },
@@ -66,18 +70,19 @@ describe("experimental browser entry point", () => {
     );
   });
 
-  it("caches concurrent and repeated reads", async () => {
+  it("shares a cached load between custom and dataset aliases", async () => {
     const fetchImpl = mockFetch();
     vi.stubGlobal("fetch", fetchImpl);
 
-    const [first, second] = await Promise.all([
+    const [custom, dataset] = await Promise.all([
       Aliases.custom("apiBaseUrl"),
-      Aliases.custom("apiBaseUrl"),
+      Aliases.dataset("datasetAlias"),
     ]);
-    const third = await Aliases.custom("apiBaseUrl");
+    const repeated = await Aliases.dataset("datasetAlias");
 
-    expect(first).toBe(second);
-    expect(first).toBe(third);
+    expect(custom).toBe("https://api.example.com");
+    expect(dataset).toEqual(identifier);
+    expect(repeated).toBe(dataset);
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
@@ -100,8 +105,8 @@ describe("experimental browser entry point", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it("exposes custom only through the Aliases namespace", () => {
+  it("exposes lookups only through the Aliases namespace", () => {
     expect(Object.keys(experimental)).toEqual(["Aliases"]);
-    expect(Object.keys(Aliases)).toEqual(["custom"]);
+    expect(Object.keys(Aliases)).toEqual(["custom", "dataset"]);
   });
 });

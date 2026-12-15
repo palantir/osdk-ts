@@ -16,9 +16,10 @@
 
 import type { ResolvedAliases } from "../types.js";
 import { extractCustomAliases } from "./extractCustomAliases.js";
+import { extractDatasetAliases } from "./extractDatasetAliases.js";
 import { isJsonObject } from "./utils.js";
 
-type BrowserAliases = Pick<ResolvedAliases, "custom">;
+type BrowserAliases = Pick<ResolvedAliases, "custom" | "datasets">;
 
 declare global {
   interface ImportMetaEnv {
@@ -67,6 +68,7 @@ async function loadAliases(
     declarations === undefined ? {} : asJsonObject(declarations, url);
   return {
     custom: extractCustomAliases(config.aliases, url),
+    datasets: extractDatasetAliases(config.resources, url),
   };
 }
 
@@ -94,7 +96,7 @@ async function fetchJson(
 }
 
 function resolveUrl(path: string): string {
-  if (typeof window !== "undefined") {
+  if (typeof document !== "undefined") {
     // Code Workspaces live previews serve the app under a proxy path.
     // Vite exposes that path as BASE_URL; published sites use the origin root.
     if (
@@ -104,7 +106,7 @@ function resolveUrl(path: string): string {
     ) {
       path = `${import.meta.env.BASE_URL.replace(/\/$/u, "")}${path}`;
     }
-    return new URL(path, window.location.origin).toString();
+    return new URL(path, document.baseURI).toString();
   }
   return path;
 }
