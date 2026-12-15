@@ -12,8 +12,8 @@ function getMetaTagContent(tagName: string): string {
     throw new Error(
       `Meta tag ${tagName} contains placeholder value. Please add ${value.replace(
         /%/g,
-        ""
-      )} to your .env files`
+        "",
+      )} to your .env files`,
     );
   }
   return value;
