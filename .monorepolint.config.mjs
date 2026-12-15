@@ -603,6 +603,7 @@ const archetypeRules = archetypes(standardPackageRules, {
         "./experimental/filter-list",
         "./experimental/image-viewer",
         "./experimental/markdown-renderer",
+        "./experimental/object-edit-history",
         "./experimental/object-table",
         "./experimental/pdf-viewer",
         "./experimental/spreadsheet-viewer",

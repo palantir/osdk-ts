@@ -1,0 +1,204 @@
+/*
+ * Copyright 2026 Palantir Technologies, Inc. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.root {
+  background: var(--osdk-object-edit-history-background);
+  box-sizing: border-box;
+  color: var(--osdk-object-edit-history-text-color);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--osdk-typography-family-default);
+  font-size: var(--osdk-typography-size-body-medium);
+  line-height: var(--osdk-typography-line-height-default);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  width: 100%;
+
+  & *,
+  & *::before,
+  & *::after {
+    box-sizing: border-box;
+  }
+}
+
+/* Header */
+
+.header {
+  align-items: center;
+  border-bottom: var(--osdk-surface-border-width) solid
+    var(--osdk-object-edit-history-divider-color);
+  display: flex;
+  gap: calc(var(--osdk-surface-spacing) * 2);
+  padding: calc(var(--osdk-surface-spacing) * 2)
+    var(--osdk-object-edit-history-padding);
+}
+
+.headerText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--osdk-object-edit-history-title-font-size);
+  font-weight: var(--osdk-typography-weight-bold);
+  line-height: var(--osdk-typography-line-height-default);
+  margin: 0;
+}
+
+.subject {
+  color: var(--osdk-object-edit-history-muted-color);
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.refreshButton {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+}
+
+/* Feed */
+
+.feed {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: var(--osdk-object-edit-history-padding);
+}
+
+.eventList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--osdk-object-edit-history-event-gap);
+}
+
+.dateSeparator {
+  display: flex;
+  justify-content: center;
+  margin: calc(var(--osdk-surface-spacing) * 2) 0 0;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.dateLabel {
+  background: var(--osdk-object-edit-history-date-separator-background);
+  border-radius: var(--osdk-surface-border-radius);
+  color: var(--osdk-object-edit-history-muted-color);
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+  font-weight: var(--osdk-typography-weight-default);
+  padding: calc(var(--osdk-surface-spacing) * 0.5)
+    calc(var(--osdk-surface-spacing) * 1.5);
+}
+
+/* Footer */
+
+.footer {
+  align-items: center;
+  color: var(--osdk-object-edit-history-muted-color);
+  display: flex;
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+  justify-content: center;
+  padding-top: calc(var(--osdk-surface-spacing) * 3);
+}
+
+.footerStatus {
+  align-items: center;
+  display: flex;
+  gap: calc(var(--osdk-surface-spacing) * 2);
+}
+
+.footerAlert {
+  display: flex;
+}
+
+.retryButton {
+  /* Re-point the embedded ActionButton at this component's error color. */
+  --osdk-button-secondary-minimal-color: var(
+    --osdk-object-edit-history-error-color
+  );
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+  gap: var(--osdk-surface-spacing);
+}
+
+.loadMoreButton {
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+}
+
+.spinnerIcon {
+  composes: spinnerIcon from "../shared/LoadingError.module.css";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinnerIcon {
+    animation: none;
+  }
+}
+
+/* Empty and error states */
+
+.nonIdealState {
+  align-items: center;
+  color: var(--osdk-object-edit-history-muted-color);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--osdk-surface-spacing) * 3);
+  justify-content: center;
+  min-height: var(--osdk-object-edit-history-non-ideal-min-height);
+  text-align: center;
+}
+
+.nonIdealIcon {
+  color: var(--osdk-iconography-color-muted);
+  display: inline-flex;
+}
+
+.nonIdealTitle {
+  color: var(--osdk-object-edit-history-text-color);
+  font-size: var(--osdk-typography-size-body-large);
+  font-weight: var(--osdk-typography-weight-bold);
+}
+
+.errorText {
+  color: var(--osdk-object-edit-history-error-color);
+}
+
+/* Loading skeleton */
+
+.skeletonIcon {
+  flex-shrink: 0;
+  height: var(--osdk-object-edit-history-icon-container-size);
+  width: var(--osdk-object-edit-history-icon-container-size);
+}
+
+.visuallyHidden {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
