@@ -5,11 +5,10 @@ import { useProjectTasks } from "./useProjectTasks";
 
 interface CreateTaskDialogProps {
   project: IProject;
-  isOpen: boolean;
   onClose: () => void;
 }
 
-function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
+function CreateTaskDialog({ project, onClose }: CreateTaskDialogProps) {
   const { createTask } = useProjectTasks(project);
 
   const [name, setName] = useState<string>("New task");
@@ -31,7 +30,7 @@ function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
 
   return (
     <Dialog
-      isOpen={isOpen}
+      isOpen
       buttons={[
         <button disabled={isCreating} onClick={onClose} key="cancel">
           Cancel

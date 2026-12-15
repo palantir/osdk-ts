@@ -24,7 +24,7 @@ function CreateTaskButton({ project }: CreateTaskButtonProps) {
       <button onClick={handleOpen} className={css.button}>
         Create Task
       </button>
-      {isOpen && <CreateTaskDialog project={project} isOpen={isOpen} onClose={handleClose} />}
+      {isOpen && <CreateTaskDialog project={project} onClose={handleClose} />}
     </>
   );
 }
