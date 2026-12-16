@@ -46,11 +46,14 @@ export async function applyQueryAsync(
     await client.flushEdits();
   }
 
-  const response = await Functions.executeAsync(
+  const response = await Functions.executeAsyncV2(
     clientWithHeaders,
-    query.apiName,
     {
-      ontology: await client.ontologyRid,
+      query: {
+        type: "ontology",
+        ontology: await client.ontologyRid,
+        apiName: query.apiName,
+      },
       parameters: params
         ? await remapQueryParams(params, client, parameters)
         : {},

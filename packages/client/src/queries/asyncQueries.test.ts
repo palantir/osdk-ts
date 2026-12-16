@@ -68,7 +68,7 @@ describe("experimental_executeFunctionAsync", () => {
   });
 
   beforeEach(() => {
-    submit = mockPost("queries/:name/executeAsync", {
+    submit = mockPost("queries/executeAsyncV2", {
       type: "submitted",
       executionId,
     });
@@ -113,6 +113,11 @@ describe("experimental_executeFunctionAsync", () => {
     });
     expect(execution.executionId).toBe(executionId);
     expect(await submit.mock.calls[0][0].json()).toMatchObject({
+      query: {
+        type: "ontology",
+        ontology: fauxFoundry.defaultOntologyRid,
+        apiName: queryAcceptsObject.apiName,
+      },
       branch,
       parameters: { object: 50030 },
     });
@@ -142,7 +147,11 @@ describe("experimental_executeFunctionAsync", () => {
       n: 2,
     });
     expect(await submit.mock.calls[0][0].json()).toEqual({
-      ontology: fauxFoundry.defaultOntologyRid,
+      query: {
+        type: "ontology",
+        ontology: fauxFoundry.defaultOntologyRid,
+        apiName: addOne.apiName,
+      },
       parameters: { n: 2 },
       latestVersionResolution: "PUBLISH_TIME",
     });
