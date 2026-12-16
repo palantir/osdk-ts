@@ -320,7 +320,7 @@ The parameter IDs of the chosen object are exported as constants:
 | `conditionalOverrides` | `Array<ConditionalOverride>` | Change the visibility, whether a value is required, the default, or the allowed values when a condition passes. |
 | `renderHint` | `ParameterRenderHint` | Which input control to use. |
 | `structFieldValidations` | `Record<string, StructFieldConfiguration>` | For struct parameters, per-field settings, including `defaultValue`. Set a field's `defaultValue` to `null` to turn off the default that modify helpers infer. |
-| `customParameterType` | `ActionParameterType` | The type of a parameter that is not a property, such as `"string"` or `"booleanList"`. |
+| `customParameterType` | `ActionParameterType` | Override a property's derived parameter type, or set the type of an extra parameter, such as `"string"` or `"booleanList"`. |
 
 A conditional override is one of:
 

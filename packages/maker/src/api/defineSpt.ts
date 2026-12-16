@@ -30,6 +30,7 @@ import {
   ontologyDefinition,
   updateOntology,
 } from "./defineOntology.js";
+import { applyDecimalDefaults } from "./properties/applyDecimalDefaults.js";
 import type { Nullability } from "./properties/Nullability.js";
 import { type PropertyTypeType } from "./properties/PropertyTypeType.js";
 import type { ReducerType } from "./properties/ReducerType.js";
@@ -88,6 +89,7 @@ export function defineSharedPropertyType(
 
   const fullSpt: SharedPropertyType = {
     ...sptDef,
+    type: applyDecimalDefaults(sptDef.type),
     apiName,
     nonNameSpacedApiName: sptDef.apiName,
     displayName: sptDef.displayName ?? sptDef.apiName, // This way the non-namespaced api name is the display name (maybe not ideal)

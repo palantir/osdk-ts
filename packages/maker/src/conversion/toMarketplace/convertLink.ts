@@ -31,6 +31,7 @@ import {
 import type { LinkType, UserLinkTypeStatus } from "../../api/links/LinkType.js";
 import type { ObjectType } from "../../api/object/ObjectType.js";
 import type { ObjectTypeDefinition } from "../../api/object/ObjectTypeDefinition.js";
+import { propertyTypesMatch } from "../../api/properties/propertyTypesMatch.js";
 import { convertCardinality } from "./convertCardinality.js";
 
 export function convertLink(linkType: LinkType): OntologyIrLinkTypeBlockDataV2 {
@@ -247,11 +248,12 @@ function validateLink(linkDefinition: LinkType) {
       `Top level link api names are expected to match the regex pattern ([a-z][a-z0-9\\-]*) ${linkDefinition.apiName} does not match`,
     );
 
+    const primaryKey = oneObject.properties?.find(
+      (p) => p.apiName === oneObject.primaryKeyPropertyApiName,
+    );
     const typesMatch =
-      foreignKey.type ===
-      oneObject.properties?.find(
-        (p) => p.apiName === oneObject.primaryKeyPropertyApiName,
-      )?.type;
+      primaryKey !== undefined &&
+      propertyTypesMatch(primaryKey.type, foreignKey.type);
     invariant(
       typesMatch,
       `Link ${linkDefinition.apiName} has type mismatch between the one side's primary key and the foreign key on the many side`,

@@ -29,8 +29,12 @@ import {
   getOntologyDefinition,
 } from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
+import { importOntologyEntity } from "../importOntologyEntity.js";
+import type { InterfaceType } from "../interface/InterfaceType.js";
 import type { DerivedPropertyAggregation } from "../object/ObjectTypeDatasourceDefinition.js";
+import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";
 import type { PropertyTypeTypeVector } from "../properties/PropertyTypeType.js";
+import type { SharedPropertyType } from "../properties/SharedPropertyType.js";
 
 const VECTOR: PropertyTypeTypeVector = {
   type: "vector",
@@ -337,6 +341,255 @@ describe("Object Types", () => {
       `[MakerValidationError: [validation_error] \nOntology Definition Error: Interface property com.palantir.fizz referenced in foo object does not exist\n]`,
     );
   });
+
+  it("Validates decimal shorthand against resolved interface properties", () => {
+    const interfaceType = defineInterface({
+      apiName: "priceInterface",
+      properties: { id: { type: "decimal" } },
+    });
+    const objectType = defineObject({
+      apiName: "price",
+      displayName: "Price",
+      pluralDisplayName: "Prices",
+      primaryKeyPropertyApiName: "id",
+      titlePropertyApiName: "id",
+      properties: { id: { type: "decimal" } },
+      implementsInterfaces: [
+        {
+          implements: interfaceType,
+          propertyMapping: [{ interfaceProperty: "id", mapsTo: "id" }],
+        },
+      ],
+    });
+    expect(objectType.properties?.id.type).toEqual({
+      type: "decimal",
+      precision: 5,
+      scale: 2,
+    });
+  });
+
+  it("Uses the decimal SPT type for keys, titles, and interface properties despite conflicting authored bounds", () => {
+    const amount = defineSharedPropertyType({
+      apiName: "amount",
+      type: { type: "decimal", precision: 12, scale: 0 },
+    });
+    const interfaceType = defineInterface({
+      apiName: "priceInterface",
+      properties: { amount },
+    });
+    const objectType = defineObject({
+      apiName: "price",
+      displayName: "Price",
+      pluralDisplayName: "Prices",
+      primaryKeyPropertyApiName: "amount",
+      titlePropertyApiName: "amount",
+      properties: {
+        amount: {
+          type: { type: "decimal", precision: 10, scale: 2 },
+          sharedPropertyType: amount,
+        },
+      },
+      implementsInterfaces: [
+        {
+          implements: interfaceType,
+          propertyMapping: [
+            { interfaceProperty: amount.apiName, mapsTo: "amount" },
+          ],
+        },
+      ],
+    });
+    expect(objectType.properties?.amount.type).toEqual(amount.type);
+  });
+
+  it.each([
+    "decimal",
+    { type: "decimal" },
+    { type: "decimal", precision: 12 },
+    { type: "decimal", scale: 4 },
+  ] as const)(
+    "Rejects an imported decimal SPT with incomplete bounds: %j",
+    (type) => {
+      const amount: SharedPropertyType = {
+        __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName: "com.example.amount",
+        nonNameSpacedApiName: "amount",
+        type,
+      };
+      importOntologyEntity(amount);
+      expect(() =>
+        defineObject({
+          apiName: "price",
+          displayName: "Price",
+          pluralDisplayName: "Prices",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "id",
+          properties: {
+            id: { type: "string" },
+            amount: {
+              type: { type: "decimal", precision: 12, scale: 4 },
+              sharedPropertyType: amount,
+            },
+          },
+        }),
+      ).toThrow(
+        'Decimal shared property type "com.example.amount" backing property "amount" on object "price" must specify both precision and scale. If this was imported, please regenerate the ontology import.',
+      );
+    },
+  );
+
+  it("Allows configured strings as primitive keys, titles, and interface properties", () => {
+    const options = {
+      isLongText: true,
+      supportsExactMatching: false,
+      supportsEfficientLeadingWildcard: true,
+      supportsFullTextRegex: true,
+      supportsPhonetic: true,
+      enableAsciiFolding: true,
+      analyzerOverride: {
+        type: "standardAnalyzer" as const,
+        standardAnalyzer: {},
+      },
+    };
+    const type = { type: "string" as const, ...options };
+    const label = defineSharedPropertyType({
+      apiName: "label",
+      type,
+      typeClasses: [],
+    });
+    const named = defineInterface({ apiName: "named", properties: { label } });
+    const objectType = defineObject({
+      apiName: "namedObject",
+      displayName: "Named object",
+      pluralDisplayName: "Named objects",
+      primaryKeyPropertyApiName: "id",
+      titlePropertyApiName: "label",
+      properties: {
+        id: { type, typeClasses: [] },
+        label: { type: "string", sharedPropertyType: label, typeClasses: [] },
+      },
+      implementsInterfaces: [
+        {
+          implements: named,
+          propertyMapping: [
+            { interfaceProperty: label.apiName, mapsTo: "label" },
+          ],
+        },
+      ],
+    });
+    const properties =
+      dumpOntologyFullMetadata().ontology.objectTypes[objectType.apiName]
+        .objectType.propertyTypes;
+    for (const property of ["id", "label"]) {
+      expect(properties[property].type).toMatchObject({
+        type: "string",
+        string: options,
+      });
+    }
+  });
+
+  it("Checks only known decimal bounds when implementing imported properties", () => {
+    const amount: SharedPropertyType = {
+      __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+      apiName: "com.example.amount",
+      nonNameSpacedApiName: "amount",
+      type: { type: "decimal", precision: 12 },
+    };
+    importOntologyEntity(amount);
+    const importedInterface: InterfaceType = {
+      __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+      apiName: "com.example.Price",
+      actionTypeConstraints: [],
+      displayMetadata: {
+        displayName: "Price",
+        description: "",
+        icon: { type: "blueprint", blueprint: { color: "", locator: "" } },
+      },
+      status: { type: "active", active: {} },
+      searchable: false,
+      links: [],
+      extendsInterfaces: [],
+      propertiesV2: {},
+      propertiesV3: {
+        bare: { type: "decimal" },
+        reordered: { type: { type: "decimal", scale: 4, precision: 12 } },
+        amount: { sharedPropertyType: amount, required: true },
+      },
+    };
+    importOntologyEntity(importedInterface);
+    const definition = {
+      apiName: "price",
+      displayName: "Price",
+      pluralDisplayName: "Prices",
+      primaryKeyPropertyApiName: "id",
+      titlePropertyApiName: "id",
+      properties: {
+        id: { type: "string" },
+        bare: { type: "decimal" },
+        reordered: { type: { type: "decimal", precision: 12, scale: 4 } },
+        amount: { type: { type: "decimal", precision: 12, scale: 4 } },
+      },
+      implementsInterfaces: [
+        {
+          implements: importedInterface,
+          propertyMapping: [
+            { interfaceProperty: "bare", mapsTo: "bare" },
+            { interfaceProperty: "reordered", mapsTo: "reordered" },
+            { interfaceProperty: amount.apiName, mapsTo: "amount" },
+          ],
+        },
+      ],
+    } satisfies ObjectTypeDefinition;
+    const objectType = defineObject(definition);
+    expect(objectType.properties?.bare.type).toEqual({
+      type: "decimal",
+      precision: 5,
+      scale: 2,
+    });
+    expect(importedInterface.propertiesV3.bare).toEqual({ type: "decimal" });
+    expect(amount.type).toEqual({ type: "decimal", precision: 12 });
+    for (const type of [
+      { type: "decimal", precision: 13, scale: 4 },
+      { type: "decimal", precision: 12, scale: 5 },
+    ] as const) {
+      expect(() =>
+        defineObject({
+          ...definition,
+          apiName: "invalidPrice",
+          properties: { ...definition.properties, reordered: { type } },
+        }),
+      ).toThrow(
+        "Object property type does not match the interface property it is mapped to",
+      );
+    }
+  });
+
+  it.each(["id", "title"] as const)(
+    "Rejects an exotic SPT-backed %s despite primitive authored syntax",
+    (propertyApiName) => {
+      const location = defineSharedPropertyType({
+        apiName: "location",
+        type: "geopoint",
+      });
+      expect(() =>
+        defineObject({
+          apiName: "place",
+          displayName: "Place",
+          pluralDisplayName: "Places",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "title",
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            [propertyApiName]: { type: "string", sharedPropertyType: location },
+          },
+        }),
+      ).toThrow(
+        propertyApiName === "id"
+          ? "Primary key property id can only be primitive types"
+          : "Title property title must be a primitive type",
+      );
+    },
+  );
 
   it("Allows inherited optional interface properties to be omitted", () => {
     const optionalProperty = defineSharedPropertyType({

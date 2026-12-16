@@ -38,7 +38,9 @@ export type PropertyTypeTypePrimitive =
   | "short"
   | "string"
   | "timestamp"
-  | "attachment";
+  | "attachment"
+  | PropertyTypeTypeDecimal
+  | PropertyTypeTypeString;
 
 export type PropertyTypeTypeExotic =
   | "geopoint"
@@ -47,8 +49,6 @@ export type PropertyTypeTypeExotic =
   | "geotimeSeries"
   | PropertyTypeTypeMarking
   | PropertyTypeTypeStruct
-  | PropertyTypeTypeString
-  | PropertyTypeTypeDecimal
   | PropertyTypeTypeVector;
 
 type PropertyTypeTypeMarking = {
@@ -112,22 +112,47 @@ export type PropertyTypeTypesWithoutStruct = Exclude<
   PropertyTypeType,
   PropertyTypeTypeStruct
 >;
-export function isPropertyTypeType(v: PropertyTypeType): v is PropertyTypeType {
+
+// Some silly data types to help us validate user defined property data types
+// The TS types ensure this stays in sync with the TS types
+const stringPropertyTypes = {
+  boolean: true,
+  byte: true,
+  date: true,
+  decimal: true,
+  double: true,
+  float: true,
+  integer: true,
+  long: true,
+  short: true,
+  string: true,
+  timestamp: true,
+  attachment: true,
+  geopoint: true,
+  geoshape: true,
+  mediaReference: true,
+  geotimeSeries: true,
+} satisfies Record<Extract<PropertyTypeType, string>, true>;
+
+const objectPropertyTypes = {
+  decimal: true,
+  string: true,
+  marking: true,
+  struct: true,
+  vector: true,
+} satisfies Record<Exclude<PropertyTypeType, string>["type"], true>;
+
+/** Checks supported type names and object discriminants, not type-specific options. */
+export function isPropertyTypeType(v: unknown): v is PropertyTypeType {
+  if (typeof v === "string") {
+    return Object.hasOwn(stringPropertyTypes, v);
+  }
   return (
-    v === "boolean" ||
-    v === "byte" ||
-    v === "date" ||
-    v === "decimal" ||
-    v === "double" ||
-    v === "float" ||
-    v === "geopoint" ||
-    v === "geoshape" ||
-    v === "integer" ||
-    v === "long" ||
-    (typeof v === "object" && v.type === "marking") ||
-    v === "short" ||
-    v === "string" ||
-    v === "timestamp"
+    typeof v === "object" &&
+    v != null &&
+    "type" in v &&
+    typeof v.type === "string" &&
+    Object.hasOwn(objectPropertyTypes, v.type)
   );
 }
 export function isExotic(
@@ -144,8 +169,6 @@ export function isExotic(
     return (
       type.type === "marking" ||
       type.type === "struct" ||
-      type.type === "string" ||
-      type.type === "decimal" ||
       type.type === "vector"
     );
   }
