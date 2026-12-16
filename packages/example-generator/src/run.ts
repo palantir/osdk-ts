@@ -26,7 +26,7 @@ import { compareSync } from "dir-compare";
 import { findUp } from "find-up";
 import { globby } from "globby";
 import * as jestDiff from "jest-diff";
-import { exec, execFileSync } from "node:child_process";
+import { exec } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,14 +88,6 @@ export async function run({ outputDirectory, check }: RunArgs): Promise<void> {
       templatesWithSdkVersionWithoutOsdk,
       false,
     );
-    checkExamplesFormatted(resolvedOutput, [
-      ...templatesWithSdkVersionWithOsdk.map(([template, sdkVersion]) =>
-        sdkVersionedTemplateExampleId(template, sdkVersion, true)
-      ),
-      ...templatesWithSdkVersionWithoutOsdk.map(([template, sdkVersion]) =>
-        sdkVersionedTemplateExampleId(template, sdkVersion, false)
-      ),
-    ]);
   } else {
     copyExamples(
       resolvedOutput,
@@ -445,45 +437,6 @@ function checkExamples(
     }
     consola.success(`Contents equal`);
   }
-}
-
-// Templates can't be formatted directly (oxfmt corrupts .hbs), so check the
-// rendered examples with the oxfmt config each template ships.
-function checkExamplesFormatted(
-  resolvedOutput: string,
-  exampleIds: string[],
-): void {
-  let failed = false;
-  for (const exampleId of exampleIds) {
-    const exampleDir = path.join(resolvedOutput, exampleId);
-    if (!fs.existsSync(path.join(exampleDir, ".oxfmtrc.json"))) {
-      continue;
-    }
-    consola.info(`Checking formatting of ${exampleId}`);
-    try {
-      execFileSync(path.join("node_modules", ".bin", "oxfmt"), ["--check"], {
-        cwd: exampleDir,
-        stdio: "pipe",
-      });
-    } catch (e) {
-      failed = true;
-      const { stdout, stderr, message } = e as {
-        stdout?: Buffer;
-        stderr?: Buffer;
-        message: string;
-      };
-      const output = `${stdout?.toString() ?? ""}${stderr?.toString() ?? ""}`;
-      consola.error(
-        `${exampleId} is not oxfmt-clean. Fix the template it comes from, then generate examples again.`,
-      );
-      // An empty output means oxfmt itself didn't run, e.g. the example isn't installed.
-      consola.error(output || message);
-    }
-  }
-  if (failed) {
-    process.exit(1);
-  }
-  consola.success(`Examples are formatted`);
 }
 
 function getContents(aPath: string | null) {

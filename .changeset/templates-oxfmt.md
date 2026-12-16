@@ -11,4 +11,4 @@
 "@osdk/create-widget.template.react.v2": patch
 ---
 
-Scaffolded projects now format with oxfmt, including import sorting, replacing prettier.
+Scaffolded projects now format with oxfmt, including import sorting, replacing prettier. A new `format:check` script checks formatting without changing files.

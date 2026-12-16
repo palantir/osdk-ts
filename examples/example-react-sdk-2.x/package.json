@@ -11,6 +11,7 @@
     "build": "tsc && vite build",
     "dev": "vite",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "lint": "oxlint --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "oxlint --report-unused-disable-directives --max-warnings 0 --fix",
     "preview": "vite preview",

@@ -290,8 +290,8 @@ jobs:
           name: Restore build artifacts from cache
           command: pnpm exec turbo run transpile transpileTypes
       - run:
-          name: Lint and monorepolint
-          command: pnpm exec turbo run lint //#check-mrl
+          name: Lint, format check and monorepolint
+          command: pnpm exec turbo run lint format:check //#check-mrl
           no_output_timeout: 20m
       - verify-working-tree-clean
       - save-turbo-cache:

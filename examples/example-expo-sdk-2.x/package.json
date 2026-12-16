@@ -12,6 +12,7 @@
     "build": "expo export -p web",
     "dev": "expo start --port 8080",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "ios": "expo start --ios",
     "lint": "oxlint --report-unused-disable-directives --max-warnings 0",
     "reset-project": "node ./scripts/reset-project.js",
