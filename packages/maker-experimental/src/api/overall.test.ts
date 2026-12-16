@@ -1978,6 +1978,7 @@ describe("Experimental Test Suite", () => {
           [],
           result.importedTypes,
           result.shapes.inputShapes,
+          result.ridGenerator,
           result.shapeSpec,
         ).flatMap((recommendation) => recommendation.mappings),
       ).toContainEqual({
@@ -2511,6 +2512,7 @@ describe("Experimental Test Suite", () => {
           [],
           result.importedTypes,
           result.shapes.inputShapes,
+          result.ridGenerator,
         )
           .flatMap((recommendation) => recommendation.mappings)
           .filter(({ targetInputReadableId }) =>

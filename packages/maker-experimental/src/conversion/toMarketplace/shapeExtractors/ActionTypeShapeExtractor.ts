@@ -41,6 +41,7 @@ import {
   type OntologyRidGenerator,
   type ReadableId,
   ReadableIdGenerator,
+  requireParameterReadableId,
 } from "../../../util/generateRid.js";
 
 /**
@@ -624,16 +625,12 @@ export class ActionTypeShapeExtractor {
     knownIdentifiers: KnownMarketplaceIdentifiers,
     functionsIr?: FunctionsIr,
   ): BlockShapes {
-    const actionApiName = (actionType.actionType as ActionType).metadata
-      .apiName;
-    const actionReadableId =
-      ReadableIdGenerator.getForActionType(actionApiName);
-
-    // Verify this readable ID exists in the rid generator
-    const actionTypeRid = ridGenerator
+    const actionTypeRid = (actionType.actionType as ActionType).metadata.rid;
+    const actionReadableId = ridGenerator
       .getActionTypeRids()
-      .get(actionReadableId);
-    if (!actionTypeRid) {
+      .inverse()
+      .get(actionTypeRid);
+    if (!actionReadableId) {
       return {
         inputShapes: new Map(),
         outputShapes: new Map(),
@@ -653,8 +650,9 @@ export class ActionTypeShapeExtractor {
       parameters: {}, // Legacy field, kept empty
       parametersV2: Object.entries(actionType.parameterIds ?? {}).map(
         ([_key, parameterId]) => {
-          const paramReadableId = this.getParameterReadableId(
-            actionApiName,
+          const paramReadableId = requireParameterReadableId(
+            ridGenerator,
+            actionTypeRid,
             parameterId,
           );
           return this.toBlockInternalId(paramReadableId, ridGenerator);
@@ -675,8 +673,9 @@ export class ActionTypeShapeExtractor {
       .parameters;
     if (parameters) {
       for (const [parameterId, parameter] of Object.entries(parameters)) {
-        const paramReadableId = this.getParameterReadableId(
-          actionApiName,
+        const paramReadableId = requireParameterReadableId(
+          ridGenerator,
+          actionTypeRid,
           parameterId,
         );
 
@@ -788,13 +787,6 @@ export class ActionTypeShapeExtractor {
       inputShapeMetadata: new Map(),
       inputMappings: allInputMappings,
     };
-  }
-
-  private getParameterReadableId(
-    actionApiName: string,
-    parameterId: string,
-  ): ReadableId {
-    return `action-${actionApiName}-parameter-${parameterId}` as ReadableId;
   }
 
   private toBlockInternalId(

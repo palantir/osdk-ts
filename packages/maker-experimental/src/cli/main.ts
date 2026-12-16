@@ -333,6 +333,7 @@ export default async function main(
   const {
     ontologyIr,
     importedTypes,
+    ridGenerator,
     shapes,
     blockDataAddOn,
     importedInputPresets,
@@ -618,6 +619,7 @@ export default async function main(
       producedValueTypes,
       importedTypes,
       shapes.inputShapes,
+      ridGenerator,
       shapeSpec,
     ),
     add_on_override: blockDataAddOn,

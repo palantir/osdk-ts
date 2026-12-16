@@ -27,6 +27,7 @@ import type {
   MarketplaceInterfaceType,
   ObjectTypeRid,
   OntologyBlockDataV2,
+  PropertyTypeRid,
   SharedPropertyType,
   Type,
   ValueTypeReference,
@@ -57,6 +58,7 @@ import {
   type OntologyRidGenerator,
   type ReadableId,
   ReadableIdGenerator,
+  requireReadableId,
 } from "../../../util/generateRid.js";
 import {
   getMarkingType,
@@ -248,7 +250,11 @@ function extractInterfaceType(
   schemaMigrations: InterfaceTypeBlockDataV2["schemaMigrations"],
   ridGenerator: OntologyRidGenerator,
 ): void {
-  const interfaceReadableId = getReadableIdForInterface(interfaceType.apiName);
+  const interfaceReadableId = requireReadableId(
+    ridGenerator.getInterfaceRids(),
+    interfaceType.rid,
+    "interface type",
+  );
   const schemaTransitions = Object.values(
     schemaMigrations?.schemaTransitions ?? {},
   );
@@ -336,7 +342,11 @@ function extractInterfaceType(
       )
     ) {
       const spt = property.sharedPropertyBasedPropertyType.sharedPropertyType;
-      const sptReadableId = getReadableIdForSpt(spt.apiName);
+      const sptReadableId = requireReadableId(
+        ridGenerator.getSharedPropertyTypeRids(),
+        spt.rid,
+        "shared property type",
+      );
       const sharedPropInputShape: SharedPropertyTypeInputShape = {
         about: getTitleAndDescriptionForSharedPropertyType(spt),
         type: {
@@ -420,9 +430,10 @@ function extractInterfaceType(
 
   for (const transition of schemaTransitions) {
     outputShapeMap.set(
-      ReadableIdGenerator.getForInterfaceSchemaTransition(
-        interfaceType.apiName,
-        transition.id,
+      requireReadableId(
+        ridGenerator.getInterfaceSchemaTransitionRids(),
+        transition.rid,
+        "interface schema transition",
       ),
       {
         type: "interfaceTypeSchemaTransition",
@@ -630,9 +641,10 @@ function getInterfacePropertyTypeOutputShape(
 
   if (property.type === "interfaceDefinedPropertyType") {
     const idp = property.interfaceDefinedPropertyType;
-    const readableId = ReadableIdGenerator.getForInterfaceProperty(
-      interfaceType.apiName,
-      idp.apiName,
+    const readableId = requireReadableId(
+      ridGenerator.getInterfacePropertyTypeRids(),
+      idp.rid,
+      "interface property type",
     );
     const shape: InterfacePropertyTypeOutputShape = {
       about: createLocalizedAbout(
@@ -750,9 +762,10 @@ function getInterfaceLinkTypeOutputShape(
     required: interfaceLinkType.required,
   };
 
-  const readableId = getReadableIdForInterfaceLink(
-    interfaceType.apiName,
-    interfaceLinkType.metadata.apiName,
+  const readableId = requireReadableId(
+    ridGenerator.getInterfaceLinkTypeRids(),
+    interfaceLinkType.rid,
+    "interface link type",
   );
 
   return {
@@ -773,7 +786,11 @@ function getInterfaceActionTypeConstraintOutputShape(
   actionTypeConstraint: InterfaceActionTypeConstraint,
   ridGenerator: OntologyRidGenerator,
 ): { id: ReadableId; outputShape: OutputShape } {
-  const interfaceReadableId = getReadableIdForInterface(interfaceType.apiName);
+  const interfaceReadableId = requireReadableId(
+    ridGenerator.getInterfaceRids(),
+    interfaceType.rid,
+    "interface type",
+  );
   const interfaceTypeRef = ridGenerator.toBlockInternalId(interfaceReadableId);
 
   const parameterConstraintRefs: string[] = Object.keys(
@@ -795,9 +812,10 @@ function getInterfaceActionTypeConstraintOutputShape(
     requireImplementation: actionTypeConstraint.requireImplementation,
   };
 
-  const readableId = ReadableIdGenerator.getForInterfaceActionTypeConstraint(
-    interfaceType.apiName,
-    actionTypeConstraint.metadata.apiName,
+  const readableId = requireReadableId(
+    ridGenerator.getInterfaceActionTypeConstraintRids(),
+    actionTypeConstraint.rid,
+    "interface action type constraint",
   );
 
   return {
@@ -964,7 +982,11 @@ function extractSharedPropertyType(
   sharedPropertyType: SharedPropertyType,
   ridGenerator: OntologyRidGenerator,
 ): void {
-  const readableId = getReadableIdForSpt(sharedPropertyType.apiName);
+  const readableId = requireReadableId(
+    ridGenerator.getSharedPropertyTypeRids(),
+    sharedPropertyType.rid,
+    "shared property type",
+  );
   const propertyType = typeToMarketplaceObjectPropertyType(
     sharedPropertyType.type,
   );
@@ -1231,9 +1253,9 @@ function getMarkingShapes(
     Set<ReadableId>
   >();
 
-  for (const objectType of Object.values(ontologyBlockDataV2.objectTypes)) {
-    const objectApiName = objectType.objectType.apiName ?? "";
+  const propertyReadableIds = ridGenerator.getPropertyTypeRids().inverse();
 
+  for (const objectType of Object.values(ontologyBlockDataV2.objectTypes)) {
     // Identify CBAC and mandatory marking properties by PropertyTypeRid
     const cbacReadableIdsByRid = new Map<string, ReadableId>();
     const mandatoryReadableIdsByRid = new Map<string, ReadableId>();
@@ -1243,13 +1265,10 @@ function getMarkingShapes(
     )) {
       const markingType = getMarkingType(propertyType.type);
       if (markingType) {
-        const propertyApiName =
-          propertyType.apiName ?? propertyType.displayMetadata?.displayName;
-        if (propertyApiName) {
-          const readableId = ReadableIdGenerator.getForObjectProperty(
-            objectApiName,
-            propertyApiName,
-          );
+        const readableId = propertyReadableIds.get(
+          propertyRid as PropertyTypeRid,
+        );
+        if (readableId) {
           if (markingType === "CBAC") {
             cbacReadableIdsByRid.set(propertyRid, readableId);
           } else if (markingType === "MANDATORY") {
@@ -1347,19 +1366,11 @@ function getMarkingShapes(
           const existing =
             additionalCbacMarkingsAndAffectedProps.get(markingId) ?? new Set();
           for (const propRid of groupPropertyRids) {
-            // Look up the property apiName from the object type's propertyTypes
-            const propType = objectType.objectType.propertyTypes[propRid];
-            if (propType) {
-              const propApiName =
-                propType.apiName ?? propType.displayMetadata?.displayName;
-              if (propApiName) {
-                existing.add(
-                  ReadableIdGenerator.getForObjectProperty(
-                    objectApiName,
-                    propApiName,
-                  ),
-                );
-              }
+            const readableId = propertyReadableIds.get(
+              propRid as PropertyTypeRid,
+            );
+            if (readableId) {
+              existing.add(readableId);
             }
           }
           additionalCbacMarkingsAndAffectedProps.set(markingId, existing);
@@ -1449,27 +1460,6 @@ function consumeBlockShapes(target: BlockShapes, source: BlockShapes): void {
   for (const mapping of source.inputMappings) {
     target.inputMappings.push(mapping);
   }
-}
-
-// Placeholder functions for readable ID generation
-// These should match the Java ReadableIdGenerator patterns
-
-function getReadableIdForSpt(apiName: string): ReadableId {
-  return ReadableIdGenerator.getForSpt(apiName);
-}
-
-function getReadableIdForInterface(apiName: string): ReadableId {
-  return ReadableIdGenerator.getForInterface(apiName);
-}
-
-function getReadableIdForInterfaceLink(
-  interfaceApiName: string,
-  linkApiName: string,
-): ReadableId {
-  return ReadableIdGenerator.getForInterfaceLinkType(
-    interfaceApiName,
-    linkApiName,
-  );
 }
 
 function requireKnownIdentifier(

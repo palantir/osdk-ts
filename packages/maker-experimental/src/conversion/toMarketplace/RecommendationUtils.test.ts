@@ -37,6 +37,7 @@ function callGetExternalRecommendations(
     result.ontologyIr.valueTypes.map(({ blockData }) => blockData),
     result.importedTypes,
     result.shapes.inputShapes,
+    result.ridGenerator,
   );
 }
 

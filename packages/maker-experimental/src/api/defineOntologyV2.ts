@@ -55,6 +55,7 @@ export type { ExternalImportedOntologyMetadata } from "../conversion/toMarketpla
 import { getShapes } from "../conversion/toMarketplace/shapeExtractors/IrShapeExtractor.js";
 import type {
   BlockShapes,
+  OntologyRidGenerator,
   ReadableId,
   ShapeSpec,
 } from "../util/generateRid.js";
@@ -75,6 +76,7 @@ export interface OntologyPackagingOptions {
 export interface OntologyV2Result {
   ontologyIr: OntologyIrV2;
   importedTypes: OntologyDefinition;
+  ridGenerator: OntologyRidGenerator;
   shapes: BlockShapes;
   blockDataAddOn: BlockDataAddOn;
   importedInputPresets: Map<ReadableId, InputPreset>;
@@ -357,6 +359,7 @@ export async function defineOntologyV2(
   return {
     ontologyIr,
     importedTypes,
+    ridGenerator,
     shapes,
     blockDataAddOn,
     importedInputPresets: new Map([

@@ -186,6 +186,15 @@ function createMockRidGenerator(
     ) => `interface-schema-transition.${interfaceTypeApiName}.${transitionId}`,
     getInterfaceActionTypeConstraintRids: () => new MockBiMap([]) as any,
     getInterfaceParameterConstraintRids: () => new MockBiMap([]) as any,
+    getInterfaceSchemaTransitionRids: () => new MockBiMap([]) as any,
+    getParameterReadableId(actionTypeRid: ActionTypeRid, parameterId: string) {
+      const actionReadableId = this.getActionTypeRids()
+        .inverse()
+        .get(actionTypeRid);
+      if (actionReadableId === undefined) return undefined;
+      const actionKey = actionReadableId.replace(/^action-type-/u, "");
+      return `action-${actionKey}-parameter-${parameterId}` as ReadableId;
+    },
     ...overrides,
   };
 }
