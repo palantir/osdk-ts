@@ -65,6 +65,28 @@ describe("convertOntologyFullMetadata", () => {
     },
   );
 
+  it("rejects unknown object statuses and names the status", () => {
+    const metadata = createSampleMetadata();
+    // Platform metadata can contain statuses newer than the installed SDK.
+    (metadata.objectTypes.Employee.objectType as { status: string }).status =
+      "FUTURE_STATUS";
+
+    expect(() => convertOntologyFullMetadata(metadata)).toThrowError(
+      "Unknown object status: FUTURE_STATUS",
+    );
+  });
+
+  it("rejects unknown action statuses and names the status", () => {
+    const metadata = createSampleMetadata();
+    // Platform metadata can contain statuses newer than the installed SDK.
+    (metadata.actionTypes.createEmployee as { status: string }).status =
+      "FUTURE_STATUS";
+
+    expect(() => convertOntologyFullMetadata(metadata)).toThrowError(
+      "Unknown action status: FUTURE_STATUS",
+    );
+  });
+
   it("preserves decimal types and infers numeric allowed values", () => {
     const converted = convertOntologyFullMetadata(createDecimalMetadata());
     const properties = converted.OBJECT_TYPE["com.example.Employee"].properties;

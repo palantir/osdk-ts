@@ -65,6 +65,6 @@ function mapActionStatus(
       return "active";
     default:
       status satisfies never;
-      throw new Error("Unknown action status");
+      throw new Error("Unknown action status: " + status);
   }
 }

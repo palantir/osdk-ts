@@ -2,4 +2,4 @@
 "@osdk/maker-import": patch
 ---
 
-Include decimal precision and scale on imported properties and action parameters.
+Preserve decimal precision and scale in imported action parameters, including lists, without filling in missing bounds.

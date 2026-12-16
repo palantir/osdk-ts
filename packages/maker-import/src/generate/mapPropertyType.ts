@@ -35,6 +35,7 @@ export interface MappedPropertyType {
 export function mapPropertyType(
   dataType: ObjectPropertyType,
 ): MappedPropertyType {
+  const typeName = dataType.type;
   switch (dataType.type) {
     case "string":
       return { type: "string" };
@@ -201,6 +202,6 @@ export function mapPropertyType(
       throw new Error(`Unsupported property type "${dataType.type}"`);
     default:
       dataType satisfies never;
-      throw new Error("Unknown property type");
+      throw new Error(`Unsupported property type "${typeName}"`);
   }
 }

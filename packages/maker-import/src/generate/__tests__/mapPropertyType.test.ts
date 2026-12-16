@@ -189,6 +189,13 @@ describe("mapPropertyType", () => {
     );
   });
 
+  it("names property types unknown to the installed SDK", () => {
+    const dataType = { type: "futureType" };
+    expect(() =>
+      mapPropertyType(dataType as Ontologies.ObjectPropertyType),
+    ).toThrowError('Unsupported property type "futureType"');
+  });
+
   it("throws for vectors without a search configuration", () => {
     expect(() =>
       mapPropertyType({ type: "vector", dimension: 1, supportsSearchWith: [] }),

@@ -103,6 +103,6 @@ function mapObjectStatus(
       return "active";
     default:
       status satisfies never;
-      throw new Error("Unknown object status");
+      throw new Error("Unknown object status: " + status);
   }
 }

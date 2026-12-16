@@ -21,6 +21,7 @@ import type { ActionParameterType } from "@osdk/maker";
 function mapStructFieldType(
   fieldType: Ontologies.OntologyDataType,
 ): OntologyIrStructFieldBaseParameterType {
+  const typeName = fieldType.type;
   switch (fieldType.type) {
     case "boolean":
       return { type: "boolean", boolean: {} };
@@ -62,7 +63,7 @@ function mapStructFieldType(
       );
     default:
       fieldType satisfies never;
-      throw new Error("Unknown struct parameter field type");
+      throw new Error(`Unsupported struct parameter field type "${typeName}"`);
   }
 }
 
@@ -105,6 +106,7 @@ function mapDecimalParameterType(
 export function mapActionParameterType(
   dataType: Ontologies.ActionParameterType,
 ): ActionParameterType {
+  const typeName = dataType.type;
   switch (dataType.type) {
     case "string":
     case "integer":
@@ -145,6 +147,7 @@ export function mapActionParameterType(
         throw new Error("Cannot map array parameter type with missing subType");
       }
 
+      const subTypeName = subType.type;
       switch (subType.type) {
         case "string":
           return "stringList";
@@ -204,7 +207,9 @@ export function mapActionParameterType(
           );
         default:
           subType satisfies never;
-          throw new Error("Unknown array parameter subtype");
+          throw new Error(
+            `Cannot map array parameter with unsupported subType: ${subTypeName}`,
+          );
       }
     }
     case "struct": {
@@ -224,6 +229,6 @@ export function mapActionParameterType(
       throw new Error(`Unsupported action parameter type "${dataType.type}"`);
     default:
       dataType satisfies never;
-      throw new Error("Unknown action parameter type");
+      throw new Error(`Unsupported action parameter type "${typeName}"`);
   }
 }

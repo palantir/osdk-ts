@@ -184,6 +184,41 @@ describe("mapActionParameterType", () => {
     );
   });
 
+  it("names parameter types unknown to the installed SDK", () => {
+    const dataType = { type: "futureType" };
+    expect(() =>
+      mapActionParameterType(dataType as Ontologies.ActionParameterType),
+    ).toThrowError('Unsupported action parameter type "futureType"');
+  });
+
+  it("names array subtypes unknown to the installed SDK", () => {
+    const subType = { type: "futureType" };
+    expect(() =>
+      mapActionParameterType({
+        type: "array",
+        subType: subType as Ontologies.ActionParameterType,
+      }),
+    ).toThrowError(
+      "Cannot map array parameter with unsupported subType: futureType",
+    );
+  });
+
+  it("names struct field types unknown to the installed SDK", () => {
+    const fieldType = { type: "futureType" };
+    expect(() =>
+      mapActionParameterType({
+        type: "struct",
+        fields: [
+          {
+            name: "value",
+            fieldType: fieldType as Ontologies.OntologyDataType,
+            required: true,
+          },
+        ],
+      }),
+    ).toThrowError('Unsupported struct parameter field type "futureType"');
+  });
+
   it("throws for unsupported types", () => {
     expect(() =>
       mapActionParameterType({
