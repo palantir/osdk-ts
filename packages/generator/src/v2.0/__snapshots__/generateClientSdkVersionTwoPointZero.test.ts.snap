@@ -54,7 +54,7 @@ export interface otherAgent extends $AgentDefinition<otherAgent.Signatures>, $Ve
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '2.3.4';
-    arguments: { city: { nullable: false; type: 'string' } };
+    arguments: { city: { nullable: false; optional: false; type: 'string' } };
     events: {};
     agentState: { nullable: false; struct: {}; type: 'struct' };
     contextItems: {};
@@ -126,7 +126,7 @@ export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>,
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '1.2.3';
-    arguments: { city: { nullable: false; type: 'string' } };
+    arguments: { city: { nullable: false; optional: false; type: 'string' } };
     events: {};
     agentState: { nullable: false; struct: {}; type: 'struct' };
     contextItems: {};

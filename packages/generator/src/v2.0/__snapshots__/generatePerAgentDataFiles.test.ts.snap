@@ -70,8 +70,9 @@ export interface escapingAgent
     arguments: {
       'escaped"argument': {
         discriminatorKey: 'escaped"key';
-        members: { 'escaped"value': { 'escaped"field': { nullable: false; type: 'string' } } };
+        members: { 'escaped"value': { 'escaped"field': { nullable: false; optional: false; type: 'string' } } };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
     };
@@ -328,6 +329,7 @@ export interface objectArgumentsAgent
         nullable: false;
         object: 'Employee';
         ontologyApiName: 'default-ontology';
+        optional: false;
         type: 'object';
         __OsdkTargetType?: Employee;
       };
@@ -335,6 +337,7 @@ export interface objectArgumentsAgent
         nullable: false;
         objectSet: 'Employee';
         ontologyApiName: 'default-ontology';
+        optional: false;
         type: 'objectSet';
         __OsdkTargetType?: Employee;
       };
@@ -355,6 +358,7 @@ export interface objectArgumentsAgent
           nullable: false;
           object: 'Employee';
           ontologyApiName: 'default-ontology';
+          optional: false;
           type: 'object';
           __OsdkTargetType?: Employee;
         };
@@ -362,6 +366,7 @@ export interface objectArgumentsAgent
           nullable: false;
           objectSet: 'Employee';
           ontologyApiName: 'default-ontology';
+          optional: false;
           type: 'objectSet';
           __OsdkTargetType?: Employee;
         };
@@ -376,6 +381,7 @@ export interface objectArgumentsAgent
             nullable: false;
             object: 'Employee';
             ontologyApiName: 'default-ontology';
+            optional: false;
             type: 'object';
             __OsdkTargetType?: Employee;
           };
@@ -383,6 +389,7 @@ export interface objectArgumentsAgent
             nullable: false;
             objectSet: 'Employee';
             ontologyApiName: 'default-ontology';
+            optional: false;
             type: 'objectSet';
             __OsdkTargetType?: Employee;
           };
@@ -469,7 +476,7 @@ export interface optionalArgumentsAgent
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '1.2.3';
-    arguments: { city: { nullable: true; type: 'string' } };
+    arguments: { city: { nullable: true; optional: true; type: 'string' } };
     events: {};
     agentState: { nullable: false; struct: {}; type: 'struct' };
     contextItems: {};
@@ -592,23 +599,24 @@ export interface structuredArgumentsAgent
     arguments: {
       nested: {
         nullable: false;
+        optional: false;
         struct: {
-          count: { nullable: false; type: 'integer' };
-          date: { nullable: false; type: 'date' };
-          empty: { nullable: false; struct: {}; type: 'struct' };
-          enabled: { nullable: false; type: 'boolean' };
-          float: { nullable: false; type: 'float' };
-          label: { nullable: true; type: 'string' };
-          long: { nullable: false; type: 'long' };
-          scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
-          short: { nullable: false; type: 'short' };
-          tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
-          timestamp: { nullable: false; type: 'timestamp' };
+          count: { nullable: false; optional: false; type: 'integer' };
+          date: { nullable: false; optional: false; type: 'date' };
+          empty: { nullable: false; optional: false; struct: {}; type: 'struct' };
+          enabled: { nullable: false; optional: false; type: 'boolean' };
+          float: { nullable: false; optional: false; type: 'float' };
+          label: { nullable: true; optional: false; type: 'string' };
+          long: { nullable: false; optional: false; type: 'long' };
+          scores: { nullable: false; optional: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+          short: { nullable: false; optional: false; type: 'short' };
+          tags: { array: { nullable: false; type: 'string' }; nullable: false; optional: false; type: 'array' };
+          timestamp: { nullable: false; optional: false; type: 'timestamp' };
         };
         type: 'struct';
       };
-      optionalText: { nullable: true; type: 'string' };
-      requiredText: { nullable: false; type: 'string' };
+      optionalText: { nullable: true; optional: true; type: 'string' };
+      requiredText: { nullable: false; optional: false; type: 'string' };
       selection: {
         discriminatorKey: 'kind';
         members: {
@@ -617,6 +625,7 @@ export interface structuredArgumentsAgent
               nullable: false;
               object: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'object';
               __OsdkTargetType?: Employee;
             };
@@ -626,12 +635,14 @@ export interface structuredArgumentsAgent
               nullable: false;
               objectSet: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'objectSet';
               __OsdkTargetType?: Employee;
             };
           };
         };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
     };
@@ -723,12 +734,20 @@ export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>,
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '1.2.3';
-    arguments: { city: { nullable: false; type: 'string' } };
+    arguments: { city: { nullable: false; optional: false; type: 'string' } };
     events: {
-      LookupWeather: { nullable: false; struct: { city: { nullable: false; type: 'string' } }; type: 'struct' };
+      LookupWeather: {
+        nullable: false;
+        struct: { city: { nullable: false; optional: false; type: 'string' } };
+        type: 'struct';
+      };
       SetTemperature: { nullable: true; type: 'double' };
     };
-    agentState: { nullable: false; struct: { temperature: { nullable: false; type: 'integer' } }; type: 'struct' };
+    agentState: {
+      nullable: false;
+      struct: { temperature: { nullable: false; optional: false; type: 'integer' } };
+      type: 'struct';
+    };
     contextItems: {
       temperature: { nullable: true; type: 'integer' };
       'weather-result': { nullable: false; type: 'string' };
@@ -786,10 +805,10 @@ export namespace noArgumentsAgent {
   export interface SessionState extends $AgentSessionState {
     arguments: {
       nestedListField: Array<Array<$AgentResult.PrimitiveType<'string'>>>;
-      objectArray?: Array<$AgentResult.ObjectType<Employee> | null> | null;
-      objectRecord?: Record<string, $AgentResult.ObjectType<Employee> | null> | null;
-      objectSetArray?: Array<$AgentResult.ObjectSetType<Office> | null> | null;
-      objectSetRecord?: Record<string, $AgentResult.ObjectSetType<Office> | null> | null;
+      objectArray: Array<$AgentResult.ObjectType<Employee> | null> | null;
+      objectRecord: Record<string, $AgentResult.ObjectType<Employee> | null> | null;
+      objectSetArray: Array<$AgentResult.ObjectSetType<Office> | null> | null;
+      objectSetRecord: Record<string, $AgentResult.ObjectSetType<Office> | null> | null;
     };
     agentState: {
       data: {
@@ -829,10 +848,10 @@ export namespace noArgumentsAgent {
 
   export interface CreateSessionArguments {
     readonly nestedListField: ReadonlyArray<ReadonlyArray<$AgentParam.PrimitiveType<'string'>>>;
-    readonly objectArray?: ReadonlyArray<$AgentParam.ObjectType<Employee> | null> | null;
-    readonly objectRecord?: Readonly<Record<string, $AgentParam.ObjectType<Employee> | null>> | null;
-    readonly objectSetArray?: ReadonlyArray<$AgentParam.ObjectSetType<Office> | null> | null;
-    readonly objectSetRecord?: Readonly<Record<string, $AgentParam.ObjectSetType<Office> | null>> | null;
+    readonly objectArray: ReadonlyArray<$AgentParam.ObjectType<Employee> | null> | null;
+    readonly objectRecord: Readonly<Record<string, $AgentParam.ObjectType<Employee> | null>> | null;
+    readonly objectSetArray: ReadonlyArray<$AgentParam.ObjectSetType<Office> | null> | null;
+    readonly objectSetRecord: Readonly<Record<string, $AgentParam.ObjectSetType<Office> | null>> | null;
   }
 }
 
@@ -850,6 +869,7 @@ export interface noArgumentsAgent
       nestedListField: {
         array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
         nullable: false;
+        optional: false;
         type: 'array';
       };
       objectArray: {
@@ -861,10 +881,12 @@ export interface noArgumentsAgent
           __OsdkTargetType?: Employee;
         };
         nullable: true;
+        optional: false;
         type: 'array';
       };
       objectRecord: {
         nullable: true;
+        optional: false;
         type: 'record';
         valueType: {
           nullable: true;
@@ -883,10 +905,12 @@ export interface noArgumentsAgent
           __OsdkTargetType?: Office;
         };
         nullable: true;
+        optional: false;
         type: 'array';
       };
       objectSetRecord: {
         nullable: true;
+        optional: false;
         type: 'record';
         valueType: {
           nullable: true;
@@ -904,6 +928,7 @@ export interface noArgumentsAgent
           nestedListField: {
             array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
             nullable: false;
+            optional: false;
             type: 'array';
           };
           objectArray: {
@@ -915,10 +940,12 @@ export interface noArgumentsAgent
               __OsdkTargetType?: Employee;
             };
             nullable: true;
+            optional: false;
             type: 'array';
           };
           objectRecord: {
             nullable: true;
+            optional: false;
             type: 'record';
             valueType: {
               nullable: true;
@@ -937,10 +964,12 @@ export interface noArgumentsAgent
               __OsdkTargetType?: Office;
             };
             nullable: true;
+            optional: false;
             type: 'array';
           };
           objectSetRecord: {
             nullable: true;
+            optional: false;
             type: 'record';
             valueType: {
               nullable: true;
@@ -960,6 +989,7 @@ export interface noArgumentsAgent
         nestedListField: {
           array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
           nullable: false;
+          optional: false;
           type: 'array';
         };
         objectArray: {
@@ -971,10 +1001,12 @@ export interface noArgumentsAgent
             __OsdkTargetType?: Employee;
           };
           nullable: true;
+          optional: false;
           type: 'array';
         };
         objectRecord: {
           nullable: true;
+          optional: false;
           type: 'record';
           valueType: {
             nullable: true;
@@ -993,10 +1025,12 @@ export interface noArgumentsAgent
             __OsdkTargetType?: Office;
           };
           nullable: true;
+          optional: false;
           type: 'array';
         };
         objectSetRecord: {
           nullable: true;
+          optional: false;
           type: 'record';
           valueType: {
             nullable: true;
@@ -1016,6 +1050,7 @@ export interface noArgumentsAgent
           nestedListField: {
             array: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
             nullable: false;
+            optional: false;
             type: 'array';
           };
           objectArray: {
@@ -1027,10 +1062,12 @@ export interface noArgumentsAgent
               __OsdkTargetType?: Employee;
             };
             nullable: true;
+            optional: false;
             type: 'array';
           };
           objectRecord: {
             nullable: true;
+            optional: false;
             type: 'record';
             valueType: {
               nullable: true;
@@ -1049,10 +1086,12 @@ export interface noArgumentsAgent
               __OsdkTargetType?: Office;
             };
             nullable: true;
+            optional: false;
             type: 'array';
           };
           objectSetRecord: {
             nullable: true;
+            optional: false;
             type: 'record';
             valueType: {
               nullable: true;
@@ -1190,17 +1229,17 @@ export interface noArgumentsAgent
       nested: {
         nullable: false;
         struct: {
-          count: { nullable: false; type: 'integer' };
-          date: { nullable: false; type: 'date' };
-          empty: { nullable: false; struct: {}; type: 'struct' };
-          enabled: { nullable: false; type: 'boolean' };
-          float: { nullable: false; type: 'float' };
-          label: { nullable: true; type: 'string' };
-          long: { nullable: false; type: 'long' };
-          scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
-          short: { nullable: false; type: 'short' };
-          tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
-          timestamp: { nullable: false; type: 'timestamp' };
+          count: { nullable: false; optional: false; type: 'integer' };
+          date: { nullable: false; optional: false; type: 'date' };
+          empty: { nullable: false; optional: false; struct: {}; type: 'struct' };
+          enabled: { nullable: false; optional: false; type: 'boolean' };
+          float: { nullable: false; optional: false; type: 'float' };
+          label: { nullable: true; optional: false; type: 'string' };
+          long: { nullable: false; optional: false; type: 'long' };
+          scores: { nullable: false; optional: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+          short: { nullable: false; optional: false; type: 'short' };
+          tags: { array: { nullable: false; type: 'string' }; nullable: false; optional: false; type: 'array' };
+          timestamp: { nullable: false; optional: false; type: 'timestamp' };
         };
         type: 'struct';
       };
@@ -1214,6 +1253,7 @@ export interface noArgumentsAgent
               nullable: false;
               object: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'object';
               __OsdkTargetType?: Employee;
             };
@@ -1223,6 +1263,7 @@ export interface noArgumentsAgent
               nullable: false;
               objectSet: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'objectSet';
               __OsdkTargetType?: Employee;
             };
@@ -1338,23 +1379,29 @@ export interface noArgumentsAgent
       struct: {
         nested: {
           nullable: false;
+          optional: false;
           struct: {
-            count: { nullable: false; type: 'integer' };
-            date: { nullable: false; type: 'date' };
-            empty: { nullable: false; struct: {}; type: 'struct' };
-            enabled: { nullable: false; type: 'boolean' };
-            float: { nullable: false; type: 'float' };
-            label: { nullable: true; type: 'string' };
-            long: { nullable: false; type: 'long' };
-            scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
-            short: { nullable: false; type: 'short' };
-            tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
-            timestamp: { nullable: false; type: 'timestamp' };
+            count: { nullable: false; optional: false; type: 'integer' };
+            date: { nullable: false; optional: false; type: 'date' };
+            empty: { nullable: false; optional: false; struct: {}; type: 'struct' };
+            enabled: { nullable: false; optional: false; type: 'boolean' };
+            float: { nullable: false; optional: false; type: 'float' };
+            label: { nullable: true; optional: false; type: 'string' };
+            long: { nullable: false; optional: false; type: 'long' };
+            scores: {
+              nullable: false;
+              optional: false;
+              type: 'record';
+              valueType: { nullable: false; type: 'double' };
+            };
+            short: { nullable: false; optional: false; type: 'short' };
+            tags: { array: { nullable: false; type: 'string' }; nullable: false; optional: false; type: 'array' };
+            timestamp: { nullable: false; optional: false; type: 'timestamp' };
           };
           type: 'struct';
         };
-        optionalText: { nullable: true; type: 'string' };
-        requiredText: { nullable: false; type: 'string' };
+        optionalText: { nullable: true; optional: false; type: 'string' };
+        requiredText: { nullable: false; optional: false; type: 'string' };
         selection: {
           discriminatorKey: 'kind';
           members: {
@@ -1363,6 +1410,7 @@ export interface noArgumentsAgent
                 nullable: false;
                 object: 'Employee';
                 ontologyApiName: 'default-ontology';
+                optional: false;
                 type: 'object';
                 __OsdkTargetType?: Employee;
               };
@@ -1372,12 +1420,14 @@ export interface noArgumentsAgent
                 nullable: false;
                 objectSet: 'Employee';
                 ontologyApiName: 'default-ontology';
+                optional: false;
                 type: 'objectSet';
                 __OsdkTargetType?: Employee;
               };
             };
           };
           nullable: false;
+          optional: false;
           type: 'discriminatedUnion';
         };
       };
@@ -1490,23 +1540,29 @@ export interface noArgumentsAgent
         struct: {
           nested: {
             nullable: false;
+            optional: false;
             struct: {
-              count: { nullable: false; type: 'integer' };
-              date: { nullable: false; type: 'date' };
-              empty: { nullable: false; struct: {}; type: 'struct' };
-              enabled: { nullable: false; type: 'boolean' };
-              float: { nullable: false; type: 'float' };
-              label: { nullable: true; type: 'string' };
-              long: { nullable: false; type: 'long' };
-              scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
-              short: { nullable: false; type: 'short' };
-              tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
-              timestamp: { nullable: false; type: 'timestamp' };
+              count: { nullable: false; optional: false; type: 'integer' };
+              date: { nullable: false; optional: false; type: 'date' };
+              empty: { nullable: false; optional: false; struct: {}; type: 'struct' };
+              enabled: { nullable: false; optional: false; type: 'boolean' };
+              float: { nullable: false; optional: false; type: 'float' };
+              label: { nullable: true; optional: false; type: 'string' };
+              long: { nullable: false; optional: false; type: 'long' };
+              scores: {
+                nullable: false;
+                optional: false;
+                type: 'record';
+                valueType: { nullable: false; type: 'double' };
+              };
+              short: { nullable: false; optional: false; type: 'short' };
+              tags: { array: { nullable: false; type: 'string' }; nullable: false; optional: false; type: 'array' };
+              timestamp: { nullable: false; optional: false; type: 'timestamp' };
             };
             type: 'struct';
           };
-          optionalText: { nullable: true; type: 'string' };
-          requiredText: { nullable: false; type: 'string' };
+          optionalText: { nullable: true; optional: false; type: 'string' };
+          requiredText: { nullable: false; optional: false; type: 'string' };
           selection: {
             discriminatorKey: 'kind';
             members: {
@@ -1515,6 +1571,7 @@ export interface noArgumentsAgent
                   nullable: false;
                   object: 'Employee';
                   ontologyApiName: 'default-ontology';
+                  optional: false;
                   type: 'object';
                   __OsdkTargetType?: Employee;
                 };
@@ -1524,12 +1581,14 @@ export interface noArgumentsAgent
                   nullable: false;
                   objectSet: 'Employee';
                   ontologyApiName: 'default-ontology';
+                  optional: false;
                   type: 'objectSet';
                   __OsdkTargetType?: Employee;
                 };
               };
             };
             nullable: false;
+            optional: false;
             type: 'discriminatedUnion';
           };
         };
@@ -1626,20 +1685,23 @@ export interface noArgumentsAgent
     arguments: {
       __proto__: {
         discriminatorKey: 'kind';
-        members: { __proto__: { __proto__: { nullable: false; type: 'string' } } };
+        members: { __proto__: { __proto__: { nullable: false; optional: false; type: 'string' } } };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
       constructor: {
         discriminatorKey: 'kind';
-        members: { constructor: { constructor: { nullable: false; type: 'string' } } };
+        members: { constructor: { constructor: { nullable: false; optional: false; type: 'string' } } };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
       toString: {
         discriminatorKey: 'kind';
-        members: { toString: { toString: { nullable: false; type: 'string' } } };
+        members: { toString: { toString: { nullable: false; optional: false; type: 'string' } } };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
     };

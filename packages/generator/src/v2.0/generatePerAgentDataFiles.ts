@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { AgentDataTypeDefinition } from "@osdk/api/unstable";
+import type {
+  AgentDataTypeDefinition,
+  AgentFieldDataTypeDefinition,
+} from "@osdk/api/unstable";
 import {
   __UNSTABLE_wireAgentDefinitionVersionToSdkAgentDefinitionNoParams,
   __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata,
@@ -112,8 +115,7 @@ async function generateAgentFile(
     agentVersionReferences.get(agent.fullApiName) ?? agent.raw.version,
   );
   const createSessionArgs = metadata.arguments;
-  // TODO(mhogberg): Use isOptional instead of checking nullable here once it is available in the public API.
-  const optional = Object.values(createSessionArgs).every(p => p.nullable);
+  const optional = Object.values(createSessionArgs).every(p => p.optional);
   const eventNames = agent.raw.eventDefinitions.map(event => event.eventType);
   const contextItem =
     agent.raw.contextItemDefinitions.map(item =>
@@ -170,7 +172,7 @@ async function generateAgentFile(
           arguments: ${
       Object.keys(createSessionArgs).length === 0
         ? "Record<string, never>"
-        : `{ ${agentFields(ontology, createSessionArgs, "Result", true)} }`
+        : `{ ${agentFields(ontology, createSessionArgs, "Result")} }`
     };
           agentState: { data: ${
       getAgentDataType(ontology, metadata.agentState, "Result")
@@ -210,7 +212,7 @@ async function generateAgentFile(
       Object.keys(createSessionArgs).length === 0
         ? "export type CreateSessionArguments = Record<string, never>;"
         : `export interface CreateSessionArguments { ${
-          agentFields(ontology, createSessionArgs, "Param", true)
+          agentFields(ontology, createSessionArgs, "Param")
         } }`
     }
       }
@@ -246,14 +248,12 @@ async function generateAgentFile(
 
 function agentFields(
   ontology: EnhancedOntologyDefinition,
-  fields: Record<string, AgentDataTypeDefinition>,
+  fields: Record<string, AgentFieldDataTypeDefinition>,
   type: "Param" | "Result",
-  topLevel = false,
 ): string {
   return stringify(fields, {
     "*": (dataType, _formatter, name) => {
-      // TODO(mhogberg): Use isOptional instead of checking nullable here once it is available in the public API.
-      const optional = topLevel && dataType.nullable;
+      const optional = dataType.optional === true;
       return [
         `${type === "Param" ? "readonly " : ""}${JSON.stringify(name)}${
           optional ? "?" : ""

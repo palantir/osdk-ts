@@ -94,23 +94,24 @@ export interface structuredArgumentsAgent
     arguments: {
       nested: {
         nullable: false;
+        optional: false;
         struct: {
-          count: { nullable: false; type: 'integer' };
-          date: { nullable: false; type: 'date' };
-          empty: { nullable: false; struct: {}; type: 'struct' };
-          enabled: { nullable: false; type: 'boolean' };
-          float: { nullable: false; type: 'float' };
-          label: { nullable: true; type: 'string' };
-          long: { nullable: false; type: 'long' };
-          scores: { nullable: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
-          short: { nullable: false; type: 'short' };
-          tags: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
-          timestamp: { nullable: false; type: 'timestamp' };
+          count: { nullable: false; optional: false; type: 'integer' };
+          date: { nullable: false; optional: false; type: 'date' };
+          empty: { nullable: false; optional: false; struct: {}; type: 'struct' };
+          enabled: { nullable: false; optional: false; type: 'boolean' };
+          float: { nullable: false; optional: false; type: 'float' };
+          label: { nullable: true; optional: false; type: 'string' };
+          long: { nullable: false; optional: false; type: 'long' };
+          scores: { nullable: false; optional: false; type: 'record'; valueType: { nullable: false; type: 'double' } };
+          short: { nullable: false; optional: false; type: 'short' };
+          tags: { array: { nullable: false; type: 'string' }; nullable: false; optional: false; type: 'array' };
+          timestamp: { nullable: false; optional: false; type: 'timestamp' };
         };
         type: 'struct';
       };
-      optionalText: { nullable: true; type: 'string' };
-      requiredText: { nullable: false; type: 'string' };
+      optionalText: { nullable: true; optional: true; type: 'string' };
+      requiredText: { nullable: false; optional: false; type: 'string' };
       selection: {
         discriminatorKey: 'kind';
         members: {
@@ -119,6 +120,7 @@ export interface structuredArgumentsAgent
               nullable: false;
               object: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'object';
               __OsdkTargetType?: Employee;
             };
@@ -128,12 +130,14 @@ export interface structuredArgumentsAgent
               nullable: false;
               objectSet: 'Employee';
               ontologyApiName: 'default-ontology';
+              optional: false;
               type: 'objectSet';
               __OsdkTargetType?: Employee;
             };
           };
         };
         nullable: false;
+        optional: false;
         type: 'discriminatedUnion';
       };
     };

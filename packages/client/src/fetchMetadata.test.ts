@@ -446,6 +446,7 @@ describe("FetchMetadata", () => {
           "struct": {
             "temperature": {
               "nullable": false,
+              "optional": false,
               "type": "integer",
             },
           },
@@ -455,6 +456,7 @@ describe("FetchMetadata", () => {
         "arguments": {
           "city": {
             "nullable": false,
+            "optional": false,
             "type": "string",
           },
         },
@@ -476,6 +478,7 @@ describe("FetchMetadata", () => {
             "struct": {
               "city": {
                 "nullable": false,
+                "optional": false,
                 "type": "string",
               },
             },

@@ -54,7 +54,7 @@ export interface optionalArgumentsAgent
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '1.2.3';
-    arguments: { city: { nullable: true; type: 'string' } };
+    arguments: { city: { nullable: true; optional: true; type: 'string' } };
     events: {};
     agentState: { nullable: false; struct: {}; type: 'struct' };
     contextItems: {};

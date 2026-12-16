@@ -1086,7 +1086,7 @@ describe("generator", () => {
             createdTime: '2026-01-01T00:00:00Z';
             type: 'agent';
             version: '1.2.3';
-            arguments: { city: { nullable: false; type: 'string' } };
+            arguments: { city: { nullable: false; optional: false; type: 'string' } };
             events: {};
             agentState: { nullable: false; struct: {}; type: 'struct' };
             contextItems: {};
@@ -1866,7 +1866,7 @@ describe("generator", () => {
             createdTime: '2026-01-01T00:00:00Z';
             type: 'agent';
             version: '1.2.3';
-            arguments: { city: { nullable: false; type: 'string' } };
+            arguments: { city: { nullable: false; optional: false; type: 'string' } };
             events: {};
             agentState: { nullable: false; struct: {}; type: 'struct' };
             contextItems: {};
