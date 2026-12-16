@@ -22,7 +22,7 @@ import { extractAllowedValues } from "./convertActionHelpers.js";
 const ridGenerator = {} as OntologyRidGenerator;
 
 describe("extractAllowedValues", () => {
-  it("maps previously passthrough types to empty variants", () => {
+  it("maps configuration-free types to their unconstrained variant", () => {
     expect(extractAllowedValues({ type: "boolean" }, ridGenerator)).toEqual({
       type: "boolean",
       boolean: { type: "boolean", boolean: {} },
