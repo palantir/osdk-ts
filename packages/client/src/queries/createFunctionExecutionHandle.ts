@@ -20,11 +20,11 @@ import * as Executions from "@osdk/foundry.functions/Execution";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 
-export async function createFunctionExecutionHandle<T>(
+export async function createFunctionExecutionHandle(
   client: MinimalClient,
   submission: ExecuteQueryAsyncResponse,
-  decode: (value: unknown) => Promise<T>,
-): Promise<FunctionExecution<T>> {
+  decode: (value: unknown) => Promise<unknown>,
+): Promise<FunctionExecution> {
   const executionId =
     submission.type === "submitted" ? submission.executionId : undefined;
   let success =

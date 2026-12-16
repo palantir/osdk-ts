@@ -14,16 +14,32 @@
  * limitations under the License.
  */
 
+import type { CompileTimeMetadata } from "../ontology/ObjectTypeDefinition.js";
+import type { QueryDefinition as BaseQueryDefinition } from "../ontology/QueryDefinition.js";
+
+type QueryExecutionResult<QueryDefinition extends BaseQueryDefinition> =
+  CompileTimeMetadata<QueryDefinition> extends never
+    ? never
+    : CompileTimeMetadata<QueryDefinition>["signature"] extends (
+          ...args: any[]
+        ) => Promise<infer Result>
+      ? Result
+      : unknown;
+
 /** @beta */
-export type FunctionExecutionResult<T> =
+export type FunctionExecutionResult<
+  QueryDefinition extends BaseQueryDefinition = BaseQueryDefinition<unknown>,
+> =
   | { type: "running" }
-  | { type: "succeeded"; value: T };
+  | { type: "succeeded"; value: QueryExecutionResult<QueryDefinition> };
 
 /**
  * An in-memory handle to an asynchronous function execution.
  * @beta
  */
-export interface FunctionExecution<T> {
+export interface FunctionExecution<
+  QueryDefinition extends BaseQueryDefinition = BaseQueryDefinition<unknown>,
+> {
   /** The opaque execution ID, or undefined if the function completed during submission. */
   readonly executionId: string | undefined;
 
@@ -35,7 +51,7 @@ export interface FunctionExecution<T> {
   experimental_getResult(options?: {
     /** Maximum seconds to wait, from zero (the default) to 280. Larger values are capped at 280. */
     $timeoutSeconds?: number;
-  }): Promise<FunctionExecutionResult<T>>;
+  }): Promise<FunctionExecutionResult<QueryDefinition>>;
 
   /**
    * Requests cancellation. Resolves immediately if the handle has already received the result.

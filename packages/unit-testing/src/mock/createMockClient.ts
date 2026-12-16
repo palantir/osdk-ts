@@ -106,7 +106,7 @@ export function createMockClient(): MockClient {
         executeFunction,
         async experimental_executeFunctionAsync(
           params?: unknown,
-        ): Promise<FunctionExecution<unknown>> {
+        ): Promise<FunctionExecution> {
           const value = await executeFunction(params);
           return {
             executionId: undefined,

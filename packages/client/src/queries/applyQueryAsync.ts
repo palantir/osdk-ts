@@ -31,7 +31,7 @@ export async function applyQueryAsync(
   client: MinimalClient,
   query: QueryDefinition<unknown>,
   params?: Record<string, unknown>,
-): Promise<FunctionExecution<unknown>> {
+): Promise<FunctionExecution> {
   if (client.scenarioRid != null) {
     throw new Error(
       "Asynchronous function execution is not supported in scenarios",

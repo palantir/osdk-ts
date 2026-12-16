@@ -109,7 +109,7 @@ class QueryInvoker<
     ) => {
       const { applyQueryAsync } = await import("./queries/applyQueryAsync.js");
       return applyQueryAsync(clientCtx, queryDef, params);
-    }) as QuerySignatureFromDef<Q>["experimental_executeFunctionAsync"];
+    }) as unknown as QuerySignatureFromDef<Q>["experimental_executeFunctionAsync"];
   }
 
   executeFunction: (...args: any[]) => any;

@@ -42,11 +42,13 @@ void experimental_executeFunctionAsync({ people: [42] });
 
 expectTypeOf(
   client(returnsDate).experimental_executeFunctionAsync(),
-).toEqualTypeOf<Promise<FunctionExecution<string>>>();
+).toEqualTypeOf<Promise<FunctionExecution<typeof returnsDate>>>();
 
 declare const legacyQuery: QueryDefinition<never> & {
   __DefinitionMetadata?: never;
 };
 expectTypeOf(
   client(legacyQuery).experimental_executeFunctionAsync,
-).toEqualTypeOf<(params: never) => Promise<FunctionExecution<never>>>();
+).toEqualTypeOf<
+  (params: never) => Promise<FunctionExecution<typeof legacyQuery>>
+>();

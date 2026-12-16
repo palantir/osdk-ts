@@ -30,10 +30,11 @@ import type { FunctionExecution } from "@osdk/api/unstable";
 
 import type { PartialByNotStrict } from "../util/partialBy.js";
 
-type AsyncQuerySignature<Signature> = Signature extends (
-  ...args: infer Args
-) => Promise<infer Result>
-  ? (...args: Args) => Promise<FunctionExecution<Result>>
+type AsyncQuerySignature<
+  TQueryDefinition extends QueryDefinition,
+  Signature,
+> = Signature extends (...args: infer Args) => Promise<any>
+  ? (...args: Args) => Promise<FunctionExecution<TQueryDefinition>>
   : never;
 
 export type QuerySignatureFromDef<T extends QueryDefinition> = {
@@ -53,6 +54,7 @@ export type QuerySignatureFromDef<T extends QueryDefinition> = {
    * @beta
    */
   experimental_executeFunctionAsync: AsyncQuerySignature<
+    T,
     QuerySignatureFromDef<T>["executeFunction"]
   >;
 };
