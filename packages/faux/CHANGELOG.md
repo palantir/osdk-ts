@@ -1,5 +1,18 @@
 # @osdk/shared.test
 
+## 0.76.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters@2.107.0
+
 ## 0.75.0
 
 ### Minor Changes

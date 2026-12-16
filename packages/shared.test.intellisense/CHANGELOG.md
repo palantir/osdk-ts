@@ -1,5 +1,12 @@
 # @osdk/shared.test.intellisense
 
+## 0.48.0
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
 ## 0.47.0
 
 ### Patch Changes

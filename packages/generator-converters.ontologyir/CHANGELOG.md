@@ -1,5 +1,15 @@
 # @osdk/generator-converters.ontologyir
 
+## 2.107.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- @osdk/client.unstable@2.107.0
+
 ## 2.106.0
 
 ### Minor Changes

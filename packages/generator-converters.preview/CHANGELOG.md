@@ -1,5 +1,18 @@
 # @osdk/generator-converters.preview
 
+## 0.74.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+  - @osdk/foundry-sdk-generator@2.107.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/client.unstable@2.107.0
+
 ## 0.73.0
 
 ### Minor Changes

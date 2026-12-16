@@ -1,5 +1,20 @@
 # @osdk/client
 
+## 2.107.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters@2.107.0
+  - @osdk/shared.test@2.72.0
+  - @osdk/client.unstable@2.107.0
+
 ## 2.106.0
 
 ### Patch Changes
