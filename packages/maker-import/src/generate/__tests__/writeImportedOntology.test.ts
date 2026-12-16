@@ -54,7 +54,6 @@ describe("mapPropertyType", () => {
     expect(mapPropertyType({ type: "timestamp" })).toEqual({
       type: "timestamp",
     });
-    expect(mapPropertyType({ type: "decimal" })).toEqual({ type: "decimal" });
     expect(mapPropertyType({ type: "attachment" })).toEqual({
       type: "attachment",
     });
@@ -67,6 +66,19 @@ describe("mapPropertyType", () => {
     expect(mapPropertyType({ type: "mediaReference" })).toEqual({
       type: "mediaReference",
     });
+  });
+
+  it.each<{ precision?: number; scale?: number }>([
+    {},
+    { precision: 12 },
+    { scale: 0 },
+    { precision: 12, scale: 0 },
+  ])("preserves supplied decimal bounds %j", (bounds) => {
+    const decimal = { type: "decimal", ...bounds } as const;
+    expect(mapPropertyType(decimal)).toEqual({ type: decimal });
+    expect(
+      mapPropertyType({ type: "array", subType: decimal, reducers: [] }),
+    ).toEqual({ type: decimal, array: true });
   });
 
   it("maps geotimeSeriesReference to geotimeSeries", () => {
