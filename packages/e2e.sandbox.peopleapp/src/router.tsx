@@ -4,6 +4,7 @@ import PeopleApp from "./App.js";
 import { EmployeeActionFormFilterListReproPage } from "./app/action-form-filter-list-repro/page.js";
 import { AipAgentChatPage } from "./app/aip-agent-chat/page.js";
 import { AuthCallbackPage } from "./app/auth/callback/page.js";
+import { EditHistoryPage } from "./app/edit-history/page.js";
 import { EmployeesFilterListPage } from "./app/employees/filterListPage.js";
 import { EmployeesPage } from "./app/employees/page.js";
 import { FormPage } from "./app/form/page.js";
@@ -36,6 +37,10 @@ const router = createBrowserRouter([
       {
         path: "/employees/action-form-filter-list-repro",
         element: <EmployeeActionFormFilterListReproPage />,
+      },
+      {
+        path: "/employees/edit-history",
+        element: <EditHistoryPage />,
       },
       {
         path: "/offices",
