@@ -728,6 +728,31 @@ describe("Object Types", () => {
 
     expect(dumpOntologyFullMetadata()).toMatchSnapshot();
   });
+  it.each(["mediaReference", "geotimeSeries"] as const)(
+    "gives a %s property datasource a distinct name when the property shares the object's apiName",
+    async (type) => {
+      await defineOntology("", () => {}, undefined);
+      defineObject({
+        titlePropertyApiName: "bar",
+        displayName: "Fizz",
+        pluralDisplayName: "Fizzes",
+        apiName: "fizz",
+        primaryKeyPropertyApiName: "bar",
+        properties: {
+          fizz: { type },
+          buzz: { type },
+          bar: { type: "string" },
+        },
+      });
+
+      expect(
+        dumpOntologyFullMetadata().ontology.objectTypes.fizz.datasources.map(
+          (ds) => ds.datasourceName,
+        ),
+      ).toEqual(["fizz.fizz", "buzz", "fizz"]);
+    },
+  );
+
   it("Fails if a derived datasource added after defineObject maps a property not on the object", () => {
     const passenger = defineObject({
       displayName: "Passenger",

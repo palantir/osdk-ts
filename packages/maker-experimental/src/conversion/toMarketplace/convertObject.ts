@@ -523,6 +523,10 @@ export function extractPropertyDatasource(
     return [];
   }
   const identifier = objectTypeApiName + "." + property.apiName;
+  // Datasource RIDs derive from the name alone and the object datasource takes the object's apiName, so a
+  // same-named property needs a distinct name.
+  const datasourceName =
+    property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
     case "geotimeSeries":
       const geotimeDefinition: ObjectTypeDatasourceDefinition = {
@@ -538,9 +542,7 @@ export function extractPropertyDatasource(
           ],
         },
       };
-      return [
-        buildDatasource(property.apiName, geotimeDefinition, ridGenerator),
-      ];
+      return [buildDatasource(datasourceName, geotimeDefinition, ridGenerator)];
     case "mediaReference":
       if (property.reference !== undefined) return [];
       const propertyRid = ridGenerator.generatePropertyRid(
@@ -563,7 +565,7 @@ export function extractPropertyDatasource(
         },
       };
       return [
-        buildDatasource(property.apiName, mediaSetDefinition, ridGenerator),
+        buildDatasource(datasourceName, mediaSetDefinition, ridGenerator),
       ];
     default:
       return [];
