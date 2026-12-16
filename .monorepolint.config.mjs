@@ -42,7 +42,7 @@ const rootPackageJson = JSON.parse(
   ),
 );
 
-const LATEST_TYPESCRIPT_DEP = "~5.5.4";
+const LATEST_TYPESCRIPT_DEP = "~6.0.3";
 
 // Shipped to new apps through the template packages' devDependencies. Stays on
 // ~ because typescript-eslint, which the templates lint with, only supports <6.1.
