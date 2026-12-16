@@ -112,6 +112,9 @@ export type PropertyTypeTypesWithoutStruct = Exclude<
   PropertyTypeType,
   PropertyTypeTypeStruct
 >;
+
+// Some silly data types to help us validate user defined property data types
+// The TS types ensure this stays in sync with the TS types
 const stringPropertyTypes = {
   boolean: true,
   byte: true,
