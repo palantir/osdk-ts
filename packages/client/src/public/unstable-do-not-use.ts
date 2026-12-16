@@ -15,7 +15,13 @@
  */
 
 export { augment } from "../object/fetchPage.js";
+export { extractOsdkObjectData } from "../object/extractOsdkObjectData.js";
+export type {
+  ExtractedOsdkObjectData,
+  ExtractedOsdkUnderlyingObject,
+} from "../object/extractOsdkObjectData.js";
 export { hydrateOsdkObject } from "../object/hydrateOsdkObject.js";
+export type { HydrateOsdkObjectOptions } from "../object/hydrateOsdkObject.js";
 export { getWireObjectSet, isObjectSet } from "../objectSet/createObjectSet.js";
 export { createScenario } from "../scenarios/createScenario.js";
 export type { ScenarioClient as EXPERIMENTAL_ScenarioClient } from "../scenarios/ScenarioClient.js";

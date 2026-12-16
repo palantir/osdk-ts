@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { ObjectMetadata, Osdk } from "@osdk/api";
+import type { InterfaceMetadata, ObjectMetadata, Osdk } from "@osdk/api";
 import type {
   OntologyObjectV2,
   PropertySecurities,
@@ -22,10 +22,35 @@ import type {
 
 import type { Client } from "../Client.js";
 import { additionalContext } from "../Client.js";
+import {
+  type FetchedObjectTypeDefinition,
+  InterfaceDefinitions,
+} from "../ontology/OntologyProvider.js";
 import { convertWireToOsdkObjects } from "./convertWireToOsdkObjects.js";
+import { ObjectDefRef } from "./convertWireToOsdkObjects/InternalSymbols.js";
+
+export interface HydrateOsdkObjectOptions {
+  /**
+   * When provided, each hydrated object is returned as a view of this
+   * interface (equivalent to calling `$as(interfaceApiName)`).
+   */
+  readonly interfaceApiName?: string;
+  /**
+   * Interface definitions keyed by interface API name, attached to the
+   * caller-supplied `objectDefsByApiName` definitions so interface views and
+   * `$as()` work without calling the ontology provider over the network.
+   */
+  readonly interfaceDefsByApiName?: Record<string, InterfaceMetadata>;
+  /**
+   * Backing concrete property API names that were not fully loaded through
+   * the interface view, preserving the `$as()` guard against casting back to
+   * the concrete object type.
+   */
+  readonly uncastableProperties?: readonly string[];
+}
 
 /**
- * Hydrates raw wire objects into OSDK object instances.
+ * Hydrates raw wire objects into OSDK object or interface instances.
  *
  * When supplied, the `objectDefsByApiName` map (object type api name -> object
  * definition) is used exclusively to resolve each object's type, avoiding calls
@@ -40,15 +65,24 @@ import { convertWireToOsdkObjects } from "./convertWireToOsdkObjects.js";
  * @param objectDefsByApiName - optional map of object type api name to its
  * definition. When provided, every object's api name must be present.
  * @param propertySecurities - optional property securities for the objects
+ * @param options - optional interface hydration settings
  */
-// oxlint-disable-next-line require-await -- intentionally async
 export async function hydrateOsdkObject(
   client: Client,
   objects: OntologyObjectV2[],
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   propertySecurities?: PropertySecurities[],
+  options?: HydrateOsdkObjectOptions,
 ): Promise<Array<Osdk.Instance<any>>> {
-  return convertWireToOsdkObjects(
+  const preparedObjectDefs =
+    objectDefsByApiName != null
+      ? attachInterfaceDefinitions(
+          objectDefsByApiName,
+          options?.interfaceDefsByApiName,
+        )
+      : undefined;
+
+  const hydratedObjects = await convertWireToOsdkObjects(
     client[additionalContext],
     objects,
     /* interfaceApiName */ undefined,
@@ -59,6 +93,61 @@ export async function hydrateOsdkObject(
     /* strictNonNull */ undefined,
     /* interfaceToObjectTypeMappings */ undefined,
     /* interfaceToObjectTypeMappingsV2 */ undefined,
-    objectDefsByApiName,
-  ) as unknown as Promise<Array<Osdk.Instance<any>>>;
+    preparedObjectDefs,
+    /* includeAllBaseObjectProperties */ undefined,
+    options?.uncastableProperties,
+  );
+
+  const interfaceApiName = options?.interfaceApiName;
+  if (interfaceApiName == null) {
+    return hydratedObjects as unknown as Array<Osdk.Instance<any>>;
+  }
+
+  return hydratedObjects.map((hydratedObject) => {
+    const interfaceEntry =
+      hydratedObject[ObjectDefRef][InterfaceDefinitions][interfaceApiName];
+    if (interfaceEntry == null) {
+      throw new Error(
+        `Object '${hydratedObject.$apiName}' does not implement interface '${interfaceApiName}'.`,
+      );
+    }
+    return hydratedObject.$as(interfaceEntry.def);
+  }) as unknown as Array<Osdk.Instance<any>>;
+}
+
+function attachInterfaceDefinitions(
+  objectDefsByApiName: Record<string, ObjectMetadata>,
+  interfaceDefsByApiName?: Record<string, InterfaceMetadata>,
+): Record<string, FetchedObjectTypeDefinition> {
+  const result: Record<string, FetchedObjectTypeDefinition> = {};
+
+  for (const [apiName, objectDef] of Object.entries(objectDefsByApiName)) {
+    const existingInterfaceDefs = (
+      objectDef as Partial<FetchedObjectTypeDefinition>
+    )[InterfaceDefinitions];
+    const interfaceDefs: Record<string, { def: InterfaceMetadata }> =
+      existingInterfaceDefs != null ? { ...existingInterfaceDefs } : {};
+
+    if (interfaceDefsByApiName != null) {
+      const implementedInterfaces = new Set<string>([
+        ...(objectDef.implements ?? []),
+        ...Object.keys(objectDef.interfaceMap ?? {}),
+        ...Object.keys(objectDef.interfaceImplementations ?? {}),
+      ]);
+
+      for (const interfaceApiName of implementedInterfaces) {
+        const interfaceDef = interfaceDefsByApiName[interfaceApiName];
+        if (interfaceDef != null) {
+          interfaceDefs[interfaceApiName] = { def: interfaceDef };
+        }
+      }
+    }
+
+    result[apiName] = Object.freeze({
+      ...objectDef,
+      [InterfaceDefinitions]: Object.freeze(interfaceDefs),
+    });
+  }
+
+  return result;
 }
