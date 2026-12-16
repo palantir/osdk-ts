@@ -1463,7 +1463,7 @@ describe("Action Types", () => {
         __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
         apiName: "com.example.amount",
         nonNameSpacedApiName: "amount",
-        type: { type: "decimal", scale: 8 },
+        type: { type: "decimal", precision: 12, scale: 0 },
       };
       importOntologyEntity(sharedPropertyType);
       const objectType = defineObject({
@@ -1479,7 +1479,8 @@ describe("Action Types", () => {
       });
       expect(objectType.properties?.amount.type).toEqual({
         type: "decimal",
-        scale: 8,
+        precision: 12,
+        scale: 0,
       });
       const interfaceType = defineInterface({
         apiName: "priceInterface",
@@ -1491,7 +1492,7 @@ describe("Action Types", () => {
       ]) {
         expect(action.parameters).toContainEqual(
           expect.objectContaining({
-            type: { type: "decimal", decimal: { scale: 8 } },
+            type: { type: "decimal", decimal: { precision: 12, scale: 0 } },
           }),
         );
       }

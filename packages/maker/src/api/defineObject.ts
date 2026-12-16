@@ -127,6 +127,18 @@ export function defineObject(
       `Property ${apiName} on object ${objectDef.apiName} can only use backingMediaSetMarkings with includeEmptyBackingMediaSet on a mediaReference`,
     );
     if (sharedPropertyType !== undefined) {
+      const type = sharedPropertyType.type;
+      if (
+        type === "decimal" ||
+        (typeof type === "object" && type.type === "decimal")
+      ) {
+        collector.check(
+          typeof type === "object" &&
+            type.precision != null &&
+            type.scale != null,
+          `Decimal shared property type "${sharedPropertyType.apiName}" backing property "${apiName}" on object "${objectDef.apiName}" must specify both precision and scale. If this was imported, please regenerate the ontology import.`,
+        );
+      }
       const previousProperty = propertyBySharedPropertyType.get(
         sharedPropertyType.apiName,
       );

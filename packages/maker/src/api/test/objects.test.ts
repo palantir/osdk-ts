@@ -398,6 +398,42 @@ describe("Object Types", () => {
     expect(objectType.properties?.amount.type).toEqual(amount.type);
   });
 
+  it.each([
+    "decimal",
+    { type: "decimal" },
+    { type: "decimal", precision: 12 },
+    { type: "decimal", scale: 4 },
+  ] as const)(
+    "Rejects an imported decimal SPT with incomplete bounds: %j",
+    (type) => {
+      const amount: SharedPropertyType = {
+        __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName: "com.example.amount",
+        nonNameSpacedApiName: "amount",
+        type,
+      };
+      importOntologyEntity(amount);
+      expect(() =>
+        defineObject({
+          apiName: "price",
+          displayName: "Price",
+          pluralDisplayName: "Prices",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "id",
+          properties: {
+            id: { type: "string" },
+            amount: {
+              type: { type: "decimal", precision: 12, scale: 4 },
+              sharedPropertyType: amount,
+            },
+          },
+        }),
+      ).toThrow(
+        'Decimal shared property type "com.example.amount" backing property "amount" on object "price" must specify both precision and scale. If this was imported, please regenerate the ontology import to include these bounds.',
+      );
+    },
+  );
+
   it("Allows configured strings as primitive keys, titles, and interface properties", () => {
     const options = {
       isLongText: true,
@@ -474,7 +510,6 @@ describe("Object Types", () => {
         bare: { type: "decimal" },
         reordered: { type: { type: "decimal", scale: 4, precision: 12 } },
         amount: { sharedPropertyType: amount, required: true },
-        fromSpt: { type: { type: "decimal", precision: 12, scale: 4 } },
       },
     };
     importOntologyEntity(importedInterface);
@@ -489,7 +524,6 @@ describe("Object Types", () => {
         bare: { type: "decimal" },
         reordered: { type: { type: "decimal", precision: 12, scale: 4 } },
         amount: { type: { type: "decimal", precision: 12, scale: 4 } },
-        fromSpt: { type: "decimal", sharedPropertyType: amount },
       },
       implementsInterfaces: [
         {
@@ -498,7 +532,6 @@ describe("Object Types", () => {
             { interfaceProperty: "bare", mapsTo: "bare" },
             { interfaceProperty: "reordered", mapsTo: "reordered" },
             { interfaceProperty: amount.apiName, mapsTo: "amount" },
-            { interfaceProperty: "fromSpt", mapsTo: "fromSpt" },
           ],
         },
       ],
