@@ -76,6 +76,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
+  uncastablePropertiesOverride?: readonly string[],
 ): Promise<Array<InterfaceHolder>>;
 export async function convertWireToOsdkObjects(
   client: MinimalClient,
@@ -96,6 +97,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
+  uncastablePropertiesOverride?: readonly string[],
 ): Promise<Array<ObjectHolder>>;
 export async function convertWireToOsdkObjects(
   client: MinimalClient,
@@ -116,6 +118,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
+  uncastablePropertiesOverride?: readonly string[],
 ): Promise<Array<ObjectHolder | InterfaceHolder>>;
 /**
  * @internal
@@ -139,6 +142,7 @@ export async function convertWireToOsdkObjects(
   > = {},
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties: boolean = false,
+  uncastablePropertiesOverride?: readonly string[],
 ): Promise<Array<ObjectHolder | InterfaceHolder>> {
   fixObjectPropertiesInPlace(objects, forceRemoveRid);
 
@@ -205,20 +209,27 @@ export async function convertWireToOsdkObjects(
       continue;
     }
 
+    const uncastableProperties =
+      uncastablePropertiesOverride != null
+        ? uncastablePropertiesOverride.length > 0
+          ? Object.freeze([...uncastablePropertiesOverride])
+          : NO_UNCASTABLE_PROPERTIES
+        : interfaceApiName && isInterfaceScoped
+          ? getUncastableProperties(
+              objectDef,
+              interfaceApiName,
+              selectedProps,
+              includeAllBaseObjectProperties,
+            )
+          : NO_UNCASTABLE_PROPERTIES;
+
     let osdkObject: ObjectHolder | InterfaceHolder = createOsdkObject(
       client,
       objectDef,
       rawObj,
       derivedPropertyTypeByName,
       propertySecurities,
-      interfaceApiName && isInterfaceScoped
-        ? getUncastableProperties(
-            objectDef,
-            interfaceApiName,
-            selectedProps,
-            includeAllBaseObjectProperties,
-          )
-        : NO_UNCASTABLE_PROPERTIES,
+      uncastableProperties,
     );
     if (interfaceApiName && isInterfaceScoped)
       osdkObject = osdkObject.$as(interfaceApiName);
