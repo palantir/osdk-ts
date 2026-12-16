@@ -46,6 +46,7 @@ import type {
 } from "./action/ActionParameter.js";
 import type { ActionParameterAllowedValues } from "./action/ActionParameterAllowedValues.js";
 import type { ActionType } from "./action/ActionType.js";
+import type { OntologyDependencyMetadata } from "./addDependency.js";
 import { createCodeSnippets } from "./code-snippets/createCodeSnippets.js";
 import type { OntologyDefinition } from "./common/OntologyDefinition.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
@@ -935,7 +936,7 @@ function dependencyInjectionString(randomnessKey?: string): string {
       packageNames,
       randomnessKeys,
       incompletePackageMetadata: hasLegacyDependency,
-    },
+    } satisfies OntologyDependencyMetadata,
     null,
     2,
   );

@@ -50,7 +50,10 @@ export type { SectionConditionalOverride } from "./api/action/SectionConditional
 export type { StructFieldDefaultValue } from "./api/action/StructFieldDefaultValue.js";
 export type { SubmissionMetadata } from "./api/action/SubmissionMetadata.js";
 export type { TableConfiguration } from "./api/action/TableConfiguration.js";
-export { addDependency } from "./api/addDependency.js";
+export {
+  addDependency,
+  type OntologyDependencyMetadata,
+} from "./api/addDependency.js";
 export type { BlueprintIcon } from "./api/common/BlueprintIcons.js";
 export type { EntityPermission } from "./api/common/EntityPermission.js";
 export type { Folder } from "./api/common/Folder.js";

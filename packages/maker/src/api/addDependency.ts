@@ -28,21 +28,24 @@ import {
 
 const MAX_SEARCH_DEPTH = 5;
 
+/** Product dependency identity, ownership, and salt metadata emitted by a generated package. */
+export interface OntologyDependencyMetadata {
+  dependencyKey: string;
+  /** Owners of exports and embedded references, keyed as in ImportedPackageNames. */
+  packageNames: Partial<
+    Record<OntologyEntityTypeEnum, Readonly<Record<string, string>>>
+  >;
+  /** Marketplace package name -> upstream randomness key, or null when unsalted. */
+  randomnessKeys: Readonly<Record<string, string | null>>;
+  /** True when an upstream dependency lacked explicit product metadata, so packageNames is incomplete. */
+  incompletePackageMetadata: boolean;
+}
+
 /** Registers resolved dependency, ownership, and salt metadata from a generated package. */
 export function addDependency(
   namespaceNoDot: string,
   fileInPackage: string,
-  product?: {
-    dependencyKey: string;
-    /** Owners of exports and embedded references, keyed as in ImportedPackageNames. */
-    packageNames: Partial<
-      Record<OntologyEntityTypeEnum, Readonly<Record<string, string>>>
-    >;
-    /** Marketplace package name -> upstream randomness key, or null when unsalted. */
-    randomnessKeys: Readonly<Record<string, string | null>>;
-    /** True when an upstream dependency lacked explicit product metadata, so packageNames is incomplete. */
-    incompletePackageMetadata: boolean;
-  },
+  product?: OntologyDependencyMetadata,
 ): void {
   let dir = path.dirname(fileInPackage);
   let packageJsonPath = null;
