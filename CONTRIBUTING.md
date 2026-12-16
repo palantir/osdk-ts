@@ -75,7 +75,3 @@ Before requesting review:
 - [ ] Tests cover the change, and `pnpm turbo typecheck test --filter=<package>` passes
 - [ ] Docs and JSDoc are updated for user-facing changes (see [`CLAUDE.md`](CLAUDE.md#documentation))
 - [ ] There's exactly one changeset for changed packages (see the package guides)
-
-## License
-
-By contributing, you agree that your contributions are licensed under the Apache 2.0 License.
