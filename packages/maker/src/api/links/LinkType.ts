@@ -45,27 +45,15 @@ export type LinkType =
       });
 
 export type LinkTypeDefinition =
-  | Omit<
-      OntologyEntityBase &
-        OneToManyLinkTypeUserDefinition & {
-          __type: OntologyEntityTypeEnum.LINK_TYPE;
-        },
-      "__type"
-    >
-  | Omit<
-      OntologyEntityBase &
-        ManyToManyLinkTypeUserDefinition & {
-          __type: OntologyEntityTypeEnum.LINK_TYPE;
-        },
-      "__type"
-    >
-  | Omit<
-      OntologyEntityBase &
-        IntermediaryLinkTypeUserDefinition & {
-          __type: OntologyEntityTypeEnum.LINK_TYPE;
-        },
-      "__type"
-    >;
+  | (Omit<OntologyEntityBase, "__type" | "id"> & {
+      id?: string;
+    } & OneToManyLinkTypeUserDefinition)
+  | (Omit<OntologyEntityBase, "__type" | "id"> & {
+      id?: string;
+    } & ManyToManyLinkTypeUserDefinition)
+  | (Omit<OntologyEntityBase, "__type" | "id"> & {
+      id?: string;
+    } & IntermediaryLinkTypeUserDefinition);
 
 export type ObjectTypePropertyApiName = string;
 

@@ -47,7 +47,9 @@ export function convertActionParameters(
               objectReference: {
                 ...parameter.type.objectReference,
                 objectTypeId: ridGenerator.generateObjectTypeId(
-                  parameter.type.objectReference.objectTypeId,
+                  ridGenerator.resolveObjectTypeId?.(
+                    parameter.type.objectReference.objectTypeId,
+                  ) ?? parameter.type.objectReference.objectTypeId,
                 ),
               },
             };
@@ -59,7 +61,9 @@ export function convertActionParameters(
               objectReferenceList: {
                 ...parameter.type.objectReferenceList,
                 objectTypeId: ridGenerator.generateObjectTypeId(
-                  parameter.type.objectReferenceList.objectTypeId,
+                  ridGenerator.resolveObjectTypeId?.(
+                    parameter.type.objectReferenceList.objectTypeId,
+                  ) ?? parameter.type.objectReferenceList.objectTypeId,
                 ),
               },
             };
@@ -95,7 +99,9 @@ export function convertActionParameters(
               type: "objectSetRid",
               objectSetRid: {
                 objectTypeId: ridGenerator.generateObjectTypeId(
-                  parameter.type.objectSetRid.objectTypeId,
+                  ridGenerator.resolveObjectTypeId?.(
+                    parameter.type.objectSetRid.objectTypeId,
+                  ) ?? parameter.type.objectSetRid.objectTypeId,
                 ),
               },
             };
@@ -127,10 +133,7 @@ export function convertActionParameters(
         parameter.id,
         {
           id: parameter.id,
-          rid: ridGenerator.generateRidForParameter(
-            action.apiName,
-            parameter.id,
-          ),
+          rid: ridGenerator.generateRidForParameter(action.id, parameter.id),
           type: convertedType,
           displayMetadata: {
             displayName: parameter.displayName,
@@ -151,5 +154,8 @@ export function resolveInterfaceTypeRid(
 ): string {
   return FUNCTIONS_IR_INTERFACE_TYPE_RID_REGEX.test(interfaceTypeRidOrApiName)
     ? interfaceTypeRidOrApiName
-    : ridGenerator.generateRidForInterface(interfaceTypeRidOrApiName);
+    : ridGenerator.generateRidForInterface(
+        ridGenerator.resolveInterfaceId?.(interfaceTypeRidOrApiName) ??
+          interfaceTypeRidOrApiName,
+      );
 }

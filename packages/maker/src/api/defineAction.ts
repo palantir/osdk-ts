@@ -50,6 +50,7 @@ import type { TableConfiguration } from "./action/TableConfiguration.js";
 import { cloneDefinition } from "./cloneDefinition.js";
 import type { BlueprintIcon } from "./common/BlueprintIcons.js";
 import type { EntityPermission } from "./common/EntityPermission.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import { uppercaseFirstLetter } from "./defineObject.js";
 import {
@@ -100,11 +101,24 @@ export const CREATE_INTERFACE_OBJECT_PARAMETER: string = "objectTypeParameter";
 export const MODIFY_INTERFACE_OBJECT_PARAMETER: string =
   "interfaceObjectToModifyParameter";
 
-export type ActionTypeDefinition = Omit<ActionType, "__type">;
+export type ActionTypeDefinition = Omit<ActionType, "__type" | "id"> & {
+  /**
+   * Stable identifier that uniquely identifies this action across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new action.
+   */
+  id?: string;
+};
 
 export type ActionTypeUserDefinition = {
   objectType: ObjectTypeDefinition | ObjectType;
   apiName?: string;
+  /**
+   * Stable identifier that uniquely identifies this action across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new action.
+   */
+  id?: string;
   displayName?: string;
   description?: string;
   status?: ActionStatus;
@@ -129,6 +143,12 @@ export type InterfaceActionTypeUserDefinition = {
   interfaceType: InterfaceType;
   objectType?: ObjectTypeDefinition | ObjectType;
   apiName?: string;
+  /**
+   * Stable identifier that uniquely identifies this action across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new action.
+   */
+  id?: string;
   displayName?: string;
   description?: string;
   status?: ActionStatus;
@@ -157,6 +177,7 @@ export function defineAction(actionDefInput: ActionTypeDefinition): ActionType {
   // Namespace normalization rewrites nested rule values, which contain no entity references.
   actionDef.rules = structuredClone(actionDef.rules);
   const apiName = namespace + actionDef.apiName;
+  const actionId = asEntityStableId(actionDef.id ?? apiName);
   const parameterIds = (actionDef.parameters ?? []).map((p) => p.id);
 
   if (
@@ -168,6 +189,12 @@ export function defineAction(actionDefInput: ActionTypeDefinition): ActionType {
       `Action type with apiName ${actionDef.apiName} is already defined`,
     );
   }
+  collector.check(
+    !Object.values(ontologyDefinition[OntologyEntityTypeEnum.ACTION_TYPE]).some(
+      (existing) => existing.apiName !== apiName && existing.id === actionId,
+    ),
+    `Action type with id "${actionId}" is already defined`,
+  );
   collector.check(
     /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/u.test(actionDef.apiName),
     `Action type apiName "${actionDef.apiName}" must contain lowercase alphanumeric segments separated by hyphens or dots`,
@@ -294,6 +321,7 @@ export function defineAction(actionDefInput: ActionTypeDefinition): ActionType {
   const fullAction = {
     ...actionDef,
     apiName,
+    id: actionId,
     entities: actionDef.entities ?? {
       affectedInterfaceTypes: [],
       affectedObjectTypes: [],

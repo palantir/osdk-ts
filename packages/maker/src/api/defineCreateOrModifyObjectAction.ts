@@ -94,6 +94,7 @@ export function defineCreateOrModifyObjectAction(
 
   return defineAction({
     apiName: actionApiName,
+    id: def.id,
     displayName:
       def.displayName ?? `Create or Modify ${def.objectType.displayName}`,
     description: def.description,

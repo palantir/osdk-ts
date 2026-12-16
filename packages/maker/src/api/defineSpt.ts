@@ -24,6 +24,7 @@ import type {
 import { createValidationIssueCollector } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
 import type { EntityPermission } from "./common/EntityPermission.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
   namespace,
@@ -47,6 +48,12 @@ import {
 
 export interface SharedPropertyTypeDefinition {
   apiName: string;
+  /**
+   * Stable identifier that uniquely identifies this shared property type across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new shared property type.
+   */
+  id?: string;
   type: PropertyTypeType;
   array?: boolean;
   reducers?: Array<ReducerType>;
@@ -68,6 +75,7 @@ export function defineSharedPropertyType(
   const collector = createValidationIssueCollector();
   const sptDef = cloneDefinition(sptDefInput);
   const apiName = namespace + sptDef.apiName;
+  const sptId = asEntityStableId(sptDef.id ?? apiName);
   collector.check(
     ontologyDefinition[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE][apiName] ===
       undefined,
@@ -75,6 +83,16 @@ export function defineSharedPropertyType(
       code: "duplicate_definition",
       message: `Shared property type ${apiName} already exists`,
       path: ["apiName"],
+    },
+  );
+  collector.check(
+    !Object.values(
+      ontologyDefinition[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE],
+    ).some((existing) => existing.apiName !== apiName && existing.id === sptId),
+    {
+      code: "duplicate_definition",
+      message: `Shared property type with id "${sptId}" already exists`,
+      path: ["id"],
     },
   );
 
@@ -89,6 +107,7 @@ export function defineSharedPropertyType(
   const fullSpt: SharedPropertyType = {
     ...sptDef,
     apiName,
+    id: sptId,
     nonNameSpacedApiName: sptDef.apiName,
     displayName: sptDef.displayName ?? sptDef.apiName, // This way the non-namespaced api name is the display name (maybe not ideal)
     typeClasses:

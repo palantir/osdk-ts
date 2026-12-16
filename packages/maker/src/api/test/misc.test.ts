@@ -21,6 +21,7 @@ import { fileURLToPath } from "url";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addDependency } from "../addDependency.js";
+import { asEntityStableId } from "../common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineInterface } from "../defineInterface.js";
 import { defineObject } from "../defineObject.js";
@@ -54,6 +55,7 @@ describe("Miscellaneous Tests", () => {
       // does the same as "import { spt } from '@other/package'"
       const spt: SharedPropertyType = {
         apiName: "com.other.package.spt",
+        id: asEntityStableId("com.other.package.spt"),
         nonNameSpacedApiName: "spt",
         type: "string",
         __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,

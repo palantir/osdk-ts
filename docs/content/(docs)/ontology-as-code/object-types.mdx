@@ -40,6 +40,7 @@ export const employee = defineObject({
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `apiName` | `string` | | Required. The API name, without the namespace. |
+| `id` | `string` | `apiName` | Stable identifier that uniquely identifies the entity across renames. Do not change after deployment. |
 | `displayName` | `string` | | Required. The singular name shown in Foundry. |
 | `pluralDisplayName` | `string` | | Required. The plural name shown in Foundry. |
 | `primaryKeyPropertyApiName` | `string` | | Required. The property whose value identifies each object. |
@@ -395,3 +396,24 @@ export const office = defineObject({
 ```
 
 When you compile with `--apiNamespace`, the string reference must include the namespace, such as `"com.example.Office"`.
+
+## Renaming an API name
+
+Ontology entities (object types, properties, interfaces, interface properties, shared property types, links, actions, and value types) accept an optional `id` field that uniquely identifies the entity and should never change once deployed. When `id` is omitted, it defaults to `apiName`.
+
+- **If `id` is already set:** change `apiName` and leave `id` untouched.
+- **If the entity was deployed without an explicit `id`:** set `id` to the entity's current full `apiName` (including the `--apiNamespace` prefix if used, such as `"com.example.Employee"`), then update `apiName` to the new name. Adding a different `id` creates a new entity instead of updating the existing one.
+
+```ts title=".ontology/ontology.mts"
+export const employee = defineObject({
+  id: "com.example.Employee",
+  apiName: "StaffMember",
+  displayName: "Staff member",
+  pluralDisplayName: "Staff members",
+  primaryKeyPropertyApiName: "staffId",
+  titlePropertyApiName: "staffId",
+  properties: {
+    staffId: { id: "employeeId", type: "string", displayName: "Staff ID" },
+  },
+});
+```

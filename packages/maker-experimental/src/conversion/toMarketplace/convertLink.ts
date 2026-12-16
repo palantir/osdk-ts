@@ -21,12 +21,14 @@ import type {
   ManyToManyLinkTypeDatasource,
 } from "@osdk/client.unstable";
 import type {
+  EntityStableId,
   LinkType,
   ObjectType,
   ObjectTypeDefinition,
   UserLinkTypeStatus,
 } from "@osdk/maker";
 import {
+  asEntityStableId,
   cleanAndValidateLinkTypeId,
   getImportedTypes,
   getOntologyDefinition,
@@ -44,24 +46,24 @@ export function convertLink(
   validateLink(linkType);
   let definition: LinkDefinition;
   let datasource: ManyToManyLinkTypeDatasource | undefined;
+  const propertyIdOf = (obj: ObjectType, propApiName: string): EntityStableId =>
+    obj.properties?.find((p) => p.apiName === propApiName)?.id ??
+    asEntityStableId(propApiName);
+
   if ("one" in linkType) {
-    const { apiName: oneObjectApiName, object: oneObject } = getObject(
-      linkType.one.object,
+    const { object: oneObject } = getObject(linkType.one.object);
+    const { object: toManyObject } = getObject(linkType.toMany.object);
+    const oneObjectRid = ridGenerator.generateRidForObjectType(oneObject.id);
+    const toManyObjectRid = ridGenerator.generateRidForObjectType(
+      toManyObject.id,
     );
-    const { apiName: toManyObjectApiName, object: toManyObject } = getObject(
-      linkType.toMany.object,
-    );
-    const oneObjectRid =
-      ridGenerator.generateRidForObjectType(oneObjectApiName);
-    const toManyObjectRid =
-      ridGenerator.generateRidForObjectType(toManyObjectApiName);
     const onePkRid = ridGenerator.generatePropertyRid(
-      oneObject.primaryKeyPropertyApiName,
-      oneObjectApiName,
+      propertyIdOf(oneObject, oneObject.primaryKeyPropertyApiName),
+      oneObject.id,
     );
     const manyFkRid = ridGenerator.generatePropertyRid(
-      linkType.manyForeignKeyProperty,
-      toManyObjectApiName,
+      propertyIdOf(toManyObject, linkType.manyForeignKeyProperty),
+      toManyObject.id,
     );
 
     definition = {
@@ -79,13 +81,9 @@ export function convertLink(
       },
     };
   } else if ("intermediaryObjectType" in linkType) {
-    const { apiName: manyObjectApiName, object: manyObject } = getObject(
-      linkType.many.object,
-    );
-    const { apiName: toManyObjectApiName, object: toManyObject } = getObject(
-      linkType.toMany.object,
-    );
-    const { apiName: intermediaryObjectApiName } = getObject(
+    const { object: manyObject } = getObject(linkType.many.object);
+    const { object: toManyObject } = getObject(linkType.toMany.object);
+    const { object: intermediaryObject } = getObject(
       linkType.intermediaryObjectType,
     );
     definition = {
@@ -93,41 +91,33 @@ export function convertLink(
       intermediary: {
         objectTypeAToBLinkMetadata: linkType.many.metadata,
         objectTypeBToALinkMetadata: linkType.toMany.metadata,
-        objectTypeRidA:
-          ridGenerator.generateRidForObjectType(manyObjectApiName),
-        objectTypeRidB:
-          ridGenerator.generateRidForObjectType(toManyObjectApiName),
+        objectTypeRidA: ridGenerator.generateRidForObjectType(manyObject.id),
+        objectTypeRidB: ridGenerator.generateRidForObjectType(toManyObject.id),
         intermediaryObjectTypeRid: ridGenerator.generateRidForObjectType(
-          intermediaryObjectApiName,
+          intermediaryObject.id,
         ),
         aToIntermediaryLinkTypeRid: ridGenerator.generateRidForLinkType(
-          cleanAndValidateLinkTypeId(linkType.many.linkToIntermediary.apiName),
+          linkType.many.linkToIntermediary.id,
         ),
         intermediaryToBLinkTypeRid: ridGenerator.generateRidForLinkType(
-          cleanAndValidateLinkTypeId(
-            linkType.toMany.linkToIntermediary.apiName,
-          ),
+          linkType.toMany.linkToIntermediary.id,
         ),
       },
     };
   } else {
-    const { apiName: manyObjectApiName, object: manyObject } = getObject(
-      linkType.many.object,
+    const { object: manyObject } = getObject(linkType.many.object);
+    const { object: toManyObject } = getObject(linkType.toMany.object);
+    const manyObjectRidA = ridGenerator.generateRidForObjectType(manyObject.id);
+    const manyObjectRidB = ridGenerator.generateRidForObjectType(
+      toManyObject.id,
     );
-    const { apiName: toManyObjectApiName, object: toManyObject } = getObject(
-      linkType.toMany.object,
-    );
-    const manyObjectRidA =
-      ridGenerator.generateRidForObjectType(manyObjectApiName);
-    const manyObjectRidB =
-      ridGenerator.generateRidForObjectType(toManyObjectApiName);
     const manyPkRidA = ridGenerator.generatePropertyRid(
-      manyObject.primaryKeyPropertyApiName,
-      manyObjectApiName,
+      propertyIdOf(manyObject, manyObject.primaryKeyPropertyApiName),
+      manyObject.id,
     );
     const manyPkRidB = ridGenerator.generatePropertyRid(
-      toManyObject.primaryKeyPropertyApiName,
-      toManyObjectApiName,
+      propertyIdOf(toManyObject, toManyObject.primaryKeyPropertyApiName),
+      toManyObject.id,
     );
 
     const columnA = manyObject.primaryKeyPropertyApiName;
@@ -182,16 +172,14 @@ export function convertLink(
     };
   }
 
-  const linkTypeId = cleanAndValidateLinkTypeId(linkType.apiName);
-
   return {
     linkType: {
       definition,
       ...(linkType.description !== undefined && {
         description: linkType.description,
       }),
-      rid: ridGenerator.generateRidForLinkType(linkTypeId),
-      id: cleanAndValidateLinkTypeId(linkType.apiName),
+      rid: ridGenerator.generateRidForLinkType(linkType.id),
+      id: linkType.id,
       status: convertLinkStatus(linkType.status, ridGenerator),
       redacted: linkType.redacted ?? false,
     },
@@ -315,7 +303,9 @@ export function convertLinkStatus(
         deadline: status.deadline,
         replacedBy: status.replacedBy
           ? ridGenerator.generateRidForLinkType(
-              cleanAndValidateLinkTypeId(status.replacedBy),
+              ridGenerator.resolveLinkTypeId?.(
+                cleanAndValidateLinkTypeId(status.replacedBy),
+              ) ?? cleanAndValidateLinkTypeId(status.replacedBy),
             )
           : undefined,
       },

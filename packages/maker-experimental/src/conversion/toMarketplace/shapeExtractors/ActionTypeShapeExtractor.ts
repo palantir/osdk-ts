@@ -348,7 +348,8 @@ export function convertShapeDataType(
   switch (dataType.type) {
     case "object": {
       const objectTypeId = ridGenerator.generateObjectTypeId(
-        dataType.object.objectTypeId,
+        ridGenerator.resolveObjectTypeId?.(dataType.object.objectTypeId) ??
+          dataType.object.objectTypeId,
       );
       const blockId = objectTypeIds[objectTypeId];
       return {
@@ -358,7 +359,8 @@ export function convertShapeDataType(
     }
     case "objectSet": {
       const objectTypeId = ridGenerator.generateObjectTypeId(
-        dataType.objectSet.objectTypeId,
+        ridGenerator.resolveObjectTypeId?.(dataType.objectSet.objectTypeId) ??
+          dataType.objectSet.objectTypeId,
       );
       const blockId = objectTypeIds[objectTypeId];
       return {

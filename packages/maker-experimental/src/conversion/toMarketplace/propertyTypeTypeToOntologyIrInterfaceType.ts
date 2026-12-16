@@ -18,7 +18,7 @@ import type {
   InterfacePropertyTypeType,
   InterfaceStructFieldType,
 } from "@osdk/client.unstable";
-import type { PropertyTypeType } from "@osdk/maker";
+import type { EntityStableId, PropertyTypeType } from "@osdk/maker";
 
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { distributeTypeHelper } from "../toConjure/distributeTypeHelper.js";
@@ -29,7 +29,7 @@ import {
 
 export function propertyTypeTypeToOntologyIrInterfaceType(
   type: PropertyTypeType,
-  propertyApiName: string,
+  propertyApiName: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): InterfacePropertyTypeType {
   switch (true) {

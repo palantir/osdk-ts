@@ -21,6 +21,7 @@ import * as path from "node:path";
 import * as ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { asEntityStableId } from "../common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineCreateObjectAction } from "../defineCreateObjectAction.js";
 import { defineInterface } from "../defineInterface.js";
@@ -90,8 +91,10 @@ describe.each(["", "com.example.example-types."])(
             apiName: "sharedLabel",
             type: "string",
           });
+          const externalLabelApiName = `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`;
           const externalLabel: SharedPropertyType = {
-            apiName: `${namespace === "" ? "com.other.external-types." : namespace}sub.externalLabel`,
+            apiName: externalLabelApiName,
+            id: asEntityStableId(externalLabelApiName),
             nonNameSpacedApiName: "externalLabel",
             displayName: "External Label",
             type: "string",

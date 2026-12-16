@@ -66,6 +66,12 @@ type CreateInterfaceLinkActionBaseDefinition = {
   submissionMetadata?: SubmissionMetadata;
   permission?: EntityPermission;
   icon?: { locator: BlueprintIcon; color: string };
+  /**
+   * Stable identifier that uniquely identifies this action across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new action.
+   */
+  id?: string;
 };
 
 export type CreateInterfaceLinkActionUserDefinition =
@@ -172,6 +178,7 @@ export function defineCreateInterfaceLinkAction(
       `link-${kebab(withoutNamespace(from.apiName))}-${kebab(
         withoutNamespace(interfaceLinkApiName),
       )}`,
+    id: def.id,
     displayName: def.displayName ?? `Link ${from.displayMetadata.displayName}`,
     description: def.description,
     status: def.status ?? "active",

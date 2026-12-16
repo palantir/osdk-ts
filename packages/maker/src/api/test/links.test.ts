@@ -16,6 +16,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { asEntityStableId } from "../common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineInterface } from "../defineInterface.js";
 import { defineInterfaceLinkConstraint } from "../defineInterfaceLinkConstraint.js";
@@ -119,12 +120,19 @@ describe("Link Types", () => {
             const object: ObjectType = {
               __type: OntologyEntityTypeEnum.OBJECT_TYPE,
               apiName: `com.imported.${apiName}`,
+              id: asEntityStableId(`com.imported.${apiName}`),
               displayName: apiName,
               pluralDisplayName: `${apiName}s`,
               primaryKeyPropertyApiName: "id",
               titlePropertyApiName: "id",
               properties: [
-                { apiName: "id", displayName: "Id", type: "string", status },
+                {
+                  apiName: "id",
+                  id: asEntityStableId("id"),
+                  displayName: "Id",
+                  type: "string",
+                  status,
+                },
               ],
               status,
             };

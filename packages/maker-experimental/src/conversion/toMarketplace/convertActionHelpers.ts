@@ -40,9 +40,11 @@ import type {
   ObjectTypeDatasourceMarkingConstraints,
 } from "@osdk/maker";
 import {
+  asEntityStableId,
   extractAllowedValuesFromActionParameterType,
   getOntologyDefinition,
   isActionParameterTypePrimitive,
+  isInterfaceSharedPropertyType,
   uppercaseFirstLetter,
 } from "@osdk/maker";
 import consola from "consola";
@@ -149,28 +151,31 @@ export function convertAction(
           maybeSourceParent.propertiesV3[apiName] !== undefined,
       );
       if (parentInterface) {
-        // check for IDP first
-        const rid = ridGenerator.generateInterfacePropertyTypeRid(
-          apiName,
-          parentInterface.apiName,
-        );
-        result[rid] = value;
-      } else {
-        // fall back to SPT
-        const sptReadableId = ReadableIdGenerator.getForSpt(apiName);
-        const sptRid = ridGenerator
-          .getSharedPropertyTypeRids()
-          .get(sptReadableId);
-        invariant(
-          sptRid,
-          `Could not find SPT RID for property "${apiName}" used in action logic rule`,
-        );
-        const iptRid = sptRid.replace(
-          "shared-property-type",
-          "interface-property-type",
-        );
-        result[iptRid] = value;
+        const prop = parentInterface.propertiesV3[apiName];
+        if (!isInterfaceSharedPropertyType(prop)) {
+          const rid = ridGenerator.generateInterfacePropertyTypeRid(
+            prop.id,
+            parentInterface.id,
+          );
+          result[rid] = value;
+          continue;
+        }
       }
+      // fall back to SPT
+      const sptId = ridGenerator.resolveSptId?.(apiName) ?? apiName;
+      const sptReadableId = ReadableIdGenerator.getForSpt(sptId);
+      const sptRid = ridGenerator
+        .getSharedPropertyTypeRids()
+        .get(sptReadableId);
+      invariant(
+        sptRid,
+        `Could not find SPT RID for property "${apiName}" used in action logic rule`,
+      );
+      const iptRid = sptRid.replace(
+        "shared-property-type",
+        "interface-property-type",
+      );
+      result[iptRid] = value;
     }
     return result;
   };
@@ -181,28 +186,59 @@ export function convertAction(
   ): Record<string, any> => {
     const result: Record<string, any> = {};
     for (const [apiName, value] of Object.entries(sharedPropertyValues)) {
-      const rid = ridGenerator.generateSptRid(apiName);
+      const rid = ridGenerator.generateSptRid(
+        ridGenerator.resolveSptId?.(apiName) ?? apiName,
+      );
       result[rid] = value;
     }
     return result;
   };
+  const resolveObjectApiNameForParameter = (
+    parameterId: string,
+  ): string | undefined => {
+    const param = (action.parameters ?? []).find((p) => p.id === parameterId);
+    if (
+      typeof param?.type === "object" &&
+      param.type.type === "objectReference"
+    ) {
+      return param.type.objectReference.objectTypeId;
+    }
+    return undefined;
+  };
+  const convertPropertyValues = <T>(
+    propertyValues: Record<string, T>,
+    objectApiName: string | undefined,
+  ): Record<string, T> => {
+    if (objectApiName === undefined) return propertyValues;
+    return Object.fromEntries(
+      Object.entries(propertyValues).map(([propertyApiName, value]) => [
+        ridGenerator.resolvePropertyId?.(objectApiName, propertyApiName) ??
+          propertyApiName,
+        value,
+      ]),
+    );
+  };
   const convertStructFieldValues = <T>(
     structFieldValues: Record<string, Record<string, T>>,
+    objectApiName?: string,
   ): Record<string, Record<string, T>> =>
     Object.fromEntries(
       Object.entries(structFieldValues).map(
-        ([propertyApiName, fieldValues]) => [
-          propertyApiName,
-          Object.fromEntries(
-            Object.entries(fieldValues).map(([fieldApiName, value]) => [
-              ridGenerator.generateStructFieldRid(
-                propertyApiName,
-                fieldApiName,
-              ),
-              value,
-            ]),
-          ),
-        ],
+        ([propertyApiName, fieldValues]) => {
+          const propertyId =
+            objectApiName !== undefined
+              ? ridGenerator.resolvePropertyId(objectApiName, propertyApiName)
+              : asEntityStableId(propertyApiName);
+          return [
+            propertyId,
+            Object.fromEntries(
+              Object.entries(fieldValues).map(([fieldApiName, value]) => [
+                ridGenerator.generateStructFieldRid(propertyId, fieldApiName),
+                value,
+              ]),
+            ),
+          ];
+        },
       ),
     );
   return {
@@ -212,17 +248,23 @@ export function convertAction(
           // Convert logic rules with proper RID mappings
           rules: action.rules.map((rule) => {
             if (rule.type === "addInterfaceRule") {
-              const interfaceAndParents = flattenInterface(
+              const targetInterface =
                 ontologyDefinition.INTERFACE_TYPE[
                   rule.addInterfaceRule.interfaceApiName
-                ],
+                ];
+              const interfaceAndParents = flattenInterface(
+                targetInterface,
                 new Set(),
               );
               return {
                 type: "addInterfaceRule",
                 addInterfaceRule: {
                   interfaceTypeRid: ridGenerator.generateRidForInterface(
-                    rule.addInterfaceRule.interfaceApiName,
+                    targetInterface?.id ??
+                      ridGenerator.resolveInterfaceId?.(
+                        rule.addInterfaceRule.interfaceApiName,
+                      ) ??
+                      rule.addInterfaceRule.interfaceApiName,
                   ),
                   objectType: rule.addInterfaceRule.objectTypeParameter,
                   interfacePropertyValues: convertInterfacePropertyValuesToRids(
@@ -260,66 +302,94 @@ export function convertAction(
                 },
               };
             } else if (rule.type === "addObjectRule") {
+              const targetObjectApiName = rule.addObjectRule.objectTypeId;
               return {
                 type: "addObjectRule",
                 addObjectRule: {
                   objectTypeId: ridGenerator.generateObjectTypeId(
-                    rule.addObjectRule.objectTypeId,
+                    ridGenerator.resolveObjectTypeId?.(targetObjectApiName) ??
+                      targetObjectApiName,
                   ),
-                  propertyValues: rule.addObjectRule.propertyValues,
+                  propertyValues: convertPropertyValues(
+                    rule.addObjectRule.propertyValues,
+                    targetObjectApiName,
+                  ),
                   structFieldValues: convertStructFieldValues(
                     rule.addObjectRule.structFieldValues,
+                    targetObjectApiName,
                   ),
                   logicRuleRid: rule.addObjectRule.logicRuleRid,
                 },
               };
             } else if (rule.type === "addOrModifyObjectRuleV2") {
+              const targetObjectApiName = resolveObjectApiNameForParameter(
+                rule.addOrModifyObjectRuleV2.objectToModify,
+              );
               return {
                 type: "addOrModifyObjectRuleV2",
                 addOrModifyObjectRuleV2: {
                   ...rule.addOrModifyObjectRuleV2,
+                  propertyValues: convertPropertyValues(
+                    rule.addOrModifyObjectRuleV2.propertyValues,
+                    targetObjectApiName,
+                  ),
                   structFieldValues: convertStructFieldValues(
                     rule.addOrModifyObjectRuleV2.structFieldValues,
+                    targetObjectApiName,
                   ),
                 },
               };
             } else if (rule.type === "modifyObjectRule") {
+              const targetObjectApiName = resolveObjectApiNameForParameter(
+                rule.modifyObjectRule.objectToModify,
+              );
               return {
                 type: "modifyObjectRule",
                 modifyObjectRule: {
                   ...rule.modifyObjectRule,
+                  propertyValues: convertPropertyValues(
+                    rule.modifyObjectRule.propertyValues,
+                    targetObjectApiName,
+                  ),
                   structFieldValues: convertStructFieldValues(
                     rule.modifyObjectRule.structFieldValues,
+                    targetObjectApiName,
                   ),
                 },
               };
             } else if (rule.type === "addInterfaceLinkRuleV2") {
+              const interfaceId =
+                ridGenerator.resolveInterfaceId?.(
+                  rule.addInterfaceLinkRuleV2.interfaceTypeRid,
+                ) ?? rule.addInterfaceLinkRuleV2.interfaceTypeRid;
               return {
                 type: "addInterfaceLinkRuleV2",
                 addInterfaceLinkRuleV2: {
-                  interfaceTypeRid: ridGenerator.generateRidForInterface(
-                    rule.addInterfaceLinkRuleV2.interfaceTypeRid,
-                  ),
+                  interfaceTypeRid:
+                    ridGenerator.generateRidForInterface(interfaceId),
                   interfaceLinkTypeRid:
                     ridGenerator.generateRidForInterfaceLinkType(
                       rule.addInterfaceLinkRuleV2.interfaceLinkTypeRid,
-                      rule.addInterfaceLinkRuleV2.interfaceTypeRid,
+                      interfaceId,
                     ),
                   sourceObjects: rule.addInterfaceLinkRuleV2.sourceObjects,
                   targetObjects: rule.addInterfaceLinkRuleV2.targetObjects,
                 },
               };
             } else if (rule.type === "deleteInterfaceLinkRule") {
+              const interfaceId =
+                ridGenerator.resolveInterfaceId?.(
+                  rule.deleteInterfaceLinkRule.interfaceTypeRid,
+                ) ?? rule.deleteInterfaceLinkRule.interfaceTypeRid;
               return {
                 type: "deleteInterfaceLinkRule",
                 deleteInterfaceLinkRule: {
-                  interfaceTypeRid: ridGenerator.generateRidForInterface(
-                    rule.deleteInterfaceLinkRule.interfaceTypeRid,
-                  ),
+                  interfaceTypeRid:
+                    ridGenerator.generateRidForInterface(interfaceId),
                   interfaceLinkTypeRid:
                     ridGenerator.generateRidForInterfaceLinkType(
                       rule.deleteInterfaceLinkRule.interfaceLinkTypeRid,
-                      rule.deleteInterfaceLinkRule.interfaceTypeRid,
+                      interfaceId,
                     ),
                   sourceObject: rule.deleteInterfaceLinkRule.sourceObject,
                   targetObject: rule.deleteInterfaceLinkRule.targetObject,
@@ -824,7 +894,7 @@ function buildActionMetadata(
   };
 
   const metadata = {
-    rid: ridGenerator.generateRidForActionType(action.apiName),
+    rid: ridGenerator.generateRidForActionType(action.id),
     version: "",
     apiName: action.apiName,
     ...(action.isolationSettings !== undefined && {
@@ -859,7 +929,10 @@ function buildActionMetadata(
           ),
           affectedLinkTypes: action.entities.affectedLinkTypes,
           affectedObjectTypes: action.entities.affectedObjectTypes.map(
-            (apiName) => ridGenerator.generateObjectTypeId(apiName),
+            (apiName) =>
+              ridGenerator.generateObjectTypeId(
+                ridGenerator.resolveObjectTypeId?.(apiName) ?? apiName,
+              ),
           ),
           typeGroups: action.entities.typeGroups,
         }
@@ -883,7 +956,8 @@ function convertAllowedValueOptionValue(
       type: "objectType",
       objectType: {
         objectTypeId: ridGenerator.generateObjectTypeId(
-          value.objectType.objectTypeId,
+          ridGenerator.resolveObjectTypeId?.(value.objectType.objectTypeId) ??
+            value.objectType.objectTypeId,
         ),
       },
     };
@@ -971,7 +1045,9 @@ export function extractAllowedValues(
           type: "objectTypeReference",
           objectTypeReference: {
             interfaceTypeRids: allowedValues.interfaceTypes.map((apiName) =>
-              ridGenerator.generateRidForInterface(apiName),
+              ridGenerator.generateRidForInterface(
+                ridGenerator.resolveInterfaceId?.(apiName) ?? apiName,
+              ),
             ),
           },
         },

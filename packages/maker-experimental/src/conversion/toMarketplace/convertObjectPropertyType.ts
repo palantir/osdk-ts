@@ -15,7 +15,7 @@
  */
 
 import type { PropertyType } from "@osdk/client.unstable";
-import type { ObjectPropertyType } from "@osdk/maker";
+import type { EntityStableId, ObjectPropertyType } from "@osdk/maker";
 import {
   convertObjectStatus,
   defaultTypeClasses,
@@ -36,7 +36,7 @@ import { propertyTypeTypeToOntologyIrType } from "./propertyTypeTypeToOntologyIr
 
 export function convertObjectPropertyType(
   property: ObjectPropertyType,
-  objectTypeApiName: string,
+  objectTypeStableId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): PropertyType {
   const apiName = getNamespace() + property.apiName;
@@ -48,14 +48,13 @@ export function convertObjectPropertyType(
     )}' should not have render hints`,
   );
   validateVectorProperty(apiName, property.type, property.array);
-  // TODO: Generate proper RID and ID based on object type and property API name
   const propertyRid = ridGenerator.generatePropertyRid(
-    property.apiName,
-    objectTypeApiName,
+    property.id,
+    objectTypeStableId,
   );
   const output: PropertyType = {
     apiName: property.apiName,
-    id: property.apiName, // TODO: Should this be different from apiName?
+    id: property.id,
     rid: propertyRid,
     sharedPropertyTypeApiName: property.sharedPropertyType?.apiName,
     displayMetadata: {
@@ -74,7 +73,7 @@ export function convertObjectPropertyType(
             subtype: propertyTypeTypeToOntologyIrType(
               property.type,
               ridGenerator,
-              property.apiName,
+              property.id,
             ),
             reducers: [],
           },
@@ -82,7 +81,7 @@ export function convertObjectPropertyType(
       : propertyTypeTypeToOntologyIrType(
           property.type,
           ridGenerator,
-          property.apiName,
+          property.id,
         ),
     typeClasses:
       property.typeClasses ??
@@ -95,9 +94,8 @@ export function convertObjectPropertyType(
           property.valueType.constraints,
         )
       : convertNullabilityToDataConstraint(property),
-    // TODO: Convert sharedPropertyTypeRid from API name to RID
     sharedPropertyTypeRid: property.sharedPropertyType
-      ? ridGenerator.generateSptRid(property.sharedPropertyType.apiName)
+      ? ridGenerator.generateSptRid(property.sharedPropertyType.id)
       : undefined,
     valueType: property.valueType
       ? convertValueType(property.valueType, ridGenerator)

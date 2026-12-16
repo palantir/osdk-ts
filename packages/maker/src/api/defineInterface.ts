@@ -29,6 +29,7 @@ import {
 import { cloneDefinition } from "./cloneDefinition.js";
 import type { BlueprintIcon } from "./common/BlueprintIcons.js";
 import type { EntityPermission } from "./common/EntityPermission.js";
+import { asEntityStableId } from "./common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
 import {
   namespace,
@@ -37,7 +38,7 @@ import {
   withoutNamespace,
 } from "./defineOntology.js";
 import {
-  type InterfaceDefinedProperty,
+  type InterfaceDefinedPropertyUserDefinition,
   type InterfacePropertyType,
   isInterfaceSharedPropertyType,
 } from "./interface/InterfacePropertyType.js";
@@ -60,7 +61,7 @@ export type SimplifiedInterfaceTypeStatus =
   | { type: "experimental" }
   | { type: "example" };
 
-type PropertyBase = SharedPropertyType | InterfaceDefinedProperty;
+type PropertyBase = SharedPropertyType | InterfaceDefinedPropertyUserDefinition;
 type SptWithOptional = {
   required: boolean;
   sharedPropertyType: SharedPropertyType;
@@ -68,6 +69,12 @@ type SptWithOptional = {
 
 export type InterfaceTypeDefinition = {
   apiName: string;
+  /**
+   * Stable identifier that uniquely identifies this interface across renames.
+   * Defaults to `apiName` when omitted. Do not change after deployment, or it
+   * will be treated as a new interface.
+   */
+  id?: string;
   displayName?: string;
   description?: string;
   icon?: { locator: BlueprintIcon; color: string };
@@ -84,11 +91,20 @@ export function defineInterface(
 ): InterfaceType {
   const interfaceDef = cloneDefinition(interfaceDefInput);
   const apiName = namespace + interfaceDef.apiName;
+  const interfaceId = asEntityStableId(interfaceDef.id ?? apiName);
   const collector = createValidationIssueCollector();
   collector.check(
     ontologyDefinition[OntologyEntityTypeEnum.INTERFACE_TYPE][apiName] ===
       undefined,
     `Interface ${apiName} already exists`,
+  );
+  collector.check(
+    !Object.values(
+      ontologyDefinition[OntologyEntityTypeEnum.INTERFACE_TYPE],
+    ).some(
+      (existing) => existing.apiName !== apiName && existing.id === interfaceId,
+    ),
+    `Interface with id "${interfaceId}" already exists`,
   );
 
   collector.check(
@@ -170,10 +186,27 @@ export function defineInterface(
         ];
       } else {
         // IDP
-        return [apiName, propertyBase];
+        return [
+          apiName,
+          {
+            ...propertyBase,
+            id: asEntityStableId(propertyBase.id ?? apiName),
+          },
+        ];
       }
     }),
   );
+
+  const seenPropertyIds = new Set<string>();
+  for (const property of Object.values(propertiesV3)) {
+    if (!isInterfaceSharedPropertyType(property)) {
+      collector.check(
+        !seenPropertyIds.has(property.id),
+        `Duplicate property id "${property.id}" on interface "${apiName}"`,
+      );
+      seenPropertyIds.add(property.id);
+    }
+  }
 
   const extendsInterfaces = interfaceDef.extends
     ? Array.isArray(interfaceDef.extends)
@@ -193,6 +226,7 @@ export function defineInterface(
 
   const fullInterface: InterfaceType = {
     apiName,
+    id: interfaceId,
     displayMetadata: {
       displayName: interfaceDef.displayName ?? interfaceDef.apiName,
       description:

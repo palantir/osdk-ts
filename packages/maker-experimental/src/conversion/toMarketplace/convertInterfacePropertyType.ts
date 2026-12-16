@@ -15,9 +15,8 @@
  */
 
 import type { MarketplaceInterfacePropertyType } from "@osdk/client.unstable";
-import type { InterfacePropertyType } from "@osdk/maker";
+import type { EntityStableId, InterfacePropertyType } from "@osdk/maker";
 import {
-  interfacePropertyWireApiName,
   isInterfacePropertyRequired,
   isInterfaceSharedPropertyType,
   shouldBeIndexedForSearch,
@@ -35,42 +34,35 @@ import { propertyTypeTypeToOntologyIrInterfaceType } from "./propertyTypeTypeToO
  */
 export function interfacePropertyWireRid(
   prop: InterfacePropertyType,
-  apiName: string,
-  interfaceApiName: string,
+  interfaceId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): string {
   return isInterfaceSharedPropertyType(prop)
     ? ridGenerator.generateIptRidFromSptRid(
-        ridGenerator.generateSptRid(prop.sharedPropertyType.apiName),
+        ridGenerator.generateSptRid(prop.sharedPropertyType.id),
       )
-    : ridGenerator.generateInterfacePropertyTypeRid(apiName, interfaceApiName);
+    : ridGenerator.generateInterfacePropertyTypeRid(prop.id, interfaceId);
 }
 
 /** The rid `convertInterfaceProperty` gives one of the property's struct fields. */
 export function interfaceStructFieldWireRid(
   prop: InterfacePropertyType,
-  apiName: string,
   structFieldApiName: string,
   ridGenerator: OntologyRidGenerator,
 ): string {
-  return ridGenerator.generateStructFieldRid(
-    interfacePropertyWireApiName(prop, apiName),
-    structFieldApiName,
-  );
+  const propertyId = isInterfaceSharedPropertyType(prop)
+    ? prop.sharedPropertyType.id
+    : prop.id;
+  return ridGenerator.generateStructFieldRid(propertyId, structFieldApiName);
 }
 
 export function convertInterfaceProperty(
   prop: InterfacePropertyType,
   apiName: string,
-  interfaceApiName: string,
+  interfaceId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): [string, MarketplaceInterfacePropertyType] {
-  const rid = interfacePropertyWireRid(
-    prop,
-    apiName,
-    interfaceApiName,
-    ridGenerator,
-  );
+  const rid = interfacePropertyWireRid(prop, interfaceId, ridGenerator);
   if (isInterfaceSharedPropertyType(prop)) {
     const convertedSpt = convertSpt(prop.sharedPropertyType, ridGenerator);
     return [
@@ -102,14 +94,14 @@ export function convertInterfaceProperty(
                 array: {
                   subtype: propertyTypeTypeToOntologyIrInterfaceType(
                     prop.type,
-                    apiName,
+                    prop.id,
                     ridGenerator,
                   ),
                 },
               }
             : propertyTypeTypeToOntologyIrInterfaceType(
                 prop.type,
-                apiName,
+                prop.id,
                 ridGenerator,
               ),
           constraints: {
@@ -123,7 +115,8 @@ export function convertInterfaceProperty(
             }),
             valueType: prop.valueType
               ? ridGenerator.generateRidForValueType(
-                  prop.valueType.apiName,
+                  ridGenerator.resolveValueTypeId?.(prop.valueType.apiName) ??
+                    prop.valueType.apiName,
                   prop.valueType.version,
                 )
               : undefined,

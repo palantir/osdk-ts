@@ -28,6 +28,7 @@ import type {
   InterfaceType,
 } from "@osdk/maker";
 import {
+  asEntityStableId,
   defineInterface,
   defineInterfaceActionTypeConstraint,
   defineInterfaceLinkConstraint,
@@ -538,9 +539,16 @@ function defineReplacementPair(
 function importedInterface(): InterfaceType {
   return {
     apiName: "com.other.Imported",
+    id: asEntityStableId("com.other.Imported"),
     displayMetadata: { displayName: "Imported" },
     propertiesV2: {},
-    propertiesV3: { fullName: { type: "string", required: true } },
+    propertiesV3: {
+      fullName: {
+        id: asEntityStableId("fullName"),
+        type: "string",
+        required: true,
+      },
+    },
     extendsInterfaces: [],
     links: [],
     actionTypeConstraints: [

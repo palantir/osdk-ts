@@ -53,6 +53,7 @@ export function defineDeleteInterfaceObjectAction(
       `delete-interface-object-${kebab(
         def.interfaceType.apiName.split(".").pop() ?? def.interfaceType.apiName,
       )}`,
+    id: def.id,
     displayName:
       def.displayName ??
       `Delete ${def.interfaceType.displayMetadata.displayName}`,

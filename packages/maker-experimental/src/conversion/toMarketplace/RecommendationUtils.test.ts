@@ -17,6 +17,7 @@
 import type { ActionType, InterfaceType } from "@osdk/maker";
 import {
   defineObject,
+  asEntityStableId,
   defineOntology,
   importOntologyEntity,
   importSharedPropertyType,
@@ -136,6 +137,7 @@ describe("RecommendationUtils", () => {
     const result = await defineOntologyV2("com.palantir.", () => {
       const importedInterface: InterfaceType = {
         apiName: "ImportedIface",
+        id: asEntityStableId("ImportedIface"),
         displayMetadata: {
           displayName: "Imported Interface",
           description: "An imported interface",
@@ -176,6 +178,7 @@ describe("RecommendationUtils", () => {
     const result = await defineOntologyV2("com.palantir.", () => {
       const importedInterface: InterfaceType = {
         apiName: "com.external.pkg.ImportedIface",
+        id: asEntityStableId("com.external.pkg.ImportedIface"),
         displayMetadata: {
           displayName: "Imported Interface",
           description: "An imported interface",
@@ -187,6 +190,7 @@ describe("RecommendationUtils", () => {
         propertiesV2: {},
         propertiesV3: {
           interfaceProperty: {
+            id: asEntityStableId("interfaceProperty"),
             type: "string",
             required: false,
           },
@@ -233,6 +237,7 @@ describe("RecommendationUtils", () => {
       for (const packageName of packageNames) {
         const importedInterface: InterfaceType = {
           apiName: `${packageName}.ImportedIface`,
+          id: asEntityStableId(`${packageName}.ImportedIface`),
           displayMetadata: { displayName: "Imported Interface" },
           extendsInterfaces: [],
           links: [],
@@ -330,6 +335,7 @@ describe("RecommendationUtils", () => {
     const result = await defineOntologyV2("com.palantir.", () => {
       const importedAction: ActionType = {
         apiName: "importedAction",
+        id: asEntityStableId("importedAction"),
         displayName: "Imported Action",
         rules: [],
         status: "active",

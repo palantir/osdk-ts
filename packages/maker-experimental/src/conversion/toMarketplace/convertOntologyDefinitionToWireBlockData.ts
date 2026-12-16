@@ -113,24 +113,27 @@ export function convertOntologyDefinitionToWireBlockData(
   packageForEdge = false,
 ): OntologyBlockDataV2 {
   const ontologiesToScan = allOntologies ?? [ontology];
+  for (const ont of ontologiesToScan) {
+    ridGenerator.registerOntology?.(ont);
+  }
 
   // Convert all entity types first to populate ridGenerator's BiMaps
   const objectTypes = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.OBJECT_TYPE]).map<
+    Object.values(ontology[OntologyEntityTypeEnum.OBJECT_TYPE]).map<
       [string, ObjectTypeBlockDataV2]
-    >(([apiName, objectType]) => {
+    >((objectType) => {
       return [
-        ridGenerator.generateRidForObjectType(apiName),
+        ridGenerator.generateRidForObjectType(objectType.id),
         convertObject(objectType, ridGenerator, packageForEdge),
       ];
     }),
   );
 
   const sharedPropertyTypes = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]).map<
+    Object.values(ontology[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]).map<
       [string, SharedPropertyTypeBlockDataV2]
-    >(([apiName, spt]) => [
-      ridGenerator.generateSptRid(apiName),
+    >((spt) => [
+      ridGenerator.generateSptRid(spt.id),
       {
         sharedPropertyType: convertSpt(spt, ridGenerator),
       },
@@ -138,15 +141,15 @@ export function convertOntologyDefinitionToWireBlockData(
   );
 
   const interfaceTypes = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE]).map<
+    Object.values(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE]).map<
       [string, InterfaceTypeBlockDataV2]
-    >(([apiName, interfaceType]) => {
+    >((interfaceType) => {
       const schemaMigrations = convertInterfaceSchemaMigrations(
         interfaceType,
         ridGenerator,
       );
       return [
-        ridGenerator.generateRidForInterface(apiName),
+        ridGenerator.generateRidForInterface(interfaceType.id),
         {
           interfaceType: convertInterface(
             interfaceType,
@@ -160,22 +163,22 @@ export function convertOntologyDefinitionToWireBlockData(
   );
 
   const linkTypes = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.LINK_TYPE]).map<
+    Object.values(ontology[OntologyEntityTypeEnum.LINK_TYPE]).map<
       [string, LinkTypeBlockDataV2]
-    >(([id, link]) => {
+    >((link) => {
       return [
-        ridGenerator.generateRidForLinkType(cleanAndValidateLinkTypeId(id)),
+        ridGenerator.generateRidForLinkType(link.id),
         convertLink(link, ridGenerator),
       ];
     }),
   );
 
   const actionTypes = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
-      .map(([apiName, action]) => {
+    Object.values(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
+      .map((action) => {
         const converted = convertAction(action, ridGenerator, functionsIr);
         if (converted === undefined) return undefined;
-        return [ridGenerator.generateRidForActionType(apiName), converted];
+        return [ridGenerator.generateRidForActionType(action.id), converted];
       })
       .filter(
         (entry): entry is [string, ActionTypeBlockDataV2] =>
@@ -211,50 +214,44 @@ export function convertOntologyDefinitionToWireBlockData(
     ruleSets: {},
     blockPermissionInformation: {
       actionTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
-          Object.entries(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
-            .filter(([_, action]) => action.validation || action.permission)
-            .map<[string, ActionTypePermissionInformation]>(
-              ([apiName, action]) => {
-                return [
-                  ridGenerator.generateRidForActionType(apiName),
-                  {
-                    restrictionStatus: toActionTypeRestrictionStatus(
-                      action.permission ?? "roles",
-                    ),
-                  },
-                ];
-              },
-            ),
+        ontologiesToScan.flatMap((_ont) =>
+          Object.values(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
+            .filter((action) => action.validation || action.permission)
+            .map<[string, ActionTypePermissionInformation]>((action) => {
+              return [
+                ridGenerator.generateRidForActionType(action.id),
+                {
+                  restrictionStatus: toActionTypeRestrictionStatus(
+                    action.permission ?? "roles",
+                  ),
+                },
+              ];
+            }),
         ),
       ),
       objectTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
-          Object.entries(ontology[OntologyEntityTypeEnum.OBJECT_TYPE])
-            .filter(([_, objectType]) => objectType.permission != null)
-            .map<[string, ObjectTypePermissionInformation]>(
-              ([apiName, objectType]) => {
-                return [
-                  ridGenerator.generateRidForObjectType(apiName),
-                  {
-                    restrictionStatus: toObjectTypeRestrictionStatus(
-                      objectType.permission!,
-                    ),
-                  },
-                ];
-              },
-            ),
+        ontologiesToScan.flatMap((_ont) =>
+          Object.values(ontology[OntologyEntityTypeEnum.OBJECT_TYPE])
+            .filter((objectType) => objectType.permission != null)
+            .map<[string, ObjectTypePermissionInformation]>((objectType) => {
+              return [
+                ridGenerator.generateRidForObjectType(objectType.id),
+                {
+                  restrictionStatus: toObjectTypeRestrictionStatus(
+                    objectType.permission!,
+                  ),
+                },
+              ];
+            }),
         ),
       ),
       linkTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
-          Object.entries(ontology[OntologyEntityTypeEnum.LINK_TYPE])
-            .filter(([_, link]) => link.permission != null)
-            .map<[string, LinkTypePermissionInformation]>(([id, link]) => {
+        ontologiesToScan.flatMap((_ont) =>
+          Object.values(ontology[OntologyEntityTypeEnum.LINK_TYPE])
+            .filter((link) => link.permission != null)
+            .map<[string, LinkTypePermissionInformation]>((link) => {
               return [
-                ridGenerator.generateRidForLinkType(
-                  cleanAndValidateLinkTypeId(id),
-                ),
+                ridGenerator.generateRidForLinkType(link.id),
                 {
                   restrictionStatus: toLinkTypeRestrictionStatus(
                     link.permission!,
@@ -265,39 +262,35 @@ export function convertOntologyDefinitionToWireBlockData(
         ),
       ),
       interfaceTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
-          Object.entries(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE])
-            .filter(([_, iface]) => iface.permission != null)
-            .map<[string, InterfaceTypePermissionInformation]>(
-              ([apiName, iface]) => {
-                return [
-                  ridGenerator.generateRidForInterface(apiName),
-                  {
-                    restrictionStatus: toInterfaceTypeRestrictionStatus(
-                      iface.permission!,
-                    ),
-                  },
-                ];
-              },
-            ),
+        ontologiesToScan.flatMap((_ont) =>
+          Object.values(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE])
+            .filter((iface) => iface.permission != null)
+            .map<[string, InterfaceTypePermissionInformation]>((iface) => {
+              return [
+                ridGenerator.generateRidForInterface(iface.id),
+                {
+                  restrictionStatus: toInterfaceTypeRestrictionStatus(
+                    iface.permission!,
+                  ),
+                },
+              ];
+            }),
         ),
       ),
       sharedPropertyTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
-          Object.entries(ontology[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE])
-            .filter(([_, spt]) => spt.permission != null)
-            .map<[string, SharedPropertyTypePermissionInformation]>(
-              ([apiName, spt]) => {
-                return [
-                  ridGenerator.generateSptRid(apiName),
-                  {
-                    restrictionStatus: toSharedPropertyTypeRestrictionStatus(
-                      spt.permission!,
-                    ),
-                  },
-                ];
-              },
-            ),
+        ontologiesToScan.flatMap((_ont) =>
+          Object.values(ontology[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE])
+            .filter((spt) => spt.permission != null)
+            .map<[string, SharedPropertyTypePermissionInformation]>((spt) => {
+              return [
+                ridGenerator.generateSptRid(spt.id),
+                {
+                  restrictionStatus: toSharedPropertyTypeRestrictionStatus(
+                    spt.permission!,
+                  ),
+                },
+              ];
+            }),
         ),
       ),
     },
@@ -321,11 +314,12 @@ function buildKnownIdentifiers(
   // Function IR can reference imported interfaces by temporary RID without
   // registering their API names during parameter conversion.
   for (const candidate of ontologiesToScan) {
-    for (const apiName of Object.keys(candidate.INTERFACE_TYPE)) {
-      interfaceMappings[ridGenerator.generateRidForInterface(apiName)] =
-        ridGenerator.toBlockInternalId(
-          ReadableIdGenerator.getForInterface(apiName),
-        );
+    for (const interfaceType of Object.values(candidate.INTERFACE_TYPE)) {
+      interfaceMappings[
+        ridGenerator.generateRidForInterface(interfaceType.id)
+      ] = ridGenerator.toBlockInternalId(
+        ReadableIdGenerator.getForInterface(interfaceType.id),
+      );
     }
   }
 
@@ -341,18 +335,18 @@ function buildKnownIdentifiers(
 
   // Interface type schema transitions: TransitionRid -> BlockInternalId
   const interfaceSchemaTransitionMappings = Object.fromEntries(
-    Object.entries(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE]).flatMap(
-      ([apiName, interfaceType]) =>
+    Object.values(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE]).flatMap(
+      (interfaceType) =>
         (interfaceType.schemaMigrations?.transitions ?? []).map<
           [string, string]
         >((transition) => [
           ridGenerator.generateRidForInterfaceSchemaTransition(
             transition.id,
-            apiName,
+            interfaceType.id,
           ),
           ridGenerator.toBlockInternalId(
             ReadableIdGenerator.getForInterfaceSchemaTransition(
-              apiName,
+              interfaceType.id,
               transition.id,
             ),
           ),
@@ -419,11 +413,11 @@ function buildKnownIdentifiers(
   // Scan all ontologies so cross-references to imported objects resolve.
   const objectTypeIds = Object.fromEntries(
     ontologiesToScan.flatMap((ont) =>
-      Object.entries(ont[OntologyEntityTypeEnum.OBJECT_TYPE]).map(
-        ([objectTypeApiName, objectType]) => [
-          ridGenerator.generateObjectTypeId(objectTypeApiName),
+      Object.values(ont[OntologyEntityTypeEnum.OBJECT_TYPE]).map(
+        (objectType) => [
+          ridGenerator.generateObjectTypeId(objectType.id),
           ridGenerator.toBlockInternalId(
-            ReadableIdGenerator.getForObjectType(objectTypeApiName),
+            ReadableIdGenerator.getForObjectType(objectType.id),
           ),
         ],
       ),
@@ -439,22 +433,22 @@ function buildKnownIdentifiers(
   > = {};
   const structFieldRidsToApiNames: Record<string, Record<string, string>> = {};
   ontologiesToScan.forEach((ont) => {
-    Object.entries(ont[OntologyEntityTypeEnum.OBJECT_TYPE]).forEach(
-      ([objectTypeApiName, objectType]) => {
+    Object.values(ont[OntologyEntityTypeEnum.OBJECT_TYPE]).forEach(
+      (objectType) => {
         const propMap: Record<string, string> = {};
         const propertyTypeIdsToRids: Record<string, string> = {};
         (objectType.properties ?? []).forEach((property) => {
           const propertyTypeRid = ridGenerator.generatePropertyRid(
-            property.apiName,
-            objectTypeApiName,
+            property.id,
+            objectType.id,
           );
-          propMap[property.apiName] = ridGenerator.toBlockInternalId(
+          propMap[property.id] = ridGenerator.toBlockInternalId(
             ReadableIdGenerator.getForObjectProperty(
-              objectTypeApiName,
-              property.apiName,
+              objectType.id,
+              property.id,
             ),
           );
-          propertyTypeIdsToRids[property.apiName] = propertyTypeRid;
+          propertyTypeIdsToRids[property.id] = propertyTypeRid;
           if (
             typeof property.type === "object" &&
             property.type.type === "struct"
@@ -463,7 +457,7 @@ function buildKnownIdentifiers(
               Object.keys(property.type.structDefinition).map(
                 (structFieldApiName) => [
                   ridGenerator.generateStructFieldRid(
-                    property.apiName,
+                    property.id,
                     structFieldApiName,
                   ),
                   structFieldApiName,
@@ -472,7 +466,7 @@ function buildKnownIdentifiers(
             );
           }
         });
-        const objTypeId = ridGenerator.generateObjectTypeId(objectTypeApiName);
+        const objTypeId = ridGenerator.generateObjectTypeId(objectType.id);
         propertyTypeIds[objTypeId] = propMap;
         objectPropertyTypeIdsToRids[objTypeId] = propertyTypeIdsToRids;
       },
@@ -752,21 +746,19 @@ function getImportedInterfacePropertyMappings(
 ): Record<string, string> {
   const mappings: Record<string, string> = {};
   for (const ontology of importedOntologies) {
-    for (const [interfaceApiName, interfaceType] of Object.entries(
+    for (const interfaceType of Object.values(
       ontology[OntologyEntityTypeEnum.INTERFACE_TYPE],
     )) {
-      for (const [propertyApiName, property] of Object.entries(
-        interfaceType.propertiesV3,
-      )) {
+      for (const property of Object.values(interfaceType.propertiesV3)) {
         if (isInterfaceSharedPropertyType(property)) continue;
         const readableId = ReadableIdGenerator.getForInterfaceProperty(
-          interfaceApiName,
-          propertyApiName,
+          interfaceType.id,
+          property.id,
         );
         const interfacePropertyTypeRid =
           ridGenerator.generateInterfacePropertyTypeRid(
-            propertyApiName,
-            interfaceApiName,
+            property.id,
+            interfaceType.id,
           );
         mappings[interfacePropertyTypeRid] =
           ridGenerator.toBlockInternalId(readableId);

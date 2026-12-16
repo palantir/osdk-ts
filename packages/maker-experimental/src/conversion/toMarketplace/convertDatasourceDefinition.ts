@@ -27,6 +27,7 @@ import type {
   SecurityGroupGranularSecurityDefinition,
 } from "@osdk/client.unstable";
 import type {
+  EntityStableId,
   ObjectPropertyType,
   ObjectType,
   ObjectTypeDatasourceDefinition_dataset,
@@ -73,7 +74,7 @@ export function convertDatasourceDefinition(
 
       const propertyMapping = Object.fromEntries(
         properties.map((prop) => [
-          ridGenerator.generatePropertyRid(prop.apiName, objectType.apiName),
+          ridGenerator.generatePropertyRid(prop.id, objectType.id),
           prop.apiName,
         ]),
       );
@@ -104,7 +105,7 @@ export function convertDatasourceDefinition(
           restrictedViewRid: restrictedViewLocator.rid,
           propertyMapping: buildPropertyMapping(
             properties,
-            objectType.apiName,
+            objectType.id,
             ridGenerator,
           ),
         },
@@ -124,7 +125,7 @@ export function convertDatasourceDefinition(
           directSourceRid: directDatasourceLocator.rid,
           propertyMapping: buildPropertyMapping(
             properties,
-            objectType.apiName,
+            objectType.id,
             ridGenerator,
           ),
           propertySecurityGroups: convertPropertySecurityGroups(
@@ -132,6 +133,7 @@ export function convertDatasourceDefinition(
             properties,
             objectType.primaryKeyPropertyApiName,
             objectType.apiName,
+            objectType.id,
             ridGenerator,
           ),
         },
@@ -159,7 +161,7 @@ export function convertDatasourceDefinition(
             datasetRid: datasetLocator.rid,
             propertyMapping: buildPropertyMapping(
               properties,
-              objectType.apiName,
+              objectType.id,
               ridGenerator,
             ),
             branchId: datasetLocator.branchId,
@@ -168,6 +170,7 @@ export function convertDatasourceDefinition(
               properties,
               objectType.primaryKeyPropertyApiName,
               objectType.apiName,
+              objectType.id,
               ridGenerator,
             ),
           },
@@ -180,7 +183,7 @@ export function convertDatasourceDefinition(
           branchId: datasetLocator.branchId,
           propertyMapping: buildPropertyMapping(
             properties,
-            objectType.apiName,
+            objectType.id,
             ridGenerator,
           ),
         },
@@ -275,6 +278,7 @@ function convertPropertySecurityGroups(
   properties: ObjectPropertyType[],
   primaryKeyPropertyApiName: string,
   objectTypeApiName: string,
+  objectTypeId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): PropertySecurityGroups {
   if (
@@ -283,7 +287,7 @@ function convertPropertySecurityGroups(
   ) {
     // Default security group - use property RIDs
     const propertyRids = properties.map((prop) =>
-      ridGenerator.generatePropertyRid(prop.apiName, objectTypeApiName),
+      ridGenerator.generatePropertyRid(prop.id, objectTypeId),
     );
 
     return {
@@ -345,7 +349,7 @@ function convertPropertySecurityGroups(
   properties.forEach((prop) => {
     propertyApiNameToRid.set(
       prop.apiName,
-      ridGenerator.generatePropertyRid(prop.apiName, objectTypeApiName),
+      ridGenerator.generatePropertyRid(prop.id, objectTypeId),
     );
   });
 
@@ -623,7 +627,12 @@ function convertSecurityProperty(
   objectTypeApiName?: string,
 ): string {
   return ridGenerator && objectTypeApiName
-    ? ridGenerator.generatePropertyRid(property, objectTypeApiName)
+    ? ridGenerator.generatePropertyRid(
+        ridGenerator.resolvePropertyId?.(objectTypeApiName, property) ??
+          property,
+        ridGenerator.resolveObjectTypeId?.(objectTypeApiName) ??
+          objectTypeApiName,
+      )
     : property;
 }
 
@@ -656,15 +665,14 @@ function convertToJavaDurationFormat(iso8601: string): string {
 
 function buildPropertyMapping(
   properties: ObjectPropertyType[],
-  objectTypeApiName: string,
+  objectTypeId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): Record<string, PropertyTypeMappingInfo> {
-  // TODO: Convert property mappings to use RIDs as keys
   return Object.fromEntries(
     properties.map((prop) => {
       const propertyRid = ridGenerator.generatePropertyRid(
-        prop.apiName,
-        objectTypeApiName,
+        prop.id,
+        objectTypeId,
       );
       // editOnly
       if (prop.editOnly) {

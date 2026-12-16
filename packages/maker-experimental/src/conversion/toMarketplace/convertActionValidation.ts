@@ -29,10 +29,14 @@ import type {
   ActionParameterAllowedValues,
   ActionParameterRequirementConstraint,
   ActionType,
+  EntityStableId,
   StructFieldDefaultValue,
   StructFieldValidationConfiguration,
 } from "@osdk/maker";
-import { extractAllowedValuesFromActionParameterType } from "@osdk/maker";
+import {
+  asEntityStableId,
+  extractAllowedValuesFromActionParameterType,
+} from "@osdk/maker";
 
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { ReadableIdGenerator } from "../../util/generateRid.js";
@@ -137,7 +141,7 @@ export function convertActionValidation(
   ];
 
   const ruleRids = validationRules.map((_, idx) =>
-    ridGenerator.generateValidationRuleRid(action.apiName, idx),
+    ridGenerator.generateValidationRuleRid(action.id, idx),
   );
 
   // Register groups from action-level validation conditions
@@ -186,7 +190,13 @@ export function convertActionValidation(
                 visibility: convertActionVisibility(
                   p.validation.defaultVisibility,
                 ),
-                ...(p.defaultValue && { prefill: p.defaultValue }),
+                ...(p.defaultValue && {
+                  prefill: convertParameterDefaultValue(
+                    p.defaultValue,
+                    ridGenerator,
+                    action.parameters,
+                  ),
+                }),
               },
               validation: {
                 allowedValues: extractAllowedValues(
@@ -323,6 +333,7 @@ function convertStructFieldValidations(
                 prefill: convertStructFieldDefaultValue(
                   configuration.defaultValue,
                   ridGenerator,
+                  actionParameters,
                 ),
               }),
             },
@@ -428,6 +439,7 @@ function convertStructFieldConditionalOverride(
           prefill: convertStructFieldDefaultValue(
             override.defaultValue,
             ridGenerator,
+            actionParameters,
           ),
         },
       };
@@ -497,19 +509,67 @@ function convertParameterRequirementConstraint(
   };
 }
 
+function resolvePropertyIdForParameter(
+  parameterId: string,
+  propertyApiName: string,
+  ridGenerator: OntologyRidGenerator,
+  actionParameters?: ActionParameter[],
+): EntityStableId {
+  const param = actionParameters?.find((p) => p.id === parameterId);
+  if (
+    typeof param?.type === "object" &&
+    param.type.type === "objectReference"
+  ) {
+    return ridGenerator.resolvePropertyId(
+      param.type.objectReference.objectTypeId,
+      propertyApiName,
+    );
+  }
+  return asEntityStableId(propertyApiName);
+}
+
+function convertParameterDefaultValue(
+  defaultValue: NonNullable<ActionParameter["defaultValue"]>,
+  ridGenerator: OntologyRidGenerator,
+  actionParameters?: ActionParameter[],
+): NonNullable<ActionParameter["defaultValue"]> {
+  if (defaultValue.type === "objectParameterPropertyValue") {
+    return {
+      type: "objectParameterPropertyValue",
+      objectParameterPropertyValue: {
+        ...defaultValue.objectParameterPropertyValue,
+        propertyTypeId: resolvePropertyIdForParameter(
+          defaultValue.objectParameterPropertyValue.parameterId,
+          defaultValue.objectParameterPropertyValue.propertyTypeId,
+          ridGenerator,
+          actionParameters,
+        ),
+      },
+    };
+  }
+  return defaultValue;
+}
+
 function convertStructFieldDefaultValue(
   defaultValue: StructFieldDefaultValue,
   ridGenerator: OntologyRidGenerator,
+  actionParameters?: ActionParameter[],
 ): StructFieldPrefill {
   const reference =
     defaultValue.type === "objectParameterStructFieldValue"
       ? defaultValue.objectParameterStructFieldValue
       : defaultValue.objectParameterStructListFieldValue;
+  const propertyTypeId = resolvePropertyIdForParameter(
+    reference.parameterId,
+    reference.propertyTypeId,
+    ridGenerator,
+    actionParameters,
+  );
   const value = {
     parameterId: reference.parameterId,
-    propertyTypeId: reference.propertyTypeId,
+    propertyTypeId,
     structFieldRid: ridGenerator.generateStructFieldRid(
-      reference.propertyTypeId,
+      propertyTypeId,
       reference.structFieldApiName,
     ),
   };

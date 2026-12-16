@@ -15,6 +15,7 @@ The Maker package provides a type-safe, programmatic way to define ontologies, w
 - [Defining Links](#defining-links)
 - [Interface Link Constraints](#interface-link-constraints)
 - [Defining Actions](#defining-actions)
+- [How do I change an API name?](#how-do-i-change-an-api-name)
 - [Advanced](#advanced)
 
 ## Getting Started
@@ -438,13 +439,19 @@ import { defineObject } from "@osdk/maker";
 
 // Define an object type
 const personObject = defineObject({
+  id: "person", // Optional stable ID (defaults to apiName)
   apiName: "person",
   displayName: "Person",
   pluralDisplayName: "People",
   titlePropertyApiName: "name", // Property to use as the title
   primaryKeyPropertyApiName: "id", // Property to use as the primary key
   properties: {
-    id: { type: "string", displayName: "ID" },
+    id: {
+      // Optional stable ID (defaults to the property API name)
+      id: "person-id",
+      type: "string",
+      displayName: "ID",
+    },
     name: { type: "string" },
     email: { type: "string" },
     age: { type: "integer" },
@@ -874,6 +881,40 @@ const modifyPersonAction = defineModifyInterfaceObjectAction({
 const modifyPersonAction = defineModifyInterfaceObjectAction({
   interfaceType: personInterface,
   excludedProperties: ["primaryKey"],
+});
+```
+
+## How do I change an API name?
+
+Ontology entities (object types, properties, interfaces, interface properties, shared property types, links, actions, and value types) support an optional `id` field that uniquely identifies the entity and should never change once deployed. When `id` is omitted, it defaults to `apiName`.
+
+- **If `id` is already set:** just change `apiName` and leave `id` untouched.
+- **If the entity was deployed without an explicit `id`:** first set `id` to the entity's **current** full `apiName` (including the ontology namespace if your ontology uses one, e.g. `"com.example.Employee"`), then change `apiName` to the new name. Adding a _different_ `id` to an already deployed entity will create a **new** entity instead of updating the existing one.
+
+```typescript
+// Before (deployed without an explicit id, using namespace "com.example."):
+const employee = defineObject({
+  apiName: "Employee",
+  displayName: "Employee",
+  pluralDisplayName: "Employees",
+  primaryKeyPropertyApiName: "employeeId",
+  titlePropertyApiName: "employeeId",
+  properties: {
+    employeeId: { type: "string", displayName: "Employee ID" },
+  },
+});
+
+// After (keeps the same entity identity while renaming apiName):
+const employee = defineObject({
+  id: "com.example.Employee",
+  apiName: "StaffMember",
+  displayName: "Staff Member",
+  pluralDisplayName: "Staff Members",
+  primaryKeyPropertyApiName: "staffId",
+  titlePropertyApiName: "staffId",
+  properties: {
+    staffId: { id: "employeeId", type: "string", displayName: "Staff ID" },
+  },
 });
 ```
 

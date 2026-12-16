@@ -18,6 +18,7 @@ import type { OntologyIr } from "@osdk/client.unstable";
 import invariant from "tiny-invariant";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { asEntityStableId } from "../common/OntologyEntityBase.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import type { InterfaceTypeDefinition } from "../defineInterface.js";
 import { defineInterface } from "../defineInterface.js";
@@ -119,6 +120,7 @@ function importedInterface(
 ): InterfaceType {
   return {
     apiName: "com.other.Imported",
+    id: asEntityStableId(overrides.apiName ?? "com.other.Imported"),
     displayMetadata: { displayName: "Imported" },
     propertiesV2: {},
     propertiesV3: {},
@@ -920,7 +922,13 @@ describe("Interface schema migrations", () => {
         inOntology(() => {
           importOntologyEntity(
             importedInterface({
-              propertiesV3: { fullName: { type: "string", required: true } },
+              propertiesV3: {
+                fullName: {
+                  id: asEntityStableId("fullName"),
+                  type: "string",
+                  required: true,
+                },
+              },
             }),
           );
           defineReplaced({

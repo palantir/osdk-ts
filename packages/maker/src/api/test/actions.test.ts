@@ -883,6 +883,7 @@ describe("Action Types", () => {
         () =>
           defineAction({
             ...importedAction,
+            id: undefined,
             apiName: "invalid-imported-action",
             rules: [
               {

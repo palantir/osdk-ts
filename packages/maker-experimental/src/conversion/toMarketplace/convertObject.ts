@@ -29,6 +29,7 @@ import type {
 import type {
   DerivedPropertyAggregation,
   EditsHistoryConfig,
+  EntityStableId,
   InterfacePropertyType,
   InterfaceType,
   LinkType,
@@ -37,6 +38,7 @@ import type {
   ObjectTypeDatasourceDefinition_derived,
 } from "@osdk/maker";
 import {
+  asEntityStableId,
   cleanAndValidateLinkTypeId,
   convertObjectStatus,
   getOntologyDefinition,
@@ -120,6 +122,11 @@ export function convertObject(
   ridGenerator: OntologyRidGenerator,
   packageForEdge = false,
 ): ObjectTypeBlockDataV2 {
+  const objectStableId = objectType.id;
+  const propertyStableId = (propApiName: string): EntityStableId =>
+    objectType.properties?.find((p) => p.apiName === propApiName)?.id ??
+    asEntityStableId(propApiName);
+
   const { derivedDatasources, derivedPropertyNames } =
     extractDerivedDatasources(objectType, ridGenerator);
 
@@ -128,7 +135,12 @@ export function convertObject(
   )
     .filter((prop) => !derivedPropertyNames.includes(prop.apiName))
     .flatMap((prop) =>
-      extractPropertyDatasource(prop, objectType.apiName, ridGenerator),
+      extractPropertyDatasource(
+        prop,
+        objectType.apiName,
+        ridGenerator,
+        objectStableId,
+      ),
     );
 
   const mediaDatasources = (objectType.referenceSources ?? []).flatMap(
@@ -151,10 +163,7 @@ export function convertObject(
                 mediaSet.apiName,
               ),
               properties: properties.map((property) =>
-                ridGenerator.generatePropertyRid(
-                  property.apiName,
-                  objectType.apiName,
-                ),
+                ridGenerator.generatePropertyRid(property.id, objectStableId),
               ),
               uploadProperties: properties
                 .filter(
@@ -163,10 +172,7 @@ export function convertObject(
                     mediaSet.apiName,
                 )
                 .map((property) =>
-                  ridGenerator.generatePropertyRid(
-                    property.apiName,
-                    objectType.apiName,
-                  ),
+                  ridGenerator.generatePropertyRid(property.id, objectStableId),
                 ),
             },
           },
@@ -227,8 +233,10 @@ export function convertObject(
       type: "timestampProperty",
       timestampProperty: {
         timestampPropertyRid: ridGenerator.generatePropertyRid(
-          baseDatasource.conflictResolution.timestampPropertyApiName,
-          objectType.apiName,
+          propertyStableId(
+            baseDatasource.conflictResolution.timestampPropertyApiName,
+          ),
+          objectStableId,
         ),
       },
     };
@@ -236,16 +244,14 @@ export function convertObject(
 
   const implementations = objectType.implementsInterfaces ?? [];
 
-  const objectTypeRid = ridGenerator.generateRidForObjectType(
-    objectType.apiName,
-  );
+  const objectTypeRid = ridGenerator.generateRidForObjectType(objectStableId);
 
   // Convert propertyTypes to use RIDs as keys
   const propertyTypesWithRids = Object.fromEntries(
     objectType.properties?.map<[string, PropertyType]>((val) => {
       const convertedProp = convertObjectPropertyType(
         val,
-        objectType.apiName,
+        objectStableId,
         ridGenerator,
       );
       return [convertedProp.rid, convertedProp];
@@ -253,8 +259,8 @@ export function convertObject(
   );
 
   const titlePropertyRid = ridGenerator.generatePropertyRid(
-    objectType.titlePropertyApiName,
-    objectType.apiName,
+    propertyStableId(objectType.titlePropertyApiName),
+    objectStableId,
   );
 
   return {
@@ -272,25 +278,25 @@ export function convertObject(
       },
       primaryKeys: [
         ridGenerator.generatePropertyRid(
-          objectType.primaryKeyPropertyApiName,
-          objectType.apiName,
+          propertyStableId(objectType.primaryKeyPropertyApiName),
+          objectStableId,
         ),
       ],
       propertyTypes: propertyTypesWithRids,
       titlePropertyTypeRid: titlePropertyRid,
       apiName: objectType.apiName,
       rid: objectTypeRid,
-      id: ridGenerator.generateObjectTypeId(objectType.apiName),
+      id: ridGenerator.generateObjectTypeId(objectStableId),
       status: convertObjectStatus(objectType.status),
       redacted: false,
       implementsInterfaces: implementations.map((impl) =>
-        ridGenerator.generateRidForInterface(impl.implements.apiName),
+        ridGenerator.generateRidForInterface(impl.implements.id),
       ),
       implementsInterfaces2: implementations.map((impl) => {
         const allParents = flattenInterface(impl.implements, new Set());
         return {
           interfaceTypeRid: ridGenerator.generateRidForInterface(
-            impl.implements.apiName,
+            impl.implements.id,
           ),
           interfaceTypeApiName: impl.implements.apiName,
           links: {},
@@ -306,7 +312,7 @@ export function convertObject(
                 return [
                   ridGenerator.generateRidForInterfaceLinkType(
                     interfaceLinkApiName,
-                    sourceInterface.apiName,
+                    sourceInterface.id,
                   ),
                   implementingLinks.map((implementingLink) => {
                     const linkType =
@@ -319,9 +325,7 @@ export function convertObject(
                     );
                     return {
                       linkTypeRid: ridGenerator.generateRidForLinkType(
-                        cleanAndValidateLinkTypeId(
-                          implementingLink.linkTypeApiName,
-                        ),
+                        linkType.id,
                       ),
                       startingFromLinkTypeSide: convertImplementingLinkTypeSide(
                         linkType,
@@ -348,20 +352,20 @@ export function convertObject(
               )
                 ? ridGenerator.generateIptRidFromSptRid(
                     ridGenerator.generateSptRid(
-                      resolvedProperty.property.sharedPropertyType.apiName,
+                      resolvedProperty.property.sharedPropertyType.id,
                     ),
                   )
                 : ridGenerator.generateInterfacePropertyTypeRid(
-                    resolvedProperty.apiName,
-                    resolvedProperty.interfaceType.apiName,
+                    resolvedProperty.property.id,
+                    resolvedProperty.interfaceType.id,
                   );
               return [
                 interfacePropertyTypeRid,
                 {
                   type: "propertyTypeRid",
                   propertyTypeRid: ridGenerator.generatePropertyRid(
-                    mappings.mapsTo,
-                    objectType.apiName,
+                    propertyStableId(mappings.mapsTo),
+                    objectStableId,
                   ),
                 },
               ];
@@ -381,7 +385,7 @@ export function convertObject(
                 return [
                   ridGenerator.generateRidForInterfaceActionTypeConstraint(
                     constraintApiName,
-                    sourceInterface.apiName,
+                    sourceInterface.id,
                   ),
                   convertImplementingActionType(
                     constraintApiName,
@@ -431,20 +435,19 @@ function convertImplementingActionType(
   parameterMapping: Record<string, string>,
   ridGenerator: OntologyRidGenerator,
 ): ImplementingActionType {
+  const actionTypeId =
+    ridGenerator.resolveActionTypeId?.(actionTypeApiName) ?? actionTypeApiName;
   return {
-    actionTypeRid: ridGenerator.generateRidForActionType(actionTypeApiName),
+    actionTypeRid: ridGenerator.generateRidForActionType(actionTypeId),
     parameters: Object.fromEntries(
       Object.entries(parameterMapping).map(
         ([constraintParameterApiName, actionParameterId]) => [
           ridGenerator.generateRidForInterfaceParameterConstraint(
             constraintApiName,
-            sourceInterface.apiName,
+            sourceInterface.id,
             constraintParameterApiName,
           ),
-          ridGenerator.generateRidForParameter(
-            actionTypeApiName,
-            actionParameterId,
-          ),
+          ridGenerator.generateRidForParameter(actionTypeId, actionParameterId),
         ],
       ),
     ),
@@ -518,6 +521,7 @@ export function extractPropertyDatasource(
   property: ObjectPropertyType,
   objectTypeApiName: string,
   ridGenerator: OntologyRidGenerator,
+  objectTypeId: EntityStableId = asEntityStableId(objectTypeApiName),
 ): ObjectTypeDatasource[] {
   if (!isExotic(property.type)) {
     return [];
@@ -531,10 +535,7 @@ export function extractPropertyDatasource(
           geotimeSeriesIntegrationRid:
             ridGenerator.generateRidForGeotimeSeriesIntegration(identifier),
           properties: [
-            ridGenerator.generatePropertyRid(
-              property.apiName,
-              objectTypeApiName,
-            ),
+            ridGenerator.generatePropertyRid(property.id, objectTypeId),
           ],
         },
       };
@@ -544,8 +545,8 @@ export function extractPropertyDatasource(
     case "mediaReference":
       if (property.reference !== undefined) return [];
       const propertyRid = ridGenerator.generatePropertyRid(
-        property.apiName,
-        objectTypeApiName,
+        property.id,
+        objectTypeId,
       );
       const mediaSetDefinition: ObjectTypeDatasourceDefinition = {
         type: "mediaSetView",
@@ -619,15 +620,19 @@ function buildDerivedDatasource(
         searchAround: {
           linkTypeIdentifier: {
             type: "linkType" as const,
-            linkType: ridGenerator.generateRidForLinkType(
-              cleanAndValidateLinkTypeId(step.linkType.apiName),
-            ),
+            linkType: ridGenerator.generateRidForLinkType(step.linkType.id),
           },
           linkTypeSide: step.side,
         },
       })),
     },
   };
+
+  const sourceObjectId =
+    ridGenerator.resolveObjectTypeId?.(objectTypeApiName) ?? objectTypeApiName;
+  const targetObjectId =
+    ridGenerator.resolveObjectTypeId?.(targetObjectApiName) ??
+    targetObjectApiName;
 
   const isLinkedProperties =
     typeof Object.values(datasource.propertyMapping)[0] === "string";
@@ -639,12 +644,21 @@ function buildDerivedDatasource(
           propertyTypeMapping: Object.fromEntries(
             Object.entries(datasource.propertyMapping).map(
               ([sourceProp, targetProp]) => [
-                ridGenerator.generatePropertyRid(sourceProp, objectTypeApiName),
+                ridGenerator.generatePropertyRid(
+                  ridGenerator.resolvePropertyId?.(
+                    objectTypeApiName,
+                    sourceProp,
+                  ) ?? sourceProp,
+                  sourceObjectId,
+                ),
                 {
                   type: "propertyType" as const,
                   propertyType: ridGenerator.generatePropertyRid(
-                    targetProp,
-                    targetObjectApiName,
+                    ridGenerator.resolvePropertyId?.(
+                      targetObjectApiName,
+                      targetProp,
+                    ) ?? targetProp,
+                    targetObjectId,
                   ),
                 },
               ],
@@ -659,8 +673,19 @@ function buildDerivedDatasource(
           propertyTypeMapping: Object.fromEntries(
             Object.entries(datasource.propertyMapping).map(
               ([sourceProp, agg]) => [
-                ridGenerator.generatePropertyRid(sourceProp, objectTypeApiName),
-                buildAggregation(agg, targetObjectApiName, ridGenerator),
+                ridGenerator.generatePropertyRid(
+                  ridGenerator.resolvePropertyId?.(
+                    objectTypeApiName,
+                    sourceProp,
+                  ) ?? sourceProp,
+                  sourceObjectId,
+                ),
+                buildAggregation(
+                  agg,
+                  targetObjectApiName,
+                  targetObjectId,
+                  ridGenerator,
+                ),
               ],
             ),
           ),
@@ -682,6 +707,7 @@ function buildDerivedDatasource(
 function buildAggregation(
   agg: DerivedPropertyAggregation,
   targetObjectApiName: string,
+  targetObjectId: EntityStableId,
   ridGenerator: OntologyRidGenerator,
 ): DerivedPropertyAggregationWire {
   if (agg.type === "count") {
@@ -690,8 +716,9 @@ function buildAggregation(
   const property = {
     type: "propertyType" as const,
     propertyType: ridGenerator.generatePropertyRid(
-      agg.property,
-      targetObjectApiName,
+      ridGenerator.resolvePropertyId?.(targetObjectApiName, agg.property) ??
+        agg.property,
+      targetObjectId,
     ),
   };
   switch (agg.type) {
@@ -776,7 +803,9 @@ function convertEditsHistory(
       ? {
           type: "config",
           config: {
-            store: ridGenerator.generateRidForObjectType(apiName),
+            store: ridGenerator.generateRidForObjectType(
+              ridGenerator.resolveObjectTypeId?.(apiName) ?? apiName,
+            ),
             storeAllPreviousProperties: config.storeAllPreviousProperties,
           },
         }

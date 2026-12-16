@@ -35,6 +35,7 @@ export function defineDeleteObjectAction(
       `delete-object-${kebab(
         def.objectType.apiName.split(".").pop() ?? def.objectType.apiName,
       )}`,
+    id: def.id,
     displayName: def.displayName ?? `Delete ${def.objectType.displayName}`,
     description: def.description,
     parameters: createParameters(def, {}, new Set([DELETE_OBJECT_PARAMETER])),

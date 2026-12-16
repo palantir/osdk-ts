@@ -35,6 +35,7 @@ export function convertInterface(
 ): MarketplaceInterfaceType {
   const {
     __type,
+    id: interfaceStableId,
     status,
     linkedInterfaces: _linkedInterfaces,
     schemaMigrations,
@@ -60,8 +61,7 @@ export function convertInterface(
       ? { schemaMigrationsEnabled: true }
       : {}),
     status: normalizedStatus,
-    // TODO: Generate proper RID based on apiName
-    rid: ridGenerator.generateRidForInterface(interfaceType.apiName),
+    rid: ridGenerator.generateRidForInterface(interfaceStableId),
     propertiesV2: Object.fromEntries(
       Object.values(interfaceType.propertiesV2).map((spt) => {
         const convertedSpt = convertSpt(spt.sharedPropertyType, ridGenerator);
@@ -82,9 +82,8 @@ export function convertInterface(
         blueprint: { color: "#4C90F0", locator: "layout-hierarchy" },
       },
     },
-    // TODO: Convert extendsInterfaces from API names to RIDs
     extendsInterfaces: interfaceType.extendsInterfaces.map((i) =>
-      ridGenerator.generateRidForInterface(i.apiName),
+      ridGenerator.generateRidForInterface(i.id),
     ),
     // TODO: Convert links to add RIDs
     links: interfaceType.links.map((link) => ({
@@ -94,18 +93,22 @@ export function convertInterface(
           ? {
               type: "interfaceType",
               interfaceType: ridGenerator.generateRidForInterface(
-                link.linkedEntityTypeId.interfaceType,
+                ridGenerator.resolveInterfaceId?.(
+                  link.linkedEntityTypeId.interfaceType,
+                ) ?? link.linkedEntityTypeId.interfaceType,
               ),
             }
           : {
               type: "objectType",
               objectType: ridGenerator.generateObjectTypeId(
-                link.linkedEntityTypeId.objectType,
+                ridGenerator.resolveObjectTypeId?.(
+                  link.linkedEntityTypeId.objectType,
+                ) ?? link.linkedEntityTypeId.objectType,
               ),
             },
       rid: ridGenerator.generateRidForInterfaceLinkType(
         link.metadata.apiName,
-        interfaceType.apiName,
+        interfaceStableId,
       ),
     })),
     actionTypeConstraints: (interfaceType.actionTypeConstraints ?? []).map(
@@ -130,7 +133,7 @@ export function convertInterface(
             : {}),
           rid: ridGenerator.generateRidForInterfaceActionTypeConstraint(
             constraint.metadata.apiName,
-            interfaceType.apiName,
+            interfaceStableId,
           ),
           parameters: Object.fromEntries(
             Object.entries(constraint.parameters ?? {}).map(
@@ -140,7 +143,7 @@ export function convertInterface(
                 return [
                   ridGenerator.generateRidForInterfaceParameterConstraint(
                     constraint.metadata.apiName,
-                    interfaceType.apiName,
+                    interfaceStableId,
                     paramDisplayApiName,
                   ),
                   {
@@ -164,7 +167,7 @@ export function convertInterface(
         convertInterfaceProperty(
           prop,
           apiName,
-          interfaceType.apiName,
+          interfaceStableId,
           ridGenerator,
         ),
       ),
@@ -183,7 +186,9 @@ function convertParameterConstraintTypeReferencesToBlockData(
         objectReference: {
           ...parameterType.objectReference,
           objectTypeId: ridGenerator.generateObjectTypeId(
-            parameterType.objectReference.objectTypeId,
+            ridGenerator.resolveObjectTypeId?.(
+              parameterType.objectReference.objectTypeId,
+            ) ?? parameterType.objectReference.objectTypeId,
           ),
         },
       };
@@ -193,7 +198,9 @@ function convertParameterConstraintTypeReferencesToBlockData(
         objectReferenceList: {
           ...parameterType.objectReferenceList,
           objectTypeId: ridGenerator.generateObjectTypeId(
-            parameterType.objectReferenceList.objectTypeId,
+            ridGenerator.resolveObjectTypeId?.(
+              parameterType.objectReferenceList.objectTypeId,
+            ) ?? parameterType.objectReferenceList.objectTypeId,
           ),
         },
       };
@@ -203,7 +210,9 @@ function convertParameterConstraintTypeReferencesToBlockData(
         objectSetRid: {
           ...parameterType.objectSetRid,
           objectTypeId: ridGenerator.generateObjectTypeId(
-            parameterType.objectSetRid.objectTypeId,
+            ridGenerator.resolveObjectTypeId?.(
+              parameterType.objectSetRid.objectTypeId,
+            ) ?? parameterType.objectSetRid.objectTypeId,
           ),
         },
       };
