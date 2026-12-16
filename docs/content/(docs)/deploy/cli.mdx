@@ -106,7 +106,7 @@ npx @osdk/cli@latest site deploy --directory ./dist --version 1.2.0
 
 You must pass `--version` or `--autoVersion`, or set `site.autoVersion` in `foundry.config.json`. When the deploy succeeds, the CLI prints the live URL, `https://<subdomain>`. With `--uploadOnly`, it prints `https://<subdomain>/.system/preview?previewVersion=<version>` instead.
 
-When `site.headers` is set, or the directory contains `.palantir/headers.config.json`, the CLI warns before uploading if the two are out of sync. See [Set cache headers](./hosting.mdx#set-cache-headers).
+When `site.headers` is set, or the directory contains `.palantir/headers.config.json`, the CLI warns before uploading if the two are out of sync. This check covers `Cache-Control`, `CDN-Cache-Control`, and `Cloudflare-CDN-Cache-Control` rules. Rebuild after changing any of them. See [Set cache headers](./hosting.mdx#set-cache-headers).
 
 ### `osdk site version`
 
