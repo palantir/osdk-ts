@@ -738,17 +738,85 @@ export function extractAllowedValues(
           group: {},
         },
       };
-    default:
-      const k: Partial<OntologyIrAllowedParameterValues["type"]> =
-        allowedValues.type;
+    case "objectQuery":
       return {
-        type: k,
-        [k]: {
-          type: k,
-          [k]: {},
+        type: "objectQuery",
+        objectQuery: { type: "objectQuery", objectQuery: {} },
+      };
+    case "interfaceObjectQuery":
+      return {
+        type: "interfaceObjectQuery",
+        interfaceObjectQuery: {
+          type: "interfaceObjectQuery",
+          interfaceObjectQuery: {},
         },
+      };
+    case "objectList":
+      return {
+        type: "objectList",
+        objectList: { type: "objectList", objectList: {} },
+      };
+    case "boolean":
+      return {
+        type: "boolean",
+        boolean: { type: "boolean", boolean: {} },
+      };
+    case "objectSetRid":
+      return {
+        type: "objectSetRid",
+        objectSetRid: { type: "objectSetRid", objectSetRid: {} },
+      };
+    case "attachment":
+      return {
+        type: "attachment",
+        attachment: { type: "attachment", attachment: {} },
+      };
+    case "cbacMarking":
+      return {
+        type: "cbacMarking",
+        cbacMarking: { type: "cbacMarking", cbacMarking: {} },
+      };
+    case "mandatoryMarking":
+      return {
+        type: "mandatoryMarking",
+        mandatoryMarking: { type: "mandatoryMarking", mandatoryMarking: {} },
+      };
+    case "mediaReference":
+      return {
+        type: "mediaReference",
+        mediaReference: { type: "mediaReference", mediaReference: {} },
+      };
+    case "timeSeriesReference":
+      return {
+        type: "timeSeriesReference",
+        timeSeriesReference: {
+          type: "timeSeriesReference",
+          timeSeriesReference: {},
+        },
+      };
+    case "geohash":
+      return {
+        type: "geohash",
+        geohash: { type: "geohash", geohash: {} },
+      };
+    case "geoshape":
+      return {
+        type: "geoshape",
+        geoshape: { type: "geoshape", geoshape: {} },
+      };
+    // TODO: this is not a valid ParameterStructOrEmpty variant; the experimental
+    // converter emits delegateToAllowedStructFieldValues. Preserved as-is for now.
+    case "struct":
+      return {
+        type: "struct",
+        struct: { type: "struct", struct: {} },
       } as unknown as OntologyIrAllowedParameterValues;
-    // TODO(dpaquin): there's probably a TS clean way to do this
+    default: {
+      const exhaustive: never = allowedValues;
+      throw new Error(
+        `Unknown allowed values type: ${(exhaustive as { type: string }).type}`,
+      );
+    }
   }
 }
 
