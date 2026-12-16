@@ -537,19 +537,24 @@ jobs:
           name: Update versions for snapshots
           command: pnpm exec changeset version --snapshot "${CIRCLE_BRANCH//\//-}"
       - run:
-          name: Skip unless @osdk/oauth has a snapshot version
+          name: Find packages with a snapshot version
           command: |
-            version="$(jq -r .version packages/oauth/package.json)"
-            if [[ "$version" != *"-${CIRCLE_BRANCH//\//-}-$CIRCLE_SHA1" ]]; then
-              echo "@osdk/oauth is $version, nothing to snapshot."
+            filters="$(pnpm m ls --depth -1 --json \
+              | jq -r --arg suffix "-${CIRCLE_BRANCH//\//-}-$CIRCLE_SHA1" \
+                '.[] | select(.private != true and (.version | endswith($suffix))) | "--filter=\(.name)"')"
+            if [ -z "$filters" ]; then
+              echo "No pending changesets, nothing to snapshot."
               circleci-agent step halt
+              exit 0
             fi
+            echo "$filters"
+            echo "export SNAPSHOT_FILTERS='$(echo $filters)'" >> "$BASH_ENV"
       - run:
           name: Make sure code is up to date
           command: pnpm exec turbo run postVersioning
       - run:
-          name: Build @osdk/oauth
-          command: pnpm exec turbo run build --filter=@osdk/oauth
+          name: Build snapshot packages
+          command: pnpm exec turbo run build $SNAPSHOT_FILTERS
       - run:
           name: Skip if a newer commit has landed
           command: |
@@ -559,11 +564,11 @@ jobs:
               circleci-agent step halt
             fi
       - run:
-          name: Publish @osdk/oauth snapshot
+          name: Publish snapshots
           command: |
             NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
             export NPM_ID_TOKEN
-            pnpm -r --filter @osdk/oauth publish --no-git-checks \
+            pnpm -r $SNAPSHOT_FILTERS publish --no-git-checks \
               --tag "next-${CIRCLE_BRANCH//\//__}"
 
   ci-all:
