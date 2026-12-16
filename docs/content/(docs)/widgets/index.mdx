@@ -167,6 +167,8 @@ The `package.json` scripts:
 | `format` | `oxfmt` | Formats the project. |
 | `format:check` | `oxfmt --check` | Checks formatting without changing files, and fails if anything is unformatted. |
 | `lint` | `oxlint` | Lints the project, including type-aware and React rules, and fails on any warning. |
+| `lint:fix` | `oxlint --fix` | Fixes lint issues. |
+| `fix` | `oxlint --fix && oxfmt` | Fixes lint issues, then formats. |
 | `test` | `vitest run --passWithNoTests` | Runs tests. |
 | `preview` | `vite preview` | Serves the production build locally. |
 

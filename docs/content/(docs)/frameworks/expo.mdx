@@ -41,6 +41,8 @@ npm run dev
 | `build` | `expo export -p web` | Export the web build to `dist/` for [hosting](../deploy/hosting.mdx). |
 | `test` | `vitest run --passWithNoTests` | Run tests. |
 | `lint` | `oxlint` | Lint, including type-aware and React rules. Fails on any warning. |
+| `lint:fix` | `oxlint --fix` | Fix lint issues. |
+| `fix` | `oxlint --fix && oxfmt` | Fix lint issues, then format. |
 | `format` | `oxfmt` | Format the project. |
 | `format:check` | `oxfmt --check` | Check formatting without changing files. Fails if anything is unformatted. |
 | `reset-project` | `node ./scripts/reset-project.js` | Move `app/`, `components/`, `hooks/`, `constants/`, and `scripts/`, including the Login screen, to `app-example/`, and create a minimal `app/`. |
