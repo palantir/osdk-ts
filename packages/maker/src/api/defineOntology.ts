@@ -62,6 +62,7 @@ import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectType
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import {
   type OntologyProductIdentity,
+  type OntologyProductIdentityOptions,
   resolveOntologyProductIdentity,
 } from "./OntologyProductIdentity.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
@@ -153,7 +154,7 @@ export async function defineOntology(
   randomnessKey?: string,
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
-  identity?: { packageName?: string; mavenCoordinate?: string },
+  identity?: OntologyProductIdentityOptions,
 ): Promise<OntologyIr> {
   initializeOntologyState(ns, identity);
   try {
@@ -951,7 +952,7 @@ export function addNamespaceIfNone(apiName: string): string {
 
 export function initializeOntologyState(
   ns: string,
-  identity?: { packageName?: string; mavenCoordinate?: string },
+  identity?: OntologyProductIdentityOptions,
 ): void {
   productIdentity = resolveOntologyProductIdentity({
     apiNamespace: ns,

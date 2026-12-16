@@ -25,6 +25,7 @@ import type {
   ObjectType,
   OntologyContext,
   OntologyDefinition,
+  OntologyProductIdentityOptions,
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
@@ -67,13 +68,9 @@ import {
 import { getMediaSetMarkings } from "../util/mediaSetMarkings.js";
 import type { OntologyIrV2 } from "./OntologyIrV2.js";
 
-export interface OntologyPackagingOptions {
+export interface OntologyPackagingOptions extends OntologyProductIdentityOptions {
   // EDGE packages datasource definitions for both cloud and edge. Defaults to CLOUD.
   targetEnvironment?: "CLOUD" | "EDGE";
-  /** Marketplace CodeBlockSetSpec.packageName. Defaults to mavenCoordinate, then the API namespace. */
-  packageName?: string;
-  /** Maven group:artifact used for product dependencies, not the Marketplace package name. */
-  mavenCoordinate?: string;
   // The imports file uses the schemaVersion 1 imports.json format.
   isImportsV1?: boolean;
 }

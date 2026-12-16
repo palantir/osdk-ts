@@ -107,6 +107,7 @@ export {
   writeDependencyFile,
   writeStaticObjects,
 } from "./api/defineOntology.js";
+export type { OntologyProductIdentityOptions } from "./api/OntologyProductIdentity.js";
 export { defineSharedPropertyType } from "./api/defineSpt.js";
 export { defineValueType } from "./api/defineValueType.js";
 export { getValueTypeReferenceKey } from "./api/values/getValueTypeReferenceKey.js";

@@ -16,6 +16,14 @@
 
 import invariant from "tiny-invariant";
 
+/** Optional Marketplace ownership and product dependency identifiers. */
+export interface OntologyProductIdentityOptions {
+  /** Marketplace CodeBlockSetSpec.packageName. Defaults to mavenCoordinate, then the API namespace. */
+  packageName?: string;
+  /** Maven group:artifact used for product dependencies, not the Marketplace package name. */
+  mavenCoordinate?: string;
+}
+
 /** Resolved ontology naming, Marketplace ownership, and product dependency identity. */
 export interface OntologyProductIdentity {
   /** Ontology API namespace without its trailing dot. */
@@ -29,11 +37,9 @@ export interface OntologyProductIdentity {
 const MAVEN_COORDINATE_PATTERN = /^[^:\s]+:[^:\s]+$/u;
 
 /** Validates product identifiers and applies namespace-based compatibility defaults. */
-export function resolveOntologyProductIdentity(options: {
-  apiNamespace: string;
-  packageName?: string;
-  mavenCoordinate?: string;
-}): OntologyProductIdentity {
+export function resolveOntologyProductIdentity(
+  options: OntologyProductIdentityOptions & { apiNamespace: string },
+): OntologyProductIdentity {
   const { apiNamespace, packageName, mavenCoordinate } = options;
   const normalizedNamespace = apiNamespace.endsWith(".")
     ? apiNamespace.slice(0, -1)

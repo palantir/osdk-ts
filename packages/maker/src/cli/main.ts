@@ -25,6 +25,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { defineOntology } from "../api/defineOntology.js";
+import type { OntologyProductIdentityOptions } from "../api/OntologyProductIdentity.js";
 import type { OntologyContext } from "../api/validateOntology.js";
 import { DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME } from "../lockfile/OntologySchemaLockfile.js";
 import { reconcileOntologySchemaLockfile } from "../lockfile/reconcileOntologySchemaLockfile.js";
@@ -281,7 +282,7 @@ async function loadOntology(
   codeSnippetDir: string,
   randomnessKey: string | undefined,
   beforeWrite: (context: OntologyContext) => Promise<void>,
-  productIdentity: { packageName?: string; mavenCoordinate?: string },
+  productIdentity: OntologyProductIdentityOptions,
 ) {
   const q = await defineOntology(
     apiNamespace,
