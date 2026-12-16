@@ -16,7 +16,9 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { convertActionParameterConditionalOverride } from "../../conversion/toMarketplace/convertActionParameterConditionalOverride.js";
 import type { ActionParameter } from "../action/ActionParameter.js";
+import type { ActionParameterAllowedValues } from "../action/ActionParameterAllowedValues.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import {
   type ActionTypeDefinition,
@@ -41,6 +43,7 @@ import { defineObject } from "../defineObject.js";
 import {
   defineOntology,
   dumpOntologyFullMetadata,
+  extractAllowedValues,
   ontologyDefinition,
 } from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
@@ -75,6 +78,42 @@ function actionDefinition(): ActionTypeDefinition {
     ],
   };
 }
+
+describe("extractAllowedValues", () => {
+  it("maps configuration-free types to their unconstrained variant", () => {
+    expect(extractAllowedValues({ type: "boolean" })).toEqual({
+      type: "boolean",
+      boolean: { type: "boolean", boolean: {} },
+    });
+    expect(extractAllowedValues({ type: "attachment" })).toEqual({
+      type: "attachment",
+      attachment: { type: "attachment", attachment: {} },
+    });
+  });
+
+  it("throws on unknown allowed values type", () => {
+    expect(() =>
+      extractAllowedValues({
+        type: "string",
+      } as unknown as ActionParameterAllowedValues),
+    ).toThrow("Unknown allowed values type: string");
+  });
+
+  it("throws on unknown allowed values type in conditional override constraint", () => {
+    expect(() =>
+      convertActionParameterConditionalOverride(
+        {
+          type: "constraint",
+          condition: { type: "group", name: "testGroup" },
+          constraint: { type: "string" },
+        } as unknown as Parameters<
+          typeof convertActionParameterConditionalOverride
+        >[0],
+        { allowedValues: { type: "text" } },
+      ),
+    ).toThrow("Unknown allowed values type: string");
+  });
+});
 
 describe("Action Types", () => {
   beforeEach(async () => {
