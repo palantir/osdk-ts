@@ -235,13 +235,29 @@ Each header is optional. All three headers use the same rule format and validati
 | `path` | `string` | An absolute path pattern, such as `/index.html`, `/assets/**`, or `/assets/*.min.js`. |
 | `value` | `string` | The value for that header, such as `no-cache` or `max-age=604800, immutable`. |
 
-Foundry uses the first rule whose `path` matches a file independently for each header, so list specific paths before broad ones such as `/**` in each header's rule list.
+The first rule whose `path` matches a file is used independently for each header. Specific paths should be listed before broad ones such as `/**` in each header's rule list.
 
-A `path` starts with `/` and is made of nonempty segments separated by `/`. Each segment is a literal name or `**`, which matches any number of segments. The last segment can also be `*`, which matches any file name, or `*.<suffix>`, which matches file names ending in `.<suffix>`. The suffix can contain dots, as in `*.min.js`. Literal names and suffixes are case-sensitive and are compared against the file path without URL decoding. A `path` cannot end with `/`. Each `path` must be unique within a header's rule list, but you can reuse it for different headers. A `path` without wildcards must match a file in the upload.
+### Path requirements
 
-A `value` is a comma-separated list of `no-cache`, `no-store`, `must-revalidate`, `immutable`, and `max-age=<seconds>`, each used at most once, with `max-age` up to `604800` (7 days). A rule that applies to an `.html` or `.htm` file cannot use `immutable` or a `max-age` above `300`.
+- A `path` starts with `/` and is made of nonempty segments separated by `/`. A `path` cannot end with `/`.
+- Each segment can be a literal name or `**`, which matches any number of segments.
+- The last segment can also be `*`, which matches any file name, or `*.<suffix>`, which matches file names ending in `.<suffix>`. The suffix can contain dots, as in `*.min.js`.
+- Literal names and suffixes are case-sensitive and are compared against the file path without URL decoding.
+- Each `path` must be unique within a header's rule list, but the same path can be used for different headers.
+- A `path` without wildcards must match a file in the upload.
 
-You can define at most 100 rules in total across all headers. The build fails if `foundry.config.json` does not match this schema. Foundry checks the rule count, paths, and values on upload. It rejects the version with `The site headers configuration is invalid` and the reason if the configuration breaks one of these limits.
+### Value requirements
+
+- A `value` is a comma-separated list of supported directives: `no-cache`, `no-store`, `must-revalidate`, `immutable`, and `max-age=<seconds>`.
+- Each directive is allowed at most once per value.
+- `max-age` is limited to `604800` seconds (7 days).
+- For rules that apply to an `.html` or `.htm` file, `immutable` is not allowed and `max-age` is limited to `300` seconds (5 minutes).
+
+### Validation
+
+- At most 100 rules are allowed in total across all headers.
+- The build fails if `foundry.config.json` does not match this schema.
+- The rule count, paths, and values are checked by Foundry on upload. Versions that break these limits are rejected with `The site headers configuration is invalid` and the reason.
 
 The plugin looks for `foundry.config.json` starting at Vite's project root and writes the file under Vite's `build.outDir`, so keep `site.directory` pointing at the same directory. Before uploading, `osdk site deploy` warns when:
 
