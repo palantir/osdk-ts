@@ -223,7 +223,7 @@ export function extractPropertyDatasource(
   }
   const identifier = objectTypeApiName + "." + property.apiName;
   // Datasource RIDs derive from the name alone and the object datasource takes the object's apiName, so a
-  // same-named property needs a distinct name. Other properties keep theirs to preserve existing RIDs.
+  // same-named property needs a distinct name.
   const datasourceName =
     property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
