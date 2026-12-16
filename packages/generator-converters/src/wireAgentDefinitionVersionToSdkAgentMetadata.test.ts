@@ -86,3 +86,121 @@ it("sorts arguments without changing the source or nested field order", () => {
     expect(Object.keys(result.arguments.a.struct)).toEqual(["z", "a"]);
   }
 });
+
+it("maps argument requirement and struct/union field isOptional independently of nullability", () => {
+  const input: AgentDefinitionVersion = {
+    version: "1.0.0",
+    createdTime: "2026-01-01T00:00:00Z",
+    createdBy: "user",
+    argumentDefinitions: [
+      {
+        name: "requiredNonNull",
+        dataType: { type: "string" },
+        requirement: { type: "required" },
+      },
+      {
+        name: "requiredNullable",
+        dataType: { type: "nullable", wrappedType: { type: "string" } },
+        requirement: { type: "required" },
+      },
+      {
+        name: "optionalNonNull",
+        dataType: { type: "string" },
+        requirement: { type: "optional" },
+      },
+      {
+        name: "optionalWithDefault",
+        dataType: { type: "string" },
+        requirement: { type: "optional", defaultValue: "hello" },
+      },
+      {
+        name: "optionalNullable",
+        dataType: { type: "nullable", wrappedType: { type: "string" } },
+        requirement: { type: "optional" },
+      },
+    ],
+    eventDefinitions: [
+      {
+        eventType: "myEvent",
+        payloadType: {
+          type: "struct",
+          fields: [
+            { name: "absentOptional", dataType: { type: "string" } },
+            {
+              name: "falseOptional",
+              dataType: { type: "nullable", wrappedType: { type: "string" } },
+              isOptional: false,
+            },
+            {
+              name: "trueOptionalNonNull",
+              dataType: { type: "string" },
+              isOptional: true,
+            },
+            {
+              name: "trueOptionalNullable",
+              dataType: { type: "nullable", wrappedType: { type: "string" } },
+              isOptional: true,
+            },
+          ],
+        },
+      },
+    ],
+    contextItemDefinitions: [],
+    agentStateType: {
+      type: "discriminatedUnion",
+      discriminatorKey: "kind",
+      members: [
+        {
+          discriminatorValue: "a",
+          fields: [
+            { name: "req", dataType: { type: "string" } },
+            {
+              name: "opt",
+              dataType: { type: "integer" },
+              isOptional: true,
+            },
+            {
+              name: "optNull",
+              dataType: { type: "nullable", wrappedType: { type: "boolean" } },
+              isOptional: true,
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  const result = wireAgentDefinitionVersionToSdkAgentMetadata(input, "agent");
+
+  expect(result.arguments).toEqual({
+    optionalNonNull: { type: "string", nullable: false, optional: true },
+    optionalNullable: { type: "string", nullable: true, optional: true },
+    optionalWithDefault: { type: "string", nullable: false, optional: true },
+    requiredNonNull: { type: "string", nullable: false, optional: false },
+    requiredNullable: { type: "string", nullable: true, optional: false },
+  });
+
+  expect(result.events.myEvent).toEqual({
+    type: "struct",
+    nullable: false,
+    struct: {
+      absentOptional: { type: "string", nullable: false, optional: false },
+      falseOptional: { type: "string", nullable: true, optional: false },
+      trueOptionalNonNull: { type: "string", nullable: false, optional: true },
+      trueOptionalNullable: { type: "string", nullable: true, optional: true },
+    },
+  });
+
+  expect(result.agentState).toEqual({
+    type: "discriminatedUnion",
+    nullable: false,
+    discriminatorKey: "kind",
+    members: {
+      a: {
+        req: { type: "string", nullable: false, optional: false },
+        opt: { type: "integer", nullable: false, optional: true },
+        optNull: { type: "boolean", nullable: true, optional: true },
+      },
+    },
+  });
+});

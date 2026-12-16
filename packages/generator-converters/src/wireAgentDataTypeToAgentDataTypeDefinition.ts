@@ -68,7 +68,10 @@ export function wireAgentDataTypeToAgentDataTypeDefinition(
         type: "struct",
         struct: Object.fromEntries(input.fields.map(f => [
           f.name,
-          wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+          {
+            ...wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+            optional: f.isOptional ?? false,
+          },
         ])),
         nullable: false,
       };
@@ -83,7 +86,10 @@ export function wireAgentDataTypeToAgentDataTypeDefinition(
               member.discriminatorValue,
               Object.fromEntries(member.fields.map(f => [
                 f.name,
-                wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+                {
+                  ...wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+                  optional: f.isOptional ?? false,
+                },
               ])),
             ],
           ),

@@ -129,7 +129,7 @@ export const optionalArgumentsAgentVersion: AgentDefinitionVersion = {
     {
       name: "city",
       dataType: { type: "nullable", wrappedType: { type: "string" } },
-      requirement: { type: "required" },
+      requirement: { type: "optional" },
     },
   ],
 };
@@ -151,7 +151,7 @@ export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
     {
       name: "optionalText",
       dataType: { type: "nullable", wrappedType: { type: "string" } },
-      requirement: { type: "required" },
+      requirement: { type: "optional" },
     },
     {
       name: "nested",

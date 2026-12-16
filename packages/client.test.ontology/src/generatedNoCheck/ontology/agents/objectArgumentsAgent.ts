@@ -67,6 +67,7 @@ export interface objectArgumentsAgent
         nullable: false;
         object: 'Employee';
         ontologyApiName: 'default-ontology';
+        optional: false;
         type: 'object';
         __OsdkTargetType?: Employee;
       };
@@ -74,6 +75,7 @@ export interface objectArgumentsAgent
         nullable: false;
         objectSet: 'Employee';
         ontologyApiName: 'default-ontology';
+        optional: false;
         type: 'objectSet';
         __OsdkTargetType?: Employee;
       };
@@ -94,6 +96,7 @@ export interface objectArgumentsAgent
           nullable: false;
           object: 'Employee';
           ontologyApiName: 'default-ontology';
+          optional: false;
           type: 'object';
           __OsdkTargetType?: Employee;
         };
@@ -101,6 +104,7 @@ export interface objectArgumentsAgent
           nullable: false;
           objectSet: 'Employee';
           ontologyApiName: 'default-ontology';
+          optional: false;
           type: 'objectSet';
           __OsdkTargetType?: Employee;
         };
@@ -115,6 +119,7 @@ export interface objectArgumentsAgent
             nullable: false;
             object: 'Employee';
             ontologyApiName: 'default-ontology';
+            optional: false;
             type: 'object';
             __OsdkTargetType?: Employee;
           };
@@ -122,6 +127,7 @@ export interface objectArgumentsAgent
             nullable: false;
             objectSet: 'Employee';
             ontologyApiName: 'default-ontology';
+            optional: false;
             type: 'objectSet';
             __OsdkTargetType?: Employee;
           };

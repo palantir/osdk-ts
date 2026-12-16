@@ -60,12 +60,20 @@ export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>,
     createdTime: '2026-01-01T00:00:00Z';
     type: 'agent';
     version: '1.2.3';
-    arguments: { city: { nullable: false; type: 'string' } };
+    arguments: { city: { nullable: false; optional: false; type: 'string' } };
     events: {
-      LookupWeather: { nullable: false; struct: { city: { nullable: false; type: 'string' } }; type: 'struct' };
+      LookupWeather: {
+        nullable: false;
+        struct: { city: { nullable: false; optional: false; type: 'string' } };
+        type: 'struct';
+      };
       SetTemperature: { nullable: true; type: 'double' };
     };
-    agentState: { nullable: false; struct: { temperature: { nullable: false; type: 'integer' } }; type: 'struct' };
+    agentState: {
+      nullable: false;
+      struct: { temperature: { nullable: false; optional: false; type: 'integer' } };
+      type: 'struct';
+    };
     contextItems: {
       temperature: { nullable: true; type: 'integer' };
       'weather-result': { nullable: false; type: 'string' };

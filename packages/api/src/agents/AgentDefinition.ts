@@ -25,7 +25,7 @@ export interface AgentMetadata {
   version: string;
   createdTime: string;
   createdBy: string;
-  arguments: Record<string, AgentDataTypeDefinition>;
+  arguments: Record<string, AgentFieldDataTypeDefinition>;
   events: Record<string, AgentDataTypeDefinition>;
   agentState: AgentDataTypeDefinition;
   contextItems: Record<string, AgentDataTypeDefinition>;
@@ -44,6 +44,13 @@ export interface AgentDefinition<T = never> {
   osdkMetadata?: OsdkMetadata;
   __DefinitionMetadata?: AgentCompileTimeMetadata<T> & AgentMetadata;
 }
+
+/** @beta */
+export type AgentFieldDataTypeDefinition<
+  T_Target extends ObjectTypeDefinition = any,
+> = {
+  optional?: boolean;
+} & AgentDataTypeDefinition<T_Target>;
 
 /** @beta */
 export type AgentDataTypeDefinition<
@@ -94,12 +101,12 @@ export interface ArrayAgentDataType extends BaseAgentDataTypeDefinition<"array">
 /** @beta */
 export interface DiscriminatedUnionAgentDataType extends BaseAgentDataTypeDefinition<"discriminatedUnion"> {
   discriminatorKey: string;
-  members: Record<string, Record<string, AgentDataTypeDefinition>>;
+  members: Record<string, Record<string, AgentFieldDataTypeDefinition>>;
 }
 
 /** @beta */
 export interface StructAgentDataType extends BaseAgentDataTypeDefinition<"struct"> {
-  struct: Record<string, AgentDataTypeDefinition>;
+  struct: Record<string, AgentFieldDataTypeDefinition>;
 }
 
 /** @beta */

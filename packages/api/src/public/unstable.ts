@@ -19,6 +19,7 @@ export type { AgentResult } from "../agents/AgentResult.js";
 export type {
   AgentDataTypeDefinition,
   AgentDefinition,
+  AgentFieldDataTypeDefinition,
   AgentMetadata,
   ObjectAgentDataType,
   ObjectSetAgentDataType,
