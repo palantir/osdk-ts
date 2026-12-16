@@ -93,6 +93,16 @@ describe("extractAllowedValues", () => {
     });
   });
 
+  it("delegates struct allowed values to the struct fields", () => {
+    expect(extractAllowedValues({ type: "struct" })).toEqual({
+      type: "struct",
+      struct: {
+        type: "delegateToAllowedStructFieldValues",
+        delegateToAllowedStructFieldValues: {},
+      },
+    });
+  });
+
   it("throws on unknown allowed values type", () => {
     expect(() =>
       extractAllowedValues({

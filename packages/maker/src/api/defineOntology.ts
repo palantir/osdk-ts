@@ -804,13 +804,14 @@ export function extractAllowedValues(
         type: "geoshape",
         geoshape: { type: "geoshape", geoshape: {} },
       };
-    // TODO: this is not a valid ParameterStructOrEmpty variant; the experimental
-    // converter emits delegateToAllowedStructFieldValues. Preserved as-is for now.
     case "struct":
       return {
         type: "struct",
-        struct: { type: "struct", struct: {} },
-      } as unknown as OntologyIrAllowedParameterValues;
+        struct: {
+          type: "delegateToAllowedStructFieldValues",
+          delegateToAllowedStructFieldValues: {},
+        },
+      };
     default: {
       const exhaustive: never = allowedValues;
       throw new Error(
