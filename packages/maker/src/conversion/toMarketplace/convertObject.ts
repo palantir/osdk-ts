@@ -117,6 +117,20 @@ export function convertObject(
     );
   }
 
+  const datasources = [
+    ...propertyDatasources,
+    ...derivedDatasources,
+    objectDatasource,
+  ];
+  const datasourceNames = new Set<string>();
+  for (const { datasourceName } of datasources) {
+    invariant(
+      !datasourceNames.has(datasourceName),
+      `Object "${objectType.apiName}" has more than one datasource named "${datasourceName}". Datasource names must be unique within an object type.`,
+    );
+    datasourceNames.add(datasourceName);
+  }
+
   return {
     objectType: {
       displayMetadata: {
@@ -158,11 +172,7 @@ export function convertObject(
       })),
       allImplementsInterfaces: {},
     },
-    datasources: [
-      ...propertyDatasources,
-      ...derivedDatasources,
-      objectDatasource,
-    ],
+    datasources,
     entityMetadata: {
       arePatchesEnabled: objectType.editsEnabled ?? false,
       aliases: objectType.aliases ?? [],
@@ -212,6 +222,11 @@ export function extractPropertyDatasource(
     return [];
   }
   const identifier = objectTypeApiName + "." + property.apiName;
+  // The object datasource is named after the object type, and OMS derives datasource RIDs from names alone, so a
+  // property sharing the object's apiName needs a distinct name. Other property datasources keep their apiName so
+  // existing installations keep their datasource RIDs.
+  const datasourceName =
+    property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
     case "geotimeSeries":
       const geotimeDefinition: OntologyIrObjectTypeDatasourceDefinition = {
@@ -221,7 +236,7 @@ export function extractPropertyDatasource(
           properties: [property.apiName],
         },
       };
-      return [buildDatasource(property.apiName, geotimeDefinition)];
+      return [buildDatasource(datasourceName, geotimeDefinition)];
     case "mediaReference":
       const mediaSetDefinition: OntologyIrObjectTypeDatasourceDefinition = {
         type: "mediaSetView",
@@ -235,7 +250,7 @@ export function extractPropertyDatasource(
             : [],
         },
       };
-      return [buildDatasource(property.apiName, mediaSetDefinition)];
+      return [buildDatasource(datasourceName, mediaSetDefinition)];
     default:
       return [];
   }
