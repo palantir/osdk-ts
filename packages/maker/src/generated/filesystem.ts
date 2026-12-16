@@ -18,9 +18,37 @@
 
 import { z } from "zod/v4";
 
-import * as core from "./core.js";
+export type FilesystemExternalProjectLocator = { id: FilesystemProjectRid };
 
-export type FilesystemProjectLocator = core.CoreResourceLocator;
+export const FilesystemExternalProjectLocatorSchema: z.ZodType<FilesystemExternalProjectLocator> =
+  z.lazy(() =>
+    z.strictObject({ id: z.lazy(() => FilesystemProjectRidSchema) }),
+  );
+
+/**
+ * The unique resource identifier (RID) of a Project.
+ */
+export type FilesystemProjectLocator =
+  | { type: "local"; id: string }
+  | { type: "external"; id: FilesystemProjectRid }
+  | { type: "placeholder"; id: string };
 
 export const FilesystemProjectLocatorSchema: z.ZodType<FilesystemProjectLocator> =
-  z.lazy(() => core.CoreResourceLocatorSchema);
+  z.lazy(() =>
+    z.discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("local"), id: z.string() }),
+      z.strictObject({
+        type: z.literal("external"),
+        id: z.lazy(() => FilesystemProjectRidSchema),
+      }),
+      z.strictObject({ type: z.literal("placeholder"), id: z.string() }),
+    ]),
+  );
+
+/**
+ * The unique resource identifier (RID) of a Project.
+ */
+export type FilesystemProjectRid = string;
+
+export const FilesystemProjectRidSchema: z.ZodType<FilesystemProjectRid> =
+  z.lazy(() => z.string());

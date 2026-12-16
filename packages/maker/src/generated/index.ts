@@ -16,7 +16,7 @@
 
 // Generated from OmniAPI IR; do not edit.
 
-export const API_GATEWAY_VERSION = "1.1945.0";
+export const API_GATEWAY_VERSION = "1.1979.0";
 
 export * as core from "./core.js";
 export * as filesystem from "./filesystem.js";
