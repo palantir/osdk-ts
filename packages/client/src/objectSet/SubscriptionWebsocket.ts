@@ -76,6 +76,8 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   #lastWsConnect = 0;
   #heartbeatInterval: ReturnType<typeof setInterval> | undefined;
   #maybeDisconnectTimeout: ReturnType<typeof setTimeout> | undefined;
+  /** The socket currently being torn down, to guard reentrant teardown */
+  #retiringWs: SubscriptionConnection | undefined;
 
   constructor(client: MinimalClient, loggerPrefix: string) {
     this.client = client;
@@ -112,6 +114,14 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   protected abstract clearListener(subscription: S): void;
 
   protected onSubscriptionEnded(_subscription: S): void {}
+
+  protected onWebsocketError(_event: WebSocket.ErrorEvent): void {}
+
+  /** Called after the socket opens, including reopens */
+  protected onWebsocketOpen(): void {}
+
+  /** Called once per socket when its close event arrives */
+  protected onWebsocketClose(_event: WebSocket.CloseEvent): void {}
 
   protected sendSubscribeMessage = (): void => {
     if (process.env.NODE_ENV !== "production") {
@@ -223,7 +233,15 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
           // awaiting the factory (token/url) is another chance to lose the race
           if (this.ws == null) {
             this.ws = connection;
-            this.ws.addEventListener("close", this.#onClose);
+            let closed = false;
+            const onClose = (event: WebSocket.CloseEvent) => {
+              if (closed) return;
+              closed = true;
+              connection.removeEventListener("close", onClose);
+              this.#onClose(event, connection);
+            };
+            this.ws.addEventListener("close", onClose);
+            this.ws.addEventListener("error", this.#onError);
             this.ws.addEventListener("message", this.#onMessage);
             this.ws.addEventListener("open", this.#onOpen);
           } else {
@@ -252,17 +270,25 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
       this.#heartbeatInterval = undefined;
     }
 
-    if (this.ws) {
-      this.ws.removeEventListener("open", this.#onOpen);
-      this.ws.removeEventListener("message", this.#onMessage);
-      this.ws.removeEventListener("close", this.#onClose);
+    const ws = this.ws;
+    if (ws) {
+      // a callback re-entered teardown; the outer call finishes it
+      if (ws === this.#retiringWs) {
+        return;
+      }
+      this.#retiringWs = ws;
+      ws.removeEventListener("open", this.#onOpen);
+      ws.removeEventListener("message", this.#onMessage);
+      ws.removeEventListener("error", this.#onError);
+      // Keep the close listener until the physical close event arrives.
 
       if (
-        this.ws.readyState !== WebSocket.CLOSING &&
-        this.ws.readyState !== WebSocket.CLOSED
+        ws.readyState !== WebSocket.CLOSING &&
+        ws.readyState !== WebSocket.CLOSED
       ) {
-        this.ws.close();
+        ws.close();
       }
+      this.#retiringWs = undefined;
       this.ws = undefined;
     }
 
@@ -286,12 +312,22 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   }
 
   #onOpen = (): void => {
+    const ws = this.ws;
     // Mark that we've successfully connected at least once
     this.#isFirstConnection = false;
     // Reset backoff on successful connection
     this.#backoff.reset();
+
+    try {
+      this.onWebsocketOpen();
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketOpen");
+    }
+    if (this.ws !== ws || ws?.readyState !== WebSocket.OPEN) return;
+
     // resubscribe all of the listeners
     this.sendSubscribeMessage();
+    if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
 
     // Start heartbeat to keep connection alive
     if (this.#heartbeatInterval) {
@@ -304,6 +340,14 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
     }, WEBSOCKET_HEARTBEAT_INTERVAL_MS);
   };
 
+  #onError = (event: WebSocket.ErrorEvent): void => {
+    try {
+      this.onWebsocketError(event);
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketError");
+    }
+  };
+
   #onMessage = async (message: WebSocket.MessageEvent): Promise<void> => {
     const data = JSON.parse(String(message.data)) as M;
     if (process.env.NODE_ENV !== "production") {
@@ -312,11 +356,19 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
     await this.handleWebsocketMessage(data);
   };
 
-  #onClose = (event: WebSocket.CloseEvent): void => {
+  #onClose = (
+    event: WebSocket.CloseEvent,
+    ws: SubscriptionConnection,
+  ): void => {
     if (process.env.NODE_ENV !== "production") {
       this.logger?.debug({ event }, "Received close event from ws", event);
     }
-    this.cycleWebsocket();
+    try {
+      this.onWebsocketClose(event);
+    } catch (error) {
+      this.logger?.error(error, "Error in onWebsocketClose");
+    }
+    if (this.ws === ws) this.cycleWebsocket();
   };
 }
 

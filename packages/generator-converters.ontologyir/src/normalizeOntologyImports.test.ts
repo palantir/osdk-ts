@@ -17,7 +17,10 @@
 import type * as Ontologies from "@osdk/foundry.ontologies";
 import { describe, expect, it } from "vitest";
 import type { ImportsFile } from "./ImportsFile.js";
-import { normalizeOntologyImports } from "./normalizeOntologyImports.js";
+import {
+  mergeOntologyImports,
+  normalizeOntologyImports,
+} from "./normalizeOntologyImports.js";
 
 const ONTOLOGY_RID = "ri.ontology.main.ontology.external";
 type WithOntology<T> = T & { ontologyRid: Ontologies.OntologyRid };
@@ -127,6 +130,7 @@ function legacyMetadata(): Ontologies.OntologyFullMetadata {
   return {
     ontology: {
       rid: ONTOLOGY_RID,
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
       apiName: "external",
       displayName: "External",
       description: "",
@@ -142,6 +146,54 @@ function legacyMetadata(): Ontologies.OntologyFullMetadata {
 }
 
 describe("normalizeOntologyImports", () => {
+  it("combines import files and keeps the first entry for repeated API names", () => {
+    const updated = { ...iface, displayName: "Original Gateway metadata" };
+    const product: ImportsFile = {
+      schemaVersion: 1,
+      importedEntities: [{
+        source: { type: "external", rid: updated.rid },
+        metadata: { type: "interfaceType", interfaceType: updated },
+      }],
+    };
+    const maker = {
+      ...legacyMetadata(),
+      interfaceTypes: {
+        [iface.apiName]: {
+          ...iface,
+          rid: "ri.ontology-metadata.temp.interface-type.employee",
+        },
+      },
+    };
+    const merged = mergeOntologyImports([product, legacyMetadata(), maker]);
+    expect(merged?.objectTypes).toEqual(legacyMetadata().objectTypes);
+    expect(merged?.interfaceTypes).toEqual({ [iface.apiName]: updated });
+    expect(mergeOntologyImports([maker, product])?.interfaceTypes).toEqual(
+      maker.interfaceTypes,
+    );
+  });
+
+  it("rejects conflicting external RIDs even after a temporary Maker entry", () => {
+    const metadata = legacyMetadata();
+    const maker = {
+      ...metadata,
+      interfaceTypes: {
+        [iface.apiName]: {
+          ...iface,
+          rid: "ri.ontology-metadata.temp.interface-type.employee",
+        },
+      },
+    };
+    const conflicting = {
+      ...metadata,
+      interfaceTypes: {
+        [iface.apiName]: { ...iface, rid: "ri.ontology.main.interface.other" },
+      },
+    };
+    expect(() => mergeOntologyImports([maker, metadata, conflicting])).toThrow(
+      `Ambiguous imported interfaceType API name ${iface.apiName}: ${iface.rid} and ri.ontology.main.interface.other`,
+    );
+  });
+
   it("preserves legacy metadata and preset extensions unchanged", () => {
     const legacy = {
       ...legacyMetadata(),

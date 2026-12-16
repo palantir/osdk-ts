@@ -74,6 +74,10 @@ it.each([undefined, "build/site"])(
         { path: "/index.html", value: "no-cache" },
         { path: "/assets/**", value: "max-age=604800, immutable" },
       ],
+      "CDN-Cache-Control": [{ path: "/index.html", value: "max-age=60" }],
+      "Cloudflare-CDN-Cache-Control": [
+        { path: "/index.html", value: "max-age=300" },
+      ],
     };
     await writeConfig(headers);
 
@@ -107,8 +111,11 @@ it("emits no headers file without site.headers", async () => {
   await expectNoHeadersFile();
 });
 
-it("fails the build for invalid configuration", async () => {
-  await writeConfig({ "Cache-Control": [{ path: 123, value: "no-cache" }] });
+it.each(["Cache-Control", "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control"])(
+  "fails the build for invalid %s rules",
+  async (header) => {
+    await writeConfig({ [header]: [{ path: 123, value: "no-cache" }] });
 
-  await expect(buildSite()).rejects.toThrow("path must be string");
-});
+    await expect(buildSite()).rejects.toThrow("path must be string");
+  },
+);

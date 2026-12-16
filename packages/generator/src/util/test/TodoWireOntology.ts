@@ -19,6 +19,7 @@ import type { WireOntologyDefinition } from "../../WireOntologyDefinition.js";
 export const TodoWireOntology: WireOntologyDefinition = {
   ontology: {
     rid: "ridHere",
+    defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     apiName: "OntologyApiName",
     displayName: "",
     description: "",
@@ -29,7 +30,11 @@ export const TodoWireOntology: WireOntologyDefinition = {
       version: "1.2.3",
       createdTime: "2026-01-01T00:00:00Z",
       createdBy: "user",
-      argumentDefinitions: [{ name: "city", dataType: { type: "string" } }],
+      argumentDefinitions: [{
+        name: "city",
+        dataType: { type: "string" },
+        requirement: { type: "required" },
+      }],
       eventDefinitions: [],
       agentStateType: { type: "struct", fields: [] },
       contextItemDefinitions: [],

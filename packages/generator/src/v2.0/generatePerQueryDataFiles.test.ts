@@ -245,6 +245,8 @@ describe("generatePerQueryDataFiles", () => {
               description: "foo",
               displayName: "foo",
               rid: "ri.foo",
+              defaultBranchOntologyVersion:
+                "00000000-0000-0000-0000-000000000000",
             },
             queryTypes: {
               sampleQuery: {
@@ -317,6 +319,8 @@ describe("generatePerQueryDataFiles", () => {
               description: "foo",
               displayName: "foo",
               rid: "ri.foo",
+              defaultBranchOntologyVersion:
+                "00000000-0000-0000-0000-000000000000",
             },
             queryTypes: {
               doThing: {
@@ -627,6 +631,8 @@ describe("generatePerQueryDataFiles", () => {
               description: "foo",
               displayName: "foo",
               rid: "ri.foo",
+              defaultBranchOntologyVersion:
+                "00000000-0000-0000-0000-000000000000",
             },
             queryTypes: {
               queryWithRecursiveType: {
@@ -785,6 +791,8 @@ describe("generatePerQueryDataFiles", () => {
               description: "foo",
               displayName: "foo",
               rid: "ri.foo",
+              defaultBranchOntologyVersion:
+                "00000000-0000-0000-0000-000000000000",
             },
             queryTypes: {
               queryWithMultipleTypeRefs: {

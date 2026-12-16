@@ -1,5 +1,18 @@
 # @osdk/typescript-sdk-docs
 
+## 0.31.0
+
+### Minor Changes
+
+- 1c3109d: Add a `hasTypedParameters` flag to the 2.1.0 applyAction and batchApplyAction templates and set it in Maker, so Maker's action snippets take the SDK's typed parameters and compile for actions with required parameters.
+
+## 0.30.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+
 ## 0.29.0
 
 ### Minor Changes

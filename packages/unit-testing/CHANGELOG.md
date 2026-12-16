@@ -1,5 +1,21 @@
 # @osdk/unit-testing
 
+## 1.2.0
+
+### Minor Changes
+
+- 8e3139e: Add typed interface-link edit scopes and support interface-to-interface and interface-to-object links in edit batches.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [8e3139e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+  - @osdk/functions@1.33.0
+
 ## 1.1.0
 
 ### Minor Changes

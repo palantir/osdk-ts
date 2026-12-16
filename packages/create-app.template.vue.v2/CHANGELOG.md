@@ -1,5 +1,25 @@
 # @osdk/create-app.template.vue.v2
 
+## 2.106.0
+
+## 2.105.0
+
+## 2.104.0
+
+## 2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
+## 2.101.0
+
+### Minor Changes
+
+- 9d8bb69: Scaffold new apps and widgets on Vite 8, with @vitejs/plugin-react 6, @vitejs/plugin-vue 6 and vitest 4. @osdk/widget.vite-plugin now accepts Vite 8 as a peer.
+
 ## 2.100.0
 
 ## 2.99.0

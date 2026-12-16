@@ -61,6 +61,7 @@ function makeObjectType(
 const metadata = {
   ontology: {
     apiName: "test",
+    defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
     displayName: "Test",
     description: "",
     rid: "ri.ontology.main.ontology.0000-0000-0000-0000",

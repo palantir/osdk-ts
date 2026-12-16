@@ -103,6 +103,7 @@ describe("generateBackingMediaSetBlockResult", () => {
         mediaItems: unknown[];
         mediaSet: {
           mediaSchema: { type: string };
+          additionalAllowedInputSchemas: unknown[];
           mediaSetRid: string;
         };
       };
@@ -110,6 +111,7 @@ describe("generateBackingMediaSetBlockResult", () => {
     expect(metadata.type).toBe("v1");
     expect(metadata.v1.mediaItems).toEqual([]);
     expect(metadata.v1.mediaSet.mediaSchema.type).toBe("multiModal");
+    expect(metadata.v1.mediaSet.additionalAllowedInputSchemas).toEqual([]);
     expect(metadata.v1.mediaSet.mediaSetRid).toBe(
       toBlockShapeId(`media-set-template-${mediaSetName}`),
     );

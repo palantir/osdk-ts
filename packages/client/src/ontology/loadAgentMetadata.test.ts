@@ -30,7 +30,13 @@ beforeEach(() => {
     version: "1.4.0",
     createdTime: "2026-01-01T00:00:00Z",
     createdBy: "user",
-    argumentDefinitions: [{ name: "city", dataType: { type: "string" } }],
+    argumentDefinitions: [
+      {
+        name: "city",
+        dataType: { type: "string" },
+        requirement: { type: "required" },
+      },
+    ],
     eventDefinitions: [
       {
         eventType: "SetTemperature",
@@ -95,12 +101,14 @@ it("loads a version range", async () => {
     version: "1.4.0",
     createdTime: "2026-01-01T00:00:00Z",
     createdBy: "user",
-    arguments: { city: { type: "string", nullable: false } },
+    arguments: { city: { type: "string", nullable: false, optional: false } },
     events: { SetTemperature: { type: "double", nullable: true } },
     agentState: {
       type: "struct",
       nullable: false,
-      struct: { temperature: { type: "integer", nullable: false } },
+      struct: {
+        temperature: { type: "integer", nullable: false, optional: false },
+      },
     },
     contextItems: { "weather-result": { type: "string", nullable: false } },
   });

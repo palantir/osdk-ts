@@ -70,7 +70,6 @@ export async function createScenario(
     ctx,
     await ctx.ontologyRid,
     request,
-    { preview: true },
   );
 
   return buildScenarioClient(client, response.scenarioRid);

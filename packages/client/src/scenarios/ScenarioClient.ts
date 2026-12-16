@@ -276,7 +276,6 @@ export function buildScenarioClient(
       innerCtx,
       ontologyRid,
       scenarioRid,
-      { preview: true },
     );
     return {
       objectTypes: response.objectTypes,
@@ -297,7 +296,6 @@ export function buildScenarioClient(
       {
         pageSize: options?.pageSize,
         pageToken: options?.pageToken,
-        preview: true,
       },
     );
     const data: ObjectIdentifiers<Q>[] = response.data.map((entry) => {
@@ -352,7 +350,6 @@ export function buildScenarioClient(
       {
         pageSize: options?.pageSize,
         pageToken: options?.pageToken,
-        preview: true,
       },
     );
 

@@ -33,7 +33,12 @@ export function wireAgentDefinitionVersionToSdkAgentMetadata(
         a.name.localeCompare(b.name)
       ).map(f => [
         f.name,
-        wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+        {
+          ...wireAgentDataTypeToAgentDataTypeDefinition(f.dataType),
+          optional: f.requirement
+            ? f.requirement.type === "optional"
+            : (f.isOptional ?? false),
+        },
       ]),
     ),
     events: Object.fromEntries(

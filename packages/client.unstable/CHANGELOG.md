@@ -1,5 +1,21 @@
 # @osdk/client.unstable
 
+## 2.106.0
+
+## 2.105.0
+
+## 2.104.0
+
+## 2.103.0
+
+## 2.102.0
+
+## 2.101.0
+
+### Minor Changes
+
+- 2f42b53: Add the addRequiredLinkTypeConstraint interface schema migration API bindings.
+
 ## 2.100.0
 
 ## 2.99.0

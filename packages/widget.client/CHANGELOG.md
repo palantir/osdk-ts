@@ -1,5 +1,41 @@
 # @osdk/widget.client
 
+## 3.106.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.106.0
+
+## 3.105.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.105.0
+
+## 3.104.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.104.0
+
+## 3.103.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.103.0
+
+## 3.102.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.102.0
+
+## 3.101.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.101.0
+
 ## 3.100.0
 
 ### Patch Changes

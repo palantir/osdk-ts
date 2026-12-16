@@ -168,6 +168,13 @@ export function wireQueryDataTypeToQueryDataTypeDefinition<
         nullable: false,
       };
 
+    case "binary":
+    case "marking":
+    case "user":
+    case "group":
+    case "principal":
+    case "vector":
+    case "range":
     case "null":
     case "unsupported":
     case "void":

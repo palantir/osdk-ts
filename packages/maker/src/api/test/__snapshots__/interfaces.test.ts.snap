@@ -37,6 +37,7 @@ exports[`Interfaces > Auto IDPs > Auto creates IDPs 1`] = `
           "foo": {
             "interfaceDefinedPropertyType": {
               "apiName": "foo",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,
@@ -219,6 +220,7 @@ exports[`Interfaces > Interface properties > Complex interface properties 1`] = 
           "idp": {
             "interfaceDefinedPropertyType": {
               "apiName": "idp",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": {
                   "nullability": undefined,
@@ -437,6 +439,7 @@ exports[`Interfaces > Interface properties > IDPs and SPTs on the same interface
           "foo": {
             "interfaceDefinedPropertyType": {
               "apiName": "foo",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,
@@ -546,6 +549,7 @@ exports[`Interfaces > Interface properties > Struct IDPs 1`] = `
           "struct": {
             "interfaceDefinedPropertyType": {
               "apiName": "struct",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,
@@ -752,6 +756,7 @@ exports[`Interfaces > Interface properties > supports optional properties 1`] = 
           "idp": {
             "interfaceDefinedPropertyType": {
               "apiName": "idp",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,
@@ -885,6 +890,7 @@ exports[`Interfaces > allows extends interfaces with apiName provided 1`] = `
               "property1": {
                 "interfaceDefinedPropertyType": {
                   "apiName": "property1",
+                  "baseFormatter": undefined,
                   "constraints": {
                     "dataConstraints": undefined,
                     "indexedForSearch": true,
@@ -928,6 +934,7 @@ exports[`Interfaces > allows extends interfaces with apiName provided 1`] = `
           "property2": {
             "interfaceDefinedPropertyType": {
               "apiName": "property2",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,
@@ -988,6 +995,7 @@ exports[`Interfaces > allows extends interfaces with apiName provided 1`] = `
           "property1": {
             "interfaceDefinedPropertyType": {
               "apiName": "property1",
+              "baseFormatter": undefined,
               "constraints": {
                 "dataConstraints": undefined,
                 "indexedForSearch": true,

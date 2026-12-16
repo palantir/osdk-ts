@@ -283,6 +283,8 @@ function buildProxyOptions(
   const options: ProxyOptions = {
     target: entry.url,
     changeOrigin: true,
+    // Object subscriptions upgrade through the platform API proxy only.
+    ws: route.prefix === "/api",
     configure: (proxy) => {
       proxy.on("proxyReq", (_proxyReq, req) => {
         getLogger()?.info(

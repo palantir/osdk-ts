@@ -150,7 +150,12 @@ const command: CommandModule<CommonSiteArgs, SiteDeployArgs> = {
             type: args.autoVersion!,
             tagPrefix: args.gitTagPrefix,
           };
-    await command.default({ ...restArgs, selectedVersion });
+    const config = await configLoader("site");
+    await command.default({
+      ...restArgs,
+      selectedVersion,
+      headers: config?.foundryConfig.site.headers,
+    });
   },
 };
 

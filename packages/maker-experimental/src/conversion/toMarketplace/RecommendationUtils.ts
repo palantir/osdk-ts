@@ -33,6 +33,7 @@ import type {
 import {
   type ReadableId,
   ReadableIdGenerator,
+  type ShapeSpec,
 } from "../../util/generateRid.js";
 
 const DEFAULT_VERSION_RANGE: BlockSetVersionRange = {
@@ -130,12 +131,20 @@ function externalRecsForInterfaceProperties(
 
 function externalRecsForInterfaceLinks(
   importedOntology: OntologyBlockDataV2,
+  inputShapes: Map<string, InputShape>,
+  shapeSpec?: ShapeSpec,
 ): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
     const interfaceApiName = interfaceBlock.interfaceType.apiName;
-    const links = interfaceBlock.interfaceType.links ?? [];
+    const links = (interfaceBlock.interfaceType.links ?? []).filter((link) => {
+      const id = ReadableIdGenerator.getForInterfaceLinkType(
+        interfaceApiName,
+        link.metadata.apiName,
+      );
+      return inputShapes.has(id) || shapeSpec?.inputs.has(id);
+    });
 
     results.push(
       ...getExternalRecommendationsForType(
@@ -459,11 +468,12 @@ export function getExternalRecommendations(
   producedValueTypes: ValueTypeBlockData[],
   importedTypes: OntologyDefinition,
   inputShapes: Map<string, InputShape>,
+  shapeSpec?: ShapeSpec,
 ): GeneratedBlockExternalRecommendations[] {
   return [
     ...externalRecsForInterfaces(importedOntology),
     ...externalRecsForInterfaceProperties(importedOntology),
-    ...externalRecsForInterfaceLinks(importedOntology),
+    ...externalRecsForInterfaceLinks(importedOntology, inputShapes, shapeSpec),
     ...externalRecsForInterfaceActionTypeConstraints(importedOntology),
     ...externalRecsForInterfaceParameterConstraints(importedOntology),
     ...externalRecsForSpts(importedOntology),

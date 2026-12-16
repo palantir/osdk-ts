@@ -874,6 +874,13 @@ export class OntologyMetadataResolver {
       case "void":
         return Result.ok({});
       case "unsupported":
+      case "binary":
+      case "marking":
+      case "user":
+      case "group":
+      case "principal":
+      case "vector":
+      case "range":
         return Result.err([
           new GeneratorError(
             "Unable to load query because it takes an unsupported parameter type",
@@ -950,6 +957,7 @@ export class OntologyMetadataResolver {
           ),
         ]);
       case "interfaceObject":
+      case "interfaceObjectSet":
         if (
           actionTypeParameter.interfaceTypeApiName != null
           && loadedInterfaceApiNames.has(
@@ -984,6 +992,7 @@ export class OntologyMetadataResolver {
       case "geoshape":
       case "scenarioReference":
       case "timeSeriesReference":
+      case "geotimeSeriesReference":
         return Result.ok({});
 
       case "vector":

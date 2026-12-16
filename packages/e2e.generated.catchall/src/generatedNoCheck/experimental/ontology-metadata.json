@@ -8613,6 +8613,9 @@
                     "name": "defaultCity",
                     "dataType": {
                         "type": "string"
+                    },
+                    "requirement": {
+                        "type": "required"
                     }
                 }
             ],

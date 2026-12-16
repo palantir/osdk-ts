@@ -56,7 +56,10 @@ export class FauxFoundry {
     this.strict = strict ?? true;
     this.baseUrl = baseUrl;
     this.#handlers = createFauxFoundryHandlers(baseUrl, this);
-    this.createOntology(defaultOntology);
+    this.createOntology({
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
+      ...defaultOntology,
+    });
     this.defaultOntologyRid = defaultOntology.rid;
     this.logger = logger;
   }

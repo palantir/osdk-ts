@@ -40,12 +40,14 @@ import {
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
+  defineInterfaceLinkConstraint,
   defineLink,
   defineObject,
   defineOntology,
   defineSharedPropertyType,
   defineValueType,
   dumpOntologyFullMetadata,
+  getOntologyDefinition,
   importOntologyEntity,
   importSharedPropertyType,
   OntologyEntityTypeEnum,
@@ -53,6 +55,7 @@ import {
 import invariant from "tiny-invariant";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { getExternalRecommendations } from "../conversion/toMarketplace/RecommendationUtils.js";
 import type { ExternalImportedOntologyMetadata } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import type { ReadableId } from "../util/generateRid.js";
 import { ReadableIdGenerator } from "../util/generateRid.js";
@@ -1300,6 +1303,7 @@ describe("Experimental Test Suite", () => {
       return {
         ontology: {
           apiName: "source",
+          defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
           displayName: "Source",
           description: "",
           rid: "ri.ontology.main.ontology.source",
@@ -1968,6 +1972,24 @@ describe("Experimental Test Suite", () => {
       expect(Object.fromEntries(result.shapeSpec!.inputs)).toEqual(
         expectedInputs,
       );
+      expect(
+        getExternalRecommendations(
+          result.ontologyIr.importedOntology,
+          [],
+          result.importedTypes,
+          result.shapes.inputShapes,
+          result.shapeSpec,
+        ).flatMap((recommendation) => recommendation.mappings),
+      ).toContainEqual({
+        targetInputReadableId: ReadableIdGenerator.getForInterfaceLinkType(
+          "com.source.Worker",
+          "manager",
+        ),
+        upstreamOutputReadableId: ReadableIdGenerator.getForInterfaceLinkType(
+          "com.source.Worker",
+          "manager",
+        ),
+      });
       // Spec inputs replace the input shapes that would otherwise describe them.
       expect(
         specIds.filter((id) => !legacy.shapes.inputShapes.has(id)),
@@ -2416,6 +2438,94 @@ describe("Experimental Test Suite", () => {
           ReadableIdGenerator.getForInterface("importedInterface"),
         ),
       ).toEqual(apiNamePreset("importedInterface"));
+    });
+
+    it("omits imported interface links whose targets have no declared shape", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          const source = defineInterface({ apiName: "Source" });
+          const importedTarget = defineInterface({ apiName: "ImportedTarget" });
+          const localTarget = defineInterface({ apiName: "LocalTarget" });
+          const missingTarget = defineInterface({ apiName: "MissingTarget" });
+          defineInterfaceLinkConstraint({
+            apiName: "toImported",
+            from: source,
+            toMany: importedTarget,
+          });
+          defineInterfaceLinkConstraint({
+            apiName: "toLocal",
+            from: source,
+            toOne: localTarget,
+          });
+          defineInterfaceLinkConstraint({
+            apiName: "toMissing",
+            from: source,
+            toMany: missingTarget,
+          });
+        },
+        undefined,
+      );
+      const upstream = getOntologyDefinition().INTERFACE_TYPE;
+
+      const result = await defineTestOntology(() => {
+        importOntologyEntity(upstream["com.palantir.Source"]);
+        importOntologyEntity(upstream["com.palantir.ImportedTarget"]);
+        defineInterface({ apiName: "LocalTarget" });
+      });
+
+      const sourceId = ReadableIdGenerator.getForInterface(
+        "com.palantir.Source",
+      );
+      const importedLinkId = ReadableIdGenerator.getForInterfaceLinkType(
+        "com.palantir.Source",
+        "com.palantir.toImported",
+      );
+      const localLinkId = ReadableIdGenerator.getForInterfaceLinkType(
+        "com.palantir.Source",
+        "com.palantir.toLocal",
+      );
+      const missingLinkId = ReadableIdGenerator.getForInterfaceLinkType(
+        "com.palantir.Source",
+        "com.palantir.toMissing",
+      );
+      const shapeIds = result.blockDataAddOn.idToBlockShapeId;
+
+      expect(result.shapes.inputShapes.get(sourceId)).toMatchObject({
+        type: "interfaceType",
+        interfaceType: {
+          links: [shapeIds[importedLinkId], shapeIds[localLinkId]],
+        },
+      });
+      expect(
+        Array.from(result.shapes.inputShapes)
+          .filter(([, shape]) => shape.type === "interfaceLinkType")
+          .map(([id]) => id),
+      ).toEqual([importedLinkId, localLinkId]);
+      expect(result.importedInputPresets.has(missingLinkId)).toBe(false);
+      expect(result.shapes.inputShapeMetadata.has(missingLinkId)).toBe(false);
+      expect(shapeIds[missingLinkId]).toBeUndefined();
+      expect(
+        getExternalRecommendations(
+          result.ontologyIr.importedOntology,
+          [],
+          result.importedTypes,
+          result.shapes.inputShapes,
+        )
+          .flatMap((recommendation) => recommendation.mappings)
+          .filter(({ targetInputReadableId }) =>
+            targetInputReadableId.startsWith("interface-link-type-"),
+          ),
+      ).toEqual([
+        {
+          targetInputReadableId: importedLinkId,
+          upstreamOutputReadableId: importedLinkId,
+        },
+        {
+          targetInputReadableId: localLinkId,
+          upstreamOutputReadableId: localLinkId,
+        },
+      ]);
     });
 
     it("maps imported SPT-backed interface properties using the SPT API name", async () => {

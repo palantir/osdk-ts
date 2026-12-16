@@ -406,11 +406,18 @@ describe("maker-experimental CLI native imported build metadata", () => {
   it("keeps the previous snapshot and cleans up when atomic replacement fails", async () => {
     await run(LOCAL_SOURCE, "--importedBlockDataOutput", snapshotPath);
     const previous = await fs.readFile(snapshotPath, "utf-8");
+    const publicFile = path.join(
+      workDir,
+      "build",
+      "oac-imported-metadata.json",
+    );
+    const previousImports = await fs.readFile(publicFile, "utf-8");
     vi.spyOn(fs, "rename").mockRejectedValueOnce(new Error("rename failed"));
     await expect(
       run(IMPORT_SOURCE, "--importedBlockDataOutput", snapshotPath),
     ).rejects.toThrow("rename failed");
     expect(await fs.readFile(snapshotPath, "utf-8")).toBe(previous);
+    expect(await fs.readFile(publicFile, "utf-8")).toBe(previousImports);
     expect(await fs.readdir(path.dirname(snapshotPath))).toEqual([
       "ontology.json",
     ]);
