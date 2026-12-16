@@ -41,7 +41,6 @@ import {
   type OntologyRidGenerator,
   type ReadableId,
   ReadableIdGenerator,
-  requireParameterReadableId,
 } from "../../../util/generateRid.js";
 
 /**
@@ -650,8 +649,7 @@ export class ActionTypeShapeExtractor {
       parameters: {}, // Legacy field, kept empty
       parametersV2: Object.entries(actionType.parameterIds ?? {}).map(
         ([_key, parameterId]) => {
-          const paramReadableId = requireParameterReadableId(
-            ridGenerator,
+          const paramReadableId = ridGenerator.getParameterReadableId(
             actionTypeRid,
             parameterId,
           );
@@ -673,8 +671,7 @@ export class ActionTypeShapeExtractor {
       .parameters;
     if (parameters) {
       for (const [parameterId, parameter] of Object.entries(parameters)) {
-        const paramReadableId = requireParameterReadableId(
-          ridGenerator,
+        const paramReadableId = ridGenerator.getParameterReadableId(
           actionTypeRid,
           parameterId,
         );

@@ -29,7 +29,6 @@ import type {
   BaseParameterType,
   InterfaceActionTypeConstraintShape,
   InterfaceLinkTypeInputShape,
-  InterfaceParameterConstraintRid,
   InterfaceParameterConstraintShape,
   InterfacePropertyTypeInputShape,
   InterfaceTypeInputShape,
@@ -55,10 +54,6 @@ import type {
   OntologyRidGenerator,
   ReadableId,
   ShapeSpec,
-} from "../../../util/generateRid.js";
-import {
-  requireParameterReadableId,
-  requireReadableId,
 } from "../../../util/generateRid.js";
 import { typeToMarketplaceObjectPropertyType } from "../typeVisitors.js";
 import {
@@ -514,22 +509,14 @@ function extractImportedInterfaceTypes(
     importedBlockData.interfaceTypes,
   )) {
     const interfaceType = interfaceTypeBlock.interfaceType;
-    const interfaceReadableId = requireReadableId(
-      ridGenerator.getInterfaceRids(),
-      interfaceType.rid,
-      "imported interface type",
-    );
+    const interfaceReadableId = ridGenerator.getReadableId(interfaceType.rid);
 
     // Build properties list from propertiesV2 (SPT references as BlockInternalIds)
     const properties: string[] = Object.values(
       interfaceType.propertiesV2 ?? {},
     ).map((propEntry) =>
       ridGenerator.toBlockInternalId(
-        requireReadableId(
-          ridGenerator.getSharedPropertyTypeRids(),
-          propEntry.sharedPropertyType.rid,
-          "imported shared property type",
-        ),
+        ridGenerator.getReadableId(propEntry.sharedPropertyType.rid),
       ),
     );
 
@@ -566,10 +553,8 @@ function extractImportedInterfaceTypes(
           return [];
         }
 
-        const linkReadableId = requireReadableId(
-          ridGenerator.getInterfaceLinkTypeRids(),
+        const linkReadableId = ridGenerator.getReadableId(
           interfaceLinkType.rid,
-          "imported interface link type",
         );
         return [{ interfaceLinkType, linkReadableId, targetReadableId }];
       },
@@ -634,11 +619,7 @@ function extractImportedInterfaceTypes(
       interfaceType.propertiesV2 ?? {},
     )) {
       const spt = propEntry.sharedPropertyType;
-      const sptReadableId = requireReadableId(
-        ridGenerator.getSharedPropertyTypeRids(),
-        spt.rid,
-        "imported shared property type",
-      );
+      const sptReadableId = ridGenerator.getReadableId(spt.rid);
       if (blockShapes.inputShapes.has(sptReadableId)) continue;
 
       blockShapes.inputShapes.set(sptReadableId, {
@@ -787,22 +768,14 @@ function extractImportedInterfaceTypes(
     // Generate interface action type constraint input shapes
     for (const actionTypeConstraint of interfaceType.actionTypeConstraints ??
       []) {
-      const constraintReadableId = requireReadableId(
-        ridGenerator.getInterfaceActionTypeConstraintRids(),
+      const constraintReadableId = ridGenerator.getReadableId(
         actionTypeConstraint.rid,
-        "imported interface action type constraint",
       );
 
       const parameterConstraintRefs: string[] = Object.keys(
         actionTypeConstraint.parameters ?? {},
       ).map((paramRid) =>
-        ridGenerator.toBlockInternalId(
-          requireReadableId(
-            ridGenerator.getInterfaceParameterConstraintRids(),
-            paramRid as InterfaceParameterConstraintRid,
-            "imported interface parameter constraint",
-          ),
-        ),
+        ridGenerator.toBlockInternalId(ridGenerator.getReadableId(paramRid)),
       );
 
       const constraintInputShape: InterfaceActionTypeConstraintShape = {
@@ -831,11 +804,7 @@ function extractImportedInterfaceTypes(
         actionTypeConstraint.parameters ?? {},
       )) {
         const paramDisplayApiName = paramConstraint.displayMetadata.apiName!;
-        const paramReadableId = requireReadableId(
-          ridGenerator.getInterfaceParameterConstraintRids(),
-          paramRid as InterfaceParameterConstraintRid,
-          "imported interface parameter constraint",
-        );
+        const paramReadableId = ridGenerator.getReadableId(paramRid);
 
         const paramInputShape: InterfaceParameterConstraintShape = {
           about: createLocalizedAbout(
@@ -873,11 +842,7 @@ function extractImportedSharedPropertyTypes(
     importedBlockData.sharedPropertyTypes,
   )) {
     const spt = sptBlock.sharedPropertyType;
-    const readableId = requireReadableId(
-      ridGenerator.getSharedPropertyTypeRids(),
-      spt.rid,
-      "imported shared property type",
-    );
+    const readableId = ridGenerator.getReadableId(spt.rid);
 
     const inputShape: SharedPropertyTypeInputShape = {
       about: createLocalizedAbout(
@@ -935,17 +900,12 @@ function extractImportedActionTypes(
     const actionTypeRid = rid as ActionTypeRid;
     const actionApiName = (actionTypeBlock.actionType as ActionType).metadata
       .apiName;
-    const actionReadableId = requireReadableId(
-      ridGenerator.getActionTypeRids(),
-      actionTypeRid,
-      "imported action type",
-    );
+    const actionReadableId = ridGenerator.getReadableId(actionTypeRid);
 
     const parametersV2: string[] = Object.entries(
       actionTypeBlock.parameterIds ?? {},
     ).map(([_key, parameterId]) => {
-      const paramReadableId = requireParameterReadableId(
-        ridGenerator,
+      const paramReadableId = ridGenerator.getParameterReadableId(
         actionTypeRid,
         parameterId,
       );
@@ -1021,8 +981,7 @@ function extractImportedActionTypes(
       );
 
       for (const [parameterId, parameter] of Object.entries(parameters)) {
-        const paramReadableId = requireParameterReadableId(
-          ridGenerator,
+        const paramReadableId = ridGenerator.getParameterReadableId(
           actionTypeRid,
           parameterId,
         );

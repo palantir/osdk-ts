@@ -186,12 +186,22 @@ function createMockRidGenerator(
     ) => `interface-schema-transition.${interfaceTypeApiName}.${transitionId}`,
     getInterfaceActionTypeConstraintRids: () => new MockBiMap([]) as any,
     getInterfaceParameterConstraintRids: () => new MockBiMap([]) as any,
-    getInterfaceSchemaTransitionRids: () => new MockBiMap([]) as any,
+    getReadableId(rid: string) {
+      const readableId = this.getActionTypeRids().inverse().get(rid);
+      if (readableId === undefined) {
+        throw new Error(`Missing readable ID for ${rid}`);
+      }
+      return readableId;
+    },
     getParameterReadableId(actionTypeRid: ActionTypeRid, parameterId: string) {
       const actionReadableId = this.getActionTypeRids()
         .inverse()
         .get(actionTypeRid);
-      if (actionReadableId === undefined) return undefined;
+      if (actionReadableId === undefined) {
+        throw new Error(
+          `Missing readable ID for parameter ${parameterId} on action ${actionTypeRid}`,
+        );
+      }
       const actionKey = actionReadableId.replace(/^action-type-/u, "");
       return `action-${actionKey}-parameter-${parameterId}` as ReadableId;
     },

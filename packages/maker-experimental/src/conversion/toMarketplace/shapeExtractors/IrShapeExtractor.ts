@@ -58,7 +58,6 @@ import {
   type OntologyRidGenerator,
   type ReadableId,
   ReadableIdGenerator,
-  requireReadableId,
 } from "../../../util/generateRid.js";
 import {
   getMarkingType,
@@ -250,11 +249,7 @@ function extractInterfaceType(
   schemaMigrations: InterfaceTypeBlockDataV2["schemaMigrations"],
   ridGenerator: OntologyRidGenerator,
 ): void {
-  const interfaceReadableId = requireReadableId(
-    ridGenerator.getInterfaceRids(),
-    interfaceType.rid,
-    "interface type",
-  );
+  const interfaceReadableId = ridGenerator.getReadableId(interfaceType.rid);
   const schemaTransitions = Object.values(
     schemaMigrations?.schemaTransitions ?? {},
   );
@@ -342,11 +337,7 @@ function extractInterfaceType(
       )
     ) {
       const spt = property.sharedPropertyBasedPropertyType.sharedPropertyType;
-      const sptReadableId = requireReadableId(
-        ridGenerator.getSharedPropertyTypeRids(),
-        spt.rid,
-        "shared property type",
-      );
+      const sptReadableId = ridGenerator.getReadableId(spt.rid);
       const sharedPropInputShape: SharedPropertyTypeInputShape = {
         about: getTitleAndDescriptionForSharedPropertyType(spt),
         type: {
@@ -429,22 +420,15 @@ function extractInterfaceType(
   }
 
   for (const transition of schemaTransitions) {
-    outputShapeMap.set(
-      requireReadableId(
-        ridGenerator.getInterfaceSchemaTransitionRids(),
-        transition.rid,
-        "interface schema transition",
+    outputShapeMap.set(ridGenerator.getReadableId(transition.rid), {
+      type: "interfaceTypeSchemaTransition",
+      interfaceTypeSchemaTransition: getInterfaceSchemaTransitionOutputShape(
+        knownMarketplaceIdentifiers,
+        interfaceType,
+        transition,
+        schemaMigrations?.interfaceStructFieldRidsToApiNames ?? {},
       ),
-      {
-        type: "interfaceTypeSchemaTransition",
-        interfaceTypeSchemaTransition: getInterfaceSchemaTransitionOutputShape(
-          knownMarketplaceIdentifiers,
-          interfaceType,
-          transition,
-          schemaMigrations?.interfaceStructFieldRidsToApiNames ?? {},
-        ),
-      },
-    );
+    });
   }
 
   // Add interface type output shape
@@ -641,11 +625,7 @@ function getInterfacePropertyTypeOutputShape(
 
   if (property.type === "interfaceDefinedPropertyType") {
     const idp = property.interfaceDefinedPropertyType;
-    const readableId = requireReadableId(
-      ridGenerator.getInterfacePropertyTypeRids(),
-      idp.rid,
-      "interface property type",
-    );
+    const readableId = ridGenerator.getReadableId(idp.rid);
     const shape: InterfacePropertyTypeOutputShape = {
       about: createLocalizedAbout(
         idp.displayMetadata.displayName,
@@ -762,11 +742,7 @@ function getInterfaceLinkTypeOutputShape(
     required: interfaceLinkType.required,
   };
 
-  const readableId = requireReadableId(
-    ridGenerator.getInterfaceLinkTypeRids(),
-    interfaceLinkType.rid,
-    "interface link type",
-  );
+  const readableId = ridGenerator.getReadableId(interfaceLinkType.rid);
 
   return {
     id: readableId,
@@ -786,11 +762,7 @@ function getInterfaceActionTypeConstraintOutputShape(
   actionTypeConstraint: InterfaceActionTypeConstraint,
   ridGenerator: OntologyRidGenerator,
 ): { id: ReadableId; outputShape: OutputShape } {
-  const interfaceReadableId = requireReadableId(
-    ridGenerator.getInterfaceRids(),
-    interfaceType.rid,
-    "interface type",
-  );
+  const interfaceReadableId = ridGenerator.getReadableId(interfaceType.rid);
   const interfaceTypeRef = ridGenerator.toBlockInternalId(interfaceReadableId);
 
   const parameterConstraintRefs: string[] = Object.keys(
@@ -812,11 +784,7 @@ function getInterfaceActionTypeConstraintOutputShape(
     requireImplementation: actionTypeConstraint.requireImplementation,
   };
 
-  const readableId = requireReadableId(
-    ridGenerator.getInterfaceActionTypeConstraintRids(),
-    actionTypeConstraint.rid,
-    "interface action type constraint",
-  );
+  const readableId = ridGenerator.getReadableId(actionTypeConstraint.rid);
 
   return {
     id: readableId,
@@ -982,11 +950,7 @@ function extractSharedPropertyType(
   sharedPropertyType: SharedPropertyType,
   ridGenerator: OntologyRidGenerator,
 ): void {
-  const readableId = requireReadableId(
-    ridGenerator.getSharedPropertyTypeRids(),
-    sharedPropertyType.rid,
-    "shared property type",
-  );
+  const readableId = ridGenerator.getReadableId(sharedPropertyType.rid);
   const propertyType = typeToMarketplaceObjectPropertyType(
     sharedPropertyType.type,
   );
