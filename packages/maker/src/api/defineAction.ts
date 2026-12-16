@@ -76,8 +76,6 @@ import type { ObjectPropertyTypeUserDefinition } from "./object/ObjectPropertyTy
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import {
-  DEFAULT_DECIMAL_PRECISION,
-  DEFAULT_DECIMAL_SCALE,
   isStruct,
   isVector,
   type PropertyTypeType,
@@ -1081,9 +1079,10 @@ function extractActionParameterType(
     }
   }
   switch (typeType) {
+    case "decimal":
+      return extractDecimalActionParameterType({}, pt);
     case "boolean":
     case "date":
-    case "decimal":
     case "double":
     case "integer":
     case "long":
@@ -1108,13 +1107,6 @@ function extractActionParameterType(
   }
 }
 
-/**
- * A parameter derived from a decimal property that sets a precision or scale
- * carries the property's precision and scale, defaulted the same way as the
- * property itself. A decimal property that sets neither keeps an unbounded
- * decimal parameter: for an imported property the values may simply be missing
- * from the source metadata, so a default could contradict the real property.
- */
 function extractDecimalActionParameterType(
   type: { precision?: number; scale?: number },
   pt:
@@ -1122,12 +1114,9 @@ function extractDecimalActionParameterType(
     | ObjectPropertyType
     | ObjectPropertyTypeUserDefinition,
 ): ActionParameterType {
-  if (type.precision === undefined && type.scale === undefined) {
-    return maybeAddList("decimal", pt);
-  }
   const decimal = {
-    precision: type.precision ?? DEFAULT_DECIMAL_PRECISION,
-    scale: type.scale ?? DEFAULT_DECIMAL_SCALE,
+    precision: type.precision,
+    scale: type.scale,
   };
   return (pt.array ?? false)
     ? { type: "decimalList", decimalList: decimal }

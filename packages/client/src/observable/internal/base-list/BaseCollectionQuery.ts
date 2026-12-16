@@ -68,6 +68,8 @@ export interface BaseCollectionPayload {
    */
   status: Status;
 
+  error?: Error;
+
   /**
    * Timestamp of when the data was last updated
    */
@@ -94,6 +96,8 @@ export interface CollectionConnectableParams {
    * Current loading status
    */
   status: Status;
+
+  error?: Error;
 
   /**
    * Timestamp of the last update

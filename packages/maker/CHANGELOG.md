@@ -1,5 +1,53 @@
 # @osdk/maker
 
+## 0.102.0
+
+### Minor Changes
+
+- 7c76e72: Emit versioned static value type files alongside the unversioned latest export in writeStaticObjects
+
+## 0.101.0
+
+### Minor Changes
+
+- 1c3109d: Add a `hasTypedParameters` flag to the 2.1.0 applyAction and batchApplyAction templates and set it in Maker, so Maker's action snippets take the SDK's typed parameters and compile for actions with required parameters.
+
+### Patch Changes
+
+- Updated dependencies [1c3109d]
+  - @osdk/typescript-sdk-docs@0.31.0
+  - @osdk/api@2.104.0
+  - @osdk/generator-converters.ontologyir@2.104.0
+
+## 0.100.0
+
+### Minor Changes
+
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+- a35e1c1: Pass titleProperty and quoted propertyNames when generating object code snippets
+- 718ed16: Add the `addRequiredLinkTypeConstraint` interface schema migration instruction to the DSL, with validation.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [667e686]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/typescript-sdk-docs@0.30.0
+
+## 0.99.0
+
+### Minor Changes
+
+- 949a982: Bump @osdk/typescript-sdk-docs to ^0.29.0 for generated code snippets
+
+### Patch Changes
+
+- @osdk/generator-converters.ontologyir@2.101.0
+- @osdk/api@2.101.0
+
 ## 0.98.0
 
 ### Patch Changes

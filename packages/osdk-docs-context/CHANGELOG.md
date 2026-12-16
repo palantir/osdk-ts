@@ -1,5 +1,17 @@
 # @osdk/osdk-docs-context
 
+## 0.14.0
+
+### Minor Changes
+
+- 1c3109d: Add a `hasTypedParameters` flag to the 2.1.0 applyAction and batchApplyAction templates and set it in Maker, so Maker's action snippets take the SDK's typed parameters and compile for actions with required parameters.
+
+## 0.13.0
+
+### Minor Changes
+
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+
 ## 0.12.0
 
 ### Minor Changes

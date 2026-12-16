@@ -141,11 +141,21 @@ describe("SPTs", () => {
       },
     });
 
+    expect(spt1.type).toEqual({ type: "decimal", precision: 10, scale: 2 });
+    expect(spt2.type).toEqual({ type: "decimal", precision: 5, scale: 5 });
     expect(dumpOntologyFullMetadata().ontology).toMatchSnapshot();
   });
   it("Decimal fields default precision and scale", () => {
-    defineSharedPropertyType({ apiName: "bare", type: "decimal" });
-    defineSharedPropertyType({ apiName: "empty", type: { type: "decimal" } });
+    const bare = defineSharedPropertyType({ apiName: "bare", type: "decimal" });
+    const inputType = Object.freeze({ type: "decimal" } as const);
+    const empty = defineSharedPropertyType({
+      apiName: "empty",
+      type: inputType,
+    });
+    const expectedType = { type: "decimal", precision: 5, scale: 2 };
+    expect(bare.type).toEqual(expectedType);
+    expect(empty.type).toEqual(expectedType);
+    expect(inputType).toEqual({ type: "decimal" });
 
     const spts = dumpOntologyFullMetadata().ontology.sharedPropertyTypes;
     const expected = { type: "decimal", decimal: { precision: 5, scale: 2 } };

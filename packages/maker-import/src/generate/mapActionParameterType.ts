@@ -56,6 +56,7 @@ function mapStructFieldType(
     case "short":
     case "decimal":
     case "map":
+    case "geohash":
       throw new Error(
         `Unsupported struct parameter field type "${fieldType.type}"`,
       );
@@ -195,6 +196,8 @@ export function mapActionParameterType(
         case "objectType":
         case "scenarioReference":
         case "timeSeriesReference":
+        case "geotimeSeriesReference":
+        case "interfaceObjectSet":
         case "vector":
           throw new Error(
             `Cannot map array parameter with unsupported subType: ${subType.type}`,
@@ -216,6 +219,8 @@ export function mapActionParameterType(
     case "objectType":
       return "objectTypeReference";
     case "scenarioReference":
+    case "geotimeSeriesReference":
+    case "interfaceObjectSet":
       throw new Error(`Unsupported action parameter type "${dataType.type}"`);
     default:
       dataType satisfies never;

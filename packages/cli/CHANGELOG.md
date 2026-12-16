@@ -1,5 +1,49 @@
 # @osdk/cli
 
+## 0.134.0
+
+### Patch Changes
+
+- Updated dependencies [cec9759]
+  - @osdk/foundry-config-json@1.16.0
+  - @osdk/widget.api@3.106.0
+
+## 0.133.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.105.0
+
+## 0.132.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.104.0
+
+## 0.131.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.103.0
+
+## 0.130.0
+
+### Minor Changes
+
+- b3f3877: Add deploy warnings and handle validation errors for site headers
+
+### Patch Changes
+
+- @osdk/widget.api@3.102.0
+
+## 0.129.0
+
+### Patch Changes
+
+- Updated dependencies [3463460]
+  - @osdk/foundry-config-json@1.15.0
+  - @osdk/widget.api@3.101.0
+
 ## 0.128.0
 
 ### Patch Changes

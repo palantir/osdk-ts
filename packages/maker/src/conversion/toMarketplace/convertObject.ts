@@ -117,6 +117,20 @@ export function convertObject(
     );
   }
 
+  const datasources = [
+    ...propertyDatasources,
+    ...derivedDatasources,
+    objectDatasource,
+  ];
+  const datasourceNames = new Set<string>();
+  for (const { datasourceName } of datasources) {
+    invariant(
+      !datasourceNames.has(datasourceName),
+      `Object "${objectType.apiName}" has more than one datasource named "${datasourceName}".`,
+    );
+    datasourceNames.add(datasourceName);
+  }
+
   return {
     objectType: {
       displayMetadata: {
@@ -158,11 +172,7 @@ export function convertObject(
       })),
       allImplementsInterfaces: {},
     },
-    datasources: [
-      ...propertyDatasources,
-      ...derivedDatasources,
-      objectDatasource,
-    ],
+    datasources,
     entityMetadata: {
       arePatchesEnabled: objectType.editsEnabled ?? false,
       aliases: objectType.aliases ?? [],
@@ -212,6 +222,10 @@ export function extractPropertyDatasource(
     return [];
   }
   const identifier = objectTypeApiName + "." + property.apiName;
+  // Datasource RIDs derive from the name alone and the object datasource takes the object's apiName, so a
+  // same-named property needs a distinct name.
+  const datasourceName =
+    property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
     case "geotimeSeries":
       const geotimeDefinition: OntologyIrObjectTypeDatasourceDefinition = {
@@ -221,7 +235,7 @@ export function extractPropertyDatasource(
           properties: [property.apiName],
         },
       };
-      return [buildDatasource(property.apiName, geotimeDefinition)];
+      return [buildDatasource(datasourceName, geotimeDefinition)];
     case "mediaReference":
       const mediaSetDefinition: OntologyIrObjectTypeDatasourceDefinition = {
         type: "mediaSetView",
@@ -235,7 +249,7 @@ export function extractPropertyDatasource(
             : [],
         },
       };
-      return [buildDatasource(property.apiName, mediaSetDefinition)];
+      return [buildDatasource(datasourceName, mediaSetDefinition)];
     default:
       return [];
   }

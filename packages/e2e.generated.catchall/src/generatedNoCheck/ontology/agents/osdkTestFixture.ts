@@ -128,7 +128,7 @@ export interface osdkTestFixture
     createdTime: '2026-09-30T10:59:49.13834977Z';
     type: 'agent';
     version: '0.5.0';
-    arguments: { defaultCity: { nullable: false; type: 'string' } };
+    arguments: { defaultCity: { nullable: false; optional: false; type: 'string' } };
     events: {
       '@platform/send-user-message': {
         nullable: false;
@@ -136,20 +136,33 @@ export interface osdkTestFixture
           parts: {
             array: {
               discriminatorKey: 'type';
-              members: { text: { text: { nullable: false; type: 'string' } } };
+              members: { text: { text: { nullable: false; optional: false; type: 'string' } } };
               nullable: false;
               type: 'discriminatedUnion';
             };
             nullable: false;
+            optional: false;
             type: 'array';
           };
         };
         type: 'struct';
       };
-      LookupWeather: { nullable: false; struct: { city: { nullable: true; type: 'string' } }; type: 'struct' };
-      SetDefaultCity: { nullable: false; struct: { city: { nullable: false; type: 'string' } }; type: 'struct' };
+      LookupWeather: {
+        nullable: false;
+        struct: { city: { nullable: true; optional: false; type: 'string' } };
+        type: 'struct';
+      };
+      SetDefaultCity: {
+        nullable: false;
+        struct: { city: { nullable: false; optional: false; type: 'string' } };
+        type: 'struct';
+      };
     };
-    agentState: { nullable: false; struct: { defaultCity: { nullable: false; type: 'string' } }; type: 'struct' };
+    agentState: {
+      nullable: false;
+      struct: { defaultCity: { nullable: false; optional: false; type: 'string' } };
+      type: 'struct';
+    };
     contextItems: {
       '@platform/assistant-message': {
         nullable: false;
@@ -158,45 +171,67 @@ export interface osdkTestFixture
             array: {
               discriminatorKey: 'type';
               members: {
-                text: { text: { nullable: false; type: 'string' } };
+                text: { text: { nullable: false; optional: false; type: 'string' } };
                 thinking: {
                   thinking: {
                     discriminatorKey: 'type';
                     members: {
                       anthropic: {
-                        signature: { nullable: false; type: 'string' };
-                        thinking: { nullable: false; type: 'string' };
+                        signature: { nullable: false; optional: false; type: 'string' };
+                        thinking: { nullable: false; optional: false; type: 'string' };
                       };
-                      anthropicRedacted: { data: { nullable: false; type: 'string' } };
-                      google: { content: { nullable: false; type: 'string' } };
-                      googleSignature: { signature: { nullable: false; type: 'string' } };
+                      anthropicRedacted: { data: { nullable: false; optional: false; type: 'string' } };
+                      google: { content: { nullable: false; optional: false; type: 'string' } };
+                      googleSignature: { signature: { nullable: false; optional: false; type: 'string' } };
                       openAi: {
-                        content: { array: { nullable: false; type: 'string' }; nullable: true; type: 'array' };
-                        encryptedContent: { nullable: false; type: 'string' };
-                        id: { nullable: false; type: 'string' };
-                        summary: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+                        content: {
+                          array: { nullable: false; type: 'string' };
+                          nullable: true;
+                          optional: false;
+                          type: 'array';
+                        };
+                        encryptedContent: { nullable: false; optional: false; type: 'string' };
+                        id: { nullable: false; optional: false; type: 'string' };
+                        summary: {
+                          array: { nullable: false; type: 'string' };
+                          nullable: false;
+                          optional: false;
+                          type: 'array';
+                        };
                       };
                       spaceXAi: {
-                        content: { array: { nullable: false; type: 'string' }; nullable: true; type: 'array' };
-                        encryptedContent: { nullable: false; type: 'string' };
-                        id: { nullable: false; type: 'string' };
-                        summary: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+                        content: {
+                          array: { nullable: false; type: 'string' };
+                          nullable: true;
+                          optional: false;
+                          type: 'array';
+                        };
+                        encryptedContent: { nullable: false; optional: false; type: 'string' };
+                        id: { nullable: false; optional: false; type: 'string' };
+                        summary: {
+                          array: { nullable: false; type: 'string' };
+                          nullable: false;
+                          optional: false;
+                          type: 'array';
+                        };
                       };
                     };
                     nullable: false;
+                    optional: false;
                     type: 'discriminatedUnion';
                   };
                 };
                 toolRequest: {
-                  arguments: { nullable: false; type: 'string' };
-                  id: { nullable: false; type: 'string' };
-                  name: { nullable: false; type: 'string' };
+                  arguments: { nullable: false; optional: false; type: 'string' };
+                  id: { nullable: false; optional: false; type: 'string' };
+                  name: { nullable: false; optional: false; type: 'string' };
                 };
               };
               nullable: false;
               type: 'discriminatedUnion';
             };
             nullable: false;
+            optional: false;
             type: 'array';
           };
           status: {
@@ -207,23 +242,31 @@ export interface osdkTestFixture
               terminated: {
                 reason: {
                   discriminatorKey: 'type';
-                  members: { genericError: { message: { nullable: false; type: 'string' } } };
+                  members: { genericError: { message: { nullable: false; optional: false; type: 'string' } } };
                   nullable: false;
+                  optional: false;
                   type: 'discriminatedUnion';
                 };
               };
             };
             nullable: false;
+            optional: false;
             type: 'discriminatedUnion';
           };
           toolResults: {
             nullable: false;
+            optional: false;
             type: 'record';
             valueType: {
               discriminatorKey: 'type';
               members: {
                 complete: {
-                  contextItemIds: { array: { nullable: false; type: 'string' }; nullable: false; type: 'array' };
+                  contextItemIds: {
+                    array: { nullable: false; type: 'string' };
+                    nullable: false;
+                    optional: false;
+                    type: 'array';
+                  };
                 };
                 executing: {};
                 notStarted: {};
@@ -237,7 +280,7 @@ export interface osdkTestFixture
       };
       '@platform/tool-execution-error': {
         nullable: false;
-        struct: { message: { nullable: false; type: 'string' } };
+        struct: { message: { nullable: false; optional: false; type: 'string' } };
         type: 'struct';
       };
       '@platform/user-message': {
@@ -246,17 +289,22 @@ export interface osdkTestFixture
           parts: {
             array: {
               discriminatorKey: 'type';
-              members: { text: { text: { nullable: false; type: 'string' } } };
+              members: { text: { text: { nullable: false; optional: false; type: 'string' } } };
               nullable: false;
               type: 'discriminatedUnion';
             };
             nullable: false;
+            optional: false;
             type: 'array';
           };
         };
         type: 'struct';
       };
-      'weather-result': { nullable: false; struct: { text: { nullable: false; type: 'string' } }; type: 'struct' };
+      'weather-result': {
+        nullable: false;
+        struct: { text: { nullable: false; optional: false; type: 'string' } };
+        type: 'struct';
+      };
     };
     signatures: osdkTestFixture.Signatures;
   };

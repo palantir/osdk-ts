@@ -21,7 +21,11 @@ import {
   describePropertyType,
   normalizePropertyType,
 } from "../properties/normalizePropertyType.js";
-import type { PropertyTypeType } from "../properties/PropertyTypeType.js";
+import {
+  isExotic,
+  isPropertyTypeType,
+  type PropertyTypeType,
+} from "../properties/PropertyTypeType.js";
 
 // @ts-expect-error not a property type at all
 const _rejectsNonsense: NormalizedPropertyType = "not-a-property-type";
@@ -66,6 +70,75 @@ const STRIPPED_ZIP = {
   type: "struct",
   structDefinition: { zip: { fieldType: "string" } },
 };
+
+describe("isPropertyTypeType", () => {
+  it.each([
+    "boolean",
+    "byte",
+    "date",
+    "decimal",
+    "double",
+    "float",
+    "integer",
+    "long",
+    "short",
+    "string",
+    "timestamp",
+    "attachment",
+    "geopoint",
+    "geoshape",
+    "mediaReference",
+    "geotimeSeries",
+    { type: "decimal", precision: 12, scale: 0 },
+    { type: "string", isLongText: true },
+    { type: "marking", markingType: "CBAC", markingInputGroupName: "group" },
+    { type: "struct", structDefinition: { name: "string" } },
+    { type: "vector", dimension: 3, supportsSearchWith: "COSINE_SIMILARITY" },
+  ] satisfies PropertyTypeType[])("recognizes %j", (type) => {
+    expect(isPropertyTypeType(type)).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    null,
+    false,
+    0,
+    "unsupported",
+    "marking",
+    "toString",
+    {},
+    { type: null },
+    { type: "unsupported" },
+    { type: "constructor" },
+    { type: "boolean" },
+  ])("rejects %j", (type) => {
+    expect(isPropertyTypeType(type)).toBe(false);
+  });
+});
+
+describe("Property type classification", () => {
+  it.each([
+    "string",
+    { type: "string" },
+    { type: "string", isLongText: true, supportsExactMatching: false },
+    "decimal",
+    { type: "decimal" },
+    { type: "decimal", precision: 12, scale: 0 },
+  ] satisfies PropertyTypeType[])(
+    "classifies %j as a valid non-exotic type",
+    (type) => {
+      expect(isExotic(type)).toBe(false);
+    },
+  );
+
+  it("classifies geopoint as exotic", () => {
+    expect(isExotic("geopoint")).toBe(true);
+  });
+
+  it("does not classify a missing property type as exotic", () => {
+    expect(isExotic(undefined)).toBe(false);
+  });
+});
 
 describe("normalizePropertyType", () => {
   it.each<PropertyTypeType>([

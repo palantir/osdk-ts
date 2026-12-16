@@ -200,6 +200,7 @@ export async function defineOntologyV2(
   const importedShapes = getImportedShapes(
     ontologyIr.importedOntology,
     ridGenerator,
+    shapes.outputShapes,
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
     packagingOptions.isImportsV1,

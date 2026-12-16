@@ -53,6 +53,7 @@ export function convertInterfaceProperty(
         type: "interfaceDefinedPropertyType",
         interfaceDefinedPropertyType: {
           apiName: apiName,
+          baseFormatter: prop.baseFormatter,
           displayMetadata: {
             displayName: prop.displayName ?? apiName,
             visibility: prop.visibility ?? "NORMAL",

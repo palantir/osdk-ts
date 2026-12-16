@@ -114,6 +114,31 @@ describe("generateOntologySchemaLockfile", () => {
     );
   });
 
+  it("records resolved decimal defaults and explicit bounds", () => {
+    const hourlyRate = defineSharedPropertyType({
+      apiName: "hourlyRate",
+      type: "decimal",
+    });
+    defineInterface({
+      apiName: "Person",
+      properties: {
+        salary: { type: "decimal" },
+        hourlyRate,
+        bonus: { type: { type: "decimal", precision: 12, scale: 0 } },
+      },
+      schemaMigrations: { transitions: [] },
+    });
+
+    const defaultDecimal = { type: "decimal", precision: 5, scale: 2 };
+    expect(lockedProperty("salary").type).toEqual(defaultDecimal);
+    expect(lockedProperty(hourlyRate.apiName).type).toEqual(defaultDecimal);
+    expect(lockedProperty("bonus").type).toEqual({
+      type: "decimal",
+      precision: 12,
+      scale: 0,
+    });
+  });
+
   // Every optional attribute is left out when the source leaves it at its default, so that
   // spelling the default out later is not recorded as a change. The blocks below each pin the
   // one case where their attribute departs from this.

@@ -1,5 +1,115 @@
 # @osdkkit/react
 
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+- @osdk/client@2.106.0
+- @osdk/aip-core@0.13.0
+
+## 2.105.0
+
+### Minor Changes
+
+- 9ba9a8a: Expose original fetch errors in list, link, and object set payloads. A failed collection fetch emits `status: "error"` with `error?: Error` through the observer's `next` callback, keeps previously loaded rows visible, and leaves the subscription open. A retry retains the error while loading and clears it when a fetch succeeds. The `error` callback remains for terminal observation failures.
+
+  ### Migration: handle fetch errors in collection payloads
+
+  Code that relied on `Observer.error` for a failed `observeList`, `observeObjectSet`, or `observeLinks` fetch should inspect the payload in `next` instead. The subscription can then receive later loading and loaded payloads without being recreated.
+
+  Before:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ resolvedList }) => render(resolvedList),
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  After:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ status, error, resolvedList }) => {
+        if (status === "error") {
+          console.error(error);
+          return;
+        }
+        if (status === "loaded") {
+          render(resolvedList);
+        }
+      },
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  The `error` field is optional. `useOsdkObjects`, `useObjectSet`, and `useLinks` now expose the fetch error through their `error` result instead of a generic fallback. During a retry, `error` and `isLoading` can both be set; the error clears after a successful fetch.
+
+### Patch Changes
+
+- Updated dependencies [9ba9a8a]
+- Updated dependencies [b19c572]
+- Updated dependencies [d0cfd63]
+  - @osdk/client@2.105.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- Updated dependencies [31ec1e1]
+  - @osdk/client@2.104.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.104.0
+
+## 2.103.0
+
+### Patch Changes
+
+- Updated dependencies [3beea92]
+  - @osdk/client@2.103.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- a462957: Add `invalidateObjectOrInterfaceType`, which takes an object or interface definition, and deprecate `invalidateObjectType`. React refetch callbacks use the new API, and aggregations now refresh for interface dependencies, including when a fetch is already running.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+  - @osdk/aip-core@0.13.0
+
+## 2.101.0
+
+### Minor Changes
+
+- a9dc340: Support observable aggregations on interfaces, including supplied interface object sets in `useOsdkAggregation`. Refresh interface aggregations when an implementing object type is invalidated. Observed aggregations now report the underlying request error, and a distinct error when their invalidation dependencies cannot be resolved.
+
+### Patch Changes
+
+- Updated dependencies [16bc4e9]
+- Updated dependencies [a9dc340]
+  - @osdk/client@2.101.0
+  - @osdk/aip-core@0.13.0
+  - @osdk/api@2.101.0
+
 ## 2.100.0
 
 ### Minor Changes

@@ -75,6 +75,7 @@ describe(wireAgentDataTypeToAgentDataTypeDefinition, () => {
         array: {
           type: "array",
           nullable: true,
+          optional: false,
           array: {
             type: "object",
             object: "Employee",
@@ -85,6 +86,7 @@ describe(wireAgentDataTypeToAgentDataTypeDefinition, () => {
         elements: {
           type: "array",
           nullable: false,
+          optional: false,
           array: {
             type: "object",
             object: "Employee",
@@ -135,6 +137,7 @@ describe(wireAgentDataTypeToAgentDataTypeDefinition, () => {
               ontologyApiName: "ontology",
               objectSet: "Employee",
               nullable: false,
+              optional: false,
             },
           },
           empty: {},
@@ -168,6 +171,7 @@ describe(wireAgentDataTypeToAgentDataTypeDefinition, () => {
               object: "Employee",
               ontologyApiName: "ontology",
               nullable: false,
+              optional: false,
             },
           },
         },

@@ -44,6 +44,10 @@ const rootPackageJson = JSON.parse(
 
 const LATEST_TYPESCRIPT_DEP = "~5.5.4";
 
+// Shipped to new apps through the template packages' devDependencies. Stays on
+// ~ because typescript-eslint, which the templates lint with, only supports <6.1.
+const TEMPLATE_TYPESCRIPT_DEP = "~6.0.3";
+
 const DELETE_SCRIPT_ENTRY = { options: [undefined], fixValue: undefined };
 
 const OUTPUT_NORMAL =
@@ -186,18 +190,27 @@ const archetypeRules = archetypes(standardPackageRules, {
     },
   )
   .addArchetype(
-    "oxc migrated internal libraries / templates",
+    "oxc migrated internal libraries",
+    ["@osdk/client.test.ontology"],
+    {
+      ...INTERNAL_LIBRARY_RULES,
+      oxc: true,
+    },
+  )
+  .addArchetype(
+    "oxc migrated templates",
     [
-      "@osdk/client.test.ontology",
       // These are the create-app / create-widget template *packages* (their own
       // 1-file src). The shipped scaffolding under each package's templates/ dir is
-      // ignored by oxlint + oxfmt and migrates separately.
+      // ignored by oxlint + oxfmt and migrates separately. Their devDependencies
+      // ship to new apps, so they carry the templates' TypeScript version.
       "@osdk/create-app.react.beta.common",
       "@osdk/create-app.template.*",
       "@osdk/create-widget.template.*",
     ],
     {
       ...INTERNAL_LIBRARY_RULES,
+      tsVersion: TEMPLATE_TYPESCRIPT_DEP,
       oxc: true,
     },
   )
@@ -1111,7 +1124,7 @@ function minimalPackageRules(shared, options) {
  * @property { string } repositoryUrl
  * @property { boolean } private
  * @property { string[] =} customTsconfigExcludes
- * @property { typeof LATEST_TYPESCRIPT_DEP | "^4.9.5"=} tsVersion
+ * @property { typeof LATEST_TYPESCRIPT_DEP | typeof TEMPLATE_TYPESCRIPT_DEP | "^4.9.5"=} tsVersion
  * @property { boolean } [react]
  * @property { string[] } [extraPublishFiles]
  * * @property { boolean } [skipBuildInFiles]

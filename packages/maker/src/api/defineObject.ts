@@ -54,6 +54,8 @@ import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import type { ObjectTypeStatus } from "./object/ObjectTypeStatus.js";
 import { resolveDerivedPropertyLinks } from "./object/resolveDerivedPropertyLinks.js";
 import { validateMediaReferences } from "./object/validateMediaReferences.js";
+import { applyDecimalDefaults } from "./properties/applyDecimalDefaults.js";
+import { propertyTypesMatch } from "./properties/propertyTypesMatch.js";
 import type { PropertyTypeType } from "./properties/PropertyTypeType.js";
 import { isExotic, isStruct } from "./properties/PropertyTypeType.js";
 import {
@@ -73,12 +75,23 @@ export function defineObject(
   objectDefInput: ObjectTypeDefinition,
 ): ObjectTypeDefinition {
   const collector = createValidationIssueCollector();
-  const objectDef = cloneDefinition(objectDefInput);
+  const properties = Object.fromEntries(
+    Object.entries(objectDefInput.properties ?? {}).map(
+      ([apiName, property]) => [
+        apiName,
+        {
+          ...property,
+          type:
+            property.sharedPropertyType?.type ??
+            applyDecimalDefaults(property.type),
+        },
+      ],
+    ),
+  );
+  const objectDef = { ...cloneDefinition(objectDefInput), properties };
   validateMediaReferences(objectDef, collector);
   const apiName = namespace + objectDef.apiName;
-  const propertyApiNames = objectDef.properties
-    ? Object.keys(objectDef.properties)
-    : [];
+  const propertyApiNames = Object.keys(properties);
 
   collector.check(
     ontologyDefinition[OntologyEntityTypeEnum.OBJECT_TYPE][apiName] ===
@@ -102,19 +115,30 @@ export function defineObject(
       `Invalid API name ${apiName} for property on object ${objectDef.apiName}. API names must match the regex ${API_NAME_PATTERN}.`,
     );
     collector.check(
-      objectDef.properties?.[apiName]?.includeEmptyBackingMediaSet !== true ||
-        objectDef.properties[apiName].type === "mediaReference",
+      properties[apiName].includeEmptyBackingMediaSet !== true ||
+        properties[apiName].type === "mediaReference",
       `Property ${apiName} on object ${objectDef.apiName} can only use includeEmptyBackingMediaSet when its type is mediaReference`,
     );
-    const sharedPropertyType =
-      objectDef.properties?.[apiName]?.sharedPropertyType;
+    const sharedPropertyType = properties[apiName].sharedPropertyType;
     collector.check(
-      objectDef.properties?.[apiName]?.backingMediaSetMarkings === undefined ||
-        (objectDef.properties[apiName].type === "mediaReference" &&
-          objectDef.properties[apiName].includeEmptyBackingMediaSet === true),
+      properties[apiName].backingMediaSetMarkings === undefined ||
+        (properties[apiName].type === "mediaReference" &&
+          properties[apiName].includeEmptyBackingMediaSet === true),
       `Property ${apiName} on object ${objectDef.apiName} can only use backingMediaSetMarkings with includeEmptyBackingMediaSet on a mediaReference`,
     );
     if (sharedPropertyType !== undefined) {
+      const type = sharedPropertyType.type;
+      if (
+        type === "decimal" ||
+        (typeof type === "object" && type.type === "decimal")
+      ) {
+        collector.check(
+          typeof type === "object" &&
+            type.precision != null &&
+            type.scale != null,
+          `Decimal shared property type "${sharedPropertyType.apiName}" backing property "${apiName}" on object "${objectDef.apiName}" must specify both precision and scale. If this was imported, please regenerate the ontology import.`,
+        );
+      }
       const previousProperty = propertyBySharedPropertyType.get(
         sharedPropertyType.apiName,
       );
@@ -135,12 +159,12 @@ export function defineObject(
   );
 
   collector.check(
-    !objectDef.properties?.[objectDef.primaryKeyPropertyApiName]?.editOnly,
+    !properties[objectDef.primaryKeyPropertyApiName]?.editOnly,
     `Primary key property ${objectDef.primaryKeyPropertyApiName} on object ${objectDef.apiName} cannot be edit-only`,
   );
 
   const hasMarkingProperty = (markingType: "CBAC" | "MANDATORY") =>
-    Object.values(objectDef.properties ?? {}).some(
+    Object.values(properties).some(
       (property) =>
         typeof property.type === "object" &&
         property.type.type === "marking" &&
@@ -205,7 +229,7 @@ export function defineObject(
     )
       continue;
     const { timestampPropertyApiName } = datasource.conflictResolution;
-    const property = objectDef.properties?.[timestampPropertyApiName];
+    const property = properties[timestampPropertyApiName];
     collector.check(
       property?.type === "timestamp" &&
         !property.array &&
@@ -243,16 +267,14 @@ export function defineObject(
     objectStatusType === "example"
   ) {
     const mismatchedProperties: string[] = [];
-    Object.entries(objectDef.properties ?? {}).forEach(
-      ([apiName, property]) => {
-        if (property.status !== undefined) {
-          const propertyStatusType = getStatusType(property.status);
-          if (propertyStatusType !== objectStatusType) {
-            mismatchedProperties.push(apiName);
-          }
+    Object.entries(properties).forEach(([apiName, property]) => {
+      if (property.status !== undefined) {
+        const propertyStatusType = getStatusType(property.status);
+        if (propertyStatusType !== objectStatusType) {
+          mismatchedProperties.push(apiName);
         }
-      },
-    );
+      }
+    });
     collector.check(
       mismatchedProperties.length === 0,
       `Object "${objectDef.apiName}" has "${objectStatusType}" status, but the following properties have a different status: ${mismatchedProperties.join(
@@ -273,8 +295,7 @@ export function defineObject(
       `Deprecated status deadline "${deadline}" on object "${objectDef.apiName}" is not a valid ISO 8601 datetime string`,
     );
   }
-  const titleProp =
-    objectDef.properties?.[objectDef.titlePropertyApiName]?.type;
+  const titleProp = properties[objectDef.titlePropertyApiName]?.type;
   collector.check(
     !isExotic(titleProp) ||
       (isStruct(titleProp) &&
@@ -283,9 +304,7 @@ export function defineObject(
     `Title property ${objectDef.titlePropertyApiName} must be a primitive type`,
   );
   collector.check(
-    !isExotic(
-      objectDef.properties?.[objectDef.primaryKeyPropertyApiName]?.type,
-    ),
+    !isExotic(properties[objectDef.primaryKeyPropertyApiName]?.type),
     `Primary key property ${objectDef.primaryKeyPropertyApiName} can only be primitive types`,
   );
 
@@ -355,7 +374,7 @@ export function defineObject(
   });
 
   const flattenedProperties: Array<ObjectPropertyType> = Object.entries(
-    objectDef.properties ?? {},
+    properties,
   ).map(([apiName, property]) =>
     convertUserObjectPropertyType(apiName, property),
   );
@@ -380,8 +399,7 @@ export function defineObject(
   }
   collector.throwIfAnyIssues();
   updateOntology(finalObject);
-  objectDef.apiName = apiName;
-  return objectDef;
+  return { ...objectDef, apiName };
 }
 
 type ValidationResult = { type: "valid" } | { type: "invalid"; reason: string };
@@ -408,7 +426,7 @@ function validateInterfaceImplProperty(
     };
   }
   const propertyType = getInterfacePropertyTypeType(type);
-  if (JSON.stringify(propertyType) !== JSON.stringify(objProp?.type)) {
+  if (!propertyTypesMatch(propertyType, objProp.type)) {
     return {
       type: "invalid",
       reason: `Object property type does not match the interface property it is mapped to. Interface Property: ${apiName}, objectProperty: ${mappedObjectProp}`,

@@ -63,6 +63,26 @@ function documentDefinition(apiName = "Document"): ObjectTypeDefinition {
 }
 
 describe("Marketplace media reference bindings", () => {
+  it("gives a media property sharing the object's apiName its own datasource RID", async () => {
+    const result = await defineOntologyV2("", () => {
+      defineObject({
+        apiName: "fizz",
+        displayName: "Fizz",
+        pluralDisplayName: "Fizzes",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          fizz: { type: "mediaReference" },
+        },
+      });
+    });
+    const object = Object.values(result.ontologyIr.ontology.objectTypes)[0];
+    const datasourceRids = object.datasources.map(({ rid }) => rid);
+    expect(datasourceRids).toHaveLength(2);
+    expect(new Set(datasourceRids).size).toBe(2);
+  });
+
   it("assumes backing-media markings and resolves them through declassification inputs", async () => {
     const result = await defineOntologyV2("com.example.", () => {
       defineObject({

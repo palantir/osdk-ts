@@ -44,6 +44,7 @@ export function createMetadata(
       displayName: "Test",
       description: "",
       rid: "ri.ontology.main.ontology.test",
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     },
     objectTypes: {},
     actionTypes: {},

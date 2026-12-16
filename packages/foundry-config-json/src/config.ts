@@ -42,6 +42,8 @@ export interface FoundryWidgetSetConfig {
 
 export interface SiteHeadersConfig {
   "Cache-Control"?: CacheControlRule[];
+  "CDN-Cache-Control"?: CacheControlRule[];
+  "Cloudflare-CDN-Cache-Control"?: CacheControlRule[];
 }
 
 export interface CacheControlRule {
@@ -58,7 +60,7 @@ export interface CacheControlRule {
    * file path without URL decoding.
    */
   path: string;
-  /** Cache-Control header value. */
+  /** Cache control header value. */
   value: string;
 }
 
@@ -92,6 +94,24 @@ export interface PackageJsonAutoVersionConfig {
 }
 
 const CONFIG_FILE_NAMES: string[] = ["foundry.config.json"];
+
+const CACHE_CONTROL_RULES_SCHEMA = {
+  type: "array",
+  // Required by JSONSchemaType for optional properties; reject explicit null.
+  nullable: true,
+  not: { type: "null" },
+  minItems: 1,
+  maxItems: 100,
+  items: {
+    type: "object",
+    required: ["path", "value"],
+    additionalProperties: false,
+    properties: {
+      path: { type: "string" },
+      value: { type: "string" },
+    },
+  },
+} as const satisfies JSONSchemaType<CacheControlRule[] | undefined>;
 
 const FOUNDRY_SITE_CONFIG_SCHEMA = {
   type: "object",
@@ -128,23 +148,9 @@ const FOUNDRY_SITE_CONFIG_SCHEMA = {
           additionalProperties: false,
           required: [],
           properties: {
-            "Cache-Control": {
-              type: "array",
-              // Required by JSONSchemaType for optional properties; reject explicit null.
-              nullable: true,
-              not: { type: "null" },
-              minItems: 1,
-              maxItems: 100,
-              items: {
-                type: "object",
-                required: ["path", "value"],
-                additionalProperties: false,
-                properties: {
-                  path: { type: "string" },
-                  value: { type: "string" },
-                },
-              },
-            },
+            "Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
+            "CDN-Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
+            "Cloudflare-CDN-Cache-Control": CACHE_CONTROL_RULES_SCHEMA,
           },
         },
       },
