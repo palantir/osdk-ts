@@ -148,7 +148,10 @@ describe("SPTs", () => {
   it("Decimal fields default precision and scale", () => {
     const bare = defineSharedPropertyType({ apiName: "bare", type: "decimal" });
     const inputType = Object.freeze({ type: "decimal" } as const);
-    const empty = defineSharedPropertyType({ apiName: "empty", type: inputType });
+    const empty = defineSharedPropertyType({
+      apiName: "empty",
+      type: inputType,
+    });
     const expectedType = { type: "decimal", precision: 5, scale: 2 };
     expect(bare.type).toEqual(expectedType);
     expect(empty.type).toEqual(expectedType);
