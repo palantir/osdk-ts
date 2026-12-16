@@ -31,12 +31,17 @@ import type {
 import type {
   ActionType,
   InterfaceType,
+  ObjectPropertyType,
+  ObjectType,
   ObjectTypeDatasourceMarkingConstraints,
+  PropertyTypeType,
   PropertyTypeTypeVector,
   SecurityConditionDefinition,
 } from "@osdk/maker";
 import {
   addDependency,
+  convertToDisplayName,
+  convertToPluralDisplayName,
   defineCreateObjectAction,
   defineInterface,
   defineInterfaceActionTypeConstraint,
@@ -65,7 +70,42 @@ import type {
   OntologyPackagingOptions,
 } from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
-import { defineImportObject } from "./importObjectType.js";
+
+function importTestObject(objectDef: {
+  apiName: string;
+  properties: Record<
+    string,
+    {
+      type: PropertyTypeType;
+      displayName?: string;
+      description?: string;
+    }
+  >;
+  displayName?: string;
+  description?: string;
+}): ObjectType {
+  const properties: Array<ObjectPropertyType> = Object.entries(
+    objectDef.properties,
+  ).map(([apiName, property]) => ({
+    apiName,
+    displayName: property.displayName ?? convertToDisplayName(apiName),
+    description: property.description,
+    type: property.type,
+  }));
+  const objectType: ObjectType = {
+    __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+    apiName: objectDef.apiName,
+    properties,
+    displayName:
+      objectDef.displayName ?? convertToDisplayName(objectDef.apiName),
+    description: objectDef.description,
+    pluralDisplayName: convertToPluralDisplayName(objectDef.apiName),
+    primaryKeyPropertyApiName: properties[0]?.apiName,
+    titlePropertyApiName: properties[0]?.apiName,
+  };
+  importOntologyEntity(objectType);
+  return objectType;
+}
 
 function defineTestOntology(
   body: Parameters<typeof defineOntologyV2>[1],
@@ -954,7 +994,7 @@ describe("Experimental Test Suite", () => {
 
   describe("Imports", () => {
     it("Imported object types as action parameters are properly defined", () => {
-      const importedObject = defineImportObject({
+      const importedObject = importTestObject({
         apiName: "myImport",
         properties: {
           id: { type: "string" },
@@ -1003,7 +1043,7 @@ describe("Experimental Test Suite", () => {
 
   it("writes configurable descriptions to V2 block data", async () => {
     const result = await defineTestOntology(() => {
-      defineImportObject({
+      importTestObject({
         apiName: "importedEmployee",
         displayName: "Imported Employee",
         description: "An employee supplied by another ontology",
@@ -1333,7 +1373,7 @@ describe("Experimental Test Suite", () => {
 
     it("generates input shapes for imported object types", async () => {
       const result = await defineTestOntology(() => {
-        defineImportObject({
+        importTestObject({
           apiName: "importedFoo",
           properties: {
             id: { type: "string" },
@@ -1874,7 +1914,7 @@ describe("Experimental Test Suite", () => {
       } as unknown as ExternalImportedOntologyMetadata;
       // As-code imports install with the block set, so they keep their input shapes.
       const body = () => {
-        defineImportObject({
+        importTestObject({
           apiName: "external.Office",
           properties: { id: { type: "string" } },
         });
@@ -2028,7 +2068,7 @@ describe("Experimental Test Suite", () => {
       async (reference) => {
         const result = await defineTestOntology(() => {
           for (const apiName of ["external.Employee", "external.Office"]) {
-            defineImportObject({
+            importTestObject({
               apiName,
               properties: {
                 id: { type: "string" },
@@ -2128,7 +2168,7 @@ describe("Experimental Test Suite", () => {
 
     it("handles local links referencing imported objects", async () => {
       const result = await defineTestOntology(() => {
-        const importedObj = defineImportObject({
+        const importedObj = importTestObject({
           apiName: "importedEmployee",
           properties: {
             empId: { type: "string" },
@@ -2248,7 +2288,7 @@ describe("Experimental Test Suite", () => {
 
     it("resolves imported objects in action parameter knownIdentifiers", async () => {
       const result = await defineTestOntology(() => {
-        const importedObj = defineImportObject({
+        const importedObj = importTestObject({
           apiName: "imported",
           properties: {
             id: { type: "string" },
