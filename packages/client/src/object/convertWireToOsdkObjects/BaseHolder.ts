@@ -23,8 +23,8 @@ import type {
 
 import type { FormatPropertyOptions } from "../formatting/applyPropertyFormatter.js";
 import type { InterfaceHolder } from "./InterfaceHolder.js";
-import type {
-  PropertySecuritiesRef,
+import {
+  type PropertySecuritiesRef,
   UnderlyingOsdkObject,
 } from "./InternalSymbols.js";
 import type { ObjectHolder } from "./ObjectHolder.js";
@@ -66,4 +66,9 @@ export interface BaseHolder {
   // Unlike SimpleOsdkProperties, all of our remaining types are unknown as the full
   // union is basically `any` when you consider the above fields.
   [key: string]: unknown;
+}
+
+/** @internal */
+export function isBaseHolder(v: unknown): v is BaseHolder {
+  return typeof v === "object" && v != null && UnderlyingOsdkObject in v;
 }

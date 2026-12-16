@@ -23,7 +23,7 @@ import type {
 } from "@osdk/api";
 
 import { InterfaceDefinitions } from "../ontology/OntologyProvider.js";
-import type { BaseHolder } from "./convertWireToOsdkObjects/BaseHolder.js";
+import { isBaseHolder } from "./convertWireToOsdkObjects/BaseHolder.js";
 import { isInterfaceHolder } from "./convertWireToOsdkObjects/InterfaceHolder.js";
 import {
   InterfaceDefRef,
@@ -31,6 +31,7 @@ import {
   UncastableProperties,
   UnderlyingOsdkObject,
 } from "./convertWireToOsdkObjects/InternalSymbols.js";
+import { isObjectHolder } from "./convertWireToOsdkObjects/ObjectHolder.js";
 
 export type ExtractedOsdkUnderlyingObject = OsdkBase<ObjectTypeDefinition> & {
   readonly $rid?: string;
@@ -86,20 +87,12 @@ export interface ExtractedOsdkObjectData {
 export function extractOsdkObjectData(
   value: unknown,
 ): ExtractedOsdkObjectData | undefined {
-  if (
-    typeof value !== "object" ||
-    value == null ||
-    !(UnderlyingOsdkObject in value)
-  ) {
+  if (!isBaseHolder(value)) {
     return undefined;
   }
 
-  const underlying = (value as BaseHolder)[UnderlyingOsdkObject];
-  if (
-    typeof underlying !== "object" ||
-    underlying == null ||
-    !(ObjectDefRef in underlying)
-  ) {
+  const underlying = value[UnderlyingOsdkObject];
+  if (!isObjectHolder(underlying)) {
     return undefined;
   }
 

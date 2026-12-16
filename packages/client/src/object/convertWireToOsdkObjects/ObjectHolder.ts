@@ -20,10 +20,10 @@ import type { MinimalClient } from "../../MinimalClientContext.js";
 import type { FetchedObjectTypeDefinition } from "../../ontology/OntologyProvider.js";
 import type { BaseHolder } from "./BaseHolder.js";
 import type { get$link } from "./getDollarLink.js";
-import type {
-  ClientRef,
+import {
+  type ClientRef,
   ObjectDefRef,
-  UncastableProperties,
+  type UncastableProperties,
 } from "./InternalSymbols.js";
 
 /**
@@ -40,4 +40,9 @@ export interface ObjectHolder<
   readonly [UncastableProperties]: readonly string[];
 
   readonly $link: ReturnType<typeof get$link>;
+}
+
+/** @internal */
+export function isObjectHolder(v: unknown): v is ObjectHolder {
+  return typeof v === "object" && v != null && ObjectDefRef in v;
 }

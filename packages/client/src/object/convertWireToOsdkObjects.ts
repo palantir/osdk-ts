@@ -76,7 +76,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
-  uncastablePropertiesOverride?: readonly string[],
+  uncastablePropertiesByApiName?: Record<string, readonly string[]>,
 ): Promise<Array<InterfaceHolder>>;
 export async function convertWireToOsdkObjects(
   client: MinimalClient,
@@ -97,7 +97,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
-  uncastablePropertiesOverride?: readonly string[],
+  uncastablePropertiesByApiName?: Record<string, readonly string[]>,
 ): Promise<Array<ObjectHolder>>;
 export async function convertWireToOsdkObjects(
   client: MinimalClient,
@@ -118,7 +118,7 @@ export async function convertWireToOsdkObjects(
   >,
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties?: boolean,
-  uncastablePropertiesOverride?: readonly string[],
+  uncastablePropertiesByApiName?: Record<string, readonly string[]>,
 ): Promise<Array<ObjectHolder | InterfaceHolder>>;
 /**
  * @internal
@@ -142,7 +142,7 @@ export async function convertWireToOsdkObjects(
   > = {},
   objectDefsByApiName?: Record<string, ObjectMetadata>,
   includeAllBaseObjectProperties: boolean = false,
-  uncastablePropertiesOverride?: readonly string[],
+  uncastablePropertiesByApiName?: Record<string, readonly string[]>,
 ): Promise<Array<ObjectHolder | InterfaceHolder>> {
   fixObjectPropertiesInPlace(objects, forceRemoveRid);
 
@@ -155,6 +155,19 @@ export async function convertWireToOsdkObjects(
       : interfaceToObjectTypeMappings;
 
   const isInterfaceScoped = Object.keys(effectiveMappings).length > 0;
+  const normalizedUncastableByApiName =
+    uncastablePropertiesByApiName != null
+      ? Object.fromEntries(
+          Object.entries(uncastablePropertiesByApiName).map(
+            ([apiName, props]) => [
+              apiName,
+              props.length > 0
+                ? Object.freeze([...new Set(props)])
+                : NO_UNCASTABLE_PROPERTIES,
+            ],
+          ),
+        )
+      : undefined;
   const ret = [];
   for (const rawObj of objects) {
     // If caller supplied object definitions, use them exclusively instead of
@@ -210,10 +223,9 @@ export async function convertWireToOsdkObjects(
     }
 
     const uncastableProperties =
-      uncastablePropertiesOverride != null
-        ? uncastablePropertiesOverride.length > 0
-          ? Object.freeze([...uncastablePropertiesOverride])
-          : NO_UNCASTABLE_PROPERTIES
+      normalizedUncastableByApiName != null &&
+      Object.hasOwn(normalizedUncastableByApiName, rawObj.$apiName)
+        ? normalizedUncastableByApiName[rawObj.$apiName]
         : interfaceApiName && isInterfaceScoped
           ? getUncastableProperties(
               objectDef,

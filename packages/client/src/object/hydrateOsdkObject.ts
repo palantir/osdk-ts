@@ -42,11 +42,11 @@ export interface HydrateOsdkObjectOptions {
    */
   readonly interfaceDefsByApiName?: Record<string, InterfaceMetadata>;
   /**
-   * Backing concrete property API names that were not fully loaded through
-   * the interface view, preserving the `$as()` guard against casting back to
-   * the concrete object type.
+   * Backing concrete property API names keyed by concrete object type API name
+   * that were not fully loaded through the interface view, preserving the
+   * `$as()` guard against casting back to the concrete object type.
    */
-  readonly uncastableProperties?: readonly string[];
+  readonly uncastablePropertiesByApiName?: Record<string, readonly string[]>;
 }
 
 /**
@@ -77,6 +77,7 @@ export async function hydrateOsdkObject(
   const preparedObjectDefs =
     objectDefsByApiName != null
       ? attachInterfaceDefinitions(
+          objects,
           objectDefsByApiName,
           options?.interfaceDefsByApiName,
         )
@@ -95,7 +96,7 @@ export async function hydrateOsdkObject(
     /* interfaceToObjectTypeMappingsV2 */ undefined,
     preparedObjectDefs,
     /* includeAllBaseObjectProperties */ undefined,
-    options?.uncastableProperties,
+    options?.uncastablePropertiesByApiName,
   );
 
   const interfaceApiName = options?.interfaceApiName;
@@ -104,38 +105,71 @@ export async function hydrateOsdkObject(
   }
 
   return hydratedObjects.map((hydratedObject) => {
-    const interfaceEntry =
-      hydratedObject[ObjectDefRef][InterfaceDefinitions][interfaceApiName];
-    if (interfaceEntry == null) {
+    const objectDef = hydratedObject[ObjectDefRef];
+    const interfaceDefs = objectDef[InterfaceDefinitions];
+    const hasInterfaceDef =
+      interfaceApiName !== hydratedObject.$apiName &&
+      Object.hasOwn(interfaceDefs, interfaceApiName);
+    if (!hasInterfaceDef) {
+      if (
+        objectDefsByApiName != null &&
+        getImplementedInterfaces(objectDef).has(interfaceApiName)
+      ) {
+        throw new Error(
+          `Missing interface definition for '${interfaceApiName}' in interfaceDefsByApiName.`,
+        );
+      }
       throw new Error(
         `Object '${hydratedObject.$apiName}' does not implement interface '${interfaceApiName}'.`,
       );
     }
-    return hydratedObject.$as(interfaceEntry.def);
+    return hydratedObject.$as(interfaceApiName);
   }) as unknown as Array<Osdk.Instance<any>>;
 }
 
+function getImplementedInterfaces(objectDef: ObjectMetadata): Set<string> {
+  return new Set<string>([
+    ...(objectDef.implements ?? []),
+    ...Object.keys(objectDef.interfaceMap ?? {}),
+    ...Object.keys(objectDef.interfaceImplementations ?? {}),
+  ]);
+}
+
 function attachInterfaceDefinitions(
+  objects: OntologyObjectV2[],
   objectDefsByApiName: Record<string, ObjectMetadata>,
   interfaceDefsByApiName?: Record<string, InterfaceMetadata>,
 ): Record<string, FetchedObjectTypeDefinition> {
   const result: Record<string, FetchedObjectTypeDefinition> = {};
 
-  for (const [apiName, objectDef] of Object.entries(objectDefsByApiName)) {
+  for (const rawObj of objects) {
+    const apiName = rawObj.$apiName ?? rawObj.__apiName;
+    if (
+      typeof apiName !== "string" ||
+      Object.hasOwn(result, apiName) ||
+      !Object.hasOwn(objectDefsByApiName, apiName)
+    ) {
+      continue;
+    }
+
+    const objectDef = objectDefsByApiName[apiName];
+    if (objectDef == null) {
+      continue;
+    }
+
     const existingInterfaceDefs = (
       objectDef as Partial<FetchedObjectTypeDefinition>
     )[InterfaceDefinitions];
+    if (existingInterfaceDefs != null && interfaceDefsByApiName == null) {
+      result[apiName] = objectDef as FetchedObjectTypeDefinition;
+      continue;
+    }
+
     const interfaceDefs: Record<string, { def: InterfaceMetadata }> =
       existingInterfaceDefs != null ? { ...existingInterfaceDefs } : {};
 
     if (interfaceDefsByApiName != null) {
-      const implementedInterfaces = new Set<string>([
-        ...(objectDef.implements ?? []),
-        ...Object.keys(objectDef.interfaceMap ?? {}),
-        ...Object.keys(objectDef.interfaceImplementations ?? {}),
-      ]);
-
-      for (const interfaceApiName of implementedInterfaces) {
+      for (const interfaceApiName of getImplementedInterfaces(objectDef)) {
         const interfaceDef = interfaceDefsByApiName[interfaceApiName];
         if (interfaceDef != null) {
           interfaceDefs[interfaceApiName] = { def: interfaceDef };
