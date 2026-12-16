@@ -368,10 +368,10 @@ describe("Object Types", () => {
     });
   });
 
-  it("Validates decimal SPTs as primitive keys, titles, and interface properties", () => {
+  it("Uses the decimal SPT type for keys, titles, and interface properties despite conflicting authored bounds", () => {
     const amount = defineSharedPropertyType({
       apiName: "amount",
-      type: "decimal",
+      type: { type: "decimal", precision: 12, scale: 0 },
     });
     const interfaceType = defineInterface({
       apiName: "priceInterface",
@@ -384,7 +384,10 @@ describe("Object Types", () => {
       primaryKeyPropertyApiName: "amount",
       titlePropertyApiName: "amount",
       properties: {
-        amount: { type: "decimal", sharedPropertyType: amount },
+        amount: {
+          type: { type: "decimal", precision: 10, scale: 2 },
+          sharedPropertyType: amount,
+        },
       },
       implementsInterfaces: [
         {
@@ -429,7 +432,7 @@ describe("Object Types", () => {
           },
         }),
       ).toThrow(
-        'Decimal shared property type "com.example.amount" backing property "amount" on object "price" must specify both precision and scale. If this was imported, please regenerate the ontology import to include these bounds.',
+        'Decimal shared property type "com.example.amount" backing property "amount" on object "price" must specify both precision and scale. If this was imported, please regenerate the ontology import.',
       );
     },
   );

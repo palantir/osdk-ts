@@ -2,4 +2,4 @@
 "@osdk/maker": patch
 ---
 
-Infer range allowed values for custom decimal parameter types and preserve property precision and scale in derived action parameters, applying defaults to locally defined properties while leaving omitted bounds unspecified for imported properties and shared property types.
+Infer range allowed values for custom decimal parameters and preserve decimal bounds in derived action parameters. Default omitted local decimal bounds to precision 5 and scale 2. Require complete bounds on decimal shared property types used to back object properties, and use the shared property's type instead of the object's authored type.
