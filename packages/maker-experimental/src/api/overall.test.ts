@@ -1973,13 +1973,14 @@ describe("Experimental Test Suite", () => {
         expectedInputs,
       );
       expect(
-        getExternalRecommendations(
-          result.ontologyIr.importedOntology,
-          [],
-          result.importedTypes,
-          result.shapes.inputShapes,
-          result.shapeSpec,
-        ).flatMap((recommendation) => recommendation.mappings),
+        getExternalRecommendations({
+          importedOntology: result.ontologyIr.importedOntology,
+          producedValueTypes: [],
+          importedTypes: result.importedTypes,
+          inputShapes: result.shapes.inputShapes,
+          importedProductMetadata: result.importedProductMetadata,
+          shapeSpec: result.shapeSpec,
+        }).flatMap((recommendation) => recommendation.mappings),
       ).toContainEqual({
         targetInputReadableId: ReadableIdGenerator.getForInterfaceLinkType(
           "com.source.Worker",
@@ -2506,12 +2507,13 @@ describe("Experimental Test Suite", () => {
       expect(result.shapes.inputShapeMetadata.has(missingLinkId)).toBe(false);
       expect(shapeIds[missingLinkId]).toBeUndefined();
       expect(
-        getExternalRecommendations(
-          result.ontologyIr.importedOntology,
-          [],
-          result.importedTypes,
-          result.shapes.inputShapes,
-        )
+        getExternalRecommendations({
+          importedOntology: result.ontologyIr.importedOntology,
+          producedValueTypes: [],
+          importedTypes: result.importedTypes,
+          inputShapes: result.shapes.inputShapes,
+          importedProductMetadata: result.importedProductMetadata,
+        })
           .flatMap((recommendation) => recommendation.mappings)
           .filter(({ targetInputReadableId }) =>
             targetInputReadableId.startsWith("interface-link-type-"),

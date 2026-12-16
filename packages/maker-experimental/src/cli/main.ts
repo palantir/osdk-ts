@@ -86,6 +86,8 @@ export default async function main(
     output: string;
     valueTypesOutput: string;
     apiNamespace: string;
+    packageName?: string;
+    mavenCoordinate?: string;
     buildDir: string;
     codegenDir?: string;
     temporaryBlockDataFile?: string;
@@ -130,6 +132,18 @@ export default async function main(
         describe: "Api name prefix for namespaced ontology types",
         type: "string",
         default: "",
+      },
+      packageName: {
+        describe:
+          "Marketplace package name (defaults to mavenCoordinate, then apiNamespace)",
+        type: "string",
+        requiresArg: true,
+      },
+      mavenCoordinate: {
+        describe:
+          "Maven product ID (group:artifact) for downstream product dependencies",
+        type: "string",
+        requiresArg: true,
       },
       targetEnvironment: {
         describe: "Package for CLOUD, or for both cloud and edge with EDGE",
@@ -333,6 +347,7 @@ export default async function main(
   const {
     ontologyIr,
     importedTypes,
+    importedProductMetadata,
     shapes,
     blockDataAddOn,
     importedInputPresets,
@@ -353,6 +368,8 @@ export default async function main(
     externalImportedMetadata,
     {
       targetEnvironment: commandLineOpts.targetEnvironment,
+      packageName: commandLineOpts.packageName,
+      mavenCoordinate: commandLineOpts.mavenCoordinate,
       isImportsV1,
     },
     // An ontology that fails lockfile checks would fail at installation-time, so its block data
@@ -408,6 +425,7 @@ export default async function main(
       ontologyIr.valueTypes,
       commandLineOpts.buildDir,
       commandLineOpts.randomnessKey,
+      importedProductMetadata,
     );
   }
 
@@ -613,13 +631,14 @@ export default async function main(
       : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
-    external_recommendations: getExternalRecommendations(
-      ontologyIr.importedOntology,
+    external_recommendations: getExternalRecommendations({
+      importedOntology: ontologyIr.importedOntology,
       producedValueTypes,
       importedTypes,
-      shapes.inputShapes,
+      inputShapes: shapes.inputShapes,
+      importedProductMetadata,
       shapeSpec,
-    ),
+    }),
     add_on_override: blockDataAddOn,
     input_shape_metadata: Object.fromEntries(shapes.inputShapeMetadata),
     block_type: "ONTOLOGY",
