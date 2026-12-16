@@ -126,7 +126,7 @@ export function convertObject(
   for (const { datasourceName } of datasources) {
     invariant(
       !datasourceNames.has(datasourceName),
-      `Object "${objectType.apiName}" has more than one datasource named "${datasourceName}". Datasource names must be unique within an object type.`,
+      `Object "${objectType.apiName}" has more than one datasource named "${datasourceName}".`,
     );
     datasourceNames.add(datasourceName);
   }
@@ -222,9 +222,8 @@ export function extractPropertyDatasource(
     return [];
   }
   const identifier = objectTypeApiName + "." + property.apiName;
-  // The object datasource is named after the object type, and OMS derives datasource RIDs from names alone, so a
-  // property sharing the object's apiName needs a distinct name. Other property datasources keep their apiName so
-  // existing installations keep their datasource RIDs.
+  // Datasource RIDs derive from the name alone and the object datasource takes the object's apiName, so a
+  // same-named property needs a distinct name. Other properties keep theirs to preserve existing RIDs.
   const datasourceName =
     property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
