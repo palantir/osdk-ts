@@ -13,38 +13,38 @@ catalogs:
       specifier: 0.23.0
       version: 0.23.0
     '@osdk/foundry':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.admin':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.agents':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.core':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.datasets':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.functions':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.geo':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.mediasets':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.ontologies':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/foundry.thirdpartyapplications':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
     '@osdk/internal.foundry.ontologies':
-      specifier: 2.90.0
-      version: 2.90.0
+      specifier: 2.94.0
+      version: 2.94.0
 
 overrides:
   trim@0.0.1: 0.0.3
@@ -2197,7 +2197,7 @@ importers:
         version: link:../cli.common
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator':
         specifier: workspace:~
         version: link:../generator
@@ -2283,19 +2283,19 @@ importers:
         version: link:../client.unstable
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.core':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.functions':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.mediasets':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters':
         specifier: workspace:*
         version: link:../generator-converters
@@ -3681,7 +3681,7 @@ importers:
         version: link:../client
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.17.4
@@ -3718,7 +3718,7 @@ importers:
         version: link:../e2e.generated.catchall
       '@osdk/foundry':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/functions':
         specifier: workspace:~
         version: link:../functions
@@ -4145,7 +4145,7 @@ importers:
         version: link:../client
       '@osdk/foundry.datasets':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/widget.client':
         specifier: workspace:~
         version: link:../widget.client
@@ -4271,28 +4271,28 @@ importers:
         version: link:../api
       '@osdk/foundry.admin':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.core':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.geo':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.mediasets':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters':
         specifier: workspace:~
         version: link:../generator-converters
       '@osdk/internal.foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -4387,13 +4387,13 @@ importers:
         version: link:../client.unstable.tpsa
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.thirdpartyapplications':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator':
         specifier: workspace:*
         version: link:../generator
@@ -4515,10 +4515,10 @@ importers:
         version: link:../api
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters':
         specifier: workspace:~
         version: link:../generator-converters
@@ -4570,10 +4570,10 @@ importers:
         version: link:../api
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
     devDependencies:
       '@osdk/monorepo.api-extractor':
         specifier: workspace:~
@@ -4598,7 +4598,7 @@ importers:
         version: link:../client.unstable
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       consola:
         specifier: ^3.4.2
         version: 3.4.2
@@ -4635,7 +4635,7 @@ importers:
         version: link:../foundry-sdk-generator
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters.ontologyir':
         specifier: workspace:~
         version: link:../generator-converters.ontologyir
@@ -4740,7 +4740,7 @@ importers:
         version: link:../client
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/monorepo.api-extractor':
         specifier: workspace:~
         version: link:../monorepo.api-extractor
@@ -4865,7 +4865,7 @@ importers:
         version: link:../client.unstable
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters.ontologyir':
         specifier: workspace:~
         version: link:../generator-converters.ontologyir
@@ -4917,7 +4917,7 @@ importers:
         version: link:../client.unstable
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters.ontologyir':
         specifier: workspace:~
         version: link:../generator-converters.ontologyir
@@ -5194,10 +5194,10 @@ importers:
         version: link:../client.test.ontology
       '@osdk/foundry.admin':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.core':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/monorepo.api-extractor':
         specifier: workspace:~
         version: link:../monorepo.api-extractor
@@ -5594,7 +5594,7 @@ importers:
     dependencies:
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/seed-helpers':
         specifier: workspace:~
         version: link:../seed-helpers
@@ -5646,10 +5646,10 @@ importers:
         version: link:../client
       '@osdk/foundry.admin':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       consola:
         specifier: ^3.4.2
         version: 3.4.2
@@ -5767,22 +5767,22 @@ importers:
         version: link:../api
       '@osdk/foundry.agents':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.core':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.geo':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters':
         specifier: workspace:~
         version: link:../generator-converters
       '@osdk/internal.foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -6135,7 +6135,7 @@ importers:
         version: link:../client.test.ontology
       '@osdk/foundry.admin':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/functions':
         specifier: workspace:~
         version: link:../functions
@@ -6239,7 +6239,7 @@ importers:
         version: link:../faux
       '@osdk/foundry.ontologies':
         specifier: catalog:foundry-platform-typescript
-        version: 2.90.0
+        version: 2.94.0
       '@osdk/generator-converters.ontologyir':
         specifier: workspace:*
         version: link:../generator-converters.ontologyir
@@ -9771,11 +9771,11 @@ packages:
   '@osdk/foundry.admin@2.78.0':
     resolution: {integrity: sha512-Q3aTak4xwySOdEjYgdOrP5/vc4WQ9pVPipHYUt4FZzJyo7dGH44ffz2xTQyzQbxJEgGTFG2/lYaeo1DfjgTtGQ==}
 
-  '@osdk/foundry.admin@2.90.0':
-    resolution: {integrity: sha512-FKY/ESmMvmkNGPqaCfalPd0+caGDrL1+DgAR88Qxzqd4zOMiTgMF3Ce4/t2fsnK2eeNugvsQl4caBJSvPnmylA==}
+  '@osdk/foundry.admin@2.94.0':
+    resolution: {integrity: sha512-tPw9btPKS+PGrzsh6Oro/2+e+BHApKFVb0z67PFdgrrHwFhiI83hmi/w6twCg8Uziy7ISNv48K2QMZtDL8MdiA==}
 
-  '@osdk/foundry.agents@2.90.0':
-    resolution: {integrity: sha512-ZY20rtSAfUk0H4KNxqbRYYHLoIWmJQJSFJ8mgYuY1WzRcs+oPHM5kPvCUL/6eJHI9wg9dF0f/tzQ+3lKO/wfVA==}
+  '@osdk/foundry.agents@2.94.0':
+    resolution: {integrity: sha512-WR5AgpsiK9Fj07IqkPOW4wzO0gUh9NmNxpzy+RUK2FOkm/NwZXOChFSykgsxnIGPJfKSgcfPtfJVal3BC7cz/g==}
 
   '@osdk/foundry.aipagents@2.75.0':
     resolution: {integrity: sha512-tGJPgY3zA+9n4O6eLk4105Mx1e6rnSmHciFFtc16DnXyGK4vJMOnEu0xjtx9Kz45x0ND5jL1KNJhYRsQ4qFNvg==}
@@ -9783,8 +9783,8 @@ packages:
   '@osdk/foundry.aipagents@2.78.0':
     resolution: {integrity: sha512-sAVNISKi5sTVGcs73gO/DEhG/MAVhDB1avfecgJNdmn2jLqXcHdM4TdzSnRSNtyrPTngerJIz416n+6HtCV2VQ==}
 
-  '@osdk/foundry.aipagents@2.90.0':
-    resolution: {integrity: sha512-cEoL2rqoTti42oizyGgbUscM2DTeBTgC+wn6JjJRfV/pth9BEQjGufO8Z6+2PeJcsDNGiBjvFz7QthqwQsVV5A==}
+  '@osdk/foundry.aipagents@2.94.0':
+    resolution: {integrity: sha512-Sj923QXJdBGUCJv9bkZhv4qYGwNMHzJVUj0c41ViwBIkqIaJpiaT8ji/9c7A1MugclVVmAJVDvKKbCrgT8QJYw==}
 
   '@osdk/foundry.audit@2.75.0':
     resolution: {integrity: sha512-xGBUnMAiSbO32cC8/e7YxSEVmRImT9Hi0WjOCsu1TvwDvj9goPrLktmTlCyGcWYpJZ8i8/+mKs/IpOY4F14Ahg==}
@@ -9792,8 +9792,8 @@ packages:
   '@osdk/foundry.audit@2.78.0':
     resolution: {integrity: sha512-MGB+Dwg7FxekmXvdLel1SwDu3iyOmWbBNDdu/DyF4jb1yRHPQWgs/yS9CrS/593K5a2RPb0S0zA1CvtG+DVpSA==}
 
-  '@osdk/foundry.audit@2.90.0':
-    resolution: {integrity: sha512-Bdgxka89flMXlQ87eJUu2tsiFC+fw3ecY6BrNqOLxJwES3ktu0peyYVkYuqjn7bEa0c7Bf/gX3bScPxXeP+/8A==}
+  '@osdk/foundry.audit@2.94.0':
+    resolution: {integrity: sha512-P0OrkmqrP1IUc0TXVg1+drV4pXAe43DkY6+ODtUa2BE35mWRDzg5QJMO4uefSyZ6gWbVBlGlpU05RO0wnZbaDw==}
 
   '@osdk/foundry.checkpoints@2.75.0':
     resolution: {integrity: sha512-32igKvro8f/5WWak1m87dFZlX+8uLNkbZyUVDviKOTh5fwwFRf5HaRFMNqGHSTbSBoQ/YtGX+0THH7a6PRCYtQ==}
@@ -9801,8 +9801,8 @@ packages:
   '@osdk/foundry.checkpoints@2.78.0':
     resolution: {integrity: sha512-i6igcgKJqDAP1yagqDdetF7ud5YiJP1UKPx+V0QfddmRxtjW1ZaKNpLep/kYtN6QO8p6bytaRMPT1Dc2YC5xXw==}
 
-  '@osdk/foundry.checkpoints@2.90.0':
-    resolution: {integrity: sha512-rdD88JOj7cJz5z/7CpBcS5Kln2JOFv2JLY2MSWlN8kOOqb/ankV6bkAUt44BPEWFkOnDoB4JUaB/+lEWWF+nvw==}
+  '@osdk/foundry.checkpoints@2.94.0':
+    resolution: {integrity: sha512-s7hXG/HqB4wt/Jn3QBSqvZixIqxoZrYnUCYQJ8JLBY0+OKcqKAINQWLNPn5RU2nBykndiUWbbQ7GfVXmDZvC0g==}
 
   '@osdk/foundry.connectivity@2.75.0':
     resolution: {integrity: sha512-CYsVGQEtLo/Spp2y/lGHJzSS81vKmXPCilulJ8zfTrl5CRGCeP0Fs5jsfLZe3FEVzPWOyTBKZX6QMuwABbmf7A==}
@@ -9810,8 +9810,8 @@ packages:
   '@osdk/foundry.connectivity@2.78.0':
     resolution: {integrity: sha512-XAqd1ITQAc0LzwFYlEXFayb223ju8Gsm3URSTSDQckTIXdBrj871oz2XR++i2sFE1Z1Pu69sMbXiopGxfl0Jsw==}
 
-  '@osdk/foundry.connectivity@2.90.0':
-    resolution: {integrity: sha512-FQOCI2hS+8bULdN2eUhCHYgDs6z6IAT7UQHB+Dh76DjxXbQpIFApL6cScY8ClpYhgnMfzbvAwItYgGB25SEoZA==}
+  '@osdk/foundry.connectivity@2.94.0':
+    resolution: {integrity: sha512-4SuHoaMjuvGh5wNNDM4ji05z0vW40Wr1zlHPGtOKkH2B6aFs7+sg7LFF0Bnnc0hlEq3yaO0S1RzzhFUmmDQrkQ==}
 
   '@osdk/foundry.core@2.44.0':
     resolution: {integrity: sha512-fdDAm2pdf67DWo32sXBcfwujAxb7YOKI4iUQ99C1JW92SQRqNBbQZQlM10RJYQ7LMq6S9P1Gz6Gx7KRV7I5Zpw==}
@@ -9822,8 +9822,8 @@ packages:
   '@osdk/foundry.core@2.78.0':
     resolution: {integrity: sha512-kLIAjSj1NBDmmXlr1rSRxPTkhiEdVHmWFqopPBR5JmASU4/VqLSHRMmUuz8UADE9rerfvB/7jSmTcgcwXHcoag==}
 
-  '@osdk/foundry.core@2.90.0':
-    resolution: {integrity: sha512-Qw8WaeQxRct1A/2VbZe3xQ8gziyOSaZUxdu0ApzjFzCMEY5r4gdLUhP7sVED4clF4UWlsb55NoEBag6qzi1LeA==}
+  '@osdk/foundry.core@2.94.0':
+    resolution: {integrity: sha512-9ZbndHoORtQo/MueSMy8fYGSeOYd7h0U4xybfAgkc9PV9pjeWCK+4Zjb/doX4Tj4krT3YkHA94BEryMluOsSUA==}
 
   '@osdk/foundry.datahealth@2.75.0':
     resolution: {integrity: sha512-x6UF5065V7fKmlPQGfNDu++P7Db8H1vOy3Xk6zwtt6ewzkMXQXy9xu82JL6FpPJ5KeGb+6sG3isARFCn4t7FhA==}
@@ -9831,8 +9831,8 @@ packages:
   '@osdk/foundry.datahealth@2.78.0':
     resolution: {integrity: sha512-x4Ej4PIgWYgoWdw71JWap0lBnenM8HTLk7BYpIt+oGdqRXpfQ9edmDWY7YRiVPK+85DeR8KddLMEgGGg5YjDAg==}
 
-  '@osdk/foundry.datahealth@2.90.0':
-    resolution: {integrity: sha512-TffNSkSowMwXIqx4QqXUOyVo5RhD0y93Ip9OxCXHlWYruNaIAXWNpl9l8fMnaSf+rN7lZWeyHeChGBTMms9Q/A==}
+  '@osdk/foundry.datahealth@2.94.0':
+    resolution: {integrity: sha512-85mk4aRI6/yNsaWV40WtjymG647Hu223BqElD0CAS03MiZmS23jxOGNw+jfXu6kidrTPKzopI+kcHqVuRH2aFw==}
 
   '@osdk/foundry.datasets@2.75.0':
     resolution: {integrity: sha512-wYaZmabfbSubDZfYLbtTjjU+f8wVDUPOVubo1xeMElXyjpjBxETtLRJwVqMEllmtNDR/O3fBe2GYvPciE7MITg==}
@@ -9840,8 +9840,8 @@ packages:
   '@osdk/foundry.datasets@2.78.0':
     resolution: {integrity: sha512-u097hymumJCT5mLM5yfAUQKVR1lmzcBmsWI7ANMQrFxfQZrkQDfH3JGklipivmwblPqyuOBcDkQb4sCOEeIToA==}
 
-  '@osdk/foundry.datasets@2.90.0':
-    resolution: {integrity: sha512-pRgfbB4DEPfrFb5wz5W/kXjFVMlueYyXZlwujKka4EvV8aG/tL0jpNpMuwB7mL3J5jVjfxDsoksaVmW9fW5MZQ==}
+  '@osdk/foundry.datasets@2.94.0':
+    resolution: {integrity: sha512-Icg9QT8Kq4nwD7wJYdyJH4MimaugnMjvFtlEOEnheNga3qUUSRs9zHk5PmWjmL/r6CwC90/WtsLQKsQ0TPQQxQ==}
 
   '@osdk/foundry.filesystem@2.75.0':
     resolution: {integrity: sha512-IFctl2hzaBFm/mAHJNNL9UAcXXo4vwxlzW+3GEHstrgMef3zvcn7UIFBEgXmLhvCLoVzwAlySuce+Xhnvb6xpg==}
@@ -9849,8 +9849,8 @@ packages:
   '@osdk/foundry.filesystem@2.78.0':
     resolution: {integrity: sha512-gty3sOrMA7h3SsgsBwsYoq9fHSBAxod0/jF3AHNphdhE0JJChafKbGrd+ntvS3wLHR0fsVR+DYqCtwzSwZB0PQ==}
 
-  '@osdk/foundry.filesystem@2.90.0':
-    resolution: {integrity: sha512-rp4Pz82XsgIIDcOJBH5F+atOX0+QG5d/ry3CSUb4WLB4lYcDgckZefGbDSkpPyGYbzvrBZD0iWT6VbCkD+f69g==}
+  '@osdk/foundry.filesystem@2.94.0':
+    resolution: {integrity: sha512-FoOlCSNA1enKX5S9kCylBONHTCR1UiNozm33JPvrVeHYq89TGqFnYLMjrqPC8qPiPfwNG/09/C5X3r9nrzdGdg==}
 
   '@osdk/foundry.functions@2.75.0':
     resolution: {integrity: sha512-WNLVx+uCVmAVCiUkbQwln6rijrW7S3Uae8IOd0nJk8lDJZWu2wxpYbwJhvDKmi6YKZEpEoEVijm8ikx5oL2eMw==}
@@ -9858,8 +9858,8 @@ packages:
   '@osdk/foundry.functions@2.78.0':
     resolution: {integrity: sha512-9oLsBoOI9mFv347CjbMDxvTGgx5NvfTymPOyA50uksWYdcaan2DUC45z5gxK40azjdI/oVZT9WTLzw12jK6lFg==}
 
-  '@osdk/foundry.functions@2.90.0':
-    resolution: {integrity: sha512-SiGA6AZ9MFsB6J3EYk7mIYkTE7I3gpCq8JesTe7EKnxgWNfzb3VQHKrCZP8AiREFVxeAxy2qMSAvgdkgyMKVUw==}
+  '@osdk/foundry.functions@2.94.0':
+    resolution: {integrity: sha512-ZlRSMGdD+W6SGvobtTPp8G5UFr7bUVTwOpesj7DUiHNyh6ILRwfyQ7oOpiszCqcdG+GyVl7e5riZEbbtJUCU2g==}
 
   '@osdk/foundry.geo@2.44.0':
     resolution: {integrity: sha512-eXiBR2YAesPJe5amQy6G/pz0i4kmgJXiCAocMSYsgVKm/8kuMaqDUn5UJIFYo7EdjLVJueiMAFyCdN0wpK3SZA==}
@@ -9870,8 +9870,8 @@ packages:
   '@osdk/foundry.geo@2.78.0':
     resolution: {integrity: sha512-XHPpLotKBTGeSJpfEIt6l+6AonnrxdKDkGHVXURVHVVsNO02Kyjxpz8eMLSN+vsxWN3+NyLtOwEJTWpmTc+zJA==}
 
-  '@osdk/foundry.geo@2.90.0':
-    resolution: {integrity: sha512-KazA3xxhRoKmd0FJ3rHUVufQ371kZK/s+k2eW+DzMh7iRrRbhovMKw4se9itwtjfNW4VwyEvn0n6OfGU1+N+iw==}
+  '@osdk/foundry.geo@2.94.0':
+    resolution: {integrity: sha512-IrJeOSN+ai00kAL/U5jMEKHoKvmq1tOo2Cv//j01sdX8WiYZs4e2cLDnUfUDik3fTvpBdUyVM21Ad/eUbegTJw==}
 
   '@osdk/foundry.geojson@2.75.0':
     resolution: {integrity: sha512-Uf4pXFSNwoGhgfHMD5+0OsarG3v4Fd7p94vEH23vL7Oa+u44kKJmRzZLoQQ23K0ySu5lCXy8HmqFcxxAQ9ADbw==}
@@ -9879,8 +9879,8 @@ packages:
   '@osdk/foundry.geojson@2.78.0':
     resolution: {integrity: sha512-orNJEXRJsS03KY7Un+gj7lQvKHcihvfMkAiwCwA2L/i23uSZ2TPY2eCdfS0bJlcRicks1zMMIM8u2+d79157hg==}
 
-  '@osdk/foundry.geojson@2.90.0':
-    resolution: {integrity: sha512-mV6AblBP9ZEoHq3M+Qs+rEYszO/QZIz3QMrNFRkodqY5EJsjlj1QW0PW92eiPTH30mY1zy3SspCFV9KYesaEfg==}
+  '@osdk/foundry.geojson@2.94.0':
+    resolution: {integrity: sha512-wVVPDFxNm/Z5rSgm1qr91tn0kTqKGHvR055tLlDXdvdNdlSL9vmw+01XBgODHig2qwfpaYEW5ja2f7tP0TmH0A==}
 
   '@osdk/foundry.languagemodels@2.75.0':
     resolution: {integrity: sha512-tz0vi/SVuORFZHg42dm43+GlLeT2ZA3WCFGS79sNytGlQ8mlNx0gyMJbS/RZu/MJHtcbL282udH6Qxplu+MeiQ==}
@@ -9888,8 +9888,8 @@ packages:
   '@osdk/foundry.languagemodels@2.78.0':
     resolution: {integrity: sha512-jpfIse4usNbVtwQlzmPOX3ELX8/W/MVQHB72wAHb+pylFNGgkVfBno/Xgq+PbPAKUAYlzcXrElfnV+3Bx2W2ug==}
 
-  '@osdk/foundry.languagemodels@2.90.0':
-    resolution: {integrity: sha512-17GItq6ICNzllbMU31BGfRHcOe5z2TGv56PhFS4g2jLRgLrCz8hUcl8jq+8XzsuxG52jOIA2el7yH9DPuknhcA==}
+  '@osdk/foundry.languagemodels@2.94.0':
+    resolution: {integrity: sha512-5wIJxOpkvJAkXZVFKa3k/2+7p7nmVWO5Z44rHZObQhPxn4TB627PKGxXDCnu7uOvbifoB3GAJxMFzz7wlvT2LQ==}
 
   '@osdk/foundry.mediasets@2.44.0':
     resolution: {integrity: sha512-l378lxKUdIMmb1txFs/hOKyPO3bc10OWU4BvaP/LMZjXLbUZPNI/DYAmKrzKTeSMGBnZ2luhqEyfPfZYMGmrhw==}
@@ -9900,8 +9900,8 @@ packages:
   '@osdk/foundry.mediasets@2.78.0':
     resolution: {integrity: sha512-AV8PFEkFozbzt8RXGAtY+QYiBd6mflOo/6TJIViCqxifnZAMOSfornMO5ZWgeym12hO+HSdSqq0HSRqZTpuX6Q==}
 
-  '@osdk/foundry.mediasets@2.90.0':
-    resolution: {integrity: sha512-E6upOIqwev3nF0mBshx8qGXsAJJbqV8IoVp8/U/AMDBUfIx4hTJqrOluz+WDebST9fU4xioi89ECWjse/x2DcA==}
+  '@osdk/foundry.mediasets@2.94.0':
+    resolution: {integrity: sha512-XYhNnFK0/oW88Nse/HF/SSwavKh0v6sf413Z2t91lWzVQOJMEXK10ohz0GgC/zY7lNrheXS4jVPtdtABOCoclg==}
 
   '@osdk/foundry.models@2.75.0':
     resolution: {integrity: sha512-wM3G+KQabbkvL+Vu64ZjOXlfXfFFBTR71d3ck9ww6nUnDGJypAmMkOA15VN12Ag5/RyysguKt/W6BbyDTQKKXg==}
@@ -9909,8 +9909,8 @@ packages:
   '@osdk/foundry.models@2.78.0':
     resolution: {integrity: sha512-089iDo0BK6yRIvrowjRKNQ1nDaiZFqeihdd4Keqk93vKAJm/ytMc6OLBxfwNcxPAiB4liOtC2KIqJ+Kpz9CEIw==}
 
-  '@osdk/foundry.models@2.90.0':
-    resolution: {integrity: sha512-wiGZ8tcwAgx8wyagGswNf121ACyffSFTrmyGnTm3wg3DodiHKsF/uIgPo2aTIqfnK1iXR1l71fMBfjpTd/oIXQ==}
+  '@osdk/foundry.models@2.94.0':
+    resolution: {integrity: sha512-OQBPsISnh9ays3kjq7vzevaSYP56IzRCpUCntiVJR1MYWVyy5wedM1+afo8uGOLkATOTcYkjMtFKuVQHnmGFoQ==}
 
   '@osdk/foundry.notepad@2.75.0':
     resolution: {integrity: sha512-SWSYOaDbbCpOzQFDxLSD3fM4qYU+J7hElE8eX01Ters0DJLkVJ0uOv8rCfufjJrSJ/07ox4lZDrfG0SxyxSa+Q==}
@@ -9918,8 +9918,11 @@ packages:
   '@osdk/foundry.notepad@2.78.0':
     resolution: {integrity: sha512-N6k6aZSwwKBQJA9oSkzV94AuLLNIrXVeN5fISY547E5uMQ2fSjPm0gTc9QMiKCfrjuUHPdP2IlocS4h2t/jJfg==}
 
-  '@osdk/foundry.notepad@2.90.0':
-    resolution: {integrity: sha512-diFBmCAKvQnJZPJtWrhPawsFdgJj0IZamlfzleV9gRQi01pAt0xkOrOsUp+BBmT32bbWIUdbUkKDaM2DNsBcKA==}
+  '@osdk/foundry.notepad@2.94.0':
+    resolution: {integrity: sha512-UNUtTGM1EBISPpAFuLGfJexA1FDkdZ+NE4tDlw4U39dbSMLsBIukdWmys4ShoO5kYZL93cn2W0Z8Uap6luIDsg==}
+
+  '@osdk/foundry.observability@2.94.0':
+    resolution: {integrity: sha512-KxX6TCpmMPM9f7rz9EgyRrMsgrZzuZcnaUPwxSd7BFTpVOAD2LUO3xQl1+clvpib4aicEJBHlcDAbl61RTbuZg==}
 
   '@osdk/foundry.ontologies@2.44.0':
     resolution: {integrity: sha512-A74NrG3tDiLNC5VW+plchrrMDf5gLekavrdyVnmVqQAkcBc6Z8/Jl+92rJbQ/v6TJnXWpCwuCkc+QQXaYlhHKQ==}
@@ -9930,8 +9933,8 @@ packages:
   '@osdk/foundry.ontologies@2.78.0':
     resolution: {integrity: sha512-lt06HHowDsEdq6dNEAVhE2B0QJaVsDAKmL1Hb6dZpveDDaqNvpiwCyhCaP6ogMA8l5vJTLGEJF86WJBHaRa+Bg==}
 
-  '@osdk/foundry.ontologies@2.90.0':
-    resolution: {integrity: sha512-8ARdENN8KBZI9LvI0oeocePUqzzKP233PfAp2R6cgz5FsWe6ROVJ4XcwL4VBy4wxUhlJu5ll9P+L6OfpGc5Dsw==}
+  '@osdk/foundry.ontologies@2.94.0':
+    resolution: {integrity: sha512-bn/VD8XE6Jo+vv/kvmFmr9Cc+I49OIjVmvhpr3XsfrsckVRzpYMLxTXoRzNm+Z5Zm+CKqoslAchJEohodKSxBg==}
 
   '@osdk/foundry.operations@2.75.0':
     resolution: {integrity: sha512-gBpIjw5O3GDCPqwzAPfVmN0rmJ/4w/niRrozVLo24dYI9LonPL4QtDdbasqFxsRqldcICujP/ObbC5mN382ncA==}
@@ -9939,8 +9942,8 @@ packages:
   '@osdk/foundry.operations@2.78.0':
     resolution: {integrity: sha512-PHd5uvtQoeHXeeBSNF0bi5nfmniyMx+uNOA9+6dyuSxO+SCgEAS7ny+uusScDsBEhf+VU3owGtR2aGMj/2kZRA==}
 
-  '@osdk/foundry.operations@2.90.0':
-    resolution: {integrity: sha512-GBOH2wgD/PSV4zpp0PGk/+C5W5jFzstaEQEA1XKubCrRoYQm1RjAAlsVnCmedowxmqi7ZzpqdYaoUOSTyIiu/w==}
+  '@osdk/foundry.operations@2.94.0':
+    resolution: {integrity: sha512-1ihiJBOlk31pETe4YnuafZVqp9oUBLsVE+C0Od0/VZ/WNrAZ9zxuNOs2ZGqfEfo5ZnDLUcHu+gvXvaAzq4j7CQ==}
 
   '@osdk/foundry.orchestration@2.75.0':
     resolution: {integrity: sha512-feW4kGEO6pu/0iCsHAOv6MPwxaItnLnO5swccB3j1SIOz38yFKSBG2F4YlWk01E3CIUgZgrMPZB53Ggh8qnsyg==}
@@ -9948,8 +9951,8 @@ packages:
   '@osdk/foundry.orchestration@2.78.0':
     resolution: {integrity: sha512-3iavuFrMYUOugA7xLrFc5PCU9yiNr0JWMPzGn9z7V4dLLEU7bkNM307soKuXC8t2U77m/m2eOavkS7IkTkVkXg==}
 
-  '@osdk/foundry.orchestration@2.90.0':
-    resolution: {integrity: sha512-6NrowYNVIlJade+65UdrJmAYEAjlRhRkSrFsm+T0OIgW8Mv3P95K1J+k8QFVZuUKAwiBPC6GIn2QrL7K5dcRCg==}
+  '@osdk/foundry.orchestration@2.94.0':
+    resolution: {integrity: sha512-YCJkx3EQ2rakxbv17u6M7SMh6iAQv7lHWocSWHJGhBDMGczJ+t45X0Fsk2jeQbw14vC4AtfvRCdnQPB9zLo0YQ==}
 
   '@osdk/foundry.pack@2.75.0':
     resolution: {integrity: sha512-bGFRqUrgWzKJZCZ6+UEX+6vUV9RcjphIJlhfFN3q5e+Sn4tY0Fz3qGt4KXUs1/1JZfx5VpbSmGNXo4GyHPrtqA==}
@@ -9957,8 +9960,8 @@ packages:
   '@osdk/foundry.pack@2.78.0':
     resolution: {integrity: sha512-DrPYDpZoGmW8uT9ClhEGUG3hSHaqfIz+pdT+C+hXUHRzUVVdXSYQZW6rrnYocQDVC02fZNOYjYIztfAEEA6XZQ==}
 
-  '@osdk/foundry.pack@2.90.0':
-    resolution: {integrity: sha512-1MPYWECYSdRktTwWhsJ99Juke0+HwOLmQH4uYYZDwKE1MOPP5REKa7xbZaereAj5xdG7su4Dw6B7ujHNigzUSw==}
+  '@osdk/foundry.pack@2.94.0':
+    resolution: {integrity: sha512-88A3T6UlEH+NKzFTBgPPzurWuMnR7fjVn1ERO+eKYlMe23gH7ofzhYidmToshkplmEKVYXUU5tJ04r6xdeQ0BQ==}
 
   '@osdk/foundry.publicapis@2.75.0':
     resolution: {integrity: sha512-aud3UK4hC5JKTAnxJH/Vkf4/CH9JbB+feyWbMMEvWLt82+tX7aatFbbm5Zr+4bMf7v2dJZHU55qX8TWhtwwWZg==}
@@ -9966,8 +9969,8 @@ packages:
   '@osdk/foundry.publicapis@2.78.0':
     resolution: {integrity: sha512-1KAovCT074o8ZDn3Zem0PAYTjmU6Lr5wnekdAqI5j7DvnCraODBpWzunsKttgoutTH7F99xZ+vl/0xihaJRK0g==}
 
-  '@osdk/foundry.publicapis@2.90.0':
-    resolution: {integrity: sha512-bxm2gnfJVQT/PBNmRUsdj1vUMVyp0SIpue23yWab0UMfjAdF1aFAhcD2eSArue4pNUbQD5Ldc98wGbwQ6fI/Og==}
+  '@osdk/foundry.publicapis@2.94.0':
+    resolution: {integrity: sha512-NO7jA/wKxuWPvzX/f/iPP0i9aDVioPhwvpTSbnRcrKP/ooe3uJnY5lL3UJ30VeSYOaVuCEZYAZXwTXSCItEsPA==}
 
   '@osdk/foundry.sqlqueries@2.75.0':
     resolution: {integrity: sha512-gk3wOzxJj5QJMs9gdpf1hV0yd8gnOrDRlPLd5xdU1wASbjwkBmiq8OVzR2+eSU5m29Qdfr8CopCVU7o6LWwRLQ==}
@@ -9975,8 +9978,8 @@ packages:
   '@osdk/foundry.sqlqueries@2.78.0':
     resolution: {integrity: sha512-SVhOn2ybPOMnJMcaPl6crLRVLYZz5yRuyc9kuhsApJqFOibDLiiMfOoPVhwPb9tydMjSfBA3s1Mft4xxPkfP3w==}
 
-  '@osdk/foundry.sqlqueries@2.90.0':
-    resolution: {integrity: sha512-VfqJl33QAu5nlcIYyQ7heANVGSo9i1eyp1r4WI+d0c1On3hEWVrdIvuT0Wy0Pr9tXRPR5IfuHNs0s53EeBLdUQ==}
+  '@osdk/foundry.sqlqueries@2.94.0':
+    resolution: {integrity: sha512-9yqNZfbIvMEHnztl5a/lT78B9MgqJq2Tq1/C/Bjx7yq9v12G8M+gzottT03Y/lZoG8V3jimV8n2qsaZX6jFtxQ==}
 
   '@osdk/foundry.streams@2.75.0':
     resolution: {integrity: sha512-eGH8AQsb2A09/aONRcG2aSFYONJfgjO9cZNF2fKVxdTTTPwTsAJG5QxDY/0LNrr180IaMysbeu9+hh9r/wDyIg==}
@@ -9984,8 +9987,8 @@ packages:
   '@osdk/foundry.streams@2.78.0':
     resolution: {integrity: sha512-WR+b2jEflC1dVzQbNcQ2PTCAPRtQB4eZiNPUZ6ljIGXS4h0zUAcy/9bjY96x0TNAC3YkJP5I9At1PjlsI6CYyA==}
 
-  '@osdk/foundry.streams@2.90.0':
-    resolution: {integrity: sha512-H2rZdtxdaa7ER0inSNcLum7vR5iwFqG3TzEfpO2tJzJ0Rg6m/VUbGjuqlYzWVba9l4/632TNt1UYWNfQZIfeSw==}
+  '@osdk/foundry.streams@2.94.0':
+    resolution: {integrity: sha512-Awwns8/u5prtEjuLtDpjMlw5pAyhj+jMKnevUGEGUmypuZaF/+Zke9CiDj2Wi4jC0B7zUHL++lPIKZNAdmEs7w==}
 
   '@osdk/foundry.thirdpartyapplications@2.75.0':
     resolution: {integrity: sha512-gKnvhloG31GX3UomVjCwEQ89/LLdl18ELWf5+Pof7/RAiTmfWq0IM06EjJD7Rngc6O1bnIu7F9wNPfa0rL2nvw==}
@@ -9993,8 +9996,8 @@ packages:
   '@osdk/foundry.thirdpartyapplications@2.78.0':
     resolution: {integrity: sha512-Xl+Zaylyr03fyBIPm1mKY8UW+TaGTP7EB32heIOYETPpXji55S1FYX/osmI9YnwROPd/yGQbepoJqacIqw+GOQ==}
 
-  '@osdk/foundry.thirdpartyapplications@2.90.0':
-    resolution: {integrity: sha512-Ndi/R+l/LNiq1vd/B+8Zbur03BZjnwz9+xTa/s0kJFRsp8BcE7kW3CkP995FTH+ti6fPQnXVjRMCwMDjbU8t/Q==}
+  '@osdk/foundry.thirdpartyapplications@2.94.0':
+    resolution: {integrity: sha512-+Gwld+mafsCP9w2aSG9+Fwgunp117V0HeDea1siA+h+zhscoUXwUkN8oeQwobCiHNOfr2jjgcUabn3GfgrlY7g==}
 
   '@osdk/foundry.widgets@2.75.0':
     resolution: {integrity: sha512-djsdxCHpPGUwwfzEVGVK+UeU46ieP2D/pLdgPuCALt9JZjOiODwTPft+tNWR1+23Nmr2DEIzUFjxyocg8IqgKw==}
@@ -10002,8 +10005,8 @@ packages:
   '@osdk/foundry.widgets@2.78.0':
     resolution: {integrity: sha512-OhAzPPlP2ZvkcnBReVVOG/1ixfx/G1sffhhhveB3oGKh/aHl6s2rG9q3XpvdZNJIOr1PTjRtH/9gKnuHrj7IWw==}
 
-  '@osdk/foundry.widgets@2.90.0':
-    resolution: {integrity: sha512-m1vsRo37Eb21EIVAsQacL1tKtUxx1EZHhcz9/FtwQJPoi9mlGYsYeTOkz+Pry4uQXpupyhTp65OOi1xzj+PQhA==}
+  '@osdk/foundry.widgets@2.94.0':
+    resolution: {integrity: sha512-AloZ5suhq7asjqXmpyBNlypPsevb+qvwE5wikB44WYfR4yo7hPYsx3GRAeLmv7IgPJxge46/WJjK3XWrh/Izng==}
 
   '@osdk/foundry@2.75.0':
     resolution: {integrity: sha512-ZsWmrQxPddnD5j0y+pjshsAoMsPqkClEooWynFjnpAsXlX/LtXpn3Wr8gWe20WA/senvcd6U6XtAyxQzaDhDqA==}
@@ -10011,8 +10014,8 @@ packages:
   '@osdk/foundry@2.78.0':
     resolution: {integrity: sha512-w/hOhfdFwnqHCnOk9lhhBOYNdFyK1s9P+3ivMhTH32DNMacdPwAacWcckUKLIlPFC1bspGyoMCHhDU/wcKaSCA==}
 
-  '@osdk/foundry@2.90.0':
-    resolution: {integrity: sha512-yysn17rqTJZQ00sEecDz9jtDrdnk4gwSpiqWVvU7t2U/B8gyTGrRM1kOXo10L/K4QpkgHFFAMUaYpauvUlS3vA==}
+  '@osdk/foundry@2.94.0':
+    resolution: {integrity: sha512-S6R71KRmXpxxjoAwcHaraaO1xLAu1Qx75nvjUTP374n3Ge5u9cf8aYRBqfxvl32FuCrLdFVuLbtU+KpRtbQLxw==}
 
   '@osdk/gateway@2.4.2':
     resolution: {integrity: sha512-A2WmRHxzCiZKyviYKAQEq9KZwL5DEkhXADLt36lMn2tGixO5qOTU7rLsE+OAA4va+evmd44TfzipJs8ieffP6g==}
@@ -10020,17 +10023,17 @@ packages:
   '@osdk/generator-converters@2.7.5':
     resolution: {integrity: sha512-dtvqVN3ufdwgsz2BlQwoTpCHuftnAQMbjAqDA/cT1wnW5wCWeo8ctxhl0ArCfM4jbGhiz9OcspHajuDC07IStw==}
 
-  '@osdk/internal.foundry.core@2.90.0':
-    resolution: {integrity: sha512-yC8f7p9MKizXzw5S4Z3BmStNGz3qXv1VZvEj9OmfdPknkMWzFLciqJvr8nCrMuQdGDHLbkWfq8UvzSggcnEgXg==}
+  '@osdk/internal.foundry.core@2.94.0':
+    resolution: {integrity: sha512-UUjuXTPgQWEmhFEOk7IrCNfDr45NG2HP683aijefu5lHM3IchEUxgkgxMipAaMZeOD0BlC1RkRscdD6ug3xI1Q==}
 
-  '@osdk/internal.foundry.datasets@2.90.0':
-    resolution: {integrity: sha512-YXcCJSUX3yKbFJHmH2djYqCUNC0w3rWLn/PEg3MbsVU6JAdnv4JVFTCcGruVinM+EKUkC15a4a3TFZF+GvgobA==}
+  '@osdk/internal.foundry.datasets@2.94.0':
+    resolution: {integrity: sha512-FpS2dhk4DmCWlsZz2SUltWsTlWzkALelFWgevx65bUwY0SXtTwaXgKhTwryu2sbCddSRa2i9sWIuHoshFiEwuQ==}
 
-  '@osdk/internal.foundry.geo@2.90.0':
-    resolution: {integrity: sha512-v7rCPobuIWSMVjdI7tsutNdWAkKPWcxejPdixa8PoMY7E2mEEvOk7YFKTgLWhlIU+RsKjgJnXPm7jdxVk1wo2A==}
+  '@osdk/internal.foundry.geo@2.94.0':
+    resolution: {integrity: sha512-uG1FbF4/yOf4Tj2fKUviowx1KovrQHJvISZ8c7Olbo28ZgAX1r2ng7DeSfhc78myYmRyFk3iEsHz9YrxWIfbVA==}
 
-  '@osdk/internal.foundry.ontologies@2.90.0':
-    resolution: {integrity: sha512-tVYJhOdtWC0A5VsbQXVYdVhtUPZq5oDgmwAPMpbYU7e6bHCeKGrd+YnxUGc+fpIKwtVoJU9y3AttWNB/5g/1pw==}
+  '@osdk/internal.foundry.ontologies@2.94.0':
+    resolution: {integrity: sha512-4cdZUSM4bV5/nV/0psCul+DnvUbPQ0AyKctUjetflKr92aAy7ilBsmwGJLxnAM9eu9+qoeEdXowW+gNCKDBV6Q==}
 
   '@osdk/legacy-client@2.5.6':
     resolution: {integrity: sha512-QPeCcuqCv+s6toIxWMRArKJx35bzvcpoKAqsQ6YYiFEiGn43vLoQQGbeMlnqcGYfdbljyzeOoDxZtgVIn6a8HA==}
@@ -26647,17 +26650,17 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.admin@2.90.0':
+  '@osdk/foundry.admin@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
 
-  '@osdk/foundry.agents@2.90.0':
+  '@osdk/foundry.agents@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26680,11 +26683,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.aipagents@2.90.0':
+  '@osdk/foundry.aipagents@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.functions': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.functions': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26703,9 +26706,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.audit@2.90.0':
+  '@osdk/foundry.audit@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26724,9 +26727,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.checkpoints@2.90.0':
+  '@osdk/foundry.checkpoints@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26747,10 +26750,10 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.connectivity@2.90.0':
+  '@osdk/foundry.connectivity@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26776,9 +26779,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.core@2.90.0':
+  '@osdk/foundry.core@2.94.0':
     dependencies:
-      '@osdk/foundry.geo': 2.90.0
+      '@osdk/foundry.geo': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26797,9 +26800,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.datahealth@2.90.0':
+  '@osdk/foundry.datahealth@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26822,11 +26825,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.datasets@2.90.0':
+  '@osdk/foundry.datasets@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datahealth': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datahealth': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26845,9 +26848,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.filesystem@2.90.0':
+  '@osdk/foundry.filesystem@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26868,10 +26871,10 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.functions@2.90.0':
+  '@osdk/foundry.functions@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26894,7 +26897,7 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.geo@2.90.0':
+  '@osdk/foundry.geo@2.94.0':
     dependencies:
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
@@ -26912,7 +26915,7 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.geojson@2.90.0':
+  '@osdk/foundry.geojson@2.94.0':
     dependencies:
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
@@ -26932,9 +26935,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.languagemodels@2.90.0':
+  '@osdk/foundry.languagemodels@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26960,9 +26963,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.mediasets@2.90.0':
+  '@osdk/foundry.mediasets@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -26988,13 +26991,15 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.models@2.90.0':
+  '@osdk/foundry.models@2.94.0':
     dependencies:
-      '@osdk/foundry.connectivity': 2.90.0
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
-      '@osdk/foundry.orchestration': 2.90.0
+      '@osdk/foundry.agents': 2.94.0
+      '@osdk/foundry.connectivity': 2.94.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
+      '@osdk/foundry.functions': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
+      '@osdk/foundry.orchestration': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27017,11 +27022,19 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.notepad@2.90.0':
+  '@osdk/foundry.notepad@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
+      '@osdk/shared.client': 1.0.1
+      '@osdk/shared.client2': 1.0.0
+      '@osdk/shared.net.platformapi': 1.9.0
+
+  '@osdk/foundry.observability@2.94.0':
+    dependencies:
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27052,11 +27065,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.ontologies@2.90.0':
+  '@osdk/foundry.ontologies@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datasets': 2.90.0
-      '@osdk/foundry.geo': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datasets': 2.94.0
+      '@osdk/foundry.geo': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27077,10 +27090,10 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.operations@2.90.0':
+  '@osdk/foundry.operations@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27103,11 +27116,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.orchestration@2.90.0':
+  '@osdk/foundry.orchestration@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datasets': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datasets': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27128,10 +27141,10 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.pack@2.90.0':
+  '@osdk/foundry.pack@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27150,9 +27163,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.publicapis@2.90.0':
+  '@osdk/foundry.publicapis@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27175,11 +27188,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.sqlqueries@2.90.0':
+  '@osdk/foundry.sqlqueries@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datasets': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datasets': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27202,11 +27215,11 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.streams@2.90.0':
+  '@osdk/foundry.streams@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datasets': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datasets': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27225,9 +27238,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.thirdpartyapplications@2.90.0':
+  '@osdk/foundry.thirdpartyapplications@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27246,9 +27259,9 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry.widgets@2.90.0':
+  '@osdk/foundry.widgets@2.94.0':
     dependencies:
-      '@osdk/foundry.core': 2.90.0
+      '@osdk/foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27315,34 +27328,35 @@ snapshots:
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.8.0
 
-  '@osdk/foundry@2.90.0':
+  '@osdk/foundry@2.94.0':
     dependencies:
-      '@osdk/foundry.admin': 2.90.0
-      '@osdk/foundry.agents': 2.90.0
-      '@osdk/foundry.aipagents': 2.90.0
-      '@osdk/foundry.audit': 2.90.0
-      '@osdk/foundry.checkpoints': 2.90.0
-      '@osdk/foundry.connectivity': 2.90.0
-      '@osdk/foundry.core': 2.90.0
-      '@osdk/foundry.datahealth': 2.90.0
-      '@osdk/foundry.datasets': 2.90.0
-      '@osdk/foundry.filesystem': 2.90.0
-      '@osdk/foundry.functions': 2.90.0
-      '@osdk/foundry.geo': 2.90.0
-      '@osdk/foundry.geojson': 2.90.0
-      '@osdk/foundry.languagemodels': 2.90.0
-      '@osdk/foundry.mediasets': 2.90.0
-      '@osdk/foundry.models': 2.90.0
-      '@osdk/foundry.notepad': 2.90.0
-      '@osdk/foundry.ontologies': 2.90.0
-      '@osdk/foundry.operations': 2.90.0
-      '@osdk/foundry.orchestration': 2.90.0
-      '@osdk/foundry.pack': 2.90.0
-      '@osdk/foundry.publicapis': 2.90.0
-      '@osdk/foundry.sqlqueries': 2.90.0
-      '@osdk/foundry.streams': 2.90.0
-      '@osdk/foundry.thirdpartyapplications': 2.90.0
-      '@osdk/foundry.widgets': 2.90.0
+      '@osdk/foundry.admin': 2.94.0
+      '@osdk/foundry.agents': 2.94.0
+      '@osdk/foundry.aipagents': 2.94.0
+      '@osdk/foundry.audit': 2.94.0
+      '@osdk/foundry.checkpoints': 2.94.0
+      '@osdk/foundry.connectivity': 2.94.0
+      '@osdk/foundry.core': 2.94.0
+      '@osdk/foundry.datahealth': 2.94.0
+      '@osdk/foundry.datasets': 2.94.0
+      '@osdk/foundry.filesystem': 2.94.0
+      '@osdk/foundry.functions': 2.94.0
+      '@osdk/foundry.geo': 2.94.0
+      '@osdk/foundry.geojson': 2.94.0
+      '@osdk/foundry.languagemodels': 2.94.0
+      '@osdk/foundry.mediasets': 2.94.0
+      '@osdk/foundry.models': 2.94.0
+      '@osdk/foundry.notepad': 2.94.0
+      '@osdk/foundry.observability': 2.94.0
+      '@osdk/foundry.ontologies': 2.94.0
+      '@osdk/foundry.operations': 2.94.0
+      '@osdk/foundry.orchestration': 2.94.0
+      '@osdk/foundry.pack': 2.94.0
+      '@osdk/foundry.publicapis': 2.94.0
+      '@osdk/foundry.sqlqueries': 2.94.0
+      '@osdk/foundry.streams': 2.94.0
+      '@osdk/foundry.thirdpartyapplications': 2.94.0
+      '@osdk/foundry.widgets': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
@@ -27357,31 +27371,31 @@ snapshots:
       '@osdk/api': 2.7.5
       '@osdk/foundry.ontologies': 2.44.0
 
-  '@osdk/internal.foundry.core@2.90.0':
+  '@osdk/internal.foundry.core@2.94.0':
     dependencies:
-      '@osdk/internal.foundry.geo': 2.90.0
+      '@osdk/internal.foundry.geo': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
 
-  '@osdk/internal.foundry.datasets@2.90.0':
+  '@osdk/internal.foundry.datasets@2.94.0':
     dependencies:
-      '@osdk/internal.foundry.core': 2.90.0
+      '@osdk/internal.foundry.core': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
 
-  '@osdk/internal.foundry.geo@2.90.0':
+  '@osdk/internal.foundry.geo@2.94.0':
     dependencies:
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
 
-  '@osdk/internal.foundry.ontologies@2.90.0':
+  '@osdk/internal.foundry.ontologies@2.94.0':
     dependencies:
-      '@osdk/internal.foundry.core': 2.90.0
-      '@osdk/internal.foundry.datasets': 2.90.0
-      '@osdk/internal.foundry.geo': 2.90.0
+      '@osdk/internal.foundry.core': 2.94.0
+      '@osdk/internal.foundry.datasets': 2.94.0
+      '@osdk/internal.foundry.geo': 2.94.0
       '@osdk/shared.client': 1.0.1
       '@osdk/shared.client2': 1.0.0
       '@osdk/shared.net.platformapi': 1.9.0
