@@ -28,6 +28,7 @@ import type { DataValueWireToClient } from '@osdk/api';
 import { DerivedProperty } from '@osdk/api';
 import type { Experiment } from '@osdk/api/unstable';
 import type { ExperimentFns } from '@osdk/api/unstable';
+import type { FunctionExecution } from '@osdk/api/unstable';
 import { InterfaceDefinition } from '@osdk/api';
 import { InterfaceMetadata } from '@osdk/api';
 import type { InterfaceQueryDataType } from '@osdk/api';

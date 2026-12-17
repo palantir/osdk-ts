@@ -104,9 +104,16 @@ class QueryInvoker<
 > implements QuerySignatureFromDef<Q> {
   constructor(clientCtx: MinimalClient, queryDef: QueryDefinition<any>) {
     this.executeFunction = applyQuery.bind(undefined, clientCtx, queryDef);
+    this.experimental_executeFunctionAsync = (async (
+      params?: Record<string, unknown>,
+    ) => {
+      const { applyQueryAsync } = await import("./queries/applyQueryAsync.js");
+      return applyQueryAsync(clientCtx, queryDef, params);
+    }) as unknown as QuerySignatureFromDef<Q>["experimental_executeFunctionAsync"];
   }
 
   executeFunction: (...args: any[]) => any;
+  experimental_executeFunctionAsync: QuerySignatureFromDef<Q>["experimental_executeFunctionAsync"];
 }
 
 class AgentClient<

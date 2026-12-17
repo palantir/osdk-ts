@@ -24,6 +24,8 @@ export type {
   AgentSessionStatus,
   AgentSendEventOptions,
   AgentSession,
+  FunctionExecution,
+  FunctionExecutionResult,
 } from "@osdk/api/unstable";
 
 export {
