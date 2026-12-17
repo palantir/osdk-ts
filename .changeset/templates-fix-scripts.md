@@ -11,4 +11,4 @@
 "@osdk/create-widget.template.react.v2": patch
 ---
 
-Every oxlint template now has the same `lint:fix` (`oxlint --fix`), `fix` (`oxlint --fix && oxfmt`) and `typecheck` (`tsc --noEmit`) scripts. The typescript-library template drops `test:watch`.
+Every oxlint template now has the same `lint:fix` (`oxlint --fix`) and `fix` (`oxlint --fix && oxfmt`) scripts. `typecheck` (`tsc --noEmit`) moves from the React 2.x templates to Expo, the only template whose `build` doesn't typecheck. The typescript-library template drops `test:watch`.
