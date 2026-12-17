@@ -1,5 +1,28 @@
 # @osdk/vite-plugin-oac
 
+## 0.109.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+- Updated dependencies [d59d01f]
+- Updated dependencies [b9038e9]
+- Updated dependencies [eb46fab]
+- Updated dependencies [fcb78f3]
+- Updated dependencies [3e629d1]
+- Updated dependencies [555023e]
+  - @osdk/api@2.107.0
+  - @osdk/faux@0.76.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/maker@0.103.0
+  - @osdk/cli@0.135.0
+  - @osdk/client.unstable@2.107.0
+
 ## 0.108.0
 
 ### Patch Changes

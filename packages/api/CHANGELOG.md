@@ -1,5 +1,11 @@
 # @osdk/api
 
+## 2.107.0
+
+### Minor Changes
+
+- 2f7a717: Support `isOptional` on agent struct and discriminated union fields and `requirement` on agent session arguments.
+
 ## 2.106.0
 
 ## 2.105.0

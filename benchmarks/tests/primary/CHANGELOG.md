@@ -1,5 +1,12 @@
 # @osdk/benchmarks.primary
 
+## 0.100.0
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+  - @osdk/client@2.107.0
+
 ## 0.99.0
 
 ### Patch Changes

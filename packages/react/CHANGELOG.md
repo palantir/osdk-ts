@@ -1,5 +1,15 @@
 # @osdkkit/react
 
+## 2.107.0
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/client@2.107.0
+  - @osdk/aip-core@0.13.0
+
 ## 2.106.0
 
 ### Patch Changes

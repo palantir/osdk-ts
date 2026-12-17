@@ -1,5 +1,17 @@
 # @osdk/generator-converters
 
+## 2.107.0
+
+### Minor Changes
+
+- 2f7a717: Support `isOptional` on agent struct and discriminated union fields and `requirement` on agent session arguments.
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
 ## 2.106.0
 
 ### Patch Changes

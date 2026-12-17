@@ -1,5 +1,25 @@
 # @osdk/maker-import
 
+## 0.66.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+- eb46fab: Infer range allowed values for custom decimal parameters and preserve decimal bounds in derived action parameters. Default omitted local decimal bounds to precision 5 and scale 2. Require complete bounds on decimal shared property types used to back object properties, and use the shared property's type instead of the object's authored type. Preserve supplied decimal precision and scale in imported property types.
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+- Updated dependencies [d59d01f]
+- Updated dependencies [b9038e9]
+- Updated dependencies [eb46fab]
+- Updated dependencies [fcb78f3]
+- Updated dependencies [3e629d1]
+- Updated dependencies [555023e]
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/maker@0.103.0
+  - @osdk/client.unstable@2.107.0
+
 ## 0.65.0
 
 ### Minor Changes

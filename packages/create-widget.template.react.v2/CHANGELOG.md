@@ -1,5 +1,7 @@
 # @osdk/create-widget.template.react.v2
 
+## 3.107.0
+
 ## 3.106.0
 
 ## 3.105.0

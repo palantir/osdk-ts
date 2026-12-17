@@ -1,5 +1,11 @@
 # @osdk/typescript-sdk-docs
 
+## 0.32.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
 ## 0.31.0
 
 ### Minor Changes
