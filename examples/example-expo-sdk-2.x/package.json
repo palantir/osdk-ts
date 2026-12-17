@@ -20,6 +20,7 @@
     "reset-project": "node ./scripts/reset-project.js",
     "start": "expo start --port 8080",
     "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
     "web": "expo start --web --port 8080"
   },
   "dependencies": {

@@ -11,4 +11,4 @@
 "@osdk/create-widget.template.react.v2": patch
 ---
 
-Every oxlint template now has a `lint:fix` script that runs `oxlint --fix`, and a `fix` script that runs `oxlint --fix && oxfmt`.
+Every oxlint template now has the same `lint:fix` (`oxlint --fix`), `fix` (`oxlint --fix && oxfmt`) and `typecheck` (`tsc --noEmit`) scripts. The typescript-library template drops `test:watch`.
