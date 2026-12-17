@@ -1,5 +1,25 @@
 # @osdk/maker-experimental
 
+## 0.104.0
+
+### Minor Changes
+
+- 87e5fee: Convert `addRequiredLinkTypeConstraint` interface schema migrations to Marketplace block data.
+- 9677b7b: Add `type: "editsOnly"` datasource support for object types with no backing datasource.
+- c160161: Simplify interface schema migration end-to-end testing.
+
+### Patch Changes
+
+- Updated dependencies [de39d02]
+- Updated dependencies [a93807f]
+- Updated dependencies [9677b7b]
+- Updated dependencies [3026abd]
+  - @osdk/maker@0.104.0
+  - @osdk/maker-import@0.67.0
+  - @osdk/api@2.108.0
+  - @osdk/client.unstable@2.108.0
+  - @osdk/generator-converters.ontologyir@2.108.0
+
 ## 0.103.0
 
 ### Minor Changes

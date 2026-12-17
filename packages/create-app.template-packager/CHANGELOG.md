@@ -1,5 +1,7 @@
 # @osdk/create-app.template-packager
 
+## 2.108.0
+
 ## 2.107.0
 
 ## 2.106.0

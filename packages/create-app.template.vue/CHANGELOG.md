@@ -1,5 +1,11 @@
 # @osdk/create-app.template.vue
 
+## 2.108.0
+
+### Minor Changes
+
+- e4e550a: Scaffolded projects now use Vitest 5 and Vite 8.4, and Expo moves from Vite 7 to Vite 8. Running tests in a new project needs Node.js 22.12 or later.
+
 ## 2.107.0
 
 ## 2.106.0
