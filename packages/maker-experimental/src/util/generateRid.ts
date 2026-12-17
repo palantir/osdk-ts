@@ -236,6 +236,12 @@ export interface ShapeSpec {
  */
 // oxlint-disable-next-line typescript/no-extraneous-class
 export class ReadableIdGenerator {
+  static get(interfaceTypeApiName: string): ReadableId;
+  static get(
+    interfaceApiName: string,
+    // oxlint-disable-next-line typescript/unified-signatures -- Arity changes the first argument's meaning.
+    interfaceLinkTypeApiName: string,
+  ): ReadableId;
   static get(arg1: string, arg2?: string): ReadableId {
     if (arg2 !== undefined) {
       // Interface link type
@@ -374,6 +380,12 @@ export class ReadableIdGenerator {
     return `interface-property-type-${interfaceTypeApiName}-${interfacePropertyTypeApiName}` as ReadableId;
   }
 
+  static getForSptBackedInterfaceProperty(sptApiName: string): ReadableId;
+  static getForSptBackedInterfaceProperty(
+    interfaceTypeApiName: string,
+    // oxlint-disable-next-line typescript/unified-signatures -- Arity changes the first argument's meaning.
+    sptApiName: string,
+  ): ReadableId;
   static getForSptBackedInterfaceProperty(
     arg1: string,
     arg2?: string,
