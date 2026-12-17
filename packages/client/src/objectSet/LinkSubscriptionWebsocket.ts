@@ -218,7 +218,7 @@ export class LinkSubscriptionWebsocket extends SubscriptionWebsocket<
       await this.ensureWebsocket();
       if (isSubscriptionDone(subscription)) return;
       if (this.ws?.readyState === WebSocket.OPEN) {
-        this.sendSubscribeMessage();
+        this.scheduleSubscribeMessage();
       }
     } catch (error) {
       this.logger?.error(error, "Error in #initiateSubscribe");

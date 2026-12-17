@@ -78,6 +78,11 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   #maybeDisconnectTimeout: ReturnType<typeof setTimeout> | undefined;
   /** The socket currently being torn down, to guard reentrant teardown */
   #retiringWs: SubscriptionConnection | undefined;
+  #pendingSubscribeTimeout: ReturnType<typeof setTimeout> | undefined;
+  /** The subscriptions last sent, to skip sending an unchanged set */
+  #lastSent:
+    | { ws: SubscriptionConnection; subscriptions: ReadonlySet<S> }
+    | undefined;
 
   constructor(client: MinimalClient, loggerPrefix: string) {
     this.client = client;
@@ -123,6 +128,7 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
   /** Called once per socket when its close event arrives */
   protected onWebsocketClose(_event: WebSocket.CloseEvent): void {}
 
+  /** Sends the full set of ready subscriptions, even if unchanged (e.g. heartbeat). */
   protected sendSubscribeMessage = (): void => {
     if (process.env.NODE_ENV !== "production") {
       this.logger?.debug("#sendSubscribeMessage()");
@@ -132,13 +138,62 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
       return;
     }
 
+    this.#sendSubscribeRequests(this.ws, this.#getReadySubscriptions());
+  };
+
+  /**
+   * Coalesces subscription changes made within the same task into a single
+   * subscribe message. The protocol replaces the full subscription set on every
+   * message, so sending per change would cost O(n^2) for n subscribes.
+   */
+  protected scheduleSubscribeMessage(): void {
+    if (this.#pendingSubscribeTimeout != null) {
+      return;
+    }
+    this.#pendingSubscribeTimeout = setTimeout(
+      this.#sendSubscribeMessageIfChanged,
+      0,
+    );
+  }
+
+  #sendSubscribeMessageIfChanged = (): void => {
+    if (this.#pendingSubscribeTimeout != null) {
+      clearTimeout(this.#pendingSubscribeTimeout);
+      this.#pendingSubscribeTimeout = undefined;
+    }
+
+    const ws = this.ws;
+    if (ws?.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    const readySubs = this.#getReadySubscriptions();
+    // a new connection has no subscriptions server side yet
+    const sentSubs =
+      this.#lastSent?.ws === ws ? this.#lastSent.subscriptions : new Set<S>();
+    if (
+      readySubs.length === sentSubs.size &&
+      readySubs.every((sub) => sentSubs.has(sub))
+    ) {
+      if (process.env.NODE_ENV !== "production") {
+        this.logger?.debug("subscriptions unchanged, skipping subscribe");
+      }
+      return;
+    }
+
+    this.#sendSubscribeRequests(ws, readySubs);
+  };
+
+  #getReadySubscriptions(): S[] {
     // If two calls to `.subscribe()` happen at once (or if the connection is reset),
     // we may have multiple subscriptions that don't have a subscriptionId yet,
     // so we filter those out.
-    const readySubs = [...this.subscriptions.values()].filter((sub) =>
+    return [...this.subscriptions.values()].filter((sub) =>
       this.isSubscriptionReady(sub),
     );
+  }
 
+  #sendSubscribeRequests(ws: SubscriptionConnection, readySubs: S[]): void {
     const id = nextUuid();
     // responses come back as an array of subIds, so we need to know the sources
     this.pendingSubscriptions.set(id, readySubs);
@@ -150,8 +205,9 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
     if (process.env.NODE_ENV !== "production") {
       this.logger?.debug({ payload: subscribe }, "sending subscribe message");
     }
-    this.ws.send(JSON.stringify(subscribe));
-  };
+    this.#lastSent = { ws, subscriptions: new Set(readySubs) };
+    ws.send(JSON.stringify(subscribe));
+  }
 
   protected cancelIdleDisconnect(): void {
     if (this.#maybeDisconnectTimeout != null) {
@@ -176,7 +232,7 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
 
     this.subscriptions.delete(subscription.subscriptionId);
     this.onSubscriptionEnded(subscription);
-    this.sendSubscribeMessage();
+    this.scheduleSubscribeMessage();
 
     // If we have no more subscriptions, we can disconnect the websocket
     // however we should wait a bit to see if we get any more subscriptions.
@@ -326,7 +382,7 @@ export abstract class SubscriptionWebsocket<S extends BaseSubscription, M> {
     if (this.ws !== ws || ws?.readyState !== WebSocket.OPEN) return;
 
     // resubscribe all of the listeners
-    this.sendSubscribeMessage();
+    this.#sendSubscribeMessageIfChanged();
     if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
 
     // Start heartbeat to keep connection alive

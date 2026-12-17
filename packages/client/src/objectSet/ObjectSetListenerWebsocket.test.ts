@@ -251,7 +251,7 @@ describe("ObjectSetListenerWebsocket", () => {
       beforeEach(async () => {
         [ws, unsubscribe] = await subscribeAndExpectWebSocket(client, listener);
 
-        subReq1 = await expectSubscribeMessages(ws, 2);
+        subReq1 = await expectSubscribeMessages(ws);
       });
 
       afterEach(() => {
@@ -270,11 +270,14 @@ describe("ObjectSetListenerWebsocket", () => {
         expectEqualRemoveAndAddListeners(ws);
       });
 
-      it("only sends a single request", () => {
+      it("sends a single request on open", () => {
+        expect(subReq1.requests).toHaveLength(1);
+      });
+
+      it("sends an empty request after unsubscribing", async () => {
         respondSuccessToSubscribe(ws, subReq1);
-        // actually this is broken FIXME
         unsubscribe();
-        expect(ws.send).toHaveBeenCalledTimes(1);
+        expect((await expectSubscribeMessages(ws)).requests).toEqual([]);
       });
 
       it("correctly requests regular object properties", () => {
@@ -435,6 +438,43 @@ describe("ObjectSetListenerWebsocket", () => {
               "state": "ADDED_OR_UPDATED",
             }
           `);
+        });
+
+        it("coalesces subscription changes in the same tick into one message", async () => {
+          const unsubscribes = await Promise.all(
+            [1, 2, 3].map(() =>
+              client.subscribe(
+                { type: "object", apiName: "Employee" },
+                { type: "base", objectType: Employee.apiName },
+                listener,
+                ["employeeId"],
+              ),
+            ),
+          );
+
+          const subscribeAll = await expectSubscribeMessages(ws);
+          expect(subscribeAll.requests).toHaveLength(4);
+
+          for (const unsubscribeAdditional of unsubscribes) {
+            unsubscribeAdditional();
+          }
+          const unsubscribeAll = await expectSubscribeMessages(ws);
+          expect(unsubscribeAll.requests).toHaveLength(1);
+
+          await vi.advanceTimersByTimeAsync(100);
+          expect(ws.send).not.toHaveBeenCalled();
+        });
+
+        it("does not send when a subscription is cancelled before it is ready", async () => {
+          const unsubscribeAdditional = await client.subscribe(
+            { type: "object", apiName: "Employee" },
+            { type: "base", objectType: Employee.apiName },
+            listener,
+          );
+          unsubscribeAdditional();
+
+          await vi.advanceTimersByTimeAsync(100);
+          expect(ws.send).not.toHaveBeenCalled();
         });
 
         describe("additional subscription", () => {
