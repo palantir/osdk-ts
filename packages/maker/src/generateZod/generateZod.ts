@@ -18,6 +18,7 @@ import type {
   ApiSpec,
   Component,
   DataType,
+  Documentation,
   Locator,
   ObjectSpec,
 } from "@osdk/docs-spec-platform";
@@ -26,6 +27,16 @@ const key = (locator: Locator): string =>
   `${locator.namespaceName}.${locator.localName}`;
 const modelName = (locator: Locator): string =>
   `${locator.namespaceName}${locator.localName}`;
+
+function jsDoc(documentation?: Documentation): string {
+  const description = documentation?.description?.trim();
+  if (!description) return "";
+  return `/**\n${description
+    .replaceAll("*/", "*\\/")
+    .split(/\r?\n/u)
+    .map((line) => ` * ${line}`.trimEnd())
+    .join("\n")}\n */\n`;
+}
 
 const generatedHeader = `/*
  * Copyright 2026 Palantir Technologies, Inc. All rights reserved.
@@ -100,7 +111,7 @@ export function generateZodSchemas(
         if (mode === "schema")
           return `${JSON.stringify(name)}: ${emit(field.type, mode)}`;
         const optional = resolve(field.type).type === "optional";
-        return `${JSON.stringify(name)}${optional ? "?" : ""}: ${emit(field.type, mode)}`;
+        return `${jsDoc(field.documentation)}${JSON.stringify(name)}${optional ? "?" : ""}: ${emit(field.type, mode)}`;
       })
       .join(mode === "schema" ? ",\n" : ";\n");
   }
@@ -172,7 +183,7 @@ export function generateZodSchemas(
             const discriminator = `${JSON.stringify(type.union.discriminator)}: ${schema ? `z.literal(${JSON.stringify(tag)})` : JSON.stringify(tag)}`;
             return schema
               ? `z.strictObject({${discriminator}, ${fields(spec, mode)}})`
-              : `{${discriminator}; ${fields(spec, mode)}}`;
+              : `{${discriminator};\n${fields(spec, mode)}}`;
           },
         );
         return schema
@@ -218,7 +229,7 @@ export function generateZodSchemas(
           ? schemaExpr
           : `z.lazy(() => ${schemaExpr})`;
       // Explicit model types break inference cycles in recursive schemas.
-      return `export type ${name} = ${emit(component.type, "type")};\n\nexport const ${name}Schema: z.ZodType<${name}> = ${schemaBody};`;
+      return `${jsDoc(component.documentation)}export type ${name} = ${emit(component.type, "type")};\n\nexport const ${name}Schema: z.ZodType<${name}> = ${schemaBody};`;
     });
     const imports = [...dependencies].map(
       (name) =>

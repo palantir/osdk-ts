@@ -134,11 +134,9 @@ function streamDefinition(): StreamDefinition {
 }
 
 describe("generated stream definition schema", () => {
-  it("accepts published optional settings and apiName without applying defaults", () => {
-    const input = { id: "updates", apiName: "updates", schema: { fields: [] } };
+  it("accepts published optional settings without applying defaults", () => {
+    const input = { id: "updates", schema: { fields: [] } };
     expect(StreamDefinitionSchema.parse(input)).toEqual(input);
-    const { apiName: _apiName, ...minimal } = input;
-    expect(StreamDefinitionSchema.parse(minimal)).toEqual(minimal);
   });
 
   it("parses recursive field schemas and preserves the input", () => {
@@ -154,6 +152,10 @@ describe("generated stream definition schema", () => {
 
   it("rejects deployment fields, missing identity, invalid unions, and nested unknown properties", () => {
     const definition = streamDefinition();
+    expect(
+      StreamDefinitionSchema.safeParse({ ...definition, apiName: "updates" })
+        .success,
+    ).toBe(false);
     expect(
       StreamDefinitionSchema.safeParse({ ...definition, branchName: "master" })
         .success,
@@ -200,6 +202,60 @@ describe("generated stream definition schema", () => {
 });
 
 describe("Zod schema generator", () => {
+  it("documents model types and properties, including inlined union variants", async () => {
+    const update = component("Update", {
+      type: "object",
+      object: {
+        properties: {
+          count: {
+            type: integer,
+            safety: "SAFE",
+            documentation: {
+              description: "Number of **updates**.\nMust be positive.",
+            },
+          },
+        },
+      },
+    });
+    update.documentation = { description: "An update to apply." };
+    const files = generateZodSchemas(
+      fixture([
+        update,
+        component("Event", {
+          type: "union",
+          union: {
+            discriminator: "kind",
+            subTypes: { update: { type: reference("Update") } },
+          },
+        }),
+      ]),
+    );
+    const source = files.get("test.ts")!;
+    expect(source).toContain(
+      "/**\n * An update to apply.\n */\nexport type TestUpdate =",
+    );
+    const propertyDoc =
+      '/**\n * Number of **updates**.\n * Must be positive.\n */\n"count": number';
+    expect(source).toContain(`export type TestUpdate = {${propertyDoc}};`);
+    expect(source).toContain(
+      `export type TestEvent = {"kind": "update";\n${propertyDoc}};`,
+    );
+    expect(source).not.toContain("/**\n */");
+    const schemas = await loadModules(files);
+    expect(schemas.TestEventSchema.parse({ kind: "update", count: 2 })).toEqual(
+      { kind: "update", count: 2 },
+    );
+  });
+
+  it("escapes comment terminators in IR documentation", async () => {
+    const value = component("Value", integer);
+    value.documentation = { description: "Use */ in a pattern." };
+    const files = generateZodSchemas(fixture([value]));
+    expect(files.get("test.ts")).toContain(" * Use *\\/ in a pattern.");
+    const schemas = await loadModules(files);
+    expect(schemas.TestValueSchema.parse(42)).toBe(42);
+  });
+
   it("emits all components, including independent types and recursive objects", async () => {
     const ir = fixture([
       component("Node", {
