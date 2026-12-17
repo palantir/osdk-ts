@@ -30,6 +30,7 @@ import type {
   LockedInstruction,
   LockedInterfaceSchema,
   LockedInterfaceType,
+  LockedLinkTypeConstraint,
   LockedProperty,
   LockedPropertyType,
   LockedTransition,
@@ -80,7 +81,18 @@ export interface TargetActionTypeConstraintState {
   next: LockedActionTypeConstraint | undefined;
 }
 
-export type TargetState = TargetPropertyState | TargetActionTypeConstraintState;
+/** A link type constraint a transition targets, as the lockfile records it and as the source now declares it. */
+export interface TargetLinkTypeConstraintState {
+  kind: "linkTypeConstraint";
+  apiName: string;
+  previous: LockedLinkTypeConstraint | undefined;
+  next: LockedLinkTypeConstraint | undefined;
+}
+
+export type TargetState =
+  | TargetPropertyState
+  | TargetActionTypeConstraintState
+  | TargetLinkTypeConstraintState;
 
 /** A change that would be rejected at installation-time, in machine-readable form. */
 export type LockfileBreakingChange =
@@ -414,6 +426,9 @@ function validateInterface(
           case "actionTypeConstraint":
             accountedFor.actionTypeConstraints.add(element.apiName);
             break;
+          case "linkTypeConstraint":
+            accountedFor.linkTypeConstraints.add(element.apiName);
+            break;
           default: {
             const unhandled: never = element;
             throw new Error(
@@ -470,7 +485,7 @@ interface AccountedFor {
   properties: Set<string>;
   /** Fully-qualified api names. */
   actionTypeConstraints: Set<string>;
-  /** Fully-qualified api names. No instruction targets a link type constraint yet. */
+  /** Fully-qualified api names. */
   linkTypeConstraints: Set<string>;
 }
 
@@ -738,6 +753,15 @@ function classifyDisappearance(
               element.apiName,
             ),
             next: own(actionTypeConstraintsOf(nextSchema), element.apiName),
+          };
+        case "linkTypeConstraint":
+          return {
+            ...element,
+            previous: own(
+              linkTypeConstraintsOf(previousSchema),
+              element.apiName,
+            ),
+            next: own(linkTypeConstraintsOf(nextSchema), element.apiName),
           };
         default: {
           const unhandled: never = element;

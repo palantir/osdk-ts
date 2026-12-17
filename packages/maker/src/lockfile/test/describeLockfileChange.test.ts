@@ -437,6 +437,47 @@ describe("describeBreakingChange", () => {
       expect(message).toContain("`required: false`");
       expect(message).not.toContain("com.example.manager");
     });
+
+    const requireManager: LockedInstruction = {
+      type: "addRequiredLinkTypeConstraint",
+      linkTypeConstraint: "com.example.manager",
+    };
+
+    it.each([
+      [
+        "was removed",
+        undefined,
+        'Instead, link type constraint "manager" was removed from the interface.',
+      ],
+      [
+        "drifted",
+        { required: true },
+        'Instead, "manager" is `required: true`.',
+      ],
+    ] as const)(
+      "explains an ambiguous disappearance where the target link %s",
+      (_name, next, drift) => {
+        const message = ambiguous(
+          [requireManager],
+          [
+            {
+              kind: "linkTypeConstraint",
+              apiName: "com.example.manager",
+              previous: { required: false },
+              next,
+            },
+          ],
+        );
+        expect(message).toContain(drift);
+        expect(message).toContain(
+          'To finalize it, set "manager" to `required: true`.',
+        );
+        expect(message).toContain(
+          'To delete it, leave "manager" exactly as the lockfile records it.',
+        );
+        expect(message).not.toContain("com.example.manager");
+      },
+    );
   });
 
   describe("replacement", () => {
