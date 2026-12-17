@@ -3851,3 +3851,180 @@ exports[`Object Types > Vector properties are properly defined 1`] = `
   },
 }
 `;
+
+exports[`Object Types > editsOnly datasources > emits editsOnly metadata with default primary-key PSG and defaults editsEnabled to true 1`] = `
+[
+  {
+    "datasource": {
+      "editsOnly": {
+        "properties": [
+          "id",
+          "title",
+          "privateNotes",
+        ],
+        "propertySecurityGroups": {
+          "groups": [
+            {
+              "properties": [
+                "id",
+                "title",
+                "privateNotes",
+              ],
+              "rid": "defaultObjectSecurityPolicy",
+              "security": {
+                "granular": {
+                  "viewPolicy": {
+                    "additionalMandatory": {
+                      "assumedMarkings": [],
+                      "assumedMarkingsV2": {},
+                      "markings": {},
+                    },
+                    "granularPolicyCondition": {
+                      "and": {
+                        "conditions": [],
+                      },
+                      "type": "and",
+                    },
+                  },
+                },
+                "type": "granular",
+              },
+              "type": {
+                "primaryKey": {},
+                "type": "primaryKey",
+              },
+            },
+          ],
+        },
+      },
+      "type": "editsOnly",
+    },
+    "datasourceName": "com.palantir.task",
+    "editsConfiguration": {
+      "onlyAllowPrivilegedEdits": false,
+    },
+    "redacted": false,
+  },
+]
+`;
+
+exports[`Object Types > editsOnly datasources > serializes objectSecurityPolicy and propertySecurityGroups on editsOnly 1`] = `
+[
+  {
+    "datasource": {
+      "editsOnly": {
+        "properties": [
+          "id",
+          "title",
+          "privateNotes",
+        ],
+        "propertySecurityGroups": {
+          "groups": [
+            {
+              "properties": [
+                "id",
+                "title",
+              ],
+              "rid": "taskReaders",
+              "security": {
+                "granular": {
+                  "viewPolicy": {
+                    "additionalMandatory": {
+                      "assumedMarkings": [],
+                      "assumedMarkingsV2": {},
+                      "markings": {
+                        "readerMarking": "MANDATORY",
+                      },
+                    },
+                    "granularPolicyCondition": {
+                      "comparison": {
+                        "left": {
+                          "type": "userProperty",
+                          "userProperty": {
+                            "groupIds": {},
+                            "type": "groupIds",
+                          },
+                        },
+                        "operator": "INTERSECTS",
+                        "right": {
+                          "constant": {
+                            "strings": [
+                              "taskReaders",
+                            ],
+                            "type": "strings",
+                          },
+                          "type": "constant",
+                        },
+                      },
+                      "type": "comparison",
+                    },
+                  },
+                },
+                "type": "granular",
+              },
+              "type": {
+                "primaryKey": {},
+                "type": "primaryKey",
+              },
+            },
+            {
+              "properties": [
+                "privateNotes",
+              ],
+              "rid": "privateNotes",
+              "security": {
+                "granular": {
+                  "viewPolicy": {
+                    "additionalMandatory": {
+                      "assumedMarkings": [],
+                      "assumedMarkingsV2": {},
+                      "markings": {
+                        "privateMarking": "CBAC",
+                      },
+                    },
+                    "granularPolicyCondition": {
+                      "comparison": {
+                        "left": {
+                          "type": "userProperty",
+                          "userProperty": {
+                            "groupIds": {},
+                            "type": "groupIds",
+                          },
+                        },
+                        "operator": "INTERSECTS",
+                        "right": {
+                          "constant": {
+                            "strings": [
+                              "taskPrivilegedReaders",
+                            ],
+                            "type": "strings",
+                          },
+                          "type": "constant",
+                        },
+                      },
+                      "type": "comparison",
+                    },
+                  },
+                },
+                "type": "granular",
+              },
+              "type": {
+                "property": {
+                  "name": "privateNotes",
+                },
+                "type": "property",
+              },
+            },
+          ],
+        },
+      },
+      "type": "editsOnly",
+    },
+    "datasourceName": "com.palantir.task",
+    "editsConfiguration": {
+      "onlyAllowPrivilegedEdits": false,
+    },
+    "redacted": false,
+  },
+]
+`;

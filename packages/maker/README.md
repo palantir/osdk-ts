@@ -635,6 +635,53 @@ const object = defineObject({
 });
 ```
 
+### Edits-Only Object Types
+
+To define an object type with no backing datasource, use `type: "editsOnly"`. Unlike per-property `editOnly: true`, `type: "editsOnly"` makes the entire object type edits-backed. The `editsEnabled` field defaults to `true`, and properties do not set `editOnly: true`:
+
+```typescript
+import { defineObject } from "@osdk/maker";
+
+const taskObject = defineObject({
+  apiName: "task",
+  // Edit-only object types require project-based permissions
+  permission: "publicProject",
+  displayName: "Task",
+  pluralDisplayName: "Tasks",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "title",
+  properties: {
+    id: { type: "string" },
+    title: { type: "string" },
+    privateNotes: { type: "string" },
+  },
+  datasources: [
+    {
+      type: "editsOnly",
+      objectSecurityPolicy: {
+        name: "taskReaders",
+        granularPolicy: {
+          type: "group",
+          name: "taskReaders",
+        },
+      },
+      propertySecurityGroups: [
+        {
+          name: "privateNotes",
+          properties: ["privateNotes"],
+          granularPolicy: {
+            type: "group",
+            name: "taskPrivilegedReaders",
+          },
+        },
+      ],
+    },
+  ],
+});
+```
+
+> Object types without datasources require project-based permissions, make sure to set `permission: "publicProject"`.
+
 ## Defining Links
 
 Links define relationships between objects.

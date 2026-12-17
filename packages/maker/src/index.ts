@@ -174,12 +174,25 @@ export type { ObjectPropertyType } from "./api/object/ObjectPropertyType.js";
 export type { ObjectType } from "./api/object/ObjectType.js";
 export type {
   DerivedPropertyAggregation,
+  ObjectSecurityPolicy,
+  ObjectTypeBaseDatasourceDefinition,
   ObjectTypeDatasourceConflictResolution,
+  ObjectTypeDatasourceDefinition,
   ObjectTypeDatasourceDefinition_dataset,
   ObjectTypeDatasourceDefinition_derived,
   ObjectTypeDatasourceDefinition_direct,
+  ObjectTypeDatasourceDefinition_editsOnly,
   ObjectTypeDatasourceMarkingConstraints,
   ObjectTypeMarkingConstraintSettings,
+  ObjectTypePsgDatasourceDefinition,
+  PropertySecurityGroup,
+} from "./api/object/ObjectTypeDatasourceDefinition.js";
+export {
+  filterDatasourcesByType,
+  getDatasourceConflictResolution,
+  getDatasourceSecurityConfig,
+  isBaseDatasource,
+  resolveBaseDatasource,
 } from "./api/object/ObjectTypeDatasourceDefinition.js";
 export type { ObjectTypeDefinition } from "./api/object/ObjectTypeDefinition.js";
 export { resolveDerivedPropertyLinks } from "./api/object/resolveDerivedPropertyLinks.js";
