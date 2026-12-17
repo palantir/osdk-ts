@@ -41,6 +41,8 @@ export function propertyTypeTypeToOntologyIrInterfaceType(
 
     case typeof type === "object" && type.type === "struct":
       const structFields: Array<InterfaceStructFieldType> = new Array();
+      // Inherited enumerable fields are part of the struct definition too.
+      // oxlint-disable-next-line guard-for-in
       for (const key in type.structDefinition) {
         const fieldTypeDefinition = type.structDefinition[key];
         let field: InterfaceStructFieldType;

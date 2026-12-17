@@ -165,10 +165,10 @@ function convertConstraintWithDependencies(
           type: "map",
           map: {
             keyTypeDataConstraints: keyConstraints.map(
-              ({ constraint }) => constraint,
+              ({ constraint: nestedConstraint }) => nestedConstraint,
             ),
             valueTypeDataConstraints: valueConstraints.map(
-              ({ constraint }) => constraint,
+              ({ constraint: nestedConstraint }) => nestedConstraint,
             ),
             uniqueValues: constraint.map.uniqueValues,
           },

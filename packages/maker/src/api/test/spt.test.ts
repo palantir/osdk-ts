@@ -72,7 +72,7 @@ describe("SPTs", () => {
       type: "string",
     });
 
-    const FooInterface = defineInterface({
+    defineInterface({
       apiName: "FooInterface",
       displayName: "Foo Interface",
       properties: {
@@ -85,7 +85,7 @@ describe("SPTs", () => {
   });
 
   it("properly serializes both types of struct SPTs", () => {
-    const fooSpt = defineSharedPropertyType({
+    defineSharedPropertyType({
       apiName: "fooSpt",
       type: {
         type: "struct",
@@ -220,7 +220,7 @@ describe("SPTs", () => {
     });
   });
   it("Number formatting works", () => {
-    const spt = defineSharedPropertyType({
+    defineSharedPropertyType({
       apiName: "foo",
       type: "double",
       baseFormatter: {
@@ -236,7 +236,7 @@ describe("SPTs", () => {
     expect(dumpOntologyFullMetadata()).toMatchSnapshot();
   });
   it("Aliases properly set", () => {
-    const spt = defineSharedPropertyType({
+    defineSharedPropertyType({
       apiName: "foo",
       type: { type: "string" },
       aliases: ["alias1", "alias2"],

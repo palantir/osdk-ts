@@ -211,7 +211,7 @@ export function convertOntologyDefinitionToWireBlockData(
     ruleSets: {},
     blockPermissionInformation: {
       actionTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
+        ontologiesToScan.flatMap(() =>
           Object.entries(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
             .filter(([_, action]) => action.validation || action.permission)
             .map<[string, ActionTypePermissionInformation]>(
@@ -229,7 +229,7 @@ export function convertOntologyDefinitionToWireBlockData(
         ),
       ),
       objectTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
+        ontologiesToScan.flatMap(() =>
           Object.entries(ontology[OntologyEntityTypeEnum.OBJECT_TYPE])
             .filter(([_, objectType]) => objectType.permission != null)
             .map<[string, ObjectTypePermissionInformation]>(
@@ -247,7 +247,7 @@ export function convertOntologyDefinitionToWireBlockData(
         ),
       ),
       linkTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
+        ontologiesToScan.flatMap(() =>
           Object.entries(ontology[OntologyEntityTypeEnum.LINK_TYPE])
             .filter(([_, link]) => link.permission != null)
             .map<[string, LinkTypePermissionInformation]>(([id, link]) => {
@@ -265,7 +265,7 @@ export function convertOntologyDefinitionToWireBlockData(
         ),
       ),
       interfaceTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
+        ontologiesToScan.flatMap(() =>
           Object.entries(ontology[OntologyEntityTypeEnum.INTERFACE_TYPE])
             .filter(([_, iface]) => iface.permission != null)
             .map<[string, InterfaceTypePermissionInformation]>(
@@ -283,7 +283,7 @@ export function convertOntologyDefinitionToWireBlockData(
         ),
       ),
       sharedPropertyTypes: Object.fromEntries(
-        ontologiesToScan.flatMap((ont) =>
+        ontologiesToScan.flatMap(() =>
           Object.entries(ontology[OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE])
             .filter(([_, spt]) => spt.permission != null)
             .map<[string, SharedPropertyTypePermissionInformation]>(
@@ -420,7 +420,7 @@ function buildKnownIdentifiers(
   const objectTypeIds = Object.fromEntries(
     ontologiesToScan.flatMap((ont) =>
       Object.entries(ont[OntologyEntityTypeEnum.OBJECT_TYPE]).map(
-        ([objectTypeApiName, objectType]) => [
+        ([objectTypeApiName]) => [
           ridGenerator.generateObjectTypeId(objectTypeApiName),
           ridGenerator.toBlockInternalId(
             ReadableIdGenerator.getForObjectType(objectTypeApiName),

@@ -290,7 +290,7 @@ function extractInterfaceType(
     ),
     properties,
     propertiesV2,
-    links: (interfaceType.links ?? []).map((ilt: any) => {
+    links: (interfaceType.links ?? []).map((ilt) => {
       const iltId = knownMarketplaceIdentifiers.interfaceLinkTypes?.[ilt.rid];
       return iltId ?? ilt.rid;
     }),
@@ -1016,7 +1016,7 @@ export function extractValueTypeInputShapeIfPresent(
  * Get title and description for shared property type
  */
 function getTitleAndDescriptionForSharedPropertyType(
-  sharedPropertyType: SharedPropertyType | any,
+  sharedPropertyType: SharedPropertyType,
 ): LocalizedTitleAndDescription {
   return createLocalizedAbout(
     sharedPropertyType.displayMetadata.displayName,

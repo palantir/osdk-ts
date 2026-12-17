@@ -138,7 +138,7 @@ describe("Interfaces", () => {
         type: "string",
       });
 
-      const iface = defineInterface({
+      defineInterface({
         apiName: "bar",
         displayName: "Bar",
         properties: {
@@ -154,7 +154,7 @@ describe("Interfaces", () => {
         apiName: "spt",
         type: "string",
       });
-      const parentInterface = defineInterface({
+      defineInterface({
         apiName: "parentInterface",
         properties: {
           spt: { required: false, sharedPropertyType: spt },
@@ -166,7 +166,7 @@ describe("Interfaces", () => {
     });
 
     it("Struct IDPs", () => {
-      const iface = defineInterface({
+      defineInterface({
         apiName: "bar",
         displayName: "Bar",
         properties: {
@@ -294,7 +294,7 @@ describe("Interfaces", () => {
           noNulls: true,
         },
       });
-      const parentInterface = defineInterface({
+      defineInterface({
         apiName: "parentInterface",
         properties: {
           spt: { required: false, sharedPropertyType: spt },
@@ -325,7 +325,7 @@ describe("Interfaces", () => {
         property1: { type: "string" },
       },
     });
-    const childInterface = defineInterface({
+    defineInterface({
       apiName: "childInterface",
       properties: {
         property2: { type: "string" },
@@ -337,7 +337,7 @@ describe("Interfaces", () => {
   });
 
   it("supports specifying searchable", () => {
-    const parentInterface = defineInterface({
+    defineInterface({
       apiName: "parentInterface",
       searchable: false,
     });

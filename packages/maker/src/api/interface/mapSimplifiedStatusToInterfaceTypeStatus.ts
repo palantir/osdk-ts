@@ -47,6 +47,8 @@ export function mapSimplifiedStatusToInterfaceTypeStatus(
         example: {},
       };
     default:
-      throw new Error(`Invalid status type: ${(status as any).type}`);
+      throw new Error(
+        `Invalid status type: ${(status as { type: unknown }).type}`,
+      );
   }
 }

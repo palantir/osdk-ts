@@ -20,6 +20,7 @@ import type {
   ValueTypeStatus,
 } from "@osdk/client.unstable";
 
+import { distributeTypeHelper } from "../conversion/toConjure/distributeTypeHelper.js";
 import { createValidationIssueCollector } from "../validation.js";
 import { cloneDefinition } from "./cloneDefinition.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
@@ -89,7 +90,7 @@ function convertValueTypeTypeToBaseType(
         },
       };
     case typeof valueType === "string":
-      return { type: valueType, [valueType]: {} } as any;
+      return distributeTypeHelper(valueType) as BaseType;
     default:
       throw new Error("Invalid ValueTypeType");
   }

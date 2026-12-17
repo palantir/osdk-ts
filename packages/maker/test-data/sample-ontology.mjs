@@ -22,7 +22,7 @@ const fooSpt = defineSharedPropertyType("fooSpt", {
   type: "string",
 });
 
-const FooInterface = defineInterface("FooInterface", {
+defineInterface("FooInterface", {
   displayName: "Foo Interface",
   properties: {
     fooSpt,

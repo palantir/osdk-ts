@@ -685,7 +685,10 @@ function memberRids(ontology: OntologyBlockDataV2, apiName: string) {
         Object.values(interfaceType.propertiesV3)
           .filter((property) => wirePropertyApiName(property) === propertyName)
           .flatMap(wireStructFields)
-          .map(({ structFieldRid, apiName }) => [structFieldRid, apiName]),
+          .map(({ structFieldRid, apiName: fieldApiName }) => [
+            structFieldRid,
+            fieldApiName,
+          ]),
         `struct field of ${propertyName}`,
         name,
       ),

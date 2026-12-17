@@ -787,24 +787,22 @@ function referencedParameterIds(
         );
         break;
       case "addObjectRule":
-        Object.entries(rule.addObjectRule.propertyValues).forEach(([k, v]) => {
+        Object.values(rule.addObjectRule.propertyValues).forEach((v) => {
           if (v.type === "parameterId") {
             parameterIds.add(v.parameterId);
           }
         });
         break;
       case "modifyObjectRule":
-        Object.entries(rule.modifyObjectRule.propertyValues).forEach(
-          ([k, v]) => {
-            if (v.type === "parameterId") {
-              parameterIds.add(v.parameterId);
-            }
-          },
-        );
+        Object.values(rule.modifyObjectRule.propertyValues).forEach((v) => {
+          if (v.type === "parameterId") {
+            parameterIds.add(v.parameterId);
+          }
+        });
         break;
       case "addOrModifyObjectRuleV2":
-        Object.entries(rule.addOrModifyObjectRuleV2.propertyValues).forEach(
-          ([k, v]) => {
+        Object.values(rule.addOrModifyObjectRuleV2.propertyValues).forEach(
+          (v) => {
             if (v.type === "parameterId") {
               parameterIds.add(v.parameterId);
             }
@@ -1656,7 +1654,7 @@ export function createInterfacePropertyLogicRuleValue(
     return {
       type: "structLogicRuleValue",
       structLogicRuleValue: Object.fromEntries(
-        Object.entries(type.structDefinition).map(([apiName, fieldValue]) => {
+        Object.keys(type.structDefinition).map((apiName) => {
           return [
             apiName,
             array

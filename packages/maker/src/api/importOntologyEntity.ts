@@ -20,7 +20,9 @@ import { importedTypes } from "./defineOntology.js";
 
 export function importOntologyEntity<T extends OntologyEntityBase>(e: T): void {
   if (e.__type !== OntologyEntityTypeEnum.VALUE_TYPE) {
-    importedTypes[e.__type][e.apiName] = e as any;
+    const entities: Record<string, OntologyEntityBase> =
+      importedTypes[e.__type];
+    entities[e.apiName] = e;
     if (e.__type === OntologyEntityTypeEnum.OBJECT_TYPE) {
       const objectType = importedTypes.OBJECT_TYPE[e.apiName];
       for (const property of objectType.properties ?? []) {
@@ -45,5 +47,7 @@ export function importOntologyEntity<T extends OntologyEntityBase>(e: T): void {
   ) {
     importedTypes[OntologyEntityTypeEnum.VALUE_TYPE][e.apiName] = [];
   }
-  importedTypes[OntologyEntityTypeEnum.VALUE_TYPE][e.apiName].push(e as any);
+  const versions: OntologyEntityBase[] =
+    importedTypes[OntologyEntityTypeEnum.VALUE_TYPE][e.apiName];
+  versions.push(e);
 }

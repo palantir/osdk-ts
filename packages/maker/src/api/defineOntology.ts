@@ -531,6 +531,8 @@ export function dumpValueTypeWireType(): OntologyIrValueTypeBlockData {
   return convertOntologyToValueTypeIr(ontologyDefinition);
 }
 
+// The public status helper accepts arbitrary representations and passes unrecognized values through.
+// oxlint-disable-next-line typescript/no-explicit-any
 export function convertObjectStatus(status: any): any {
   if (status === undefined) {
     return {

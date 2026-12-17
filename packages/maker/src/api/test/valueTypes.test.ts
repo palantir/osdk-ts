@@ -96,7 +96,7 @@ describe("Value Types", () => {
       version: "1.0.0",
     });
 
-    const object = defineObject({
+    defineObject({
       titlePropertyApiName: "constrainedString",
       displayName: "Test Object",
       pluralDisplayName: "Test Objects",

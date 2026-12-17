@@ -29,7 +29,7 @@ export function cloneDefinition<T extends object>(input: T): T {
       Object.prototype.hasOwnProperty.call(clone, key) &&
       Array.isArray(clone[key])
     ) {
-      (clone as any)[key] = [...(clone[key] as unknown[])];
+      clone[key] = [...clone[key]] as T[typeof key];
     }
   }
   return clone;

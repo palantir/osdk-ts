@@ -19,7 +19,6 @@ import type {
   ActionTypeRid,
   KnownMarketplaceIdentifiers,
 } from "@osdk/client.unstable";
-import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -27,10 +26,7 @@ import type {
   OntologyRidGenerator,
   ReadableId,
 } from "../../../util/generateRid.js";
-import {
-  ActionTypeShapeExtractor,
-  buildFunctionShape,
-} from "./ActionTypeShapeExtractor.js";
+import { ActionTypeShapeExtractor } from "./ActionTypeShapeExtractor.js";
 
 // Mock BiMap implementation for testing
 class MockBiMap<K, V> implements BiMap<K, V> {
@@ -71,60 +67,58 @@ function createMockRidGenerator(
   overrides: Partial<OntologyRidGenerator> = {},
 ): OntologyRidGenerator {
   return {
-    getActionTypeRids: () => new MockBiMap([]) as any,
-    getParameterRidAndIds: () => new Map() as any,
-    getInterfaceRids: () => new MockBiMap([]) as any,
-    getSharedPropertyTypeRids: () => new MockBiMap([]) as any,
-    getInterfaceLinkTypeRids: () => new MockBiMap([]) as any,
-    getInterfacePropertyTypeRids: () => new MockBiMap([]) as any,
-    getPropertyTypeRids: () => new MockBiMap([]) as any,
-    getDatasourceLocators: () => new MockBiMap([]) as any,
-    getDirectDatasourceLocators: () => new MockBiMap([]) as any,
-    getFilesDatasourceLocators: () => new MockBiMap([]) as any,
-    getGeotimeSeriesIntegrationRids: () => new MockBiMap([]) as any,
-    getTimeSeriesSyncs: () => new MockBiMap([]) as any,
-    getColumnShapes: () => new MockBiMap([]) as any,
-    getDirectDatasourceColumnShapes: () => new MockBiMap([]) as any,
-    getObjectTypeRids: () => new MockBiMap([]) as any,
-    getLinkTypeRids: () => new MockBiMap([]) as any,
-    getGroupIds: () => new MockBiMap([]) as any,
-    getConsumedValueTypeReferences: () => new MockBiMap([]) as any,
-    getProducedValueTypeReferences: () => new Map() as any,
+    getActionTypeRids: () => new MockBiMap([]),
+    getParameterRidAndIds: () => new Map(),
+    getInterfaceRids: () => new MockBiMap([]),
+    getSharedPropertyTypeRids: () => new MockBiMap([]),
+    getInterfaceLinkTypeRids: () => new MockBiMap([]),
+    getInterfacePropertyTypeRids: () => new MockBiMap([]),
+    getPropertyTypeRids: () => new MockBiMap([]),
+    getDatasourceLocators: () => new MockBiMap([]),
+    getDirectDatasourceLocators: () => new MockBiMap([]),
+    getFilesDatasourceLocators: () => new MockBiMap([]),
+    getGeotimeSeriesIntegrationRids: () => new MockBiMap([]),
+    getTimeSeriesSyncs: () => new MockBiMap([]),
+    getColumnShapes: () => new MockBiMap([]),
+    getDirectDatasourceColumnShapes: () => new MockBiMap([]),
+    getObjectTypeRids: () => new MockBiMap([]),
+    getLinkTypeRids: () => new MockBiMap([]),
+    getGroupIds: () => new MockBiMap([]),
+    getConsumedValueTypeReferences: () => new MockBiMap([]),
+    getProducedValueTypeReferences: () => new Map(),
     valueTypeMappingForReference: () => ({
       input: "" as ReadableId,
       output: "" as ReadableId,
     }),
     hashString: (input: string) => input,
     generateRid: (key: string) => key,
-    generateRidForInterface: (apiName: string) => `interface.${apiName}` as any,
+    generateRidForInterface: (apiName: string) => `interface.${apiName}`,
     generateRidForInterfaceLinkType: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) => `interface-link.${interfaceTypeApiName}.${apiName}` as any,
-    generateRidForObjectType: (apiName: string) => `object.${apiName}` as any,
-    generateRidForValueType: (apiName: string, version: string) =>
-      ({
-        rid: `vt.${apiName}.${version}`,
-        versionId: version,
-      }) as any,
-    generateRidForTimeSeriesSync: (name: string) => `ts.${name}` as any,
-    generateRidForLinkType: (linkTypeId: string) => `link.${linkTypeId}` as any,
-    generateRidForGeotimeSeriesIntegration: (name: string) =>
-      `geotime.${name}` as any,
-    generateRidForActionType: (apiName: string) => `action.${apiName}` as any,
+    ) => `interface-link.${interfaceTypeApiName}.${apiName}`,
+    generateRidForObjectType: (apiName: string) => `object.${apiName}`,
+    generateRidForValueType: (apiName: string, version: string) => ({
+      rid: `vt.${apiName}.${version}`,
+      versionId: version,
+    }),
+    generateRidForTimeSeriesSync: (name: string) => `ts.${name}`,
+    generateRidForLinkType: (linkTypeId: string) => `link.${linkTypeId}`,
+    generateRidForGeotimeSeriesIntegration: (name: string) => `geotime.${name}`,
+    generateRidForActionType: (apiName: string) => `action.${apiName}`,
     generateRidForParameter: (actionTypeApiName: string, parameterId: string) =>
-      `param.${actionTypeApiName}.${parameterId}` as any,
-    generateSptRid: (apiName: string) => `spt.${apiName}` as any,
+      `param.${actionTypeApiName}.${parameterId}`,
+    generateSptRid: (apiName: string) => `spt.${apiName}`,
     generatePropertyRid: (apiName: string, objectTypeApiName: string) =>
-      `prop.${objectTypeApiName}.${apiName}` as any,
+      `prop.${objectTypeApiName}.${apiName}`,
     generateInterfacePropertyTypeRid: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) => `interface-prop.${interfaceTypeApiName}.${apiName}` as any,
+    ) => `interface-prop.${interfaceTypeApiName}.${apiName}`,
     generateIptRidFromSptRid: (sptRid: string) =>
-      sptRid.replace("shared-property-type", "interface-property-type") as any,
+      sptRid.replace("shared-property-type", "interface-property-type"),
     generateStructFieldRid: (propertyApiName: string, apiName: string) =>
-      `struct-field.${propertyApiName}.${apiName}` as any,
+      `struct-field.${propertyApiName}.${apiName}`,
     generateDatasetLocator: (
       dataSetName: string,
       _columnNames: Set<string>,
@@ -158,7 +152,7 @@ function createMockRidGenerator(
     toBlockInternalId: (readableId: ReadableId) => {
       return readableId;
     },
-    getObjectTypeIds: () => new MockBiMap([]) as any,
+    getObjectTypeIds: () => new MockBiMap([]),
     generateObjectTypeId: (objectTypeApiName: string) =>
       objectTypeApiName.replace(/\./gu, "-").toLowerCase(),
     generateDatasourceRid: (datasourceName: string) =>
@@ -172,20 +166,19 @@ function createMockRidGenerator(
     generateRidForInterfaceActionTypeConstraint: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) =>
-      `interface-action-type-constraint.${interfaceTypeApiName}.${apiName}` as any,
+    ) => `interface-action-type-constraint.${interfaceTypeApiName}.${apiName}`,
     generateRidForInterfaceParameterConstraint: (
       constraintApiName: string,
       interfaceTypeApiName: string,
       paramApiName: string,
     ) =>
-      `interface-parameter-constraint.${interfaceTypeApiName}.${constraintApiName}.${paramApiName}` as any,
+      `interface-parameter-constraint.${interfaceTypeApiName}.${constraintApiName}.${paramApiName}`,
     generateRidForInterfaceSchemaTransition: (
       transitionId: string,
       interfaceTypeApiName: string,
     ) => `interface-schema-transition.${interfaceTypeApiName}.${transitionId}`,
-    getInterfaceActionTypeConstraintRids: () => new MockBiMap([]) as any,
-    getInterfaceParameterConstraintRids: () => new MockBiMap([]) as any,
+    getInterfaceActionTypeConstraintRids: () => new MockBiMap([]),
+    getInterfaceParameterConstraintRids: () => new MockBiMap([]),
     ...overrides,
   };
 }
@@ -213,7 +206,9 @@ describe("ActionTypeShapeExtractor", () => {
             displayMetadata: {
               displayName: "Create Task",
               description: "Creates a new task in the system",
-              visibility: "NORMAL",
+              applyingMessage: [],
+              successMessage: [],
+              typeClasses: [],
               icon: {
                 type: "blueprint",
                 blueprint: { locator: "add", color: "#2D72D2" },
@@ -225,34 +220,48 @@ describe("ActionTypeShapeExtractor", () => {
                 displayMetadata: {
                   displayName: "Title",
                   description: "The task title",
-                  visibility: "NORMAL",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "string",
                   string: { isLongText: false, supportsExactMatching: true },
                 },
-                required: true,
+                id: "title",
+                rid: "ri.ontology.main.parameter.title",
               },
               priority: {
                 displayMetadata: {
                   displayName: "Priority",
                   description: "Task priority level",
-                  visibility: "NORMAL",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "integer",
                   integer: {},
                 },
-                required: false,
+                id: "priority",
+                rid: "ri.ontology.main.parameter.priority",
               },
             },
+            formContentOrdering: [],
+            parameterOrdering: ["title", "priority"],
+            sections: {},
+            version: "1",
           },
           actionTypeLogic: {
-            logic: {
-              rules: [],
+            logic: { rules: [] },
+            notifications: [],
+            validation: {
+              actionTypeLevelValidation: { ordering: [], rules: {} },
+              parameterValidations: {},
+              sectionValidations: {},
             },
           },
-        } as any,
+        },
         parameterIds: {
           title: "title",
           priority: "priority",
@@ -356,7 +365,9 @@ describe("ActionTypeShapeExtractor", () => {
             displayMetadata: {
               displayName: "Refresh",
               description: "Refreshes the current view",
-              visibility: "NORMAL",
+              applyingMessage: [],
+              successMessage: [],
+              typeClasses: [],
               icon: {
                 type: "blueprint",
                 blueprint: { locator: "refresh", color: "#2D72D2" },
@@ -364,13 +375,21 @@ describe("ActionTypeShapeExtractor", () => {
             },
             status: { type: "active", active: {} },
             parameters: {},
+            formContentOrdering: [],
+            parameterOrdering: [],
+            sections: {},
+            version: "1",
           },
           actionTypeLogic: {
-            logic: {
-              rules: [],
+            logic: { rules: [] },
+            notifications: [],
+            validation: {
+              actionTypeLevelValidation: { ordering: [], rules: {} },
+              parameterValidations: {},
+              sectionValidations: {},
             },
           },
-        } as any,
+        },
         parameterIds: {},
       };
 
@@ -447,7 +466,10 @@ describe("ActionTypeShapeExtractor", () => {
             apiName: "unknown",
             displayMetadata: {
               displayName: "Unknown",
-              visibility: "NORMAL",
+              description: "",
+              applyingMessage: [],
+              successMessage: [],
+              typeClasses: [],
               icon: {
                 type: "blueprint",
                 blueprint: { locator: "help", color: "#2D72D2" },
@@ -455,13 +477,21 @@ describe("ActionTypeShapeExtractor", () => {
             },
             status: { type: "active", active: {} },
             parameters: {},
+            formContentOrdering: [],
+            parameterOrdering: [],
+            sections: {},
+            version: "1",
           },
           actionTypeLogic: {
-            logic: {
-              rules: [],
+            logic: { rules: [] },
+            notifications: [],
+            validation: {
+              actionTypeLevelValidation: { ordering: [], rules: {} },
+              parameterValidations: {},
+              sectionValidations: {},
             },
           },
-        } as any,
+        },
         parameterIds: {},
       };
 
@@ -522,7 +552,9 @@ describe("ActionTypeShapeExtractor", () => {
             displayMetadata: {
               displayName: "Complex Action",
               description: "An action with many parameters",
-              visibility: "NORMAL",
+              applyingMessage: [],
+              successMessage: [],
+              typeClasses: [],
               icon: {
                 type: "blueprint",
                 blueprint: { locator: "cog", color: "#2D72D2" },
@@ -533,44 +565,64 @@ describe("ActionTypeShapeExtractor", () => {
               param1: {
                 displayMetadata: {
                   displayName: "Parameter 1",
-                  visibility: "NORMAL",
+                  description: "",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "string",
                   string: { isLongText: false, supportsExactMatching: true },
                 },
-                required: true,
+                id: "param1",
+                rid: "ri.ontology.main.parameter.param1",
               },
               param2: {
                 displayMetadata: {
                   displayName: "Parameter 2",
-                  visibility: "NORMAL",
+                  description: "",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "boolean",
                   boolean: {},
                 },
-                required: false,
+                id: "param2",
+                rid: "ri.ontology.main.parameter.param2",
               },
               param3: {
                 displayMetadata: {
                   displayName: "Parameter 3",
-                  visibility: "NORMAL",
+                  description: "",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "double",
                   double: {},
                 },
-                required: false,
+                id: "param3",
+                rid: "ri.ontology.main.parameter.param3",
               },
             },
+            formContentOrdering: [],
+            parameterOrdering: ["param1", "param2", "param3"],
+            sections: {},
+            version: "1",
           },
           actionTypeLogic: {
-            logic: {
-              rules: [],
+            logic: { rules: [] },
+            notifications: [],
+            validation: {
+              actionTypeLevelValidation: { ordering: [], rules: {} },
+              parameterValidations: {},
+              sectionValidations: {},
             },
           },
-        } as any,
+        },
         parameterIds: {
           param1: "param1",
           param2: "param2",
@@ -664,7 +716,10 @@ describe("ActionTypeShapeExtractor", () => {
             apiName: "testAction",
             displayMetadata: {
               displayName: "Test Action",
-              visibility: "NORMAL",
+              description: "",
+              applyingMessage: [],
+              successMessage: [],
+              typeClasses: [],
               icon: {
                 type: "blueprint",
                 blueprint: { locator: "beaker", color: "#2D72D2" },
@@ -675,22 +730,34 @@ describe("ActionTypeShapeExtractor", () => {
               input: {
                 displayMetadata: {
                   displayName: "Input",
-                  visibility: "NORMAL",
+                  description: "",
+                  structFields: {},
+                  structFieldsV2: [],
+                  typeClasses: [],
                 },
                 type: {
                   type: "string",
                   string: { isLongText: false, supportsExactMatching: true },
                 },
-                required: true,
+                id: "input",
+                rid: "ri.ontology.main.parameter.input",
               },
             },
+            formContentOrdering: [],
+            parameterOrdering: ["input"],
+            sections: {},
+            version: "1",
           },
           actionTypeLogic: {
-            logic: {
-              rules: [],
+            logic: { rules: [] },
+            notifications: [],
+            validation: {
+              actionTypeLevelValidation: { ordering: [], rules: {} },
+              parameterValidations: {},
+              sectionValidations: {},
             },
           },
-        } as any,
+        },
         parameterIds: {
           input: "input",
         },

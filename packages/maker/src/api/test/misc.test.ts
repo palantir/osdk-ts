@@ -47,7 +47,7 @@ describe("Miscellaneous Tests", () => {
         packageName: "com.palantir.core.ontology.types",
         typeHint: "string",
       });
-      const myInterface = defineInterface({
+      defineInterface({
         apiName: "myInterface",
         properties: {
           id,
@@ -65,7 +65,7 @@ describe("Miscellaneous Tests", () => {
       };
       importOntologyEntity(spt);
 
-      const myInterface = defineInterface({
+      defineInterface({
         apiName: "myInterface",
         properties: {
           spt,
@@ -95,7 +95,7 @@ describe("Miscellaneous Tests", () => {
               mySpt,
             },
           });
-          const myObject = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "My Object",
             pluralDisplayName: "myObjects",
@@ -169,7 +169,7 @@ describe("Miscellaneous Tests", () => {
               property1,
             },
           });
-          const childInterface = defineInterface({
+          defineInterface({
             apiName: "childInterface",
             properties: {
               property2,
@@ -213,7 +213,7 @@ describe("Miscellaneous Tests", () => {
         },
         extends: [parentInterface],
       });
-      const objectDef = defineObject({
+      defineObject({
         apiName: "objectDef",
         primaryKeyPropertyApiName: "property1",
         titlePropertyApiName: "property1",

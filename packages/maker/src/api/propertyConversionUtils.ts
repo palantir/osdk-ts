@@ -67,5 +67,5 @@ export function validateVectorProperty(
 
 export function shouldBeIndexedForSearch(type: PropertyTypeType): boolean {
   const typeName = getPropertyTypeName(type);
-  return !["attachment"].includes(getPropertyTypeName(type));
+  return !["attachment"].includes(typeName);
 }

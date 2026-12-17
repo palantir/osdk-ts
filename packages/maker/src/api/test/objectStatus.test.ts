@@ -208,7 +208,7 @@ describe("Object Status", () => {
       await defineOntology(
         "com.palantir.",
         () => {
-          const obj = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "DefaultStatusObject",
             pluralDisplayName: "DefaultStatusObjects",
@@ -234,7 +234,7 @@ describe("Object Status", () => {
       await defineOntology(
         "com.palantir.",
         () => {
-          const obj = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "ActiveStatusObject",
             pluralDisplayName: "ActiveStatusObjects",
@@ -261,7 +261,7 @@ describe("Object Status", () => {
       await defineOntology(
         "com.palantir.",
         () => {
-          const obj = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "ExperimentalStatusObject",
             pluralDisplayName: "ExperimentalStatusObjects",
@@ -288,7 +288,7 @@ describe("Object Status", () => {
       await defineOntology(
         "com.palantir.",
         () => {
-          const obj = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "DeprecatedStatusObject",
             pluralDisplayName: "DeprecatedStatusObjects",
