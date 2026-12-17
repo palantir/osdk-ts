@@ -166,7 +166,7 @@ The `package.json` scripts:
 | `build` | `tsc && vite build` | Typechecks, builds to `dist/`, and writes `dist/.palantir/widgets.config.json`. |
 | `format` | `oxfmt` | Formats the project. |
 | `format:check` | `oxfmt --check` | Checks formatting without changing files, and fails if anything is unformatted. |
-| `lint` | `oxlint --report-unused-disable-directives --max-warnings 0` | Lints the project, including type-aware and React rules, and fails on any warning. |
+| `lint` | `oxlint` | Lints the project, including type-aware and React rules, and fails on any warning. |
 | `test` | `vitest run --passWithNoTests` | Runs tests. |
 | `preview` | `vite preview` | Serves the production build locally. |
 

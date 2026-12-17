@@ -1,14 +1,13 @@
-import { type ChangeEvent, useCallback, useEffect, useState } from "react";
+import { type ChangeEvent, useCallback, useState } from "react";
 import Dialog from "./Dialog";
 import useProjects from "./useProjects";
 
 interface CreateProjectDialogProps {
-  isOpen: boolean;
   onClose: () => void;
   onProjectCreated?: (projectId: string) => void;
 }
 
-function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjectDialogProps) {
+function CreateProjectDialog({ onClose, onProjectCreated }: CreateProjectDialogProps) {
   const { createProject } = useProjects();
 
   const [name, setName] = useState<string>("New project");
@@ -16,8 +15,6 @@ function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjec
     (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value),
     [],
   );
-
-  useEffect(() => setName("New project"), [isOpen]);
 
   const [isCreating, setIsCreating] = useState(false);
   const handleSubmit = useCallback(async () => {
@@ -33,7 +30,7 @@ function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjec
 
   return (
     <Dialog
-      isOpen={isOpen}
+      isOpen
       buttons={[
         <button disabled={isCreating} onClick={onClose} key="cancel">
           Cancel

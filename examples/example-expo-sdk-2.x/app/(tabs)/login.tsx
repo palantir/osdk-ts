@@ -42,6 +42,7 @@ export default function Login() {
     }
   }, [response]);
 
+  const codeVerifier = request?.codeVerifier;
   const onLogin = useCallback(async () => {
     const codeResponse = await promptAsync();
     if (codeResponse.type !== "success") {
@@ -52,17 +53,13 @@ export default function Login() {
         clientId: CLIENT_ID,
         code: codeResponse.params.code,
         redirectUri,
-        extraParams: request?.codeVerifier
-          ? {
-              code_verifier: request.codeVerifier,
-            }
-          : undefined,
+        extraParams: codeVerifier ? { code_verifier: codeVerifier } : undefined,
       },
       discovery,
     );
     setAuthToken(tokenResponse);
     router.navigate("/(tabs)/explore");
-  }, [promptAsync, redirectUri, request?.codeVerifier, router]);
+  }, [promptAsync, redirectUri, codeVerifier, router]);
 
   return (
     <ThemedView style={styles.loginContainer}>

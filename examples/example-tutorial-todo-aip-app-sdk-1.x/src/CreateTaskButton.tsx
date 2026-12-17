@@ -6,10 +6,9 @@ import css from "./CreateTaskButton.module.css";
 
 interface CreateTaskButtonProps {
   project: MockProject;
-  onTaskCreated: (taskId: string) => void;
 }
 
-function CreateTaskButton({ project, onTaskCreated }: CreateTaskButtonProps) {
+function CreateTaskButton({ project }: CreateTaskButtonProps) {
   const { isLoading: isLoadingTasks, isError: isErrorTasks } = useProjectTasks(project);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -25,12 +24,7 @@ function CreateTaskButton({ project, onTaskCreated }: CreateTaskButtonProps) {
       <button onClick={handleOpen} className={css.button}>
         Create Task
       </button>
-      <CreateTaskDialog
-        project={project}
-        isOpen={isOpen}
-        onClose={handleClose}
-        onTaskCreated={onTaskCreated}
-      />
+      {isOpen && <CreateTaskDialog project={project} onClose={handleClose} />}
     </>
   );
 }
