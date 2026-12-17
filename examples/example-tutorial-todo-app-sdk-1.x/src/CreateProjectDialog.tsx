@@ -8,11 +8,7 @@ interface CreateProjectDialogProps {
   onProjectCreated?: (projectId: string) => void;
 }
 
-function CreateProjectDialog({
-  isOpen,
-  onClose,
-  onProjectCreated,
-}: CreateProjectDialogProps) {
+function CreateProjectDialog({ isOpen, onClose, onProjectCreated }: CreateProjectDialogProps) {
   const { createProject } = useProjects();
 
   const [name, setName] = useState<string>("New project");

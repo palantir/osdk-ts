@@ -598,6 +598,9 @@ importers:
       jest-expo:
         specifier: ~52.0.6
         version: 52.0.6(@babel/core@7.28.4)(canvas@2.11.2)(expo@52.0.47(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@expo/metro-runtime@4.0.1(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1)))(graphql@16.8.1)(react-native-webview@13.12.2(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(jest@29.7.0(@types/node@24.12.0)(ts-node@10.9.2(@swc/core@1.7.39(@swc/helpers@0.5.23))(@types/node@24.12.0)(typescript@6.0.3)))(react-dom@18.3.1(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1)(webpack@5.106.1(@swc/core@1.7.39(@swc/helpers@0.5.23))(esbuild@0.28.2))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -755,6 +758,9 @@ importers:
       jest-expo:
         specifier: ~52.0.6
         version: 52.0.6(@babel/core@7.28.4)(canvas@2.11.2)(expo@52.0.47(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@expo/metro-runtime@4.0.1(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1)))(graphql@16.8.1)(react-native-webview@13.12.2(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(jest@29.7.0(@types/node@24.12.0)(ts-node@10.9.2(@swc/core@1.7.39(@swc/helpers@0.5.23))(@types/node@24.12.0)(typescript@6.0.3)))(react-dom@18.3.1(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1)(webpack@5.106.1(@swc/core@1.7.39(@swc/helpers@0.5.23))(esbuild@0.28.2))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -813,9 +819,6 @@ importers:
         specifier: ^6.30.1
         version: 6.30.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@trivago/prettier-plugin-sort-imports':
-        specifier: ^5.0.0
-        version: 5.2.2(@vue/compiler-sfc@3.5.21)(prettier@3.6.2)
       '@types/node':
         specifier: ^24.12.0
         version: 24.12.0
@@ -828,15 +831,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
       oxlint-tsgolint:
         specifier: 0.23.0
         version: 0.23.0
-      prettier:
-        specifier: ^3.0.0
-        version: 3.6.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -880,9 +883,6 @@ importers:
         specifier: ^6.30.1
         version: 6.30.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@trivago/prettier-plugin-sort-imports':
-        specifier: ^5.0.0
-        version: 5.2.2(@vue/compiler-sfc@3.5.21)(prettier@3.6.2)
       '@types/node':
         specifier: ^24.12.0
         version: 24.12.0
@@ -895,15 +895,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
       oxlint-tsgolint:
         specifier: 0.23.0
         version: 0.23.0
-      prettier:
-        specifier: ^3.0.0
-        version: 3.6.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -941,6 +941,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -996,9 +999,6 @@ importers:
         specifier: ^6.30.1
         version: 6.30.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@trivago/prettier-plugin-sort-imports':
-        specifier: ^5.0.0
-        version: 5.2.2(@vue/compiler-sfc@3.5.21)(prettier@3.6.2)
       '@types/node':
         specifier: ^24.12.0
         version: 24.12.0
@@ -1011,15 +1011,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
       oxlint-tsgolint:
         specifier: 0.23.0
         version: 0.23.0
-      prettier:
-        specifier: ^3.0.0
-        version: 3.6.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1066,9 +1066,6 @@ importers:
         specifier: ^6.30.1
         version: 6.30.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@trivago/prettier-plugin-sort-imports':
-        specifier: ^5.0.0
-        version: 5.2.2(@vue/compiler-sfc@3.5.21)(prettier@3.6.2)
       '@types/node':
         specifier: ^24.12.0
         version: 24.12.0
@@ -1081,15 +1078,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
       oxlint-tsgolint:
         specifier: 0.23.0
         version: 0.23.0
-      prettier:
-        specifier: ^3.0.0
-        version: 3.6.2
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1130,6 +1127,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -1185,6 +1185,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -1231,6 +1234,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -1286,6 +1292,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -1476,6 +1485,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -1525,6 +1537,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2327,6 +2342,9 @@ importers:
       jest-expo:
         specifier: ~52.0.6
         version: 52.0.6(@babel/core@7.28.4)(canvas@2.11.2)(expo@52.0.47(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@expo/metro-runtime@4.0.1(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1)))(graphql@16.8.1)(react-native-webview@13.12.2(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1))(jest@29.7.0(@types/node@24.12.0)(ts-node@10.9.2(@swc/core@1.7.39(@swc/helpers@0.5.23))(@types/node@24.12.0)(typescript@6.0.3)))(react-dom@18.3.1(react@18.3.1))(react-native@0.76.3(@babel/core@7.28.4)(@babel/preset-env@7.26.0(@babel/core@7.28.4))(@types/react@18.3.24)(react@18.3.1))(react@18.3.1)(webpack@5.106.1(@swc/core@1.7.39(@swc/helpers@0.5.23))(esbuild@0.28.2))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2376,6 +2394,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2437,6 +2458,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2498,6 +2522,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@24.12.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2547,6 +2574,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2596,6 +2626,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2645,6 +2678,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2694,6 +2730,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -2881,6 +2920,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.1(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.97.3)(sass@1.97.3)(stylus@0.62.0)(terser@5.44.0)(tsx@4.20.5)(yaml@2.9.1))
+      oxfmt:
+        specifier: 0.53.0
+        version: 0.53.0
       oxlint:
         specifier: 1.69.0
         version: 1.69.0(oxlint-tsgolint@0.23.0)
@@ -12119,22 +12161,6 @@ packages:
   '@tootallnate/once@2.0.0':
     resolution: {integrity: sha512-XCuKFP5PS55gnMVu3dty8KPatLqUoy/ZYzDzAGCQ8JNFCkLXzmI7vNHCR+XpbZaMWQK/vQubr7PkYq8g470J/A==}
     engines: {node: '>= 10'}
-
-  '@trivago/prettier-plugin-sort-imports@5.2.2':
-    resolution: {integrity: sha512-fYDQA9e6yTNmA13TLVSA+WMQRc5Bn/c0EUBditUHNfMMxN7M82c38b1kEggVE3pLpZ0FwkwJkUEKMiOi52JXFA==}
-    engines: {node: '>18.12'}
-    peerDependencies:
-      '@vue/compiler-sfc': 3.x
-      prettier: 2.x - 3.x
-      prettier-plugin-svelte: 3.x
-      svelte: 4.x || 5.x
-    peerDependenciesMeta:
-      '@vue/compiler-sfc':
-        optional: true
-      prettier-plugin-svelte:
-        optional: true
-      svelte:
-        optional: true
 
   '@ts-morph/common@0.20.0':
     resolution: {integrity: sha512-7uKjByfbPpwuzkstL3L5MQyuXPSKdoNG93Fmi2JoDcTf3pEP731JdRFAduRVkOs8oqxPsXKA+ScrWkdQ8t/I+Q==}
@@ -29418,20 +29444,6 @@ snapshots:
       tmcp: 1.19.3(typescript@5.5.4)
 
   '@tootallnate/once@2.0.0': {}
-
-  '@trivago/prettier-plugin-sort-imports@5.2.2(@vue/compiler-sfc@3.5.21)(prettier@3.6.2)':
-    dependencies:
-      '@babel/generator': 7.28.3
-      '@babel/parser': 7.28.4
-      '@babel/traverse': 7.28.4
-      '@babel/types': 7.28.4
-      javascript-natural-sort: 0.7.1
-      lodash: 4.18.1
-      prettier: 3.6.2
-    optionalDependencies:
-      '@vue/compiler-sfc': 3.5.21
-    transitivePeerDependencies:
-      - supports-color
 
   '@ts-morph/common@0.20.0':
     dependencies:

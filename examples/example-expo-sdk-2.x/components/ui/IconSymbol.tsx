@@ -14,12 +14,7 @@ const MAPPING = {
   "chevron.left.forward-slash.chevron.right": "code",
   "chevron.right": "chevron-right",
   "lock.shield.fill": "login",
-} as Partial<
-  Record<
-    SymbolViewProps["name"],
-    React.ComponentProps<typeof MaterialIcons>["name"]
-  >
->;
+} as Partial<Record<SymbolViewProps["name"], React.ComponentProps<typeof MaterialIcons>["name"]>>;
 
 export type IconSymbolName = keyof typeof MAPPING;
 
@@ -40,12 +35,5 @@ export function IconSymbol({
   style?: Omit<StyleProp<ViewStyle>, "string">;
   weight?: SymbolWeight;
 }) {
-  return (
-    <MaterialIcons
-      color={color}
-      size={size}
-      name={MAPPING[name]}
-      style={style}
-    />
-  );
+  return <MaterialIcons color={color} size={size} name={MAPPING[name]} style={style} />;
 }

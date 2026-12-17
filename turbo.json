@@ -48,6 +48,11 @@
       "inputs": ["build/esm/**", "bin/**", "package.json"]
     },
 
+    "format:check": {
+      "outputLogs": "new-only",
+      "outputs": []
+    },
+
     "check-spelling": {
       "outputLogs": "new-only",
       "dependsOn": ["codegen"],
@@ -295,6 +300,7 @@
       "dependsOn": [
         "//#check-mrl",
         "lint",
+        "format:check",
         "typecheck",
         "test",
         "check-attw",

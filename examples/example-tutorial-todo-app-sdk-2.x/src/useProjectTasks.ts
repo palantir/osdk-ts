@@ -21,13 +21,11 @@ export function useProjectTasks(project: IProject | undefined) {
       if (project == null) {
         return [];
       }
-      return (await Mocks.getProjectTasks(project.$primaryKey));
+      return await Mocks.getProjectTasks(project.$primaryKey);
     },
   );
 
-  const createTask: (
-    title: string,
-  ) => Promise<ITask["$primaryKey"] | undefined> = useCallback(
+  const createTask: (title: string) => Promise<ITask["$primaryKey"] | undefined> = useCallback(
     async (title) => {
       if (project == null) {
         return undefined;

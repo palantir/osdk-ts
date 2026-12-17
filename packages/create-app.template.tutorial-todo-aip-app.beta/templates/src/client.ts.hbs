@@ -12,8 +12,8 @@ function getMetaTagContent(tagName: string): string {
     throw new Error(
       `Meta tag ${tagName} contains placeholder value. Please add ${value.replace(
         /%/g,
-        ""
-      )} to your .env files`
+        "",
+      )} to your .env files`,
     );
   }
   return value;
@@ -25,21 +25,16 @@ const redirectUrl = getMetaTagContent("osdk-redirectUrl");
 const ontologyRid = getMetaTagContent("osdk-ontologyRid");
 
 {{#if scopes}}
-const scopes = [
-  {{#each scopes}}
-  "{{this}}",
-  {{/each}}
-];
+const scopes = [{{#each scopes}}"{{this}}"{{#unless @last}}, {{/unless}}{{/each}}];
 {{/if}}
 
-export const auth: PublicOauthClient = createPublicOauthClient(
-  clientId,
-  foundryUrl,
-  redirectUrl,
-  {{#if scopes}}
-  { scopes }
-  {{/if}}
-);
+{{#if scopes}}
+export const auth: PublicOauthClient = createPublicOauthClient(clientId, foundryUrl, redirectUrl, {
+  scopes,
+});
+{{else}}
+export const auth: PublicOauthClient = createPublicOauthClient(clientId, foundryUrl, redirectUrl);
+{{/if}}
 
 /**
  * Initialize the client to interact with the Ontology and Platform SDKs
