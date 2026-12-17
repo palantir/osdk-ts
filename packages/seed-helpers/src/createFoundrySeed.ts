@@ -31,19 +31,20 @@ export type FoundrySeedFunction<T> = (seedFns: {
  * @param fn handle to create seeds, may return an arbitrary value
  * @returns The Foundry seed output and the context returned by the callback
  */
-export function createFoundrySeed<T>(
+export function createFoundrySeed<T>(seedFns: FoundrySeedFunction<T>): (
   ontologyMetadata: Ontology.OntologyFullMetadata,
-  seedFns: FoundrySeedFunction<T>,
-): {
+) => {
   output: FoundrySeedOutput;
   context: T;
 } {
-  const ontologySeed = new OntologySeedBuilder(ontologyMetadata);
-  const adminSeed = new AdminSeedBuilder();
+  return (ontologyMetadata) => {
+    const ontologySeed = new OntologySeedBuilder(ontologyMetadata);
+    const adminSeed = new AdminSeedBuilder();
 
-  const context = seedFns({ ontologySeed, adminSeed });
-  return {
-    output: { ontology: ontologySeed.build(), admin: adminSeed.build() },
-    context,
+    const context = seedFns({ ontologySeed, adminSeed });
+    return {
+      output: { ontology: ontologySeed.build(), admin: adminSeed.build() },
+      context,
+    };
   };
 }

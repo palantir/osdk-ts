@@ -88,12 +88,12 @@ const alice = {
   status: "ACTIVE" as const,
   attributes: {},
 };
-const foundry = createFoundrySeed(metadata, ({ ontologySeed, adminSeed }) => {
+const foundry = createFoundrySeed(({ ontologySeed, adminSeed }) => {
   const employee = ontologySeed.create(Employee, { employeeId: "emp-001" });
   const office = ontologySeed.create(Office, { officeId: "NYC" });
   ontologySeed.link(employee as never, "officeLink" as never, office as never);
   return adminSeed.createUser(alice);
-});
+})(metadata);
 
 let dir: string;
 
