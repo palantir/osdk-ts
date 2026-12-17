@@ -32,7 +32,6 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { defineOntologyV2 } from "../../api/defineOntologyV2.js";
-import { defineImportObject } from "../../api/importObjectType.js";
 import { ReadableIdGenerator } from "../../util/generateRid.js";
 import {
   getExternalRecommendations,
@@ -106,12 +105,17 @@ describe("RecommendationUtils", () => {
 
   it("generates external recs for imported object types with properties", async () => {
     const result = await defineOntologyV2("com.palantir.", () => {
-      defineImportObject({
+      importOntologyEntity({
+        __type: OntologyEntityTypeEnum.OBJECT_TYPE,
         apiName: "ImportedObj",
-        properties: {
-          id: { type: "string" },
-          name: { type: "string" },
-        },
+        displayName: "ImportedObj",
+        pluralDisplayName: "ImportedObjs",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: [
+          { apiName: "id", displayName: "Id", type: "string" },
+          { apiName: "name", displayName: "Name", type: "string" },
+        ],
       });
 
       defineObject({

@@ -23,12 +23,6 @@ export {
 export type { OntologyIrV2 } from "./api/OntologyIrV2.js";
 export type { BlockShapes, OntologyRidGenerator } from "./util/generateRid.js";
 
-export { defineImportObject } from "./api/importObjectType.js";
-export type {
-  ImportObjectDefinition,
-  ImportPropertyTypeDefinition,
-} from "./api/types.js";
-
 export { defineFunctionBackedAction } from "./api/defineFunctionBackedAction.js";
 export {
   defineInterfaceImplementation,
