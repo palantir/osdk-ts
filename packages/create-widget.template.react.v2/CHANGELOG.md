@@ -1,5 +1,39 @@
 # @osdk/create-widget.template.react.v2
 
+## 3.107.0
+
+## 3.106.0
+
+## 3.105.0
+
+## 3.104.0
+
+## 3.103.0
+
+## 3.102.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
+## 3.101.0
+
+### Minor Changes
+
+- 9d8bb69: Scaffold new apps and widgets on Vite 8, with @vitejs/plugin-react 6, @vitejs/plugin-vue 6 and vitest 4. @osdk/widget.vite-plugin now accepts Vite 8 as a peer.
+
+## 3.100.0
+
+## 3.99.0
+
+## 3.98.0
+
+## 3.97.0
+
+## 3.96.0
+
+## 3.95.0
+
 ## 3.94.0
 
 ## 3.93.0

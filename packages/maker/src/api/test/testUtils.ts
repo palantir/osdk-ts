@@ -14,13 +14,45 @@
  * limitations under the License.
  */
 
+import type { OntologyIrObjectTypeBlockDataV2 } from "@osdk/client.unstable";
+import invariant from "tiny-invariant";
 import { expect } from "vitest";
 
 import {
   MakerValidationError,
   type MakerValidationIssue,
 } from "../../validation.js";
+import { dumpOntologyFullMetadata } from "../defineOntology.js";
 import type { LinkTypeDefinition } from "../links/LinkType.js";
+import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";
+
+/** Builds a minimal valid object type definition for tests, overriding only the fields under test. */
+export function createObjectDefinition(
+  overrides: Partial<ObjectTypeDefinition> = {},
+): ObjectTypeDefinition {
+  return {
+    apiName: "task",
+    displayName: "Task",
+    pluralDisplayName: "Tasks",
+    primaryKeyPropertyApiName: "id",
+    titlePropertyApiName: "title",
+    properties: {
+      id: { type: "string" },
+      title: { type: "string" },
+      privateNotes: { type: "string" },
+    },
+    ...overrides,
+  };
+}
+
+/** Dumps full ontology metadata and returns the requested object type block, failing if missing. */
+export function getObjectBlock(
+  apiName: string,
+): OntologyIrObjectTypeBlockDataV2 {
+  const objectBlock = dumpOntologyFullMetadata().ontology.objectTypes[apiName];
+  invariant(objectBlock, `Expected object block "${apiName}" to exist`);
+  return objectBlock;
+}
 
 /** Uses forward references so defining the link does not require registered objects. */
 export function createLinkDefinition(side: "one" | "many"): LinkTypeDefinition {

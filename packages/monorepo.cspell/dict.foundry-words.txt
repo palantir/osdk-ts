@@ -31,8 +31,10 @@ mediasets
 mediasetview
 NITF
 objectset
+omniapi
 OPTBSV
 OPTENF
+packageable
 pttml
 Rdps
 restrictedview

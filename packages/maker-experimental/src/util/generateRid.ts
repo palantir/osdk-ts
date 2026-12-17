@@ -25,6 +25,7 @@ import type {
   FilesDatasourceLocator,
   GeotimeSeriesIntegrationRid,
   GroupId,
+  InputEntityIdentifier,
   InputPreset,
   InputShape,
   InputShapeMetadata,
@@ -221,6 +222,16 @@ export interface BlockShapes {
 }
 
 /**
+ * Shapes declared by their source identities, for Foundry CLI to materialize into shapes and
+ * presets from build metadata. The CLI rejects a readable ID that is also one of the block's
+ * shapes, so these never appear in `BlockShapes`.
+ */
+export interface ShapeSpec {
+  inputs: Map<ReadableId, InputEntityIdentifier>;
+  inputShapeMetadata: Map<ReadableId, InputShapeMetadata>;
+}
+
+/**
  * ReadableId generator functions matching Java's ReadableIdGenerator
  */
 export class ReadableIdGenerator {
@@ -401,6 +412,16 @@ export class ReadableIdGenerator {
     transitionId: string,
   ): ReadableId {
     return `interface-schema-transition-${interfaceApiName}-${transitionId}` as ReadableId;
+  }
+
+  static getForSchemaMigrationInputs(): ReadableId {
+    return "schema-migration-inputs" as ReadableId;
+  }
+
+  static getForSchemaMigrationCandidateMarkingsInput(
+    propertyReadableId: ReadableId,
+  ): ReadableId {
+    return `migration-${propertyReadableId}-backfill-marking-ref` as ReadableId;
   }
 
   static getForInterfaceParameterConstraint(

@@ -1,5 +1,53 @@
 # @osdk/shared.test.intellisense
 
+## 0.48.0
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
+## 0.47.0
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+
+## 0.46.0
+
+### Patch Changes
+
+- @osdk/api@2.101.0
+
+## 0.45.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
+## 0.44.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+  - @osdk/api@2.98.0
+
+## 0.43.0
+
+### Patch Changes
+
+- @osdk/api@2.96.0
+
+## 0.42.0
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+
 ## 0.41.0
 
 ### Patch Changes

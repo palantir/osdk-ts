@@ -1,5 +1,194 @@
 # @osdk/vite-plugin-oac
 
+## 0.109.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+- Updated dependencies [d59d01f]
+- Updated dependencies [b9038e9]
+- Updated dependencies [eb46fab]
+- Updated dependencies [fcb78f3]
+- Updated dependencies [3e629d1]
+- Updated dependencies [555023e]
+  - @osdk/api@2.107.0
+  - @osdk/faux@0.76.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/maker@0.103.0
+  - @osdk/cli@0.135.0
+  - @osdk/client.unstable@2.107.0
+
+## 0.108.0
+
+### Patch Changes
+
+- Updated dependencies [8611f87]
+- Updated dependencies [9f712db]
+  - @osdk/generator-converters.ontologyir@2.106.0
+  - @osdk/cli@0.134.0
+  - @osdk/api@2.106.0
+  - @osdk/client.unstable@2.106.0
+
+## 0.107.0
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+- @osdk/client.unstable@2.105.0
+- @osdk/generator-converters.ontologyir@2.105.0
+- @osdk/cli@0.133.0
+
+## 0.106.0
+
+### Patch Changes
+
+- Updated dependencies [1c3109d]
+  - @osdk/maker@0.101.0
+  - @osdk/api@2.104.0
+  - @osdk/client.unstable@2.104.0
+  - @osdk/generator-converters.ontologyir@2.104.0
+  - @osdk/cli@0.132.0
+
+## 0.105.0
+
+### Patch Changes
+
+- @osdk/api@2.103.0
+- @osdk/client.unstable@2.103.0
+- @osdk/generator-converters.ontologyir@2.103.0
+- @osdk/cli@0.131.0
+
+## 0.104.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [a35e1c1]
+- Updated dependencies [718ed16]
+- Updated dependencies [b3f3877]
+- Updated dependencies [667e686]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/faux@0.75.0
+  - @osdk/maker@0.100.0
+  - @osdk/cli@0.130.0
+  - @osdk/client.unstable@2.102.0
+
+## 0.103.0
+
+### Patch Changes
+
+- Updated dependencies [949a982]
+- Updated dependencies [2f42b53]
+  - @osdk/maker@0.99.0
+  - @osdk/client.unstable@2.101.0
+  - @osdk/generator-converters.ontologyir@2.101.0
+  - @osdk/cli@0.129.0
+  - @osdk/api@2.101.0
+  - @osdk/faux@0.74.0
+
+## 0.102.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/faux@0.73.0
+  - @osdk/maker@0.98.0
+  - @osdk/cli@0.128.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.101.0
+
+### Patch Changes
+
+- Updated dependencies [602f966]
+  - @osdk/generator-converters.ontologyir@2.99.0
+  - @osdk/api@2.99.0
+  - @osdk/client.unstable@2.99.0
+  - @osdk/cli@0.127.0
+
+## 0.100.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [de78e6b]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/faux@0.72.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/cli@0.126.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.99.0
+
+### Patch Changes
+
+- Updated dependencies [73a4248]
+  - @osdk/maker@0.96.0
+  - @osdk/api@2.97.0
+  - @osdk/client.unstable@2.97.0
+  - @osdk/generator-converters.ontologyir@2.97.0
+  - @osdk/cli@0.125.0
+
+## 0.98.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+- Updated dependencies [097e7d5]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/maker@0.95.0
+  - @osdk/api@2.96.0
+  - @osdk/faux@0.71.0
+  - @osdk/cli@0.124.0
+
+## 0.97.0
+
+### Patch Changes
+
+- Updated dependencies [f7e7797]
+- Updated dependencies [6df3a72]
+- Updated dependencies [0f1892a]
+- Updated dependencies [2a61bb4]
+- Updated dependencies [cf66559]
+- Updated dependencies [c0c2712]
+- Updated dependencies [2e9c64b]
+- Updated dependencies [8e0c9b1]
+- Updated dependencies [1cb70cb]
+- Updated dependencies [cb205d9]
+- Updated dependencies [5c5709f]
+- Updated dependencies [e2ed62d]
+- Updated dependencies [a5bdff2]
+- Updated dependencies [468e9ad]
+  - @osdk/maker@0.94.0
+  - @osdk/client.unstable@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/generator-converters.ontologyir@2.95.0
+  - @osdk/faux@0.70.0
+  - @osdk/cli@0.123.0
+
 ## 0.96.0
 
 ### Patch Changes

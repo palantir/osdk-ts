@@ -33,9 +33,14 @@ import type {
   WhereClause,
   WirePropertyTypes,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import { createFetchHeaderMutator } from "@osdk/shared.net.fetch";
 
-import type { ActionSignatureFromDef } from "../actions/applyAction.js";
+import type {
+  ActionReturnValueFromDef,
+  ActionSignatureFromDef,
+} from "../actions/applyAction.js";
+import type { AgentSignatureFromDef } from "../agents/types.js";
 import { additionalContext, type Client } from "../Client.js";
 import { createClientFromContext } from "../createClient.js";
 import type { QueryReturnType } from "../queries/types.js";
@@ -63,6 +68,13 @@ export namespace ObservableClient {
   export interface ApplyActionOptions {
     optimisticUpdate?: (ctx: OptimisticBuilder) => void;
   }
+
+  /**
+   * The edits from applying a single action, plus its `returnValue` when the
+   * action returns a value.
+   */
+  export type ApplyActionResult<Q extends ActionDefinition<any>> =
+    ActionEditResponse<ActionReturnValueFromDef<Q>>;
 }
 
 export interface CacheSnapshot {
@@ -259,6 +271,8 @@ export interface ObserveObjectsCallbackArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   totalCount?: string;
   objectSet: ObjectSet<T, RDPs>;
 }
@@ -278,6 +292,8 @@ export interface ObserveObjectSetArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   objectSet: ObjectSet<T, RDPs>;
   totalCount?: string;
 }
@@ -332,6 +348,33 @@ export interface ObserveAggregationArgs<
   error?: Error;
 }
 
+/** @beta */
+export interface ObserveAgentSessionStateOptions extends ObserveOptions {
+  /**
+   * The delay in milliseconds between reads.
+   *
+   * Defaults to 2 seconds.
+   */
+  pollIntervalMs?: number;
+}
+
+/** @beta */
+export type AgentSessionFromDef<D extends AgentDefinition<unknown>> = Awaited<
+  ReturnType<AgentSignatureFromDef<D>["experimental_getSession"]>
+>;
+
+/** @beta */
+export interface ObserveAgentSessionStateCallbackArgs<
+  D extends AgentDefinition<unknown>,
+> {
+  result:
+    | Awaited<ReturnType<AgentSessionFromDef<D>["experimental_getState"]>>
+    | undefined;
+  status: Status;
+  lastUpdated: number;
+  error?: Error;
+}
+
 export interface ObserveFunctionOptions extends CommonObserveOptions {
   /**
    * Object types this function depends on.
@@ -377,6 +420,8 @@ export interface ObserveLinkCallbackArgs<
   fetchMore: () => Promise<void>;
   hasMore: boolean;
   status: Status;
+  /** Last fetch error, retained during a retry until a fetch succeeds. */
+  error?: Error;
   totalCount?: string;
 }
 
@@ -478,8 +523,7 @@ export interface ObservableClient extends ObserveLinks {
    * Observe an aggregation query on a custom ObjectSet with automatic updates.
    *
    * This overload accepts an ObjectSet parameter, enabling aggregation on pivoted,
-   * filtered, or composed ObjectSets. Returns a Promise because invalidation type
-   * computation is async (requires lookups for link targets).
+   * filtered, or composed ObjectSets. Returns a Promise resolving to the subscription.
    *
    * @param options - Aggregation configuration including objectSet, where, aggregate spec
    * @param subFn - Observer that receives aggregation result updates
@@ -505,6 +549,23 @@ export interface ObservableClient extends ObserveLinks {
     options: ObserveAggregationOptionsWithObjectSet<T, A, RDPs>,
     subFn: Observer<ObserveAggregationArgs<T, A>>,
   ): Promise<Unsubscribable>;
+
+  /**
+   * Observe an agent session.
+   *
+   * @param agentDef - Agent definition for the session.
+   * @param session - Session ID or an existing session handle.
+   * @param options - Observation options.
+   * @param subFn - Observer that receives session state updates.
+   * @returns Subscription that can be unsubscribed to stop updates
+   * @beta
+   */
+  experimental_observeAgentSessionState<D extends AgentDefinition<unknown>>(
+    agentDef: D,
+    session: string | AgentSessionFromDef<D>,
+    options: ObserveAgentSessionStateOptions,
+    subFn: Observer<ObserveAgentSessionStateCallbackArgs<D>>,
+  ): Unsubscribable;
 
   /**
    * Observe a function execution with automatic updates.
@@ -534,7 +595,8 @@ export interface ObservableClient extends ObserveLinks {
    * @param action - Action definition to execute
    * @param args - Arguments for the action
    * @param opts - Options including optimistic updates
-   * @returns Promise that resolves when the action completes
+   * @returns Promise that resolves to the action's edits and, when the action
+   * returns a value, its `returnValue`. Batches never include a return value.
    *
    * When providing optimistic updates:
    * - Changes appear immediately in the UI
@@ -542,13 +604,20 @@ export interface ObservableClient extends ObserveLinks {
    * - On success, server data replaces optimistic data
    * - On failure, optimistic changes automatically roll back
    */
-  applyAction: <Q extends ActionDefinition<any>>(
-    action: Q,
-    args:
-      | Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0]
-      | Array<Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0]>,
-    opts?: ObservableClient.ApplyActionOptions,
-  ) => Promise<ActionEditResponse>;
+  applyAction: {
+    <Q extends ActionDefinition<any>>(
+      action: Q,
+      args: Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0],
+      opts?: ObservableClient.ApplyActionOptions,
+    ): Promise<ObservableClient.ApplyActionResult<Q>>;
+    <Q extends ActionDefinition<any>>(
+      action: Q,
+      args:
+        | Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0]
+        | Array<Parameters<ActionSignatureFromDef<Q>["applyAction"]>[0]>,
+      opts?: ObservableClient.ApplyActionOptions,
+    ): Promise<ActionEditResponse>;
+  };
 
   /**
    * Validate action parameters without executing the action.
@@ -592,11 +661,31 @@ export interface ObservableClient extends ObserveLinks {
    * - All lists containing objects of this type
    * - All links where the source is of this type
    *
-   * @param type - Object type definition or API name string
+   * @param type - Object type definition, or an API name that refreshes both
+   * the object type and the interface with that name
    * @returns Promise that resolves when invalidation is complete
+   * @deprecated Use invalidateObjectOrInterfaceType instead.
    */
   invalidateObjectType<T extends ObjectTypeDefinition>(
     type: T | T["apiName"],
+  ): Promise<void>;
+
+  /**
+   * Invalidates cached queries that depend on an object or interface type.
+   *
+   * @param objectOrInterfaceDef - Object or interface type definition
+   */
+  invalidateObjectOrInterfaceType(
+    objectOrInterfaceDef: ObjectOrInterfaceDefinition,
+  ): Promise<void>;
+
+  /**
+   * Invalidate agent sessions.
+   * @beta
+   */
+  experimental_invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
   ): Promise<void>;
 
   /**
@@ -641,6 +730,12 @@ export interface ObservableClient extends ObserveLinks {
     options: MediaMetadataObserveOptions,
     observer: Observer<MediaMetadataPayload>,
   ): Unsubscribable;
+
+  /** Returns the underlying client used by the store. */
+  getClient(): Client;
+
+  /** Adds a request user agent until the returned cleanup function is called. */
+  registerUserAgent(agent: string): () => void;
 }
 
 export interface CanonicalizeOptionsInput<OS = ObjectSet<any, any>> {
@@ -720,6 +815,7 @@ export function createObservableClient(
   extraUserAgents?: () => string[],
   options?: ObservableClientOptions,
 ): ObservableClient {
+  const userAgents = new Map<symbol, string>();
   // First we need a modified client that adds an extra header so we know its
   // an observable client
   const tweakedClient = createClientFromContext({
@@ -734,6 +830,7 @@ export function createObservableClient(
             headers.get("Fetch-User-Agent"),
             OBSERVABLE_USER_AGENT,
             ...(extraUserAgents?.() ?? []),
+            ...new Set(userAgents.values()),
           ]
             .filter((x) => x && x?.length > 0)
             .join(" "),
@@ -745,7 +842,10 @@ export function createObservableClient(
 
   // Then we use that client instead. Because the `client` does not hold
   // any real state, this whole thing works.
-  return new ObservableClientImpl(new Store(tweakedClient, options));
+  return new ObservableClientImpl(
+    new Store(tweakedClient, options),
+    userAgents,
+  );
 }
 
 export interface Unsubscribable {

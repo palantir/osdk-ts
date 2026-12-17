@@ -44,7 +44,7 @@ export type QuerySignatureFromDef<T extends QueryDefinition> = {
 
   /**
    * Submits a query for asynchronous execution. Requires the `api:ontologies-read` and
-   * `api:functions-execute` OAuth scopes. Scenario clients are unsupported.
+   * `api:functions-execute` OAuth scopes.
    * On the default branch, use an unpinned query or an exact version.
    * @example
    * ```ts

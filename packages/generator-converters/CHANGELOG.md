@@ -1,5 +1,107 @@
 # @osdk/generator-converters
 
+## 2.107.0
+
+### Minor Changes
+
+- 2f7a717: Support `isOptional` on agent struct and discriminated union fields and `requirement` on agent session arguments.
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+
+## 2.105.0
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- @osdk/api@2.104.0
+
+## 2.103.0
+
+### Patch Changes
+
+- @osdk/api@2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+
+## 2.101.0
+
+### Patch Changes
+
+- @osdk/api@2.101.0
+
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+  - @osdk/api@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+
+## 2.96.0
+
+### Patch Changes
+
+- @osdk/api@2.96.0
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+
 ## 2.94.0
 
 ### Patch Changes

@@ -14,9 +14,14 @@
  * limitations under the License.
  */
 
-import type { DataValueClientToWire } from "../mapping/DataValueMapping.js";
+import type {
+  DataValueClientToWire,
+  DataValueWireToClient,
+} from "../mapping/DataValueMapping.js";
 import type { ObjectSet } from "../objectSet/ObjectSet.js";
+import type { ActionPrimitiveDataTypes } from "../ontology/ActionDataTypeDefinition.js";
 import type { InterfaceDefinition } from "../ontology/InterfaceDefinition.js";
+import type { ObjectOrInterfaceDefinition } from "../ontology/ObjectOrInterface.js";
 import type {
   CompileTimeMetadata,
   ObjectTypeDefinition,
@@ -58,7 +63,8 @@ export namespace ActionParam {
   /**
    * Helper type to convert action definition parameter object sets to typescript types
    */
-  export type ObjectSetType<T extends ObjectTypeDefinition> = ObjectSet<T>;
+  export type ObjectSetType<T extends ObjectOrInterfaceDefinition> =
+    ObjectSet<T>;
 
   /**
    * Helper type to convert action definition parameter interface types to typescript types
@@ -118,5 +124,15 @@ export namespace ActionParam {
   export type NullValueType = typeof NULL_VALUE;
 }
 
-export type ActionEditResponse = ActionResults;
+export namespace ActionResult {
+  /**
+   * Helper type to convert action return type primitives to typescript types
+   */
+  export type PrimitiveType<T extends ActionPrimitiveDataTypes> =
+    DataValueWireToClient[T];
+}
+
+export type ActionEditResponse<ReturnValue = never> =
+  ActionResults<ReturnValue>;
+
 export type ActionValidationResponse = ValidateActionResponseV2;

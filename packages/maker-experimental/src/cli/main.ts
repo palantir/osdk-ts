@@ -25,9 +25,10 @@ import type {
 import {
   OntologyBlockDataToFullMetadataConverter,
   OntologyIrToFullMetadataConverter,
+  normalizeOntologyImports,
 } from "@osdk/generator-converters.ontologyir";
 import { PreviewOntologyIrConverter } from "@osdk/generator-converters.preview";
-import type { OntologyDefinition } from "@osdk/maker";
+import type { OntologyContext } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
   DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME,
@@ -49,7 +50,7 @@ import type {
   LinkTypeIdsByApiName,
 } from "../conversion/toMarketplace/shapeExtractors/ImportedShapeExtractor.js";
 import { generateFolderBlockResults } from "../util/foldersUtil.js";
-import { ReadableIdGenerator } from "../util/generateRid.js";
+import { ReadableIdGenerator, type ShapeSpec } from "../util/generateRid.js";
 import {
   generateBackingDatasetBlockResult,
   generateBackingDatasetBlockResultForLink,
@@ -61,8 +62,15 @@ import {
   generateValueTypeBlockResults,
   getValueTypeInternalMappings,
 } from "./generateValueTypeBlockResults.js";
-import type { BlockGeneratorResult } from "./marketplaceSerialization/BlockGeneratorResult.js";
+import type {
+  BlockGeneratorResult,
+  SuperRepoShapeSpec,
+} from "./marketplaceSerialization/BlockGeneratorResult.js";
 import type { InputMappingEntry } from "./marketplaceSerialization/supportingTypes.js";
+import {
+  writeAtomic,
+  writeOntologyBuildMetadata,
+} from "./writeOntologyBuildMetadata.js";
 
 const apiNamespaceRegex = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.$/u;
 const uuidRegex =
@@ -78,6 +86,8 @@ export default async function main(
     output: string;
     valueTypesOutput: string;
     apiNamespace: string;
+    packageName?: string;
+    mavenCoordinate?: string;
     buildDir: string;
     codegenDir?: string;
     temporaryBlockDataFile?: string;
@@ -86,6 +96,7 @@ export default async function main(
     functionsIrOutputFile?: string;
     randomnessKey?: string;
     importJson?: string;
+    importedBlockDataOutput?: string;
     targetEnvironment: "CLOUD" | "EDGE";
     lockfile?: string;
     writeLocks?: boolean;
@@ -121,6 +132,18 @@ export default async function main(
         describe: "Api name prefix for namespaced ontology types",
         type: "string",
         default: "",
+      },
+      packageName: {
+        describe:
+          "Marketplace package name (defaults to mavenCoordinate, then apiNamespace)",
+        type: "string",
+        requiresArg: true,
+      },
+      mavenCoordinate: {
+        describe:
+          "Maven product ID (group:artifact) for downstream product dependencies",
+        type: "string",
+        requiresArg: true,
       },
       targetEnvironment: {
         describe: "Package for CLOUD, or for both cloud and edge with EDGE",
@@ -166,9 +189,16 @@ export default async function main(
       },
       "import-json": {
         describe:
-          "Path to imported ontology metadata produced by 'foundry import ontology'",
+          "Path to imports.json or legacy ontology metadata produced by 'foundry import ontology'",
         type: "string",
         coerce: path.resolve,
+      },
+      importedBlockDataOutput: {
+        describe:
+          "Output file for a versioned snapshot of native imported ontology build metadata",
+        type: "string",
+        coerce: path.resolve,
+        requiresArg: true,
       },
       lockfile: {
         describe: `Ontology schema lockfile path (default: ${DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME} beside --input)`,
@@ -243,12 +273,18 @@ export default async function main(
       DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME,
     );
 
-  const externalImportedMetadata =
+  const ontologyImports =
     commandLineOpts.importJson && fs.existsSync(commandLineOpts.importJson)
-      ? (JSON.parse(
-          await fs.promises.readFile(commandLineOpts.importJson, "utf-8"),
-        ) as ExternalImportedOntologyMetadata)
+      ? normalizeOntologyImports(
+          JSON.parse(
+            await fs.promises.readFile(commandLineOpts.importJson, "utf-8"),
+          ),
+        )
       : undefined;
+  const externalImportedMetadata: ExternalImportedOntologyMetadata | undefined =
+    ontologyImports?.metadata;
+  // Foundry CLI only writes v1 imports files once it can materialize shape specs.
+  const isImportsV1 = ontologyImports?.format === "imports";
 
   let functionsIrFile;
   if (commandLineOpts.temporaryBlockDataFile) {
@@ -311,9 +347,11 @@ export default async function main(
   const {
     ontologyIr,
     importedTypes,
+    importedProductMetadata,
     shapes,
     blockDataAddOn,
     importedInputPresets,
+    shapeSpec,
     backingDatasourceApiNames,
     backingDatasourceLinkApiNames,
     backingMediaSetNames,
@@ -328,12 +366,17 @@ export default async function main(
     commandLineOpts.randomnessKey,
     importedLinkTypeIdsByApiName,
     externalImportedMetadata,
-    { targetEnvironment: commandLineOpts.targetEnvironment },
+    {
+      targetEnvironment: commandLineOpts.targetEnvironment,
+      packageName: commandLineOpts.packageName,
+      mavenCoordinate: commandLineOpts.mavenCoordinate,
+      isImportsV1,
+    },
     // An ontology that fails lockfile checks would fail at installation-time, so its block data
     // should never reach disk at all.
-    (ontology) =>
+    (context) =>
       reconcileOntologySchemaLockfile({
-        ontology,
+        context,
         lockfilePath,
         writeLocks: commandLineOpts.writeLocks ?? false,
         assumeYes: commandLineOpts.yes ?? false,
@@ -365,16 +408,6 @@ export default async function main(
     commandLineOpts.buildDir,
     "oac-imported-metadata.json",
   );
-  await fs.promises.writeFile(
-    importedMetadataPath,
-    JSON.stringify(
-      { ...importedMetadata, directlyImportedInterfaceTypes },
-      null,
-      2,
-    ),
-  );
-  consola.info(`Wrote oac-imported-metadata.json to ${importedMetadataPath}`);
-
   const folderResults = await generateFolderBlockResults(
     folders,
     commandLineOpts.buildDir,
@@ -392,6 +425,7 @@ export default async function main(
       ontologyIr.valueTypes,
       commandLineOpts.buildDir,
       commandLineOpts.randomnessKey,
+      importedProductMetadata,
     );
   }
 
@@ -588,16 +622,23 @@ export default async function main(
     block_data_directory: blockDataDir,
     oci_block_data_metadata: undefined,
     maven_block_data_metadata: undefined,
+    shape_spec: toShapeSpec(shapeSpec),
     inputs: Object.fromEntries(shapes.inputShapes),
-    input_presets: Object.fromEntries(importedInputPresets),
+    // The CLI owns preset generation for product imports files, deriving presets for external
+    // imports from the shape spec.
+    input_presets: isImportsV1
+      ? undefined
+      : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
-    external_recommendations: getExternalRecommendations(
-      ontologyIr.importedOntology,
+    external_recommendations: getExternalRecommendations({
+      importedOntology: ontologyIr.importedOntology,
       producedValueTypes,
       importedTypes,
-      shapes.inputShapes,
-    ),
+      inputShapes: shapes.inputShapes,
+      importedProductMetadata,
+      shapeSpec,
+    }),
     add_on_override: blockDataAddOn,
     input_shape_metadata: Object.fromEntries(shapes.inputShapeMetadata),
     block_type: "ONTOLOGY",
@@ -631,6 +672,37 @@ export default async function main(
       `Value type BlockGeneratorResult written to ${commandLineOpts.valueTypesOutput}`,
     );
   }
+
+  // Publish only after conversion, lockfile validation, and all other outputs succeed.
+  if (commandLineOpts.importedBlockDataOutput !== undefined) {
+    await writeOntologyBuildMetadata(
+      commandLineOpts.importedBlockDataOutput,
+      ontologyIr,
+    );
+    consola.success(
+      `Ontology build metadata written to ${commandLineOpts.importedBlockDataOutput}`,
+    );
+  }
+
+  // Publish SDK imports last. Failed evaluations leave the previous successful imports intact.
+  await writeAtomic(importedMetadataPath, {
+    ...importedMetadata,
+    directlyImportedInterfaceTypes,
+  });
+  consola.info(`Wrote oac-imported-metadata.json to ${importedMetadataPath}`);
+}
+
+function toShapeSpec(
+  spec: ShapeSpec | undefined,
+): SuperRepoShapeSpec | undefined {
+  if (spec === undefined || spec.inputs.size === 0) {
+    return undefined;
+  }
+  return {
+    inputs: Object.fromEntries(spec.inputs),
+    outputs: {},
+    inputShapeMetadata: Object.fromEntries(spec.inputShapeMetadata),
+  };
 }
 
 function logLevelFor(verbosity: number): LogLevel {
@@ -649,7 +721,7 @@ async function loadOntology(
   importedLinkTypeIdsByApiName: LinkTypeIdsByApiName | undefined,
   externalImportedMetadata: ExternalImportedOntologyMetadata | undefined,
   packagingOptions: OntologyPackagingOptions,
-  beforeWrite: (ontology: OntologyDefinition) => Promise<void>,
+  beforeWrite: (context: OntologyContext) => Promise<void>,
 ) {
   const result = await defineOntologyV2(
     apiNamespace,

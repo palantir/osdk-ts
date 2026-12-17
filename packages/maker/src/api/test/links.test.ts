@@ -749,6 +749,69 @@ describe("Link Types", () => {
       expect(dumpOntologyFullMetadata().ontology).toMatchSnapshot();
     });
 
+    it.each([
+      {
+        name: "matches normalized decimal keys",
+        imported: false,
+        foreignType: "decimal",
+        matches: true,
+      },
+      {
+        name: "accepts missing bounds in legacy imported keys",
+        imported: true,
+        foreignType: { type: "decimal", precision: 12, scale: 4 },
+        matches: true,
+      },
+      {
+        name: "rejects conflicting decimal bounds",
+        imported: false,
+        foreignType: { type: "decimal", precision: 12, scale: 4 },
+        matches: false,
+      },
+    ] as const)("$name", ({ imported, foreignType, matches }) => {
+      const invoiceDefinition = {
+        apiName: "invoice",
+        displayName: "Invoice",
+        pluralDisplayName: "Invoices",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: { id: { type: "decimal" as const } },
+      };
+      const invoice = imported
+        ? ({
+            ...invoiceDefinition,
+            __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+            apiName: "com.other.Invoice",
+            properties: [{ apiName: "id", displayName: "Id", type: "decimal" }],
+          } satisfies ObjectType)
+        : defineObject(invoiceDefinition);
+      if ("__type" in invoice) importOntologyEntity(invoice);
+      const line = defineObject({
+        apiName: "line",
+        displayName: "Line",
+        pluralDisplayName: "Lines",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          invoiceId: { type: foreignType },
+        },
+      });
+      defineLink({
+        apiName: "invoiceLines",
+        one: { object: invoice, metadata: { apiName: "lines" } },
+        toMany: { object: line, metadata: { apiName: "invoice" } },
+        manyForeignKeyProperty: "invoiceId",
+      });
+      if (matches) {
+        expect(() => dumpOntologyFullMetadata()).not.toThrow();
+      } else {
+        expect(() => dumpOntologyFullMetadata()).toThrow(
+          "type mismatch between the one side's primary key and the foreign key",
+        );
+      }
+    });
+
     it("Minimal link definitions are properly defined", () => {
       const object = defineObject({
         titlePropertyApiName: "bar",

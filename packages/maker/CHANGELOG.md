@@ -1,5 +1,137 @@
 # @osdk/maker
 
+## 0.103.0
+
+### Minor Changes
+
+- d59d01f: Give a mediaReference or geotimeSeries property datasource a distinct name when the property shares its object type's apiName, so the two datasources no longer resolve to the same datasource RID
+- b9038e9: Make allowed values conversion exhaustive and throw on unknown types instead of emitting an invalid IR variant
+- eb46fab: Infer range allowed values for custom decimal parameters and preserve decimal bounds in derived action parameters. Default omitted local decimal bounds to precision 5 and scale 2. Require complete bounds on decimal shared property types used to back object properties, and use the shared property's type instead of the object's authored type. Preserve supplied decimal precision and scale in imported property types.
+- fcb78f3: Add explicit Marketplace package names and Maven coordinates to generated as-code exports so downstream recommendations and product dependencies no longer rely on API namespaces.
+- 3e629d1: Emit a valid `delegateToAllowedStructFieldValues` variant for struct action parameter allowed values
+- 555023e: Forward base formatter to published interface defined properties
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/typescript-sdk-docs@0.32.0
+
+## 0.102.0
+
+### Minor Changes
+
+- 7c76e72: Emit versioned static value type files alongside the unversioned latest export in writeStaticObjects
+
+## 0.101.0
+
+### Minor Changes
+
+- 1c3109d: Add a `hasTypedParameters` flag to the 2.1.0 applyAction and batchApplyAction templates and set it in Maker, so Maker's action snippets take the SDK's typed parameters and compile for actions with required parameters.
+
+### Patch Changes
+
+- Updated dependencies [1c3109d]
+  - @osdk/typescript-sdk-docs@0.31.0
+  - @osdk/api@2.104.0
+  - @osdk/generator-converters.ontologyir@2.104.0
+
+## 0.100.0
+
+### Minor Changes
+
+- 7a5573a: Use inherited interface properties for Maker code snippets and omit ordering, filtering, and subscribe options when an interface has no applicable properties
+- a35e1c1: Pass titleProperty and quoted propertyNames when generating object code snippets
+- 718ed16: Add the `addRequiredLinkTypeConstraint` interface schema migration instruction to the DSL, with validation.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [667e686]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/typescript-sdk-docs@0.30.0
+
+## 0.99.0
+
+### Minor Changes
+
+- 949a982: Bump @osdk/typescript-sdk-docs to ^0.29.0 for generated code snippets
+
+### Patch Changes
+
+- @osdk/generator-converters.ontologyir@2.101.0
+- @osdk/api@2.101.0
+
+## 0.98.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.97.0
+
+### Minor Changes
+
+- 595b8ee: Describe the new replace and addRequiredActionTypeConstraint interface type schema migrations in the docs.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/typescript-sdk-docs@0.29.0
+
+## 0.96.0
+
+### Minor Changes
+
+- 73a4248: Add conflict resolution strategy to defineObject
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/generator-converters.ontologyir@2.97.0
+
+## 0.95.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/api@2.96.0
+
+## 0.94.0
+
+### Minor Changes
+
+- f7e7797: Move interface edit validation and action type implementation reference checks into `validateOntology`.
+- 6df3a72: Generate Zod schemas for every component from the declarative IR.
+- 2a61bb4: Clean ups to the interface schema migration code paths.
+- cf66559: Add the `addRequiredActionTypeConstraint` and `replace` interface schema migration instruction types to the DSL
+- c0c2712: Convert `addRequiredActionTypeConstraint` interface schema migrations to Marketplace block data.
+- 2e9c64b: Add validation for the `addRequiredActionTypeConstraint` interface schema migration.
+- 8e0c9b1: Lock an interface's directly-declared action type constraints in the ontology lockfile.
+- 1cb70cb: Record addRequiredActionTypeConstraint transitions in the ontology schema lockfile and classify their finalization or deletion
+- cb205d9: Record replace transitions in the ontology schema lockfile.
+- 5c5709f: Map struct fields in `replace` interface schema migrations.
+- e2ed62d: Validate `replace` interface schema migrations.
+- 468e9ad: Support parameterConfiguration, nonParameterMappings, sections, parameterOrdering, actionLevelValidation and tableConfiguration on function-backed actions
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+  - @osdk/generator-converters.ontologyir@2.95.0
+
 ## 0.93.0
 
 ### Minor Changes

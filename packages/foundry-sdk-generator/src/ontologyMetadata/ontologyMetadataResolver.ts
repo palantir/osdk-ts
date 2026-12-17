@@ -28,7 +28,10 @@ import type {
   QueryTypeV2,
 } from "@osdk/foundry.ontologies";
 import type { WireOntologyDefinition } from "@osdk/generator";
-import { GeneratorError } from "@osdk/generator-converters";
+import {
+  GeneratorError,
+  wireActionReturnTypeToActionDataTypeDefinition,
+} from "@osdk/generator-converters";
 import { createSharedClientContext } from "@osdk/shared.client.impl";
 import { randomBytes } from "node:crypto";
 import { Result } from "./Result.js";
@@ -682,6 +685,10 @@ export class OntologyMetadataResolver {
       if (result.isErr()) {
         errors.push(...result.error);
       }
+      const returnTypeResult = validateActionReturnType(action);
+      if (returnTypeResult.isErr()) {
+        errors.push(...returnTypeResult.error);
+      }
     }
 
     if (missingActionTypes.length > 0) {
@@ -867,6 +874,13 @@ export class OntologyMetadataResolver {
       case "void":
         return Result.ok({});
       case "unsupported":
+      case "binary":
+      case "marking":
+      case "user":
+      case "group":
+      case "principal":
+      case "vector":
+      case "range":
         return Result.err([
           new GeneratorError(
             "Unable to load query because it takes an unsupported parameter type",
@@ -943,6 +957,7 @@ export class OntologyMetadataResolver {
           ),
         ]);
       case "interfaceObject":
+      case "interfaceObjectSet":
         if (
           actionTypeParameter.interfaceTypeApiName != null
           && loadedInterfaceApiNames.has(
@@ -977,6 +992,7 @@ export class OntologyMetadataResolver {
       case "geoshape":
       case "scenarioReference":
       case "timeSeriesReference":
+      case "geotimeSeriesReference":
         return Result.ok({});
 
       case "vector":
@@ -1002,6 +1018,27 @@ export class OntologyMetadataResolver {
         ]);
     }
   }
+}
+
+function validateActionReturnType(
+  actionType: ActionTypeV2,
+): Result<{}, GeneratorError[]> {
+  if (
+    actionType.returnType == null
+    || wireActionReturnTypeToActionDataTypeDefinition(actionType.returnType)
+      != null
+  ) {
+    return Result.ok({});
+  }
+  return Result.err([
+    new GeneratorError(
+      "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+      {
+        actionApiName: actionType.apiName,
+        actionReturnType: JSON.stringify(actionType.returnType),
+      },
+    ),
+  ]);
 }
 
 function hasObjectType(z: PackageInfo, fromFull: ObjectTypeFullMetadata) {

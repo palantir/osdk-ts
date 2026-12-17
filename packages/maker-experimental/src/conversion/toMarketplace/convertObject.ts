@@ -39,10 +39,12 @@ import type {
 import {
   cleanAndValidateLinkTypeId,
   convertObjectStatus,
+  getDatasourceConflictResolution,
   getOntologyDefinition,
   isExotic,
   isInterfaceSharedPropertyType,
   OntologyEntityTypeEnum,
+  resolveBaseDatasource,
   resolveDerivedPropertyLinks,
   withoutNamespace,
 } from "@osdk/maker";
@@ -56,6 +58,10 @@ import {
   convertDatasourceForEdge,
 } from "./convertDatasourceDefinition.js";
 import { convertObjectPropertyType } from "./convertObjectPropertyType.js";
+
+type EditsResolutionStrategies = NonNullable<
+  MarketplaceObjectTypeEntityMetadata["editsResolutionStrategies"]
+>;
 
 /**
  * Maps the selected side of a concrete link type to its wire representation.
@@ -193,10 +199,7 @@ export function convertObject(
       ? mandatoryMarkingNames.reduce((l, r) => l + "/" + r)
       : undefined;
 
-  // Derived datasources are emitted separately; omission uses the default dataset.
-  const baseDatasource = objectType.datasources?.find(
-    (ds) => ds.type !== "derived",
-  );
+  const baseDatasource = resolveBaseDatasource(objectType.datasources);
   const objectDatasource = buildDatasource(
     objectType.apiName,
     convertDatasourceDefinition(
@@ -210,8 +213,23 @@ export function convertObject(
     ridGenerator,
     classificationInputGroup,
     mandatoryInputGroup,
-    baseDatasource?.markingConstraints,
+    baseDatasource.markingConstraints,
   );
+  const editsResolutionStrategies: EditsResolutionStrategies = {
+    strategies: {},
+  };
+  const conflictResolution = getDatasourceConflictResolution(baseDatasource);
+  if (conflictResolution?.type === "mostRecentValue") {
+    editsResolutionStrategies.strategies[objectDatasource.rid] = {
+      type: "timestampProperty",
+      timestampProperty: {
+        timestampPropertyRid: ridGenerator.generatePropertyRid(
+          conflictResolution.timestampPropertyApiName,
+          objectType.apiName,
+        ),
+      },
+    };
+  }
 
   const implementations = objectType.implementsInterfaces ?? [];
 
@@ -392,7 +410,11 @@ export function convertObject(
           ],
         }
       : {}),
-    entityMetadata: buildEntityMetadata(objectType, ridGenerator),
+    entityMetadata: buildEntityMetadata(
+      objectType,
+      ridGenerator,
+      editsResolutionStrategies,
+    ),
     propertySecurityGroupPackagingVersion: { type: "v2", v2: {} },
     schemaMigrations: undefined,
     writebackDatasets: [],
@@ -498,6 +520,10 @@ export function extractPropertyDatasource(
     return [];
   }
   const identifier = objectTypeApiName + "." + property.apiName;
+  // Datasource RIDs derive from the name alone and the object datasource takes the object's apiName, so a
+  // same-named property needs a distinct name.
+  const datasourceName =
+    property.apiName === objectTypeApiName ? identifier : property.apiName;
   switch (property.type as string) {
     case "geotimeSeries":
       const geotimeDefinition: ObjectTypeDatasourceDefinition = {
@@ -513,9 +539,7 @@ export function extractPropertyDatasource(
           ],
         },
       };
-      return [
-        buildDatasource(property.apiName, geotimeDefinition, ridGenerator),
-      ];
+      return [buildDatasource(datasourceName, geotimeDefinition, ridGenerator)];
     case "mediaReference":
       if (property.reference !== undefined) return [];
       const propertyRid = ridGenerator.generatePropertyRid(
@@ -538,7 +562,7 @@ export function extractPropertyDatasource(
         },
       };
       return [
-        buildDatasource(property.apiName, mediaSetDefinition, ridGenerator),
+        buildDatasource(datasourceName, mediaSetDefinition, ridGenerator),
       ];
     default:
       return [];
@@ -706,6 +730,7 @@ function buildAggregation(
 function buildEntityMetadata(
   objectType: ObjectType,
   ridGenerator: OntologyRidGenerator,
+  editsResolutionStrategies: EditsResolutionStrategies,
 ): MarketplaceObjectTypeEntityMetadata {
   const metadata = {
     arePatchesEnabled: objectType.editsEnabled ?? false,
@@ -720,7 +745,7 @@ function buildEntityMetadata(
         },
       },
     },
-    editsResolutionStrategies: { strategies: {} },
+    editsResolutionStrategies,
     targetStorageBackend: { type: "objectStorageV2", objectStorageV2: {} },
     editsHistory: convertEditsHistory(
       ridGenerator,

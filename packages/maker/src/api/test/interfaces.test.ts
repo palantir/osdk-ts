@@ -88,6 +88,50 @@ describe("Interfaces", () => {
   });
 
   describe("Interface properties", () => {
+    it("accepts attachment shared property types", () => {
+      const attachment = defineSharedPropertyType({
+        apiName: "attachment",
+        type: "attachment",
+      });
+      const iface = defineInterface({
+        apiName: "attachments",
+        properties: { attachment },
+      });
+      expect(iface.propertiesV2[attachment.apiName]).toEqual({
+        required: true,
+        sharedPropertyType: attachment,
+      });
+    });
+
+    it("preserves Foundry Username formatting on IDPs", () => {
+      defineInterface({
+        apiName: "Assigned",
+        properties: {
+          assignedTo: {
+            type: "string",
+            baseFormatter: {
+              type: "knownFormatter",
+              knownFormatter: { type: "userId", userId: {} },
+            },
+          },
+        },
+      });
+
+      const prop =
+        dumpOntologyFullMetadata().ontology.interfaceTypes[
+          "com.palantir.Assigned"
+        ].interfaceType.propertiesV3.assignedTo;
+      expect(prop).toMatchObject({
+        type: "interfaceDefinedPropertyType",
+        interfaceDefinedPropertyType: {
+          baseFormatter: {
+            type: "knownFormatter",
+            knownFormatter: { type: "userId", userId: {} },
+          },
+        },
+      });
+    });
+
     it("IDPs and SPTs on the same interface", () => {
       const spt = defineSharedPropertyType({
         apiName: "spt",
@@ -174,14 +218,25 @@ describe("Interfaces", () => {
     });
 
     it("Decimal IDPs default precision and scale", () => {
-      defineInterface({
+      const bare = Object.freeze({ type: "decimal" } as const);
+      const partialType = Object.freeze({
+        type: "decimal",
+        precision: 10,
+      } as const);
+      const partial = Object.freeze({ type: partialType });
+      const interfaceType = defineInterface({
         apiName: "bar",
         displayName: "Bar",
-        properties: {
-          bare: { type: "decimal" },
-          partial: { type: { type: "decimal", precision: 10 } },
-        },
+        properties: { bare, partial },
       });
+      expect(interfaceType.propertiesV3.bare).toEqual({
+        type: { type: "decimal", precision: 5, scale: 2 },
+      });
+      expect(interfaceType.propertiesV3.partial).toEqual({
+        type: { type: "decimal", precision: 10, scale: 2 },
+      });
+      expect(bare).toEqual({ type: "decimal" });
+      expect(partialType).toEqual({ type: "decimal", precision: 10 });
 
       const props =
         dumpOntologyFullMetadata().ontology.interfaceTypes["com.palantir.bar"]

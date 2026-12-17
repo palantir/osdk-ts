@@ -19,20 +19,7 @@
 
     "lint": {
       "outputLogs": "new-only",
-      "inputs": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "src/**/*.css",
-        "src/**/*.scss",
-        "src/**/*.html",
-        ".storybook/**/*.css",
-        "*.html",
-        ".eslintrc.cjs",
-        "eslint.config.mjs",
-        "oxlint.config.ts",
-        "oxfmt.config.ts",
-        "tsconfig.json"
-      ],
+      "inputs": ["$TURBO_DEFAULT$"],
       "outputs": [],
       "dependsOn": [
         "//#global-eslint-config",
@@ -59,6 +46,11 @@
       "outputLogs": "new-only",
       "dependsOn": ["transpileEsm"],
       "inputs": ["build/esm/**", "bin/**", "package.json"]
+    },
+
+    "format:check": {
+      "outputLogs": "new-only",
+      "outputs": []
     },
 
     "check-spelling": {
@@ -308,6 +300,7 @@
       "dependsOn": [
         "//#check-mrl",
         "lint",
+        "format:check",
         "typecheck",
         "test",
         "check-attw",

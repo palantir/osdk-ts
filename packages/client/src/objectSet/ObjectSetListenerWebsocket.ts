@@ -56,6 +56,7 @@ function fillOutListener<
   P extends PropertyKeys<Q>,
   R extends boolean = false,
 >({
+  EXPERIMENTAL__websocketLifecycleCbs = {},
   onChange = doNothing,
   onError = doNothing,
   onOutOfDate = doNothing,
@@ -63,7 +64,13 @@ function fillOutListener<
 }: ObjectSetSubscription.Listener<Q, P, R>): Required<
   ObjectSetSubscription.Listener<Q, P, R>
 > {
-  return { onChange, onError, onOutOfDate, onSuccessfulSubscription };
+  return {
+    EXPERIMENTAL__websocketLifecycleCbs,
+    onChange,
+    onError,
+    onOutOfDate,
+    onSuccessfulSubscription,
+  };
 }
 
 interface Subscription<
@@ -162,6 +169,41 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
 
   protected override onSubscriptionEnded(sub: Subscription<any, any>): void {
     this.#endedSubscriptions.add(sub.subscriptionId);
+  }
+
+  protected override onWebsocketOpen(): void {
+    const ws = this.ws;
+    this.#notifyLifecycle((listener) => {
+      if (this.ws === ws) listener.onOpen?.();
+    });
+  }
+
+  protected override onWebsocketError(event: WebSocket.ErrorEvent): void {
+    this.#notifyLifecycle((listener) => listener.onError?.(event));
+  }
+
+  protected override onWebsocketClose(event: WebSocket.CloseEvent): void {
+    this.#notifyLifecycle((listener) => listener.onClose?.(event));
+  }
+
+  #notifyLifecycle(
+    notify: (
+      listener: Subscription<
+        ObjectOrInterfaceDefinition,
+        never
+      >["listener"]["EXPERIMENTAL__websocketLifecycleCbs"],
+    ) => void,
+  ): void {
+    // snapshot, since callbacks may unsubscribe or subscribe
+    for (const sub of Array.from(this.subscriptions.values())) {
+      if (isSubscriptionDone(sub)) continue;
+      try {
+        notify(sub.listener.EXPERIMENTAL__websocketLifecycleCbs);
+      } catch (error) {
+        this.logger?.error(error, "Error in WebSocket lifecycle callback");
+        this.#tryCatchOnError(sub, false, error);
+      }
+    }
   }
 
   async subscribe<
@@ -293,7 +335,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
         return;
       }
       sub.isReady = true;
-      // if we aren't open, then this happens after we #onConnect
+      // if we aren't open, then this happens after we #onOpen
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.sendSubscribeMessage();
       }
@@ -489,9 +531,14 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
           break;
 
         case "success":
+          // cancelled before the ack arrived
+          if (isSubscriptionDone(sub)) break;
+
           // `"preparing"` should only be the status on an initial subscribe.
           const shouldFireOutOfDate =
             sub.status === "expired" || sub.status === "reconnecting";
+          // heartbeat responses for an already subscribed sub fire nothing
+          const shouldFireSuccess = sub.status === "preparing";
 
           if (process.env.NODE_ENV !== "production") {
             this.logger?.debug({ shouldFireOutOfDate }, "success");
@@ -505,7 +552,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
           }
           try {
             if (shouldFireOutOfDate) sub.listener.onOutOfDate();
-            else sub.listener.onSuccessfulSubscription();
+            else if (shouldFireSuccess) sub.listener.onSuccessfulSubscription();
           } catch (error) {
             this.logger?.error(
               error,

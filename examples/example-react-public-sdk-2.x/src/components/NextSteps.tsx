@@ -8,21 +8,16 @@ const STEPS: INextStep[] = [
     icon: "group-item",
     title: (
       <span>
-        Develop with OSDK React components{" "}
-        <span className={css.muted}>(Optional)</span>
+        Develop with OSDK React components <span className={css.muted}>(Optional)</span>
       </span>
     ),
     subtitle: (
       <span>
-        Use <Link
-          href="https://palantir.github.io/osdk-ts/storybook/"
-          target="_blank"
-          rel="noreferrer"
-        >
+        Use{" "}
+        <Link href="https://palantir.github.io/osdk-ts/storybook/" target="_blank" rel="noreferrer">
           OSDK React components
         </Link>{" "}
-        (@osdk/react-components){" "}
-        to build your app with ready-made Ontology SDK components.
+        (@osdk/react-components) to build your app with ready-made Ontology SDK components.
       </span>
     ),
   },
@@ -31,14 +26,9 @@ const STEPS: INextStep[] = [
     title: "Deploy your application",
     subtitle: (
       <span>
-        To deploy a new version of your application, tag a new version of your
-        repository or use the command line to run{" "}
-        <Code>npx @osdk/cli@latest site deploy</Code>.{" "}
-        <Link
-          href="https://www.npmjs.com/package/@osdk/cli"
-          target="_blank"
-          rel="noreferrer"
-        >
+        To deploy a new version of your application, tag a new version of your repository or use the
+        command line to run <Code>npx @osdk/cli@latest site deploy</Code>.{" "}
+        <Link href="https://www.npmjs.com/package/@osdk/cli" target="_blank" rel="noreferrer">
           Learn more.
         </Link>
       </span>
@@ -51,12 +41,7 @@ function NextSteps(): React.ReactElement {
     <div className={css.nextSteps}>
       <H5 className={css.nextStepsHeader}>Next steps</H5>
       {STEPS.map((step, index) => (
-        <NextStep
-          key={index}
-          icon={step.icon}
-          title={step.title}
-          subtitle={step.subtitle}
-        />
+        <NextStep key={index} icon={step.icon} title={step.title} subtitle={step.subtitle} />
       ))}
     </div>
   );

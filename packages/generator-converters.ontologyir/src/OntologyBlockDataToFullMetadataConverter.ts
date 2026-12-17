@@ -103,6 +103,19 @@ export class OntologyBlockDataToFullMetadataConverter {
       ...convertedObjectTypes,
       ...importedTypes?.objectTypes,
     };
+    for (const apiName of Object.keys(importedTypes?.interfaceTypes ?? {})) {
+      const interfaceType = interfaceTypes[apiName];
+      interfaceType.links = linksToKnownTypes(
+        interfaceType.links,
+        objectTypes,
+        interfaceTypes,
+      );
+      interfaceType.allLinks = linksToKnownTypes(
+        interfaceType.allLinks,
+        objectTypes,
+        interfaceTypes,
+      );
+    }
     const propRidToApiName: Record<string, string> = {};
     for (
       const properties of Object.values(
@@ -125,15 +138,25 @@ export class OntologyBlockDataToFullMetadataConverter {
       propRidToApiName,
       objectTypeLookup,
     );
+    const shadowedLinkRids = getShadowedImportedLinkRids(
+      importedTypes?.objectTypes ?? {},
+      linkMappings,
+    );
     for (const [objectApiName, objectType] of Object.entries(objectTypes)) {
-      const linkTypes = linkMappings[objectType.objectType.rid];
-      if (linkTypes != null) {
+      const localLinks = linkMappings[objectType.objectType.rid] ?? [];
+      const importedLinks = objectType.linkTypes.filter(link =>
+        !shadowedLinkRids.has(link.linkTypeRid)
+      );
+      if (
+        localLinks.length > 0
+        || importedLinks.length !== objectType.linkTypes.length
+      ) {
         objectTypes[objectApiName] = {
           ...objectType,
           linkTypes: [
-            ...objectType.linkTypes,
-            ...linkTypes.filter(link =>
-              !objectType.linkTypes.some(existing =>
+            ...importedLinks,
+            ...localLinks.filter(link =>
+              !importedLinks.some(existing =>
                 existing.linkTypeRid === link.linkTypeRid
                 && existing.apiName === link.apiName
               )
@@ -173,6 +196,7 @@ export class OntologyBlockDataToFullMetadataConverter {
       actionTypesFullMetadata: importedTypes?.actionTypesFullMetadata ?? {},
       ontology: {
         apiName: "ontology",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
         rid: `ri.ontology.main.ontology.00000`,
         displayName: "ontology",
         description: "",
@@ -703,9 +727,22 @@ export class OntologyBlockDataToFullMetadataConverter {
           };
           break;
         case "decimal":
-          throw new Error("Decimal type not supported");
+          dataType = {
+            type: "decimal",
+            precision: irParameter.type.decimal.precision ?? undefined,
+            scale: irParameter.type.decimal.scale ?? undefined,
+          };
+          break;
         case "decimalList":
-          throw new Error("Decimal list type not supported");
+          dataType = {
+            type: "array",
+            subType: {
+              type: "decimal",
+              precision: irParameter.type.decimalList.precision ?? undefined,
+              scale: irParameter.type.decimalList.scale ?? undefined,
+            },
+          };
+          break;
         case "double":
           dataType = { type: "double" };
           break;
@@ -734,9 +771,8 @@ export class OntologyBlockDataToFullMetadataConverter {
           };
           break;
         case "geotimeSeriesReference":
-          throw new Error("Geotime series reference type not supported");
         case "geotimeSeriesReferenceList":
-          throw new Error("Geotime series reference list type not supported");
+          continue;
         case "integer":
           dataType = { type: "integer" };
           break;
@@ -874,7 +910,8 @@ export class OntologyBlockDataToFullMetadataConverter {
           break;
         }
         case "timeSeriesReference":
-          throw new Error("Time series reference type not supported");
+          dataType = { type: "timeSeriesReference" };
+          break;
         case "timestamp":
           dataType = { type: "timestamp" };
           break;
@@ -1261,11 +1298,51 @@ export class OntologyBlockDataToFullMetadataConverter {
   }
 }
 
+function getShadowedImportedLinkRids(
+  importedObjects: Record<ApiName, Ontologies.ObjectTypeFullMetadata>,
+  localLinksByObjectRid: Record<string, Ontologies.LinkTypeSideV2[]>,
+): Set<Ontologies.LinkTypeRid> {
+  const shadowed = new Set<Ontologies.LinkTypeRid>();
+  for (const { objectType, linkTypes } of Object.values(importedObjects)) {
+    const localLinks = localLinksByObjectRid[objectType.rid];
+    if (!localLinks) continue;
+
+    const localRidsByApiName = new Map(
+      localLinks.map(link => [link.apiName, link.linkTypeRid]),
+    );
+    for (const { apiName, linkTypeRid } of linkTypes) {
+      const localRid = localRidsByApiName.get(apiName);
+      if (localRid !== undefined && localRid !== linkTypeRid) {
+        // Drop both imported sides even if only one side's name overlaps.
+        shadowed.add(linkTypeRid);
+      }
+    }
+  }
+  return shadowed;
+}
+
 function getValueTypeApiName(
   reference: SharedPropertyType["valueType"],
   valueTypes: Record<string, ValueTypeBlockData>,
 ): Ontologies.ValueTypeApiName | undefined {
   return reference ? valueTypes[reference.rid]?.metadata.apiName : undefined;
+}
+
+function linksToKnownTypes(
+  links: Record<ApiName, Ontologies.InterfaceLinkType>,
+  objectTypes: Record<ApiName, Ontologies.ObjectTypeFullMetadata>,
+  interfaceTypes: Record<ApiName, Ontologies.InterfaceType>,
+): Record<ApiName, Ontologies.InterfaceLinkType> {
+  if (links == null) {
+    return links;
+  }
+  return Object.fromEntries(
+    Object.entries(links).filter(([, { linkedEntityApiName }]) =>
+      linkedEntityApiName.type === "objectTypeApiName"
+        ? linkedEntityApiName.apiName in objectTypes
+        : linkedEntityApiName.apiName in interfaceTypes
+    ),
+  );
 }
 
 function getAllAncestorInterfaceTypes(

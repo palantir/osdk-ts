@@ -29,8 +29,8 @@ import type {
 import type {
   ObjectPropertyType,
   ObjectType,
-  ObjectTypeDatasourceDefinition_dataset,
-  ObjectTypeDatasourceDefinition_direct,
+  ObjectTypeBaseDatasourceDefinition,
+  ObjectTypePsgDatasourceDefinition,
   SecurityConditionDefinition,
 } from "@osdk/maker";
 import invariant from "tiny-invariant";
@@ -44,20 +44,15 @@ export function convertDatasourceDefinition(
   objectType: ObjectType,
   properties: ObjectPropertyType[],
   ridGenerator: OntologyRidGenerator,
-  baseDatasource:
-    | Exclude<
-        NonNullable<ObjectType["datasources"]>[number],
-        { type: "derived" }
-      >
-    | undefined,
+  baseDatasource: ObjectTypeBaseDatasourceDefinition,
 ): ObjectTypeDatasourceDefinition {
   // Helper to get column names from properties
   const getColumnNames = (props: ObjectPropertyType[]): Set<string> => {
     return new Set(props.map((p) => p.apiName));
   };
 
-  switch (baseDatasource?.type) {
-    case "stream":
+  switch (baseDatasource.type) {
+    case "stream": {
       const window = baseDatasource.retentionPeriod
         ? convertToJavaDurationFormat(baseDatasource.retentionPeriod)
         : undefined;
@@ -90,8 +85,9 @@ export function convertDatasourceDefinition(
           propertySecurityGroups: undefined,
         },
       };
+    }
 
-    case "restrictedView":
+    case "restrictedView": {
       // Use generateRestrictedViewLocator instead of generateRid
       const restrictedViewLocator = ridGenerator.generateRestrictedViewLocator(
         objectType.apiName,
@@ -109,8 +105,9 @@ export function convertDatasourceDefinition(
           ),
         },
       };
+    }
 
-    case "direct":
+    case "direct": {
       const directDatasourceLocator =
         ridGenerator.generateDirectDatasourceLocator(
           objectType.apiName,
@@ -136,9 +133,26 @@ export function convertDatasourceDefinition(
           ),
         },
       };
+    }
 
-    case "dataset":
-    default:
+    case "editsOnly":
+      return {
+        type: "editsOnly",
+        editsOnly: {
+          properties: properties.map((prop) =>
+            ridGenerator.generatePropertyRid(prop.apiName, objectType.apiName),
+          ),
+          propertySecurityGroups: convertPropertySecurityGroups(
+            baseDatasource,
+            properties,
+            objectType.primaryKeyPropertyApiName,
+            objectType.apiName,
+            ridGenerator,
+          ),
+        },
+      };
+
+    case "dataset": {
       // Use generateLocator for dataset datasources
       const datasetLocator = ridGenerator.generateDatasetLocator(
         objectType.apiName,
@@ -150,8 +164,8 @@ export function convertDatasourceDefinition(
           (prop) =>
             typeof prop.type === "object" && prop.type.type === "marking",
         ) ||
-        baseDatasource?.objectSecurityPolicy ||
-        baseDatasource?.propertySecurityGroups
+        baseDatasource.objectSecurityPolicy ||
+        baseDatasource.propertySecurityGroups
       ) {
         return {
           type: "datasetV3",
@@ -185,6 +199,14 @@ export function convertDatasourceDefinition(
           ),
         },
       };
+    }
+
+    default: {
+      const _exhaustive: never = baseDatasource;
+      throw new Error(
+        `Unsupported datasource type: ${JSON.stringify(_exhaustive)}`,
+      );
+    }
   }
 }
 
@@ -268,57 +290,12 @@ export function convertDatasourceForEdge(
 }
 
 function convertPropertySecurityGroups(
-  ds:
-    | ObjectTypeDatasourceDefinition_dataset
-    | ObjectTypeDatasourceDefinition_direct
-    | undefined,
+  ds: ObjectTypePsgDatasourceDefinition,
   properties: ObjectPropertyType[],
   primaryKeyPropertyApiName: string,
   objectTypeApiName: string,
   ridGenerator: OntologyRidGenerator,
 ): PropertySecurityGroups {
-  if (
-    !ds ||
-    (!("objectSecurityPolicy" in ds) && !("propertySecurityGroups" in ds))
-  ) {
-    // Default security group - use property RIDs
-    const propertyRids = properties.map((prop) =>
-      ridGenerator.generatePropertyRid(prop.apiName, objectTypeApiName),
-    );
-
-    return {
-      groups: [
-        {
-          properties: propertyRids,
-          rid: ridGenerator.generatePropertySecurityGroupRid(
-            "defaultObjectSecurityPolicy",
-          ),
-          security: {
-            type: "granular",
-            granular: {
-              viewPolicy: {
-                granularPolicyCondition: {
-                  type: "and",
-                  and: {
-                    conditions: [],
-                  },
-                },
-                additionalMandatory: {
-                  markings: [],
-                  assumedMarkings: [],
-                },
-              },
-            },
-          },
-          type: {
-            type: "primaryKey",
-            primaryKey: {},
-          },
-        },
-      ],
-    };
-  }
-
   const validPropertyNames = new Set(properties.map((prop) => prop.apiName));
   const usedPropertyApiNames = new Set<string>();
 

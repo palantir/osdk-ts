@@ -17,10 +17,10 @@
 .popover {
   max-width: var(--osdk-cbac-popover-max-width);
   padding: var(--osdk-cbac-popover-padding);
-  background: var(--osdk-surface-background-color-default);
+  background: var(--osdk-surface-background-color-default-rest);
   border: 1px solid var(--osdk-surface-border-color-default);
   border-radius: var(--osdk-surface-border-radius);
-  box-shadow: var(--osdk-surface-elevation-2);
+  box-shadow: var(--osdk-surface-shadow-2);
   display: flex;
   flex-direction: column;
   gap: var(--osdk-cbac-popover-section-gap);

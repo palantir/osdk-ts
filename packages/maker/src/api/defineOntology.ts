@@ -32,6 +32,7 @@ import type {
   SectionId,
 } from "@osdk/client.unstable";
 import { consola } from "consola";
+import { compareLoose } from "semver-ts";
 
 import { convertActionParameters } from "../conversion/toMarketplace/convertActionParameters.js";
 import { convertActionSections } from "../conversion/toMarketplace/convertActionSections.js";
@@ -45,6 +46,7 @@ import type {
 } from "./action/ActionParameter.js";
 import type { ActionParameterAllowedValues } from "./action/ActionParameterAllowedValues.js";
 import type { ActionType } from "./action/ActionType.js";
+import type { OntologyDependencyMetadata } from "./addDependency.js";
 import { createCodeSnippets } from "./code-snippets/createCodeSnippets.js";
 import type { OntologyDefinition } from "./common/OntologyDefinition.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
@@ -59,6 +61,14 @@ import type { InterfaceImplementation } from "./object/InterfaceImplementation.j
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
+import {
+  type OntologyProductIdentity,
+  type OntologyProductIdentityOptions,
+  resolveOntologyProductIdentity,
+} from "./OntologyProductIdentity.js";
+import { type OntologyContext, validateOntology } from "./validateOntology.js";
+import { getValueTypeReferenceKey } from "./values/getValueTypeReferenceKey.js";
+import type { ValueTypeDefinitionVersion } from "./values/ValueTypeDefinitionVersion.js";
 
 // type -> apiName -> entity
 /** @internal */
@@ -71,9 +81,48 @@ export let folderDefinitions: Map<string, FolderDefinition>;
 /** @internal */
 export let importedTypes: OntologyDefinition;
 
-// namespace -> version
+// Maven product ID (or legacy API namespace) -> version
 /** @internal */
 export let dependencies: Record<string, string>;
+
+/** Entity kind -> entity key -> Marketplace package name. Keys are API names, canonical link IDs, or value-type reference keys. */
+export type ImportedPackageNames = ReadonlyMap<
+  OntologyEntityTypeEnum,
+  ReadonlyMap<string, string>
+>;
+
+/** Snapshot of upstream ownership and salt metadata captured during ontology registration. */
+export interface ImportedProductMetadata {
+  readonly packageNames: ImportedPackageNames;
+  /** Marketplace package name -> upstream randomness key, or null when unsalted. */
+  readonly randomnessKeys: ReadonlyMap<string, string | null>;
+  /** True when all imported dependencies supplied explicit metadata (no legacy 2-arg or stack imports). */
+  readonly strict: boolean;
+}
+
+/** @internal */
+export let importedPackageNames: Map<
+  OntologyEntityTypeEnum,
+  Map<string, string>
+>;
+
+/** @internal */
+export let importedRandomnessKeys: Map<string, string | null>;
+
+let hasExplicitProductMetadata = false;
+let hasLegacyDependency = false;
+
+/** @internal */
+export function markExplicitProductMetadata(): void {
+  hasExplicitProductMetadata = true;
+}
+
+/** @internal */
+export function markLegacyDependency(): void {
+  hasLegacyDependency = true;
+}
+
+let productIdentity: OntologyProductIdentity;
 
 /** @internal */
 export let namespace: string;
@@ -105,26 +154,10 @@ export async function defineOntology(
   snippetFileOutputDir?: string,
   randomnessKey?: string,
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
-  beforeWrite?: (ontology: OntologyDefinition) => void | Promise<void>,
+  beforeWrite?: (context: OntologyContext) => void | Promise<void>,
+  identity?: OntologyProductIdentityOptions,
 ): Promise<OntologyIr> {
-  namespace = ns;
-  dependencies = {};
-  ontologyDefinition = {
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    SHARED_PROPERTY_TYPE: {},
-    VALUE_TYPE: {},
-  };
-  importedTypes = {
-    SHARED_PROPERTY_TYPE: {},
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    VALUE_TYPE: {},
-  };
+  initializeOntologyState(ns, identity);
   try {
     await body();
   } catch (e) {
@@ -132,9 +165,11 @@ export async function defineOntology(
     consola.debug("Unexpected error while processing the body of the ontology");
     throw e;
   }
-  await beforeWrite?.(ontologyDefinition);
+  const context = { ontology: ontologyDefinition, importedTypes };
+  validateOntology(context);
+  await beforeWrite?.(context);
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, randomnessKey);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -150,7 +185,10 @@ export async function defineOntology(
   return convertOntologyDefinition(ontologyDefinition, randomnessKey);
 }
 
-export function writeStaticObjects(outputDir: string): void {
+export function writeStaticObjects(
+  outputDir: string,
+  randomnessKey?: string,
+): void {
   const codegenDir = path.resolve(outputDir, "codegen");
   const typeDirs = {
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "shared-property-types",
@@ -184,38 +222,73 @@ export function writeStaticObjects(outputDir: string): void {
       const entityModuleNames: string[] = [];
 
       Object.entries(entities).forEach(
-        ([apiName, entity]: [string, OntologyEntityType]) => {
-          const entityFileNameBase =
-            camel(withoutNamespace(apiName)) +
-            ((ontologyTypeEnumKey as OntologyEntityTypeEnum) ===
-            OntologyEntityTypeEnum.VALUE_TYPE
-              ? "ValueType"
-              : "");
-          const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
+        ([apiName, rawEntity]: [
+          string,
+          OntologyEntityType | ValueTypeDefinitionVersion[],
+        ]) => {
+          const isValueType = Array.isArray(rawEntity);
+          const baseName =
+            camel(withoutNamespace(apiName)) + (isValueType ? "ValueType" : "");
           const entityTypeName = getEntityTypeName(ontologyTypeEnumKey);
-          const entityJSON = JSON.stringify(
-            sanitizeTypes(entity),
-            null,
-            2,
-          ).replace(
-            /("__type"\s*:\s*)"([^"]*)"/gu,
-            (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
-          );
-          const content = `
-import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';
-import type { ${entityTypeName} } from '@osdk/maker';
 
-/** @type {import('@osdk/maker').${entityTypeName}} */
-const ${entityFileNameBase}_base: ${entityTypeName} = ${
-            ontologyTypeEnumKey === "VALUE_TYPE"
-              ? entityJSON.slice(1, -2)
-              : entityJSON
-          } as unknown as ${entityTypeName};
-        
-export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);
-        `;
-          fs.writeFileSync(filePath, content, { flag: "w" });
-          entityModuleNames.push(entityFileNameBase);
+          const writeEntityFile = (
+            entityFileNameBase: string,
+            entity: OntologyEntityType,
+          ): void => {
+            const filePath = path.join(typeDirPath, `${entityFileNameBase}.ts`);
+            const entityJSON = JSON.stringify(
+              sanitizeTypes(entity),
+              null,
+              2,
+            ).replace(
+              /("__type"\s*:\s*)"([^"]*)"/gu,
+              (_, prefix, value) => `${prefix}OntologyEntityTypeEnum.${value}`,
+            );
+            const content = [
+              "",
+              "import { wrapWithProxy, OntologyEntityTypeEnum } from '@osdk/maker';",
+              `import type { ${entityTypeName} } from '@osdk/maker';`,
+              "",
+              `/** @type {import('@osdk/maker').${entityTypeName}} */`,
+              `const ${entityFileNameBase}_base: ${entityTypeName} = ${entityJSON} as unknown as ${entityTypeName};`,
+              "        ",
+              `export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFileNameBase}_base);`,
+              "        ",
+            ].join("\n");
+            fs.writeFileSync(filePath, content, { flag: "w" });
+            entityModuleNames.push(entityFileNameBase);
+          };
+
+          if (!isValueType) {
+            writeEntityFile(baseName, rawEntity);
+            return;
+          }
+
+          if (rawEntity.length === 0) {
+            return;
+          }
+
+          const sortedVersions = sortValueTypeVersions(rawEntity);
+          const usedNames = new Set<string>();
+          let latestVersionModuleName = "";
+
+          for (const versionedEntity of sortedVersions) {
+            const versionModuleName = uniqueVersionModuleName(
+              baseName,
+              versionedEntity.version,
+              usedNames,
+            );
+            writeEntityFile(versionModuleName, versionedEntity);
+            latestVersionModuleName = versionModuleName;
+          }
+
+          // Keep the unversioned export pointing at the highest semver version so existing imports stay compatible.
+          fs.writeFileSync(
+            path.join(typeDirPath, `${baseName}.ts`),
+            `export { ${latestVersionModuleName} as ${baseName} } from "./${latestVersionModuleName}.js";\n`,
+            { flag: "w" },
+          );
+          entityModuleNames.push(baseName);
         },
       );
 
@@ -229,10 +302,36 @@ export const ${entityFileNameBase}: ${entityTypeName} = wrapWithProxy(${entityFi
 
   if (topLevelExportStatements.length > 0) {
     const mainIndexContent =
-      dependencyInjectionString() + topLevelExportStatements.join("\n") + "\n";
+      dependencyInjectionString(randomnessKey) +
+      topLevelExportStatements.join("\n") +
+      "\n";
     const mainIndexFilePath = path.join(outputDir, "index.ts");
     fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
   }
+}
+
+function sortValueTypeVersions(
+  versions: ReadonlyArray<ValueTypeDefinitionVersion>,
+): ValueTypeDefinitionVersion[] {
+  // Loose parsing accepts leading zeros that version validation allows without throwing.
+  return [...versions].sort((a, b) => compareLoose(a.version, b.version));
+}
+
+function uniqueVersionModuleName(
+  baseName: string,
+  version: string,
+  usedNames: Set<string>,
+): string {
+  const sanitizedVersion = version.replace(/[^a-zA-Z0-9]/gu, "_");
+  const initialName = `${baseName}_${sanitizedVersion}`;
+  let moduleName = initialName;
+  let suffix = 2;
+  while (usedNames.has(moduleName)) {
+    moduleName = `${initialName}_${suffix}`;
+    suffix += 1;
+  }
+  usedNames.add(moduleName);
+  return moduleName;
 }
 
 export function buildDatasource(
@@ -674,17 +773,86 @@ export function extractAllowedValues(
           group: {},
         },
       };
-    default:
-      const k: Partial<OntologyIrAllowedParameterValues["type"]> =
-        allowedValues.type;
+    case "objectQuery":
       return {
-        type: k,
-        [k]: {
-          type: k,
-          [k]: {},
+        type: "objectQuery",
+        objectQuery: { type: "objectQuery", objectQuery: {} },
+      };
+    case "interfaceObjectQuery":
+      return {
+        type: "interfaceObjectQuery",
+        interfaceObjectQuery: {
+          type: "interfaceObjectQuery",
+          interfaceObjectQuery: {},
         },
-      } as unknown as OntologyIrAllowedParameterValues;
-    // TODO(dpaquin): there's probably a TS clean way to do this
+      };
+    case "objectList":
+      return {
+        type: "objectList",
+        objectList: { type: "objectList", objectList: {} },
+      };
+    case "boolean":
+      return {
+        type: "boolean",
+        boolean: { type: "boolean", boolean: {} },
+      };
+    case "objectSetRid":
+      return {
+        type: "objectSetRid",
+        objectSetRid: { type: "objectSetRid", objectSetRid: {} },
+      };
+    case "attachment":
+      return {
+        type: "attachment",
+        attachment: { type: "attachment", attachment: {} },
+      };
+    case "cbacMarking":
+      return {
+        type: "cbacMarking",
+        cbacMarking: { type: "cbacMarking", cbacMarking: {} },
+      };
+    case "mandatoryMarking":
+      return {
+        type: "mandatoryMarking",
+        mandatoryMarking: { type: "mandatoryMarking", mandatoryMarking: {} },
+      };
+    case "mediaReference":
+      return {
+        type: "mediaReference",
+        mediaReference: { type: "mediaReference", mediaReference: {} },
+      };
+    case "timeSeriesReference":
+      return {
+        type: "timeSeriesReference",
+        timeSeriesReference: {
+          type: "timeSeriesReference",
+          timeSeriesReference: {},
+        },
+      };
+    case "geohash":
+      return {
+        type: "geohash",
+        geohash: { type: "geohash", geohash: {} },
+      };
+    case "geoshape":
+      return {
+        type: "geoshape",
+        geoshape: { type: "geoshape", geoshape: {} },
+      };
+    case "struct":
+      return {
+        type: "struct",
+        struct: {
+          type: "delegateToAllowedStructFieldValues",
+          delegateToAllowedStructFieldValues: {},
+        },
+      };
+    default: {
+      const exhaustive: never = allowedValues;
+      throw new Error(
+        `Unknown allowed values type: ${(exhaustive as { type: string }).type}`,
+      );
+    }
   }
 }
 
@@ -799,14 +967,52 @@ export function writeDependencyFile(dependencyFile: string): void {
   fs.writeFileSync(dependencyFile, JSON.stringify(dependencies, null, 2));
 }
 
-function dependencyInjectionString(): string {
-  const namespaceNoDot: string = namespace.endsWith(".")
-    ? namespace.slice(0, -1)
-    : namespace;
+/** Records this package's exports, salt, and ownership of embedded upstream references. */
+function dependencyInjectionString(randomnessKey?: string): string {
+  const packageNames: Partial<
+    Record<OntologyEntityTypeEnum, Record<string, string>>
+  > = Object.fromEntries(
+    [...importedPackageNames].map(([type, names]) => [
+      type,
+      Object.fromEntries(names),
+    ]),
+  );
+  for (const type of Object.values(OntologyEntityTypeEnum)) {
+    const keys =
+      type === OntologyEntityTypeEnum.VALUE_TYPE
+        ? Object.values(ontologyDefinition.VALUE_TYPE).flatMap((versions) =>
+            versions.map(({ apiName, version }) =>
+              getValueTypeReferenceKey(apiName, version),
+            ),
+          )
+        : Object.keys(ontologyDefinition[type]).map((apiName) =>
+            type === OntologyEntityTypeEnum.LINK_TYPE
+              ? cleanAndValidateLinkTypeId(apiName)
+              : apiName,
+          );
+    if (keys.length === 0) continue;
+    const owners = packageNames[type] ?? {};
+    for (const key of keys) owners[key] = productIdentity.packageName;
+    packageNames[type] = owners;
+  }
+  const randomnessKeys: Record<string, string | null> = {
+    ...Object.fromEntries(importedRandomnessKeys),
+    [productIdentity.packageName]: randomnessKey ?? null,
+  };
+  const metadata = JSON.stringify(
+    {
+      dependencyKey: productIdentity.dependencyKey,
+      packageNames,
+      randomnessKeys,
+      incompletePackageMetadata: hasLegacyDependency,
+    } satisfies OntologyDependencyMetadata,
+    null,
+    2,
+  );
 
   return `import { addDependency } from "@osdk/maker";
 // @ts-ignore
-addDependency("${namespaceNoDot}", new URL(import.meta.url).pathname);
+addDependency(${JSON.stringify(productIdentity.apiNamespace)}, new URL(import.meta.url).pathname, ${metadata});
 `;
 }
 
@@ -814,9 +1020,20 @@ export function addNamespaceIfNone(apiName: string): string {
   return apiName.includes(".") ? apiName : namespace + apiName;
 }
 
-export function initializeOntologyState(ns: string): void {
+export function initializeOntologyState(
+  ns: string,
+  identity?: OntologyProductIdentityOptions,
+): void {
+  productIdentity = resolveOntologyProductIdentity({
+    apiNamespace: ns,
+    ...identity,
+  });
   namespace = ns;
   dependencies = {};
+  importedPackageNames = new Map();
+  importedRandomnessKeys = new Map();
+  hasExplicitProductMetadata = false;
+  hasLegacyDependency = false;
   folderDefinitions = new Map();
   ontologyDefinition = {
     OBJECT_TYPE: {},
@@ -850,4 +1067,20 @@ export function getImportedTypes(): OntologyDefinition {
 
 export function getNamespace(): string {
   return namespace;
+}
+
+/** Resolved product identity for the current ontology. */
+export function getProductIdentity(): OntologyProductIdentity {
+  return productIdentity;
+}
+
+/** Captures upstream ownership and salt metadata independently of subsequent registration sessions. */
+export function getImportedProductMetadata(): ImportedProductMetadata {
+  return {
+    packageNames: new Map(
+      [...importedPackageNames].map(([type, names]) => [type, new Map(names)]),
+    ),
+    randomnessKeys: new Map(importedRandomnessKeys),
+    strict: hasExplicitProductMetadata && !hasLegacyDependency,
+  };
 }

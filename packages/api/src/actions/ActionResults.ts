@@ -16,7 +16,22 @@
 
 // These are migrated from @osdk/foundry.internal to avoid coupling the apis
 
-export type ActionResults = (ObjectEdits | LargeScaleObjectEdits) & {
+export type ActionResults<ReturnValue = never> = [ReturnValue] extends [never]
+  ? ActionEdits
+  : ActionEdits & ActionReturnValue<ReturnValue>;
+
+/**
+ * The value returned by the function backing an action.
+ */
+export type ActionReturnValue<ReturnValue> = {
+  /**
+   * The value returned by the function backing the action, converted to the
+   * action's declared return type.
+   */
+  returnValue: ReturnValue;
+};
+
+type ActionEdits = (ObjectEdits | LargeScaleObjectEdits) & {
   editedObjectTypes: Array<String>;
 };
 

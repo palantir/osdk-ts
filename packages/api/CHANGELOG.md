@@ -1,5 +1,52 @@
 # @osdk/api
 
+## 2.107.0
+
+### Minor Changes
+
+- 2f7a717: Support `isOptional` on agent struct and discriminated union fields and `requirement` on agent session arguments.
+
+## 2.106.0
+
+## 2.105.0
+
+## 2.104.0
+
+## 2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- 714a219: Add experimental `EXPERIMENTAL__websocketLifecycleCbs` (`onOpen`, `onClose`, `onError`) to object set subscription listeners to observe the shared WebSocket opening, closing, and errors
+
+## 2.101.0
+
+## 2.100.0
+
+### Minor Changes
+
+- 4ef3d69: Add agent schema metadata.
+
+## 2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+
+## 2.97.0
+
+## 2.96.0
+
+## 2.95.0
+
+### Minor Changes
+
+- a5bdff2: Add primitive type helpers for agent parameters and results.
+
 ## 2.94.0
 
 ## 2.93.0

@@ -1,7 +1,7 @@
 {
   "name": "@osdk/create-app.react.beta.common",
   "private": true,
-  "version": "2.24.0",
+  "version": "2.25.0",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -35,7 +35,7 @@
   "devDependencies": {
     "@osdk/monorepo.api-extractor": "workspace:~",
     "@osdk/monorepo.tsconfig": "workspace:~",
-    "typescript": "~5.5.4"
+    "typescript": "~7.0.2"
   },
   "publishConfig": {
     "access": "public"

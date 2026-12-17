@@ -55,6 +55,8 @@ interface ListObserveOptions {
   autoFetchMore?: boolean | number;
 }
 
+let subscriptionIdCounter = 0;
+
 export abstract class AbstractHelper<
   TQuery extends Query<KnownCacheKey, any, CommonObserveOptions>,
   TObserveOptions extends CommonObserveOptions,
@@ -78,6 +80,14 @@ export abstract class AbstractHelper<
   }
 
   abstract getQuery(options: TObserveOptions): TQuery;
+
+  protected _revalidateOnSubscribe(
+    query: TQuery,
+    options: TObserveOptions,
+    _subscriptionId: string,
+  ): Promise<void> {
+    return query.revalidate(options.mode === "force");
+  }
 
   protected _subscribe<
     PAYLOAD extends TQuery extends Query<any, infer P, any> ? P : never,
@@ -113,26 +123,29 @@ export abstract class AbstractHelper<
         )
       : undefined;
 
+    const subscriptionId = `sub_${++subscriptionIdCounter}`;
     if (options.mode !== "offline") {
-      query.revalidate(options.mode === "force").catch((e: unknown) => {
-        subFn.error(e);
+      this._revalidateOnSubscribe(query, options, subscriptionId).catch(
+        (e: unknown) => {
+          subFn.error(e);
 
-        // we don't want observeObject() to return a promise,
-        // so we settle for logging an error here instead of
-        // dropping it on the floor.
-        if (this.store.logger) {
-          this.store.logger.error("Unhandled error in observeObject", e);
-        } else {
-          throw e;
-        }
-      });
+          // we don't want observeObject() to return a promise,
+          // so we settle for logging an error here instead of
+          // dropping it on the floor.
+          if (this.store.logger) {
+            this.store.logger.error("Unhandled error in observeObject", e);
+          } else {
+            throw e;
+          }
+        },
+      );
     }
 
     const sub = view
       ? view.subscribe(subFn as Observer<PAYLOAD & BaseListPayloadShape>)
       : query.subscribe(subFn);
 
-    const querySub = new QuerySubscription(query, sub);
+    const querySub = new QuerySubscription(query, sub, subscriptionId);
 
     query.registerSubscriptionDedupeInterval(
       querySub.subscriptionId,

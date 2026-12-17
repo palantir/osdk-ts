@@ -26,6 +26,10 @@ const WIRE_OBJECT_SET_TYPES = new Set([
   "subtract",
   "union",
   "interfaceBase",
+  "interfaceLinkSearchAround",
+  "asType",
+  "withProperties",
+  "nearestNeighbors",
 ]);
 
 /** @internal */

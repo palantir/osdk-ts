@@ -31,6 +31,7 @@ import React from "react";
 import { extractPayloadError } from "./hookUtils.js";
 import {
   devToolsMetadata,
+  isTerminalErrorSnapshot,
   makeExternalStore,
   type Snapshot,
 } from "./makeExternalStore.js";
@@ -121,8 +122,8 @@ export interface UseObjectSetOptions<
   /**
    * Enable or disable the query.
    *
-   * When `false`, the query will not automatically execute. It will still
-   * return any cached data, but will not fetch from the server.
+   * When `false`, the query does not run and the hook returns no data, even
+   * if the cache already holds a result.
    *
    * This is useful for:
    * - Lazy/on-demand queries that should wait for user interaction
@@ -347,13 +348,13 @@ export function useObjectSet<
     previousCompletedPayloadRef.current = payload;
   }
 
-  const typeApiName = baseObjectSet?.$objectSetInternals.def.apiName;
+  const typeDef = baseObjectSet?.$objectSetInternals.def;
 
   const refetch = React.useCallback(async () => {
-    if (typeApiName) {
-      await observableClient.invalidateObjectType(typeApiName);
+    if (typeDef) {
+      await observableClient.invalidateObjectOrInterfaceType(typeDef);
     }
-  }, [observableClient, typeApiName]);
+  }, [observableClient, typeDef]);
 
   return React.useMemo(() => {
     const lastLoaded = isPayloadCompleted(payload)
@@ -382,12 +383,12 @@ function isPayloadCompleted<
   Q extends ObjectOrInterfaceDefinition,
   RDPs extends Record<string, SimplePropertyDef>,
 >(payload: Snapshot<ObserveObjectSetArgs<Q, RDPs>>): boolean {
-  if (payload != null && "error" in payload) {
+  if (isTerminalErrorSnapshot(payload)) {
     return true;
   }
 
   if (payload?.status == null) {
-    return false;
+    return payload != null && "error" in payload;
   }
 
   switch (payload.status) {

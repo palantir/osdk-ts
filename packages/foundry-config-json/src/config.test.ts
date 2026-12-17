@@ -20,7 +20,7 @@ import { extname } from "node:path";
 import { findUp } from "find-up";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadFoundryConfig } from "./config.js";
+import { type FoundryConfig, loadFoundryConfig } from "./config.js";
 
 vi.mock("find-up");
 vi.mock("node:fs");
@@ -42,8 +42,19 @@ describe("loadFoundryConfig - site", () => {
           type: "git-describe",
         },
         uploadOnly: true,
+        headers: {
+          "Cache-Control": [
+            { path: "/index.html", value: "no-cache" },
+            { path: "/assets/*", value: "max-age=86400, immutable" },
+            { path: "/*", value: "no-store" },
+          ],
+          "CDN-Cache-Control": [{ path: "/index.html", value: "max-age=60" }],
+          "Cloudflare-CDN-Cache-Control": [
+            { path: "/index.html", value: "max-age=300" },
+          ],
+        },
       },
-    };
+    } satisfies FoundryConfig<"site">;
 
     vi.mocked(fsPromises.readFile).mockResolvedValue(
       JSON.stringify(correctConfig),
@@ -155,6 +166,108 @@ describe("loadFoundryConfig - site", () => {
 
     await expect(loadFoundryConfig("site")).rejects.toThrow(
       "The configuration file /path/foundry.config.json does not match the expected schema: data/site/uploadOnly must be boolean",
+    );
+  });
+
+  describe.each([
+    "Cache-Control",
+    "CDN-Cache-Control",
+    "Cloudflare-CDN-Cache-Control",
+  ])("%s", (header) => {
+    it.each([1, 100])("should accept %i rules on its own", async (count) => {
+      const correctConfig = {
+        foundryUrl: "http://localhost",
+        site: {
+          application: "test-app",
+          directory: "/test/directory",
+          headers: {
+            [header]: Array.from({ length: count }, (_, index) => ({
+              path: `/asset-${index}.js`,
+              value: "max-age=86400, immutable",
+            })),
+          },
+        },
+      } satisfies FoundryConfig<"site">;
+
+      vi.mocked(fsPromises.readFile).mockResolvedValue(
+        JSON.stringify(correctConfig),
+      );
+
+      await expect(loadFoundryConfig("site")).resolves.toEqual({
+        configFilePath: "/path/foundry.config.json",
+        foundryConfig: correctConfig,
+      });
+    });
+
+    it.each([
+      ["a path-to-value map", { "/index.html": "no-cache" }, "must be array"],
+      ["null", null, "must NOT be valid"],
+      ["an empty rule list", [], "must NOT have fewer than 1 items"],
+      [
+        "more than 100 rules",
+        Array.from({ length: 101 }, (_, index) => ({
+          path: `/asset-${index}.js`,
+          value: "no-cache",
+        })),
+        "must NOT have more than 100 items",
+      ],
+      [
+        "a missing path",
+        [{ value: "no-cache" }],
+        "must have required property 'path'",
+      ],
+      [
+        "a missing value",
+        [{ path: "/index.html" }],
+        "must have required property 'value'",
+      ],
+      [
+        "a non-string path",
+        [{ path: 123, value: "no-cache" }],
+        "path must be string",
+      ],
+      [
+        "a non-string value",
+        [{ path: "/index.html", value: 123 }],
+        "value must be string",
+      ],
+      [
+        "an unsupported rule property",
+        [{ path: "/index.html", value: "no-cache", extra: true }],
+        "must NOT have additional properties",
+      ],
+    ])("should reject %s", async (_, rules, error) => {
+      vi.mocked(fsPromises.readFile).mockResolvedValue(
+        JSON.stringify({
+          foundryUrl: "http://localhost",
+          site: {
+            application: "test-app",
+            directory: "/test/directory",
+            headers: { [header]: rules },
+          },
+        }),
+      );
+
+      await expect(loadFoundryConfig("site")).rejects.toThrow(error);
+    });
+  });
+
+  it("should reject unsupported headers", async () => {
+    vi.mocked(fsPromises.readFile).mockResolvedValue(
+      JSON.stringify({
+        foundryUrl: "http://localhost",
+        site: {
+          application: "test-app",
+          directory: "/test/directory",
+          headers: {
+            "Content-Type": [{ path: "/index.html", value: "text/html" }],
+          },
+        },
+      }),
+    );
+
+    await expect(loadFoundryConfig("site")).rejects.toThrow(
+      "must NOT have additional properties",
     );
   });
 

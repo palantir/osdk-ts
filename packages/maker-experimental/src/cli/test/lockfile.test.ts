@@ -25,6 +25,12 @@ import { consola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import main from "../main.js";
+import {
+  GRACE_PERIOD,
+  SCHEMA_MIGRATION_CASES,
+  type SchemaMigrationCaseName,
+  type SchemaMigrationStage,
+} from "./schemaMigrationCases.js";
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(TEST_DIR, "fixtures");
@@ -68,12 +74,39 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     await fs.rm(inputDir, { recursive: true, force: true });
   });
 
-  /** Runs the CLI with its default lockfile location: beside the input. */
+  /** Runs the CLI on a fixture with its default lockfile location: beside the input. */
   async function run(fixture: string, ...flags: string[]): Promise<void> {
-    // Module imports are cached by URL, so a fixture imported a second time would register
+    await runOn(
+      (input) => fs.copyFile(path.join(FIXTURES, `${fixture}.ts`), input),
+      flags,
+    );
+  }
+
+  /** Runs the CLI on `Person` declared with an schema migration case's constraint at the given stage. */
+  async function runSchemaMigration(
+    name: SchemaMigrationCaseName,
+    stage: SchemaMigrationStage,
+    ...flags: string[]
+  ): Promise<void> {
+    await runOn(
+      (input) =>
+        fs.writeFile(
+          input,
+          `import { declarePerson } from "../schemaMigrationCases.js";\n` +
+            `declarePerson(${JSON.stringify(name)}, ${JSON.stringify(stage)});\n`,
+        ),
+      flags,
+    );
+  }
+
+  async function runOn(
+    writeInput: (input: string) => Promise<void>,
+    flags: string[],
+  ): Promise<void> {
+    // Module imports are cached by URL, so an input imported a second time would register
     // nothing. A fresh name per run makes every run evaluate its ontology.
     const input = path.join(inputDir, `ontology${runs++}.ts`);
-    await fs.copyFile(path.join(FIXTURES, `${fixture}.ts`), input);
+    await writeInput(input);
     await main([
       "node",
       "maker-experimental",
@@ -198,6 +231,202 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     await run("personLastNameFinalized");
 
     expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
+  });
+
+  describe.each(
+    Object.keys(SCHEMA_MIGRATION_CASES) as SchemaMigrationCaseName[],
+  )("%s", (name) => {
+    const migration = SCHEMA_MIGRATION_CASES[name];
+    const run = (stage: SchemaMigrationStage, ...flags: string[]) =>
+      runSchemaMigration(name, stage, ...flags);
+    const locked = (required: boolean, transitions: unknown[] = []) => ({
+      version: 1,
+      interfaces: {
+        Person: {
+          schema: {
+            properties: { firstName: { type: "string", required: true } },
+            ...migration.lockedSchema(required),
+          },
+          transitions,
+        },
+      },
+    });
+    const OPTIONAL = locked(false);
+    const IN_FLIGHT = locked(false, [
+      {
+        id: migration.transitionId,
+        gracePeriod: GRACE_PERIOD,
+        instructions: [migration.instruction],
+      },
+    ]);
+    const FINALIZED = locked(true);
+
+    it("locks the in-flight migration with the optional constraint", async () => {
+      await run("inFlight", "--write-locks");
+
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+    });
+
+    it("does not write block data when the declared migration is not locked", async () => {
+      await run("optional", "--write-locks");
+      await fs.rm(output);
+
+      await expect(run("inFlight")).rejects.toThrowError(
+        /is out of date[\s\S]*\n {2}Person\n/u,
+      );
+      expect(await exists(output)).toBe(false);
+      expect(await readLockfile()).toStrictEqual(OPTIONAL);
+    });
+
+    it("locks a migration declared on top of an existing lockfile", async () => {
+      await run("optional", "--write-locks");
+
+      await run("inFlight", "--write-locks");
+
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+      await fs.rm(output);
+      await run("inFlight");
+      expect(await exists(output)).toBe(true);
+    });
+
+    it("finalizes the migration once the constraint is required", async () => {
+      await run("inFlight", "--write-locks");
+
+      await expect(run("finalized", "--write-locks")).rejects.toThrowError(
+        /cannot prompt\. Re-run with --yes/u,
+      );
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+
+      await run("finalized", "--write-locks", "--yes");
+
+      expect(consola.warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(
+            `\\nPerson:\\n {2}FINALIZE ${migration.transitionId}$`,
+            "u",
+          ),
+        ),
+      );
+      expect(await readLockfile()).toStrictEqual(FINALIZED);
+      const contents = await fs.readFile(lockfile, "utf-8");
+      await run("finalized", "--write-locks");
+      await run("finalized");
+      expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
+    });
+
+    it("deletes the migration when the constraint stays optional", async () => {
+      await run("inFlight", "--write-locks");
+
+      await expect(run("optional", "--write-locks")).rejects.toThrowError(
+        /cannot prompt\. Re-run with --yes/u,
+      );
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+
+      await run("optional", "--write-locks", "--yes");
+
+      expect(consola.warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(`\\nPerson:\\n {2}DELETE ${migration.transitionId}$`, "u"),
+        ),
+      );
+      expect(await readLockfile()).toStrictEqual(OPTIONAL);
+    });
+  });
+
+  describe("replace", () => {
+    const legacyPerson = (transitions: unknown[] = []) => ({
+      version: 1,
+      interfaces: {
+        LegacyPerson: {
+          schema: {
+            properties: {
+              address: {
+                type: {
+                  type: "struct",
+                  structDefinition: { street: "string", zip: "string" },
+                },
+                required: true,
+              },
+              fullName: { type: "string", required: true },
+            },
+          },
+          transitions,
+        },
+      },
+    });
+    const OPTED_IN = legacyPerson();
+    const IN_FLIGHT = legacyPerson([
+      {
+        id: "replaceWithPerson",
+        gracePeriod: { type: "afterInstall", days: 30 },
+        instructions: [
+          {
+            type: "replace",
+            replacement: {
+              interfaceType: "Person",
+              propertyMappings: {
+                address: {
+                  property: "location",
+                  structFieldMappings: { street: "line1", zip: "postcode" },
+                },
+                fullName: "firstName",
+              },
+            },
+          },
+        ],
+      },
+    ]);
+
+    it("locks the in-flight migration", async () => {
+      await run("legacyPersonReplaceInFlight", "--write-locks");
+
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+    });
+
+    it("does not write block data when the declared migration is not locked", async () => {
+      await run("legacyPersonOptedIn", "--write-locks");
+      await fs.rm(output);
+
+      await expect(run("legacyPersonReplaceInFlight")).rejects.toThrowError(
+        /is out of date[\s\S]*\n {2}LegacyPerson\n/u,
+      );
+      expect(await exists(output)).toBe(false);
+      expect(await readLockfile()).toStrictEqual(OPTED_IN);
+    });
+
+    it("locks a migration declared on top of an existing lockfile", async () => {
+      await run("legacyPersonOptedIn", "--write-locks");
+
+      await run("legacyPersonReplaceInFlight", "--write-locks");
+
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+      await fs.rm(output);
+      await run("legacyPersonReplaceInFlight");
+      expect(await exists(output)).toBe(true);
+    });
+
+    // A replace is never finalized, so deleting it is the only way it leaves the lockfile.
+    it("deletes the migration", async () => {
+      await run("legacyPersonReplaceInFlight", "--write-locks");
+
+      await expect(
+        run("legacyPersonOptedIn", "--write-locks"),
+      ).rejects.toThrowError(/cannot prompt\. Re-run with --yes/u);
+      expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
+
+      await run("legacyPersonOptedIn", "--write-locks", "--yes");
+
+      expect(consola.warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /\nLegacyPerson:\n {2}DELETE replaceWithPerson$/u,
+        ),
+      );
+      expect(await readLockfile()).toStrictEqual(OPTED_IN);
+      const contents = await fs.readFile(lockfile, "utf-8");
+      await run("legacyPersonOptedIn", "--write-locks");
+      await run("legacyPersonOptedIn");
+      expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
+    });
   });
 
   describe("function-backed second pass", () => {

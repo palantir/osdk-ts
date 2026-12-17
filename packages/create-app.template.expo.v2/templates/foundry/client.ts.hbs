@@ -1,11 +1,10 @@
-import {
-  Client,
-  createClient,
-  createPlatformClient,
-  PlatformClient,
-} from "@osdk/client";
-import { FOUNDRY_URL{{#if osdkPackage}}, ONTOLOGY_RID{{/if}} } from "./osdkConst";
+{{#if osdkPackage}}
+import { type Client, createClient } from "@osdk/client";
+{{else}}
+import { createPlatformClient, type PlatformClient } from "@osdk/client";
+{{/if}}
 import { getValidAuthToken } from "./Auth";
+import { FOUNDRY_URL{{#if osdkPackage}}, ONTOLOGY_RID{{/if}} } from "./osdkConst";
 {{#if osdkPackage}}
 {{#if unstableFeatures}}
 import { $branch } from "{{osdkPackage}}";
@@ -16,21 +15,18 @@ import { $branch } from "{{osdkPackage}}";
 /**
  * Initialize the client to interact with the Ontology and Platform SDKs
  */
-export const client: Client = createClient(
-    FOUNDRY_URL, 
-    ONTOLOGY_RID, 
-    getValidAuthToken,
 {{#if unstableFeatures}}
-    {
-      UNSTABLE_DO_NOT_USE_BRANCH: $branch,
-    },
+export const client: Client = createClient(FOUNDRY_URL, ONTOLOGY_RID, getValidAuthToken, {
+  UNSTABLE_DO_NOT_USE_BRANCH: $branch,
+});
+{{else}}
+export const client: Client = createClient(FOUNDRY_URL, ONTOLOGY_RID, getValidAuthToken);
 {{/if}}
-);
 {{else}}
 /**
  * Initialize the client to interact with the Platform SDK
  *
- * If you later add an Ontology SDK to your application, follow the steps in 
+ * If you later add an Ontology SDK to your application, follow the steps in
  * {{foundryUrl}}/docs/foundry/ontology-sdk/add-osdk-to-bootstrapped-repository/
  * to correctly set it up in this project.
  */

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
+import { type ITask } from "./useProjectTasks";
 import css from "./TaskListItem.module.css";
-import { ITask } from "./useProjectTasks";
 
 interface TaskListItemProps {
   task: ITask;
@@ -20,10 +20,7 @@ function TaskListItem({ task, deleteTask }: TaskListItemProps) {
 
   return (
     <li>
-      <label
-        className={`${css.label} ${isDeleting ? css.checked : ""}`}
-        htmlFor={`${task.id}`}
-      >
+      <label className={`${css.label} ${isDeleting ? css.checked : ""}`} htmlFor={`${task.id}`}>
         <input
           type="checkbox"
           onChange={handleClick}

@@ -1,16 +1,11 @@
-import {
-  Client,
-  createClient,
-  createPlatformClient,
-  PlatformClient,
-} from "@osdk/client";
-import { FOUNDRY_URL } from "./osdkConst";
+import { createPlatformClient, type PlatformClient } from "@osdk/client";
 import { getValidAuthToken } from "./Auth";
+import { FOUNDRY_URL } from "./osdkConst";
 
 /**
  * Initialize the client to interact with the Platform SDK
  *
- * If you later add an Ontology SDK to your application, follow the steps in 
+ * If you later add an Ontology SDK to your application, follow the steps in
  * https://fake.palantirfoundry.com/docs/foundry/ontology-sdk/add-osdk-to-bootstrapped-repository/
  * to correctly set it up in this project.
  */

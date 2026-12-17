@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { type ITask } from "./useProjectTasks";
 import css from "./TaskListItem.module.css";
-import { ITask } from "./useProjectTasks";
 
 interface TaskListItemProps {
   task: ITask;
   deleteTask: (task: ITask) => Promise<void>;
-  onTaskDeleted: (taskId: string | undefined) => void;
 }
 
-function TaskListItem({ task, deleteTask, onTaskDeleted }: TaskListItemProps) {
+function TaskListItem({ task, deleteTask }: TaskListItemProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -17,10 +16,9 @@ function TaskListItem({ task, deleteTask, onTaskDeleted }: TaskListItemProps) {
     try {
       await deleteTask(task);
     } finally {
-      onTaskDeleted(task.id);
       setIsDeleting(false);
     }
-  }, [deleteTask, task, onTaskDeleted]);
+  }, [deleteTask, task]);
 
   useEffect(() => {
     if (textAreaRef.current) {

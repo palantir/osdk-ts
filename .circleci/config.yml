@@ -14,8 +14,17 @@ aliases:
     --filter=!@psdk/examples.*
     --filter=!@osdk/e2e.sandbox.todowidget
     --filter=!@osdk/ontology-explorer-app
+    --filter=!@osdk/ontology-explorer
     --filter=!@osdk/react-components-storybook
     --filter=!@osdk/e2e.sandbox.catchall
+
+  # Packages that need Node 22+ (the templates and the examples generated from
+  # them use Vitest 5)
+  - &node-20-excludes >-
+    --filter=!@osdk/create-app.template.*
+    --filter=!@osdk/create-widget.template.*
+    --filter=!@osdk/examples.*
+    --filter=!@psdk/examples.*
 
 executors:
   node:
@@ -289,8 +298,8 @@ jobs:
           name: Restore build artifacts from cache
           command: pnpm exec turbo run transpile transpileTypes
       - run:
-          name: Lint and monorepolint
-          command: pnpm exec turbo run lint //#check-mrl
+          name: Lint, format check and monorepolint
+          command: pnpm exec turbo run lint format:check //#check-mrl
           no_output_timeout: 20m
       - verify-working-tree-clean
       - save-turbo-cache:
@@ -319,6 +328,7 @@ jobs:
     parallelism: 2
     environment:
       NODE_18_EXCLUDES: *node-18-excludes
+      NODE_20_EXCLUDES: *node-20-excludes
     steps:
       - prepare
       # Keyed per Node version: turbo's hash does not encode the Node runtime,
@@ -331,6 +341,9 @@ jobs:
             case "<< parameters.node-version >>" in
               18 | 18.*)
                 echo "export TURBO_FILTERS=\"$NODE_18_EXCLUDES\"" >> "$BASH_ENV"
+                ;;
+              20 | 20.*)
+                echo "export TURBO_FILTERS=\"$NODE_20_EXCLUDES\"" >> "$BASH_ENV"
                 ;;
               *)
                 echo "export TURBO_FILTERS=" >> "$BASH_ENV"
@@ -502,6 +515,74 @@ jobs:
           path: /tmp/test-results
       - verify-working-tree-clean
 
+  release-dry-run:
+    executor:
+      name: node
+      resource-class: xlarge
+    environment:
+      # Safety net, so we never really publish even if `--dry-run` gets dropped
+      npm_config_dry_run: "true"
+    steps:
+      - prepare
+      # prePublish runs a full build + lint, these 3 caches cover all of it
+      - restore-turbo-cache:
+          scope: apps
+      - restore-turbo-cache:
+          scope: storybook
+      - restore-turbo-cache:
+          scope: lint
+      - run:
+          name: Publish packages (dry run)
+          command: pnpm ci:publish --dry-run
+      - store_artifacts:
+          path: pnpm-publish-summary.json
+
+  snapshot:
+    executor:
+      name: node
+      resource-class: xlarge
+    steps:
+      - prepare
+      - restore-turbo-cache:
+          scope: apps
+      - run:
+          name: Update versions for snapshots
+          command: pnpm exec changeset version --snapshot "${CIRCLE_BRANCH//\//-}"
+      - run:
+          name: Find packages with a snapshot version
+          command: |
+            filters="$(pnpm m ls --depth -1 --json \
+              | jq -r --arg suffix "-${CIRCLE_BRANCH//\//-}-$CIRCLE_SHA1" \
+                '.[] | select(.private != true and (.version | endswith($suffix))) | "--filter=\(.name)"')"
+            if [ -z "$filters" ]; then
+              echo "No pending changesets, nothing to snapshot."
+              circleci-agent step halt
+              exit 0
+            fi
+            echo "$filters"
+            echo "export SNAPSHOT_FILTERS='$(echo $filters)'" >> "$BASH_ENV"
+      - run:
+          name: Make sure code is up to date
+          command: pnpm exec turbo run postVersioning
+      - run:
+          name: Build snapshot packages
+          command: pnpm exec turbo run build $SNAPSHOT_FILTERS
+      - run:
+          name: Skip if a newer commit has landed
+          command: |
+            tip="$(git ls-remote origin "refs/heads/$CIRCLE_BRANCH" | cut -f1)"
+            if [ "$tip" != "$CIRCLE_SHA1" ]; then
+              echo "$CIRCLE_BRANCH has moved on to $tip, skipping publish."
+              circleci-agent step halt
+            fi
+      - run:
+          name: Publish snapshots
+          command: |
+            NPM_ID_TOKEN="$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')"
+            export NPM_ID_TOKEN
+            pnpm -r $SNAPSHOT_FILTERS publish --no-git-checks \
+              --tag "next-${CIRCLE_BRANCH//\//__}"
+
   ci-all:
     executor:
       name: node
@@ -556,3 +637,20 @@ workflows:
             - test
             - e2e
             - storybook-interaction-tests
+      - release-dry-run:
+          requires: [ci-all]
+          serial-group: << pipeline.project.slug >>/release-<< pipeline.git.branch >>
+          filters:
+            branches:
+              only:
+                - main
+                - /release\/.*/
+      - snapshot:
+          requires: [ci-all]
+          context: trusted-publishing-guard
+          serial-group: << pipeline.project.slug >>/snapshot-<< pipeline.git.branch >>
+          filters:
+            branches:
+              only:
+                - main
+                - /release\/.*/

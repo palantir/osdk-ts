@@ -1,5 +1,108 @@
 # @osdk/benchmarks.primary
 
+## 0.100.0
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+  - @osdk/client@2.107.0
+
+## 0.99.0
+
+### Patch Changes
+
+- @osdk/client@2.106.0
+
+## 0.98.0
+
+### Patch Changes
+
+- Updated dependencies [9ba9a8a]
+- Updated dependencies [b19c572]
+- Updated dependencies [d0cfd63]
+  - @osdk/client@2.105.0
+
+## 0.97.0
+
+### Patch Changes
+
+- Updated dependencies [31ec1e1]
+  - @osdk/client@2.104.0
+
+## 0.96.0
+
+### Patch Changes
+
+- Updated dependencies [3beea92]
+  - @osdk/client@2.103.0
+
+## 0.95.0
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/client@2.102.0
+
+## 0.94.0
+
+### Patch Changes
+
+- Updated dependencies [16bc4e9]
+- Updated dependencies [a9dc340]
+  - @osdk/client@2.101.0
+
+## 0.93.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+
+## 0.92.0
+
+### Patch Changes
+
+- @osdk/client@2.99.0
+
+## 0.91.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/client@2.98.0
+
+## 0.90.0
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+
+## 0.89.0
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+
+## 0.88.0
+
+### Patch Changes
+
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/client@2.95.0
+
 ## 0.87.0
 
 ### Patch Changes

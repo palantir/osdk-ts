@@ -1,5 +1,100 @@
 # @osdk/generator-converters.preview
 
+## 0.74.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+  - @osdk/foundry-sdk-generator@2.107.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/client.unstable@2.107.0
+
+## 0.73.0
+
+### Minor Changes
+
+- 8611f87: Fix ontology preview failing to load when an imported object type includes a link also defined locally.
+- 9f712db: allow multiple import jsons in generate-sdk
+
+### Patch Changes
+
+- Updated dependencies [8611f87]
+- Updated dependencies [9f712db]
+  - @osdk/generator-converters.ontologyir@2.106.0
+  - @osdk/client.unstable@2.106.0
+  - @osdk/foundry-sdk-generator@2.106.0
+
+## 0.72.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [667e686]
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/foundry-sdk-generator@2.102.0
+  - @osdk/client.unstable@2.102.0
+
+## 0.71.0
+
+### Patch Changes
+
+- Updated dependencies [2f42b53]
+  - @osdk/client.unstable@2.101.0
+  - @osdk/foundry-sdk-generator@2.101.0
+  - @osdk/generator-converters.ontologyir@2.101.0
+
+## 0.70.0
+
+### Patch Changes
+
+- @osdk/foundry-sdk-generator@2.100.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.69.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+- Updated dependencies [0bea75d]
+  - @osdk/foundry-sdk-generator@2.98.0
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.68.0
+
+### Patch Changes
+
+- Updated dependencies [fe6f8e1]
+- Updated dependencies [097e7d5]
+  - @osdk/generator-converters.ontologyir@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/foundry-sdk-generator@2.96.0
+
+## 0.67.0
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+  - @osdk/client.unstable@2.95.0
+  - @osdk/foundry-sdk-generator@2.95.0
+  - @osdk/generator-converters.ontologyir@2.95.0
+
 ## 0.66.0
 
 ### Minor Changes

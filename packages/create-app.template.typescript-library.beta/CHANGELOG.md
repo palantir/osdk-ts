@@ -1,5 +1,35 @@
 # @osdk/create-app.template.typescript-library.beta
 
+## 2.107.0
+
+## 2.106.0
+
+## 2.105.0
+
+## 2.104.0
+
+## 2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- f1d8a44: Scaffold new apps, widgets and libraries on TypeScript 6.0.
+
+## 2.101.0
+
+## 2.100.0
+
+## 2.99.0
+
+## 2.98.0
+
+## 2.97.0
+
+## 2.96.0
+
+## 2.95.0
+
 ## 2.94.0
 
 ## 2.93.0

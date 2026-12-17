@@ -1,5 +1,54 @@
 # @osdk/example-generator
 
+## 0.81.0
+
+### Patch Changes
+
+- @osdk/create-app@2.107.0
+- @osdk/create-widget@3.107.0
+
+## 0.80.0
+
+### Patch Changes
+
+- @osdk/create-app@2.102.0
+- @osdk/create-widget@3.102.0
+
+## 0.79.0
+
+### Patch Changes
+
+- @osdk/create-app@2.101.0
+- @osdk/create-widget@3.101.0
+
+## 0.78.0
+
+### Patch Changes
+
+- @osdk/create-app@2.100.0
+- @osdk/create-widget@3.100.0
+
+## 0.77.0
+
+### Patch Changes
+
+- @osdk/create-app@2.98.0
+- @osdk/create-widget@3.98.0
+
+## 0.76.0
+
+### Patch Changes
+
+- @osdk/create-app@2.96.0
+- @osdk/create-widget@3.96.0
+
+## 0.75.0
+
+### Patch Changes
+
+- @osdk/create-app@2.95.0
+- @osdk/create-widget@3.95.0
+
 ## 0.74.0
 
 ### Patch Changes

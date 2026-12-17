@@ -1,5 +1,5 @@
-import { ChangeEvent, useCallback } from "react";
-import { IProject } from "./useProjects";
+import { type ChangeEvent, useCallback } from "react";
+import { type IProject } from "./useProjects";
 
 interface ProjectSelectProps {
   project: IProject | undefined;
@@ -7,11 +7,7 @@ interface ProjectSelectProps {
   onSelectProject: (project: IProject) => void;
 }
 
-function ProjectSelect({
-  project,
-  projects,
-  onSelectProject,
-}: ProjectSelectProps) {
+function ProjectSelect({ project, projects, onSelectProject }: ProjectSelectProps) {
   const handleSelect = useCallback(
     (e: ChangeEvent<HTMLSelectElement>) => {
       const nextProject = projects.find((p) => `${p.id}` === e.target.value);

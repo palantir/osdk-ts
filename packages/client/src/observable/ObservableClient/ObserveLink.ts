@@ -108,6 +108,8 @@ export namespace ObserveLinks {
     fetchMore: () => Promise<void>;
     hasMore: boolean;
     status: Status;
+    /** Last fetch error, retained during a retry until a fetch succeeds. */
+    error?: Error;
   }
 }
 

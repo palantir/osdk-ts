@@ -25,6 +25,7 @@ import type {
   PrimaryKeyType,
   QueryDefinition,
 } from "@osdk/api";
+import type { AgentDefinition } from "@osdk/api/unstable";
 import invariant from "tiny-invariant";
 
 import type { ActionSignatureFromDef } from "../../actions/applyAction.js";
@@ -37,6 +38,7 @@ import type {
 } from "../ObservableClient.js";
 import type { OptimisticBuilder } from "../OptimisticBuilder.js";
 import { ActionApplication } from "./actions/ActionApplication.js";
+import { AgentSessionsHelper } from "./agent/AgentSessionsHelper.js";
 import {
   API_NAME_IDX as AGGREGATION_API_NAME_IDX,
   RDP_IDX as AGGREGATION_RDP_IDX,
@@ -166,6 +168,7 @@ export class Store {
   readonly subjects: Subjects = this.layers.subjects;
 
   // these are hopefully temporary
+  readonly agentSessions: AgentSessionsHelper;
   readonly aggregations: AggregationsHelper;
   readonly functions: FunctionsHelper;
   readonly lists: ListsHelper;
@@ -192,6 +195,7 @@ export class Store {
       debug: options?.devMode?.debug,
     });
 
+    this.agentSessions = new AgentSessionsHelper(this, this.cacheKeys);
     this.aggregations = new AggregationsHelper(
       this,
       this.cacheKeys,
@@ -397,7 +401,12 @@ export class Store {
       if (!query) {
         continue;
       }
-      promises.push(query.invalidateObjectType(apiName, undefined));
+      promises.push(
+        query.invalidateObjectOrInterfaceType(
+          { type: "object", apiName },
+          undefined,
+        ),
+      );
     }
     return Promise.allSettled(promises).then(() => void 0);
   }
@@ -636,20 +645,17 @@ export class Store {
    * 2. All lists of the specified type
    * 3. All links where the source object is of the specified type
    *
-   * @param apiName - The API name of the object type to invalidate
+   * @param objectOrInterfaceDef - The object or interface type to invalidate
    * @param changes - Optional changes object to track what has been modified
    * @returns Promise that resolves when all invalidations are complete
    */
-  public invalidateObjectType<T extends ObjectTypeDefinition>(
-    apiName: T["apiName"] | T,
+  public invalidateObjectOrInterfaceType(
+    objectOrInterfaceDef: ObjectOrInterfaceDefinition,
     changes: Changes | undefined,
   ): Promise<void> {
-    if (typeof apiName !== "string") {
-      apiName = apiName.apiName;
-    }
     if (process.env.NODE_ENV !== "production") {
       this.logger
-        ?.child({ methodName: "invalidateObjectType" })
+        ?.child({ methodName: "invalidateObjectOrInterfaceType" })
         .info(changes ? DEBUG_ONLY__changesToString(changes) : void 0);
     }
 
@@ -664,10 +670,12 @@ export class Store {
     return this.#revalidateWithLists(
       cacheKeys,
       (cacheKey) =>
-        this.queries.peek(cacheKey)?.invalidateObjectType(apiName, changes) ??
+        this.queries
+          .peek(cacheKey)
+          ?.invalidateObjectOrInterfaceType(objectOrInterfaceDef, changes) ??
         Promise.resolve(),
       changes,
-      apiName,
+      objectOrInterfaceDef.apiName,
     );
   }
 
@@ -748,6 +756,13 @@ export class Store {
 
     // we use allSettled here because we don't care if it succeeds or fails, just that they all complete.
     return Promise.allSettled(promises).then(() => void 0);
+  }
+
+  public invalidateAgentSession(
+    agent: AgentDefinition<unknown>,
+    sessionId: string,
+  ): Promise<void> {
+    return this.agentSessions.invalidateAgentSession(agent, sessionId);
   }
 
   // TODO(oxc type-aware): the type-aware typescript/require-await rule does not flag this (it returns a Promise); remove this disable once type-aware linting is enabled.

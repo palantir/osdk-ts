@@ -33,6 +33,22 @@ interface Bounds {
   maximum: number;
 }
 
+const WIRE_OBJECT_SET_TYPES = new Set([
+  "base",
+  "filter",
+  "intersect",
+  "reference",
+  "searchAround",
+  "static",
+  "subtract",
+  "union",
+  "interfaceBase",
+  "interfaceLinkSearchAround",
+  "asType",
+  "withProperties",
+  "nearestNeighbors",
+]);
+
 const NUMERIC_LITERAL_BOUNDS: Record<
   Extract<
     OntologyDataType["type"],
@@ -233,6 +249,35 @@ function validateActionParameterType(
       return;
     }
 
+    case "interfaceObjectSet": {
+      const valid =
+        (typeof value === "string" && value.startsWith("ri.")) ||
+        (value != null &&
+          typeof value === "object" &&
+          "type" in value &&
+          typeof value.type === "string" &&
+          WIRE_OBJECT_SET_TYPES.has(value.type));
+      if (!valid) {
+        ret.result = "INVALID";
+        ret.parameters[paramKey] = { ...baseParam };
+      }
+      return;
+    }
+
+    case "geotimeSeriesReference": {
+      const ref = value as Record<string, unknown> | null;
+      if (
+        !ref ||
+        typeof ref !== "object" ||
+        typeof ref.geotimeSeriesId !== "string" ||
+        typeof ref.geotimeSeriesIntegrationRid !== "string"
+      ) {
+        ret.result = "INVALID";
+        ret.parameters[paramKey] = { ...baseParam };
+      }
+      return;
+    }
+
     case "vector": {
       ret.result = "INVALID";
       ret.parameters[paramKey] = {
@@ -367,6 +412,11 @@ export function matchesOntologyDataType(
       return (
         typeof value === "number" &&
         isInBounds(value, NUMERIC_LITERAL_BOUNDS.float)
+      );
+    case "geohash":
+      return (
+        typeof value === "string" ||
+        (value != null && typeof value === "object" && "coordinates" in value)
       );
     case "integer":
       return (

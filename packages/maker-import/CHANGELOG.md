@@ -1,5 +1,110 @@
 # @osdk/maker-import
 
+## 0.66.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+- eb46fab: Infer range allowed values for custom decimal parameters and preserve decimal bounds in derived action parameters. Default omitted local decimal bounds to precision 5 and scale 2. Require complete bounds on decimal shared property types used to back object properties, and use the shared property's type instead of the object's authored type. Preserve supplied decimal precision and scale in imported property types.
+
+### Patch Changes
+
+- Updated dependencies [00c3f1b]
+- Updated dependencies [d59d01f]
+- Updated dependencies [b9038e9]
+- Updated dependencies [eb46fab]
+- Updated dependencies [fcb78f3]
+- Updated dependencies [3e629d1]
+- Updated dependencies [555023e]
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/maker@0.103.0
+  - @osdk/client.unstable@2.107.0
+
+## 0.65.0
+
+### Minor Changes
+
+- 4c509fe: Republish `@osdk/maker-experimental` and `@osdk/maker-import` with updated `~0.102.0` `@osdk/maker` dependency ranges.
+
+## 0.64.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [7a5573a]
+- Updated dependencies [a35e1c1]
+- Updated dependencies [718ed16]
+- Updated dependencies [667e686]
+  - @osdk/generator-converters.ontologyir@2.102.0
+  - @osdk/maker@0.100.0
+  - @osdk/client.unstable@2.102.0
+
+## 0.63.0
+
+### Patch Changes
+
+- Updated dependencies [949a982]
+- Updated dependencies [2f42b53]
+  - @osdk/maker@0.99.0
+  - @osdk/client.unstable@2.101.0
+  - @osdk/generator-converters.ontologyir@2.101.0
+
+## 0.62.0
+
+### Patch Changes
+
+- @osdk/maker@0.98.0
+- @osdk/client.unstable@2.100.0
+- @osdk/generator-converters.ontologyir@2.100.0
+
+## 0.61.0
+
+### Minor Changes
+
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+- 0bea75d: Support new SuperRepo imports file format
+
+### Patch Changes
+
+- Updated dependencies [e11de05]
+- Updated dependencies [595b8ee]
+- Updated dependencies [0bea75d]
+  - @osdk/generator-converters.ontologyir@2.98.0
+  - @osdk/maker@0.97.0
+  - @osdk/client.unstable@2.98.0
+
+## 0.60.0
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/maker@0.95.0
+
+## 0.59.0
+
+### Patch Changes
+
+- Updated dependencies [f7e7797]
+- Updated dependencies [6df3a72]
+- Updated dependencies [0f1892a]
+- Updated dependencies [2a61bb4]
+- Updated dependencies [cf66559]
+- Updated dependencies [c0c2712]
+- Updated dependencies [2e9c64b]
+- Updated dependencies [8e0c9b1]
+- Updated dependencies [1cb70cb]
+- Updated dependencies [cb205d9]
+- Updated dependencies [5c5709f]
+- Updated dependencies [e2ed62d]
+- Updated dependencies [468e9ad]
+  - @osdk/maker@0.94.0
+  - @osdk/client.unstable@2.95.0
+
 ## 0.58.0
 
 ### Patch Changes

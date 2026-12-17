@@ -15,9 +15,17 @@
  */
 
 import type {
+  ActionDefinition,
   ActionEditResponse,
+  ActionMetadata,
+  ActionParam,
+  ActionReturnTypeForOptions,
+  ActionReturnValue,
   ActionValidationResponse,
+  ApplyActionOptions,
+  ApplyBatchActionOptions,
   AttachmentUpload,
+  GeotimeSeriesReference,
   MediaReference,
 } from "@osdk/api";
 import {
@@ -26,21 +34,26 @@ import {
   actionTakesDecimal,
   actionTakesMedia,
   addGeoshape,
+  BarInterface,
   createFooInterface,
   createOffice,
   createStructPerson,
   deleteBarInterface,
   deleteFooInterface,
   Employee,
+  type FooInterface,
   moveOffice,
   promoteEmployee,
 } from "@osdk/client.test.ontology";
 import type {
+  ActionTypeV2,
   BatchApplyActionResponseV2,
+  QueryDataType,
   SyncApplyActionResponseV2,
 } from "@osdk/foundry.ontologies";
 import type { SetupServer } from "@osdk/shared.test";
 import {
+  FauxFoundry,
   LegacyFauxFoundry,
   MockOntologiesV2,
   startNodeApiServer,
@@ -60,13 +73,14 @@ describe.each([
 ])("actions for %s", (baseUrl) => {
   let client: Client;
   let apiServer: SetupServer;
+  let fauxFoundry: LegacyFauxFoundry;
 
   beforeAll(() => {
     const testSetup = startNodeApiServer(
       new LegacyFauxFoundry(baseUrl),
       createClient,
     );
-    ({ client, apiServer } = testSetup);
+    ({ client, apiServer, fauxFoundry } = testSetup);
 
     return () => {
       apiServer.close();
@@ -493,6 +507,76 @@ describe.each([
     expect(result).toBeUndefined();
   });
 
+  it("serializes geotime references and pivoted interface object sets", async () => {
+    interface RecordTrack extends ActionDefinition {
+      __DefinitionMetadata?: Omit<ActionMetadata, "parameters"> & {
+        parameters: {
+          reference: { type: "geotimeSeriesReference" };
+          targets: {
+            type: ActionMetadata.DataType.InterfaceObjectSet<FooInterface>;
+          };
+        };
+        signatures: never;
+      };
+    }
+    const definition: RecordTrack = { type: "action", apiName: "recordTrack" };
+    const action = client(definition);
+    expectTypeOf<Parameters<typeof action.applyAction>[0]>().toEqualTypeOf<{
+      reference: GeotimeSeriesReference;
+      targets: ActionParam.ObjectSetType<FooInterface>;
+    }>();
+
+    fauxFoundry.getDefaultOntology().registerActionType({
+      ...stubData.ActionTakesObjectSet,
+      apiName: definition.apiName,
+      parameters: {
+        reference: {
+          displayName: "Reference",
+          required: true,
+          typeClasses: [],
+          dataType: { type: "geotimeSeriesReference" },
+        },
+        targets: {
+          displayName: "Targets",
+          required: true,
+          typeClasses: [],
+          dataType: {
+            type: "interfaceObjectSet",
+            interfaceTypeApiName: "FooInterface",
+          },
+        },
+      },
+    });
+
+    await apiServer.boundary(async () => {
+      let requestBody: unknown;
+      apiServer.use(
+        MockOntologiesV2.Actions.apply(baseUrl, async ({ request }) => {
+          requestBody = await request.json();
+          return {};
+        }),
+      );
+      const reference: GeotimeSeriesReference = {
+        geotimeSeriesId: "flight-123",
+        geotimeSeriesIntegrationRid: "ri.geotime.main.integration.flights",
+      };
+      await action.applyAction({
+        reference,
+        targets: client(BarInterface).pivotTo("toFoo"),
+      });
+      expect(requestBody).toMatchObject({
+        parameters: {
+          reference,
+          targets: {
+            type: "interfaceLinkSearchAround",
+            objectSet: { type: "interfaceBase", interfaceType: "BarInterface" },
+            interfaceLink: "toFoo",
+          },
+        },
+      });
+    })();
+  });
+
   it("Accepts geoshapes", async () => {
     const clientBoundActionTakesMedia = client(addGeoshape).applyAction;
     type InferredParamType = Parameters<typeof clientBoundActionTakesMedia>[0];
@@ -881,3 +965,222 @@ function wrapper<R>(fn: () => R): typeof fn {
 async function example() {
   await wrapper(() => Promise.resolve("hi"))();
 }
+
+describe("action return values", () => {
+  interface ReturnsValueSignatures<R> {
+    applyAction<OP extends ApplyActionOptions>(
+      args: Record<string, never>,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP, R>>;
+
+    batchApplyAction<OP extends ApplyBatchActionOptions>(
+      args: ReadonlyArray<Record<string, never>>,
+      options?: OP,
+    ): Promise<ActionReturnTypeForOptions<OP>>;
+  }
+
+  function actionDefinition<R>(
+    apiName: string,
+  ): ActionDefinition<ReturnsValueSignatures<R>> {
+    return { type: "action", apiName };
+  }
+
+  type StructWithMap = { name: string; scores: Record<string, number> };
+
+  const returnsName = actionDefinition<string>("returnsName");
+  const returnsMap = actionDefinition<Record<string, number>>("returnsMap");
+  const returnsStructWithMap = actionDefinition<StructWithMap>(
+    "returnsStructWithMap",
+  );
+  const returnsOptional = actionDefinition<number | undefined>(
+    "returnsOptional",
+  );
+  const returnsOptionalOmitted = actionDefinition<number | undefined>(
+    "returnsOptionalOmitted",
+  );
+  const returnsOmitted = actionDefinition<string>("returnsOmitted");
+  const returnsNullForRequired = actionDefinition<string>(
+    "returnsNullForRequired",
+  );
+
+  let client: Client;
+  let apiServer: SetupServer;
+  let fauxFoundry: FauxFoundry;
+
+  function registerAction(
+    apiName: string,
+    returnType: QueryDataType | undefined,
+    returnValue: SyncApplyActionResponseV2["returnValue"],
+  ) {
+    const def: ActionTypeV2 = {
+      apiName,
+      parameters: {},
+      rid: `ri.actions.main.action-type.${apiName}`,
+      status: "ACTIVE",
+      operations: [],
+      ...(returnType != null ? { returnType } : {}),
+    };
+    fauxFoundry.getDefaultOntology().registerActionType(
+      def,
+      (_batch, payload): SyncApplyActionResponseV2 => ({
+        validation: { parameters: {}, result: "VALID", submissionCriteria: [] },
+        edits:
+          payload.options?.returnEdits === "NONE"
+            ? undefined
+            : {
+                type: "edits",
+                edits: [
+                  { type: "addObject", objectType: "Employee", primaryKey: 1 },
+                ],
+                addedObjectCount: 1,
+                modifiedObjectsCount: 0,
+                deletedObjectsCount: 0,
+                addedLinksCount: 0,
+                deletedLinksCount: 0,
+              },
+        ...(returnValue !== undefined ? { returnValue } : {}),
+      }),
+    );
+  }
+
+  beforeAll(() => {
+    const testSetup = startNodeApiServer(
+      new FauxFoundry("https://stack.palantir.com/"),
+      createClient,
+    );
+    ({ client, apiServer, fauxFoundry } = testSetup);
+
+    registerAction("returnsName", { type: "string" }, "Anna Smith-Doe");
+    registerAction(
+      "returnsMap",
+      {
+        type: "entrySet",
+        keyType: { type: "string" },
+        valueType: { type: "integer" },
+      },
+      [
+        { key: "a", value: 1 },
+        { key: "b", value: 2 },
+      ],
+    );
+    registerAction(
+      "returnsStructWithMap",
+      {
+        type: "struct",
+        fields: [
+          { name: "name", fieldType: { type: "string" } },
+          {
+            name: "scores",
+            fieldType: {
+              type: "entrySet",
+              keyType: { type: "string" },
+              valueType: { type: "integer" },
+            },
+          },
+        ],
+      },
+      {
+        name: "Anna Smith-Doe",
+        scores: [
+          { key: "a", value: 1 },
+          { key: "b", value: 2 },
+        ],
+      },
+    );
+    registerAction(
+      "returnsOptional",
+      { type: "union", unionTypes: [{ type: "integer" }, { type: "null" }] },
+      null,
+    );
+    registerAction(
+      "returnsOptionalOmitted",
+      { type: "union", unionTypes: [{ type: "integer" }, { type: "null" }] },
+      undefined,
+    );
+    registerAction("returnsOmitted", { type: "string" }, undefined);
+    registerAction("returnsNullForRequired", { type: "string" }, null);
+
+    return () => {
+      apiServer.close();
+    };
+  });
+
+  it("does not return a value when only validating", async () => {
+    const result = await client(returnsName).applyAction(
+      {},
+      {
+        $validateOnly: true,
+      },
+    );
+
+    expectTypeOf(result).toEqualTypeOf<ActionValidationResponse>();
+    expect(result).not.toHaveProperty("returnValue");
+  });
+
+  it("returns the value without edits", async () => {
+    const result = await client(returnsName).applyAction({});
+
+    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<string>>();
+    expect(result).toEqual({ returnValue: "Anna Smith-Doe" });
+  });
+
+  it("returns the value alongside edits", async () => {
+    const result = await client(returnsName).applyAction(
+      {},
+      {
+        $returnEdits: true,
+      },
+    );
+
+    expectTypeOf(result).toEqualTypeOf<ActionEditResponse<string>>();
+    expect(result).toMatchObject({
+      type: "edits",
+      addedObjects: [{ objectType: "Employee", primaryKey: 1 }],
+      returnValue: "Anna Smith-Doe",
+    });
+  });
+
+  it("remaps return values the same way as query results", async () => {
+    const result = await client(returnsMap).applyAction({});
+
+    expectTypeOf(result).toEqualTypeOf<
+      ActionReturnValue<Record<string, number>>
+    >();
+    expect(result).toEqual({ returnValue: { a: 1, b: 2 } });
+  });
+
+  it("remaps a map nested in a struct", async () => {
+    const result = await client(returnsStructWithMap).applyAction({});
+
+    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<StructWithMap>>();
+    expect(result).toEqual({
+      returnValue: { name: "Anna Smith-Doe", scores: { a: 1, b: 2 } },
+    });
+  });
+
+  it("returns undefined for an empty optional return value", async () => {
+    const result = await client(returnsOptional).applyAction({});
+
+    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<number | undefined>>();
+    expect(result).toEqual({ returnValue: undefined });
+  });
+
+  it("returns undefined when the server omits an optional return value", async () => {
+    const result = await client(returnsOptionalOmitted).applyAction({});
+
+    expectTypeOf(result).toEqualTypeOf<ActionReturnValue<number | undefined>>();
+    expect(result).toEqual({ returnValue: undefined });
+  });
+
+  it("throws when the server omits a required return value", async () => {
+    await expect(client(returnsOmitted).applyAction({})).rejects.toThrow(
+      "Got null response when nullable was not allowed",
+    );
+  });
+
+  it("throws when the server returns null for a required return value", async () => {
+    await expect(
+      client(returnsNullForRequired).applyAction({}),
+    ).rejects.toThrow("Got null response when nullable was not allowed");
+  });
+});

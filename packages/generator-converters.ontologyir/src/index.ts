@@ -16,6 +16,11 @@
 
 export type { OntologyIrOntologyBlockDataV2 } from "@osdk/client.unstable";
 export { isInjectedRuntimeInput } from "./convertDataType.js";
+export type { ImportsFile } from "./ImportsFile.js";
+export {
+  mergeOntologyImports,
+  normalizeOntologyImports,
+} from "./normalizeOntologyImports.js";
 export {
   type BlockDataApiNameLookup,
   buildBlockDataInterfaceLinkTypeLookup,

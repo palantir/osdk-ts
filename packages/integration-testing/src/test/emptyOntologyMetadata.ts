@@ -20,6 +20,7 @@ import type { OntologyFullMetadata } from "@osdk/foundry.ontologies";
 export const EMPTY_ONTOLOGY_METADATA: OntologyFullMetadata = {
   ontology: {
     apiName: "ontology",
+    defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
     rid: "ri.ontology.main.ontology.0",
     displayName: "ontology",
     description: "local ontology",

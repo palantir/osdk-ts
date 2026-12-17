@@ -1,5 +1,11 @@
 # @osdk/aliases
 
+## 0.5.0
+
+### Minor Changes
+
+- 0adb920: Refactor browser alias loading to validate resources.json before extracting alias types.
+
 ## 0.4.0
 
 ### Minor Changes

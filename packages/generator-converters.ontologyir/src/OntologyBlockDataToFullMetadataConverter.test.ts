@@ -26,6 +26,7 @@ import type {
   ParameterRequiredConfiguration,
   PropertyType,
 } from "@osdk/client.unstable";
+import type * as Ontologies from "@osdk/foundry.ontologies";
 import { describe, expect, it } from "vitest";
 import { OntologyBlockDataToFullMetadataConverter } from "./OntologyBlockDataToFullMetadataConverter.js";
 
@@ -848,6 +849,80 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
       .not.toBe(importedInterface.implementedByObjectTypes);
   });
 
+  it("drops imported interface links to types that are neither imported nor local", () => {
+    function link(
+      apiName: string,
+      linkedEntityApiName: Ontologies.InterfaceLinkTypeLinkedEntityApiName,
+    ): Ontologies.InterfaceLinkType {
+      return {
+        rid: `ri.ontology.main.interface-link-type.${apiName}`,
+        apiName,
+        displayName: apiName,
+        linkedEntityApiName,
+        cardinality: "MANY",
+        required: false,
+      };
+    }
+    const toLocalObject = link("task", {
+      type: "objectTypeApiName",
+      apiName: objectApiName,
+    });
+    const toLocalInterface = link("root", {
+      type: "interfaceTypeApiName",
+      apiName: rootInterfaceApiName,
+    });
+    const toImportedInterface = link("self", {
+      type: "interfaceTypeApiName",
+      apiName: interfaceApiName,
+    });
+    const toMissingObject = link("missingObject", {
+      type: "objectTypeApiName",
+      apiName: "com.example.missingObject",
+    });
+    const toMissingInterface = link("missingInterface", {
+      type: "interfaceTypeApiName",
+      apiName: "com.example.missingInterface",
+    });
+    const importedTypes = OntologyBlockDataToFullMetadataConverter
+      .getFullMetadataFromBlockData(createBlockData({ object: false }));
+    importedTypes.interfaceTypes[interfaceApiName] = {
+      ...importedTypes.interfaceTypes[interfaceApiName],
+      links: {
+        task: toLocalObject,
+        root: toLocalInterface,
+        missingObject: toMissingObject,
+      },
+      allLinks: {
+        task: toLocalObject,
+        root: toLocalInterface,
+        missingObject: toMissingObject,
+        self: toImportedInterface,
+        missingInterface: toMissingInterface,
+      },
+    };
+    const originalImportedTypes = structuredClone(importedTypes);
+    const localBlockData = createBlockData({ interface: false });
+    localBlockData.interfaceTypes[rootInterfaceRid] = createInterfaceBlock(
+      rootInterfaceApiName,
+      rootInterfaceRid,
+      {},
+    );
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getFullMetadataFromBlockData(localBlockData, importedTypes);
+
+    expect(result.interfaceTypes[interfaceApiName].links).toEqual({
+      task: toLocalObject,
+      root: toLocalInterface,
+    });
+    expect(result.interfaceTypes[interfaceApiName].allLinks).toEqual({
+      task: toLocalObject,
+      root: toLocalInterface,
+      self: toImportedInterface,
+    });
+    expect(importedTypes).toEqual(originalImportedTypes);
+  });
+
   it("preserves markingType on marking and array-of-marking properties", () => {
     const blockData = createBlockData();
     const sptRid = "ri.ontology.main.shared-property-type.classification";
@@ -1004,6 +1079,110 @@ describe(OntologyBlockDataToFullMetadataConverter, () => {
         dataType: { type: "array", subType: { type: "string" } },
         typeClasses: [],
         validation: { defaultValidation: { arraySize: { gte: 1, lte: 2 } } },
+      },
+    });
+  });
+
+  it("converts decimal and time series action parameters and omits geotime series ones", () => {
+    const parameters: Record<string, Parameter["type"]> = {
+      amount: { type: "decimal", decimal: { precision: 10, scale: 2 } },
+      amounts: { type: "decimalList", decimalList: {} },
+      series: { type: "timeSeriesReference", timeSeriesReference: {} },
+      track: { type: "geotimeSeriesReference", geotimeSeriesReference: {} },
+      tracks: {
+        type: "geotimeSeriesReferenceList",
+        geotimeSeriesReferenceList: {},
+      },
+    };
+    const action: ActionTypeBlockDataV2 = {
+      parameterIds: Object.fromEntries(
+        Object.keys(parameters).map((id) => [id, id]),
+      ),
+      actionType: {
+        metadata: {
+          rid: "action-rid",
+          apiName: "recordReading",
+          version: "1.0.0",
+          displayMetadata: {
+            displayName: "Record reading",
+            description: "",
+            applyingMessage: [],
+            successMessage: [],
+            typeClasses: [],
+          },
+          status: { type: "active", active: {} },
+          parameters: Object.fromEntries(
+            Object.entries(parameters).map(([id, type]) => [id, {
+              id,
+              rid: `${id}-rid`,
+              displayMetadata: {
+                displayName: id,
+                description: "",
+                structFields: {},
+                structFieldsV2: [],
+                typeClasses: [],
+              },
+              type,
+            }]),
+          ),
+          parameterOrdering: Object.keys(parameters),
+          formContentOrdering: [],
+          sections: {},
+        },
+        actionTypeLogic: {
+          logic: { rules: [] },
+          notifications: [],
+          validation: {
+            actionTypeLevelValidation: { ordering: [], rules: {} },
+            parameterValidations: Object.fromEntries(
+              Object.keys(parameters).map((id) => [id, {
+                conditionalOverrides: [],
+                structFieldValidations: {},
+                defaultValidation: {
+                  display: {
+                    renderHint: { type: "dropdown", dropdown: {} },
+                    visibility: { type: "editable", editable: {} },
+                  },
+                  validation: {
+                    required: { type: "required", required: {} },
+                    allowedValues: {
+                      type: "redacted",
+                      redacted: {},
+                    },
+                  },
+                },
+              }]),
+            ),
+            sectionValidations: {},
+          },
+        },
+      },
+    };
+
+    const result = OntologyBlockDataToFullMetadataConverter
+      .getOsdkActionParametersFromBlockData(action, undefined, undefined);
+
+    expect(result).toEqual({
+      amount: {
+        displayName: "amount",
+        description: "",
+        required: true,
+        dataType: { type: "decimal", precision: 10, scale: 2 },
+        typeClasses: [],
+      },
+      amounts: {
+        displayName: "amounts",
+        description: "",
+        required: true,
+        dataType: { type: "array", subType: { type: "decimal" } },
+        typeClasses: [],
+      },
+      series: {
+        displayName: "series",
+        description: "",
+        required: true,
+        dataType: { type: "timeSeriesReference" },
+        typeClasses: [],
       },
     });
   });

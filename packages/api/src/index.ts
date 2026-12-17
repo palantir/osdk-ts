@@ -15,9 +15,11 @@
  */
 
 export type { ActionReturnTypeForOptions } from "./actions/ActionReturnTypeForOptions.js";
+export type { ActionReturnValue } from "./actions/ActionResults.js";
 export type {
   ActionEditResponse,
   ActionParam,
+  ActionResult,
   ActionValidationResponse,
   ApplyActionOptions,
   ApplyBatchActionOptions,
@@ -93,6 +95,7 @@ export type {
   FetchPageResult,
   SingleOsdkResult,
 } from "./object/FetchPageResult.js";
+export type { GeotimeSeriesReference } from "./object/GeotimeSeriesReference.js";
 export type {
   AffineTransform,
   AudioDecodeFormat,
@@ -165,6 +168,7 @@ export type {
   MinimalDirectedObjectLinkInstance,
 } from "./objectSet/ObjectSetLinks.js";
 export type { ObjectSetSubscription } from "./objectSet/ObjectSetListener.js";
+export type { ActionDataTypeDefinition } from "./ontology/ActionDataTypeDefinition.js";
 export type {
   ActionDefinition,
   ActionMetadata,

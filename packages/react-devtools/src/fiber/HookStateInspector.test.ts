@@ -151,24 +151,27 @@ describe("HookStateInspector", () => {
         hookType: "useOsdkObjects" as const,
         objectType: "Todo",
       };
-      const actionMetadata = {
-        [OSDK_HOOK_METADATA]: true,
-        hookType: "useOsdkAction" as const,
-        actionName: "deleteTodo",
+      const sessionMetadata = {
+        hookType: "useExperimentalAgentSessionState",
+        objectType: "supportAgent",
+        agentVersion: "1.0.0",
+        primaryKey: "session-1",
       };
-
+      const store = Object.defineProperty({}, OSDK_HOOK_METADATA, {
+        value: sessionMetadata,
+      });
       const stateChain = createMemoizedStateChain([
         { current: objectsMetadata },
         "some-state",
-        { current: actionMetadata },
+        [store, []],
       ]);
-
       const fiber = createMockFiber({ memoizedState: stateChain });
 
       const results = extractOsdkMetadataFromFiber(fiber);
+
       expect(results).toHaveLength(2);
       expect(results[0].hookType).toBe("useOsdkObjects");
-      expect(results[1].hookType).toBe("useOsdkAction");
+      expect(results[1]).toMatchObject(sessionMetadata);
     });
 
     it("should handle ref objects with extra keys (up to 2)", () => {

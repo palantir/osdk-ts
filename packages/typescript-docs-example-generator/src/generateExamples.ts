@@ -320,7 +320,10 @@ function generateAllExamplesForVersion(
 
     // Extract blocks using TemplateAnalyzer
     const blocks = analysis.value.blocks.filter(
-      block => block.name.replace(/^[#^]/, "") !== "arrayContains",
+      block =>
+        !["arrayContains", "propertyNames.length"].includes(
+          block.name.replace(/^[#^]/, ""),
+        ),
     );
 
     if (blocks.length > 0) {

@@ -1,0 +1,7 @@
+# This repository uses Changesets. Keep this explicit opt-out because Excavator
+# recreates deleted changelog-app configuration files.
+disable-auto-generate-comment: true
+disable-status-check: true
+# An explicit default type prevents Excavator from rebuilding the package list.
+repo-type:
+  type: default

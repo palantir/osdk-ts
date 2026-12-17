@@ -1,5 +1,95 @@
 # @osdk/cli
 
+## 0.135.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.107.0
+
+## 0.134.0
+
+### Patch Changes
+
+- Updated dependencies [cec9759]
+  - @osdk/foundry-config-json@1.16.0
+  - @osdk/widget.api@3.106.0
+
+## 0.133.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.105.0
+
+## 0.132.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.104.0
+
+## 0.131.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.103.0
+
+## 0.130.0
+
+### Minor Changes
+
+- b3f3877: Add deploy warnings and handle validation errors for site headers
+
+### Patch Changes
+
+- @osdk/widget.api@3.102.0
+
+## 0.129.0
+
+### Patch Changes
+
+- Updated dependencies [3463460]
+  - @osdk/foundry-config-json@1.15.0
+  - @osdk/widget.api@3.101.0
+
+## 0.128.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.100.0
+
+## 0.127.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.99.0
+
+## 0.126.0
+
+### Minor Changes
+
+- de78e6b: Bump ajv from 8.13.0 to 8.18.0 to pick up the fix for CVE-2025-69873
+
+### Patch Changes
+
+- @osdk/widget.api@3.98.0
+
+## 0.125.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.97.0
+
+## 0.124.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.96.0
+
+## 0.123.0
+
+### Patch Changes
+
+- @osdk/widget.api@3.95.0
+
 ## 0.122.0
 
 ### Patch Changes

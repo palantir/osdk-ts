@@ -193,6 +193,8 @@ function createMediaSetBlockData(mediaSetTemplateId: string): unknown {
     v1: {
       mediaSet: {
         mediaSetRid: mediaSetTemplateId,
+        // Important to include this, omission causes an upgrade validation warning.
+        additionalAllowedInputSchemas: [],
         mediaSchema: {
           type: "multiModal",
           multiModal: {},

@@ -81,6 +81,24 @@ describe(createEditBatch, () => {
     editBatch = createEditBatch<TestEditScope>(client);
   });
 
+  it("keeps concrete link names and targets correlated", () => {
+    const batch = createEditBatch<Edits.Link<Task, "RP" | "Todos">>(client);
+
+    batch.link(taskInstance, "RP", personInstance);
+    batch.unlink(taskInstance, "RP", personInstance);
+    // @ts-expect-error Todos targets Todo objects, not Person objects.
+    batch.link(taskInstance, "Todos", personInstance);
+    // @ts-expect-error Todos targets Todo objects, not Person objects.
+    batch.unlink(taskInstance, "Todos", personInstance);
+
+    for (const apiName of ["RP", "Todos"] as const) {
+      // @ts-expect-error A Person is not valid for both possible links.
+      batch.link(taskInstance, apiName, personInstance);
+      // @ts-expect-error A Person is not valid for both possible links.
+      batch.unlink(taskInstance, apiName, personInstance);
+    }
+  });
+
   it("collects all edits", () => {
     editBatch.create(objectTypeWithAllPropertyTypes, {
       id: 0,
@@ -216,11 +234,6 @@ describe(createEditBatch, () => {
         type: "updateObject",
         obj: { $apiName: "Task", $primaryKey: 2 },
         properties: { name: "My Very New Task Name" },
-      },
-      {
-        type: "updateObject",
-        obj: { $apiName: "Task", $primaryKey: 3 },
-        properties: {},
       },
       {
         type: "createObject",
@@ -434,16 +447,16 @@ describe(createEditBatch, () => {
     editBatch.link(taskInstance, "RP", officeInstance); // Linking to Office instead of Person
 
     editBatch.link(
+      // @ts-expect-error Task does not define the occupants link.
       { $apiName: "Task", $primaryKey: 2 },
-      // @ts-expect-error
       "occupants",
       employeeInstance,
     ); // Using Office link
 
     editBatch.link(
+      // @ts-expect-error occupants targets Employee objects, not Person objects.
       { $apiName: "Office", $primaryKey: "2" },
       "occupants",
-      // @ts-expect-error
       personInstance,
     ); // Linking to Person instead of Employee
 
@@ -459,23 +472,23 @@ describe(createEditBatch, () => {
     editBatch.unlink(taskInstance, "RP", officeInstance); // Unlinking Office instead of Person
 
     editBatch.unlink(
+      // @ts-expect-error RP does not accept multiple targets.
       taskInstance,
       "RP",
-      // @ts-expect-error
       [personInstance],
     ); // Using list for non-multiplicity link
 
     editBatch.unlink(
+      // @ts-expect-error Task does not define the occupants link.
       { $apiName: "Task", $primaryKey: 2 },
-      // @ts-expect-error
       "occupants",
       employeeInstance,
     ); // Using Office link
 
     editBatch.unlink(
+      // @ts-expect-error occupants targets Employee objects, not Person objects.
       { $apiName: "Office", $primaryKey: "2" },
       "occupants",
-      // @ts-expect-error
       personInstance,
     ); // Unlinking Person instead of Employee
 
@@ -484,6 +497,33 @@ describe(createEditBatch, () => {
       $apiName: "Todo",
       $primaryKey: 0,
     }); // Using Task link
+  });
+
+  it("does not create an update edit when properties are empty", () => {
+    editBatch.update({ $apiName: "Task", $primaryKey: 3 }, {});
+    editBatch.update(taskInstance, {});
+    editBatch.update(fooInterfaceInstance, {});
+    editBatch.update(
+      {
+        $apiName: "FooInterface",
+        $objectType: "FooObjectType",
+        $primaryKey: 22,
+      },
+      {},
+    );
+
+    expect(editBatch.getEdits()).toEqual([]);
+
+    editBatch.update(taskInstance, { name: "My Task Name" });
+    editBatch.update(taskInstance, {});
+
+    expect(editBatch.getEdits()).toEqual([
+      {
+        type: "updateObject",
+        obj: taskInstance,
+        properties: { name: "My Task Name" },
+      },
+    ]);
   });
 
   it("prevents bad update edits", () => {

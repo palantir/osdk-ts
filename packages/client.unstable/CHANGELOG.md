@@ -1,5 +1,44 @@
 # @osdk/client.unstable
 
+## 2.107.0
+
+## 2.106.0
+
+## 2.105.0
+
+## 2.104.0
+
+## 2.103.0
+
+## 2.102.0
+
+## 2.101.0
+
+### Minor Changes
+
+- 2f42b53: Add the addRequiredLinkTypeConstraint interface schema migration API bindings.
+
+## 2.100.0
+
+## 2.99.0
+
+## 2.98.0
+
+## 2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 097e7d5: emit OntologySchemaMigrationInputs backfill candidates and markings inputs
+
+## 2.95.0
+
+### Minor Changes
+
+- 0f1892a: Update the interface schema migration API bindings.
+- 5c5709f: Map struct fields in `replace` interface schema migrations.
+
 ## 2.94.0
 
 ## 2.93.0

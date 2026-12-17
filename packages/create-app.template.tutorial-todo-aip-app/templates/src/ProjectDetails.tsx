@@ -2,25 +2,21 @@ import aipLogo from "/aip-icon.svg";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CreateTaskButton from "./CreateTaskButton";
 import type { MockProject } from "./mocks";
-import css from "./ProjectDetails.module.css";
 import TaskList from "./TaskList";
 import useProjects from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
+import css from "./ProjectDetails.module.css";
 
 interface ProjectDetailsProps {
   project: MockProject;
 }
 
 export function ProjectDetails({ project }: ProjectDetailsProps) {
-  const [projectHasTasks, setProjectHasTasks] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const { updateProjectDescription } = useProjects();
   const tasks = useProjectTasks(project).tasks;
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    setProjectHasTasks(tasks == null ? false : tasks.length > 0);
-  }, [project, tasks]);
+  const projectHasTasks = tasks != null && tasks.length > 0;
 
   const handleProjectDescriptionRecommendation = useCallback(async () => {
     if (project == null) {
@@ -38,16 +34,6 @@ export function ProjectDetails({ project }: ProjectDetailsProps) {
       textArea.style.height = `${textArea.scrollHeight}px`;
     }
   }, [project.description]);
-
-  const handleOnTaskCreated = useCallback(() => {
-    setProjectHasTasks(true);
-  }, []);
-
-  const handleOnTaskDeleted = useCallback(() => {
-    if (tasks?.length === 0) {
-      setProjectHasTasks(false);
-    }
-  }, [tasks]);
 
   return (
     <div className={css.projectCard} key={project.id}>
@@ -75,8 +61,8 @@ export function ProjectDetails({ project }: ProjectDetailsProps) {
           </button>
         </div>
       )}
-      <TaskList project={project} onTaskDeleted={handleOnTaskDeleted} />
-      <CreateTaskButton project={project} onTaskCreated={handleOnTaskCreated} />
+      <TaskList project={project} />
+      <CreateTaskButton project={project} />
     </div>
   );
 }

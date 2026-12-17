@@ -1,5 +1,93 @@
 # @osdk/client.test.ontology
 
+## 2.107.0
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+
+## 2.105.0
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- @osdk/api@2.104.0
+
+## 2.103.0
+
+### Minor Changes
+
+- bc0d766: Check in client.test.ontology generated code and give the editTodo stub a fixed action type RID
+
+### Patch Changes
+
+- @osdk/api@2.103.0
+
+## 2.102.0
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+
+## 2.101.0
+
+### Patch Changes
+
+- @osdk/api@2.101.0
+
+## 2.100.0
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+
+## 2.98.0
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+  - @osdk/api@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+
+## 2.96.0
+
+### Patch Changes
+
+- @osdk/api@2.96.0
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [a5bdff2]
+  - @osdk/api@2.95.0
+
 ## 2.94.0
 
 ### Patch Changes

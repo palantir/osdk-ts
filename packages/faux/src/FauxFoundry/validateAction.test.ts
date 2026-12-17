@@ -14,13 +14,23 @@
  * limitations under the License.
  */
 
-import type { OntologyDataType } from "@osdk/foundry.ontologies";
-import { describe, expect, it } from "vitest";
+import type { GeotimeSeriesReference } from "@osdk/api";
+import type {
+  ActionParameterType,
+  ObjectSet,
+  OntologyDataType,
+} from "@osdk/foundry.ontologies";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { FauxAttachmentStore } from "./FauxAttachmentStore.js";
+import { FauxDataStore } from "./FauxDataStore.js";
+import { FauxOntology } from "./FauxOntology.js";
+import type { TH_ApplyActionRequestV2 } from "./typeHelpers/TH_ApplyActionRequestV2.js";
 import {
   isInterfaceActionParam,
   isMediaReference,
   matchesOntologyDataType,
+  validateAction,
 } from "./validateAction.js";
 
 describe("matchesOntologyDataType", () => {
@@ -528,6 +538,149 @@ describe("matchesOntologyDataType", () => {
         "matchesOntologyDataType: unsupported not implemented yet.",
       );
     });
+  });
+});
+
+describe(validateAction, () => {
+  const reference: GeotimeSeriesReference = {
+    geotimeSeriesId: "flight-123",
+    geotimeSeriesIntegrationRid: "ri.geotime.main.integration.flights",
+  };
+  const interfaceSet: ObjectSet = {
+    type: "interfaceBase",
+    interfaceType: "Aircraft",
+  };
+  const dataStore = new FauxDataStore(
+    new FauxOntology({
+      apiName: "test",
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000001",
+      displayName: "Test",
+      description: "",
+      rid: "ri.ontology.main.ontology.test",
+    }),
+    new FauxAttachmentStore(),
+    true,
+  );
+
+  function actionWithParameter<const T extends ActionParameterType>(
+    dataType: T,
+  ) {
+    return {
+      apiName: "testAction",
+      displayName: "Test action",
+      rid: "ri.actions.main.action-type.test",
+      status: "ACTIVE" as const,
+      operations: [],
+      parameters: {
+        value: {
+          dataType,
+          required: true as const,
+          displayName: "Value",
+          typeClasses: [],
+        },
+      },
+    };
+  }
+
+  function validate(dataType: ActionParameterType, value: unknown) {
+    return validateAction(
+      { parameters: { value } },
+      actionWithParameter(dataType),
+      dataStore,
+    );
+  }
+
+  it("accepts geotime references and arrays of references", () => {
+    expect(validate({ type: "geotimeSeriesReference" }, reference).result).toBe(
+      "VALID",
+    );
+    expect(
+      validate(
+        {
+          type: "array",
+          subType: { type: "geotimeSeriesReference" },
+        },
+        [reference],
+      ).result,
+    ).toBe("VALID");
+  });
+
+  it.each([
+    "flight-123",
+    { geotimeSeriesId: "flight-123" },
+    { ...reference, geotimeSeriesIntegrationRid: 123 },
+    { ...reference, geotimeSeriesId: null },
+  ])("rejects malformed geotime references: %j", (value) => {
+    expect(validate({ type: "geotimeSeriesReference" }, value).result).toBe(
+      "INVALID",
+    );
+  });
+
+  it("accepts interface object sets as wire definitions and RID strings", () => {
+    const dataType: ActionParameterType = {
+      type: "interfaceObjectSet",
+      interfaceTypeApiName: "Aircraft",
+    };
+    expect(validate(dataType, interfaceSet).result).toBe("VALID");
+    expect(
+      validate(dataType, "ri.object-set.main.versioned-object-set.aircraft")
+        .result,
+    ).toBe("VALID");
+    expect(
+      validate(dataType, {
+        type: "filter",
+        objectSet: interfaceSet,
+        where: { type: "and", value: [] },
+      }).result,
+    ).toBe("VALID");
+    expect(
+      validate(dataType, {
+        type: "interfaceLinkSearchAround",
+        objectSet: { type: "interfaceBase", interfaceType: "Flights" },
+        interfaceLink: "aircraft",
+      }).result,
+    ).toBe("VALID");
+    expect(validate(dataType, { type: "notAnObjectSet" }).result).toBe(
+      "INVALID",
+    );
+    expect(validate(dataType, 123).result).toBe("INVALID");
+  });
+
+  it("validates geohash struct fields and accepts optional null values", () => {
+    const dataType: ActionParameterType = {
+      type: "struct",
+      fields: [
+        { name: "point", fieldType: { type: "geohash" }, required: true },
+        {
+          name: "optionalPoint",
+          fieldType: { type: "geohash" },
+          required: false,
+        },
+      ],
+    };
+    expect(
+      validate(dataType, {
+        point: { type: "Point", coordinates: [1, 2] },
+        optionalPoint: null,
+      }).result,
+    ).toBe("VALID");
+    expect(validate(dataType, { point: 123 }).result).toBe("INVALID");
+  });
+
+  it("maps geotime references and interface object sets to wire parameter types", () => {
+    const referenceAction = actionWithParameter({
+      type: "geotimeSeriesReference",
+    });
+    const interfaceSetAction = actionWithParameter({
+      type: "interfaceObjectSet",
+      interfaceTypeApiName: "Aircraft",
+    });
+    expectTypeOf<
+      TH_ApplyActionRequestV2<typeof referenceAction>["parameters"]["value"]
+    >().toEqualTypeOf<GeotimeSeriesReference>();
+    expectTypeOf<
+      TH_ApplyActionRequestV2<typeof interfaceSetAction>["parameters"]["value"]
+    >().toEqualTypeOf<string | ObjectSet>();
   });
 });
 

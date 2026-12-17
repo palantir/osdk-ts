@@ -1,14 +1,13 @@
 import type { MockProject } from "./mocks";
-import css from "./TaskList.module.css";
 import TaskListItem from "./TaskListItem";
 import { useProjectTasks } from "./useProjectTasks";
+import css from "./TaskList.module.css";
 
 interface TaskListProps {
   project: MockProject;
-  onTaskDeleted: (taskId: string | undefined) => void;
 }
 
-function TaskList({ project, onTaskDeleted }: TaskListProps) {
+function TaskList({ project }: TaskListProps) {
   const {
     tasks,
     isLoading: isLoadingTasks,
@@ -30,12 +29,7 @@ function TaskList({ project, onTaskDeleted }: TaskListProps) {
   return (
     <ul className={css.taskList}>
       {data.map((task) => (
-        <TaskListItem
-          key={task.id}
-          task={task}
-          deleteTask={deleteTask}
-          onTaskDeleted={onTaskDeleted}
-        />
+        <TaskListItem key={task.id} task={task} deleteTask={deleteTask} />
       ))}
     </ul>
   );

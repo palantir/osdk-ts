@@ -28,14 +28,111 @@ export type ObjectTypeDatasourceDefinition =
   | ObjectTypeDatasourceDefinition_dataset
   | ObjectTypeDatasourceDefinition_restrictedView
   | ObjectTypeDatasourceDefinition_derived
-  | ObjectTypeDatasourceDefinition_direct;
+  | ObjectTypeDatasourceDefinition_direct
+  | ObjectTypeDatasourceDefinition_editsOnly;
+
+export type ObjectTypeBaseDatasourceDefinition = Exclude<
+  ObjectTypeDatasourceDefinition,
+  ObjectTypeDatasourceDefinition_derived
+>;
+
+export type ObjectTypePsgDatasourceDefinition = Extract<
+  ObjectTypeBaseDatasourceDefinition,
+  {
+    objectSecurityPolicy?: ObjectSecurityPolicy;
+    propertySecurityGroups?: Array<PropertySecurityGroup>;
+  }
+>;
+
+export function isBaseDatasource(
+  datasource: ObjectTypeDatasourceDefinition,
+): datasource is ObjectTypeBaseDatasourceDefinition {
+  return datasource.type !== "derived";
+}
+
+export function filterDatasourcesByType<
+  T extends ObjectTypeDatasourceDefinition["type"],
+>(
+  datasources: ReadonlyArray<ObjectTypeDatasourceDefinition>,
+  type: T,
+): Array<Extract<ObjectTypeDatasourceDefinition, { type: T }>> {
+  return datasources.filter(
+    (ds): ds is Extract<ObjectTypeDatasourceDefinition, { type: T }> =>
+      ds.type === type,
+  );
+}
+
+export function getDatasourceConflictResolution(
+  datasource: ObjectTypeDatasourceDefinition,
+): ObjectTypeDatasourceConflictResolution | undefined {
+  switch (datasource.type) {
+    case "dataset":
+    case "restrictedView":
+    case "direct":
+      return datasource.conflictResolution;
+    case "stream":
+    case "editsOnly":
+    case "derived":
+      return undefined;
+    default: {
+      const _exhaustive: never = datasource;
+      return _exhaustive;
+    }
+  }
+}
+
+export function getDatasourceSecurityConfig(
+  datasource: ObjectTypeDatasourceDefinition,
+):
+  | {
+      objectSecurityPolicy: ObjectSecurityPolicy | undefined;
+      propertySecurityGroups: Array<PropertySecurityGroup> | undefined;
+    }
+  | undefined {
+  switch (datasource.type) {
+    case "dataset":
+    case "direct":
+    case "editsOnly":
+      return {
+        objectSecurityPolicy: datasource.objectSecurityPolicy,
+        propertySecurityGroups: datasource.propertySecurityGroups,
+      };
+    case "stream":
+    case "restrictedView":
+    case "derived":
+      return undefined;
+    default: {
+      const _exhaustive: never = datasource;
+      return _exhaustive;
+    }
+  }
+}
+
+export function resolveBaseDatasource(
+  datasources?: ReadonlyArray<ObjectTypeDatasourceDefinition>,
+): ObjectTypeBaseDatasourceDefinition {
+  return (
+    datasources?.find(isBaseDatasource) ??
+      // For historical reasons we fallback to a dataset if no
+      // datasource is provided
+      { type: "dataset" }
+  );
+}
 
 export interface ObjectTypeDatasourceDefinition_dataset {
   type: "dataset";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   objectSecurityPolicy?: ObjectSecurityPolicy;
   propertySecurityGroups?: Array<PropertySecurityGroup>;
 }
+
+export type ObjectTypeDatasourceConflictResolution =
+  | { type: "userEdits" }
+  | {
+      type: "mostRecentValue";
+      timestampPropertyApiName: ObjectTypeFieldApiName;
+    };
 
 /**
  * Settings for the marking-value constraints on a datasource, not read-access
@@ -91,6 +188,7 @@ export interface ObjectTypeDatasourceDefinition_stream {
 
 export interface ObjectTypeDatasourceDefinition_restrictedView {
   type: "restrictedView";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
 }
 
@@ -121,6 +219,20 @@ export type DerivedPropertyAggregation =
 
 export interface ObjectTypeDatasourceDefinition_direct {
   type: "direct";
+  conflictResolution?: ObjectTypeDatasourceConflictResolution;
+  markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
+  objectSecurityPolicy?: ObjectSecurityPolicy;
+  propertySecurityGroups?: Array<PropertySecurityGroup>;
+}
+
+/**
+ * Edits-only datasource with no backing datasource. Property values come
+ * entirely from edits, with access controlled by property security groups.
+ * Requires permission: "publicProject". Object and property security policies
+ * cannot include assumedMarkings.
+ */
+export interface ObjectTypeDatasourceDefinition_editsOnly {
+  type: "editsOnly";
   markingConstraints?: ObjectTypeDatasourceMarkingConstraints;
   objectSecurityPolicy?: ObjectSecurityPolicy;
   propertySecurityGroups?: Array<PropertySecurityGroup>;

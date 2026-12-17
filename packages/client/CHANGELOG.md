@@ -1,5 +1,229 @@
 # @osdk/client
 
+## 2.107.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters@2.107.0
+  - @osdk/shared.test@2.72.0
+  - @osdk/client.unstable@2.107.0
+
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+- @osdk/client.unstable@2.106.0
+- @osdk/generator-converters@2.106.0
+
+## 2.105.0
+
+### Minor Changes
+
+- 9ba9a8a: Expose original fetch errors in list, link, and object set payloads. A failed collection fetch emits `status: "error"` with `error?: Error` through the observer's `next` callback, keeps previously loaded rows visible, and leaves the subscription open. A retry retains the error while loading and clears it when a fetch succeeds. The `error` callback remains for terminal observation failures.
+
+  ### Migration: handle fetch errors in collection payloads
+
+  Code that relied on `Observer.error` for a failed `observeList`, `observeObjectSet`, or `observeLinks` fetch should inspect the payload in `next` instead. The subscription can then receive later loading and loaded payloads without being recreated.
+
+  Before:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ resolvedList }) => render(resolvedList),
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  After:
+
+  ```ts
+  observableClient.observeList(
+    { type: Employee },
+    {
+      next: ({ status, error, resolvedList }) => {
+        if (status === "error") {
+          console.error(error);
+          return;
+        }
+        if (status === "loaded") {
+          render(resolvedList);
+        }
+      },
+      error: (error) => console.error(error),
+      complete: () => {},
+    },
+  );
+  ```
+
+  The `error` field is optional. `useOsdkObjects`, `useObjectSet`, and `useLinks` now expose the fetch error through their `error` result instead of a generic fallback. During a retry, `error` and `isLoading` can both be set; the error clears after a successful fetch.
+
+- b19c572: Restore the `createScenario` and `EXPERIMENTAL_ScenarioClient` exports from `@osdk/client/unstable-do-not-use`, with `EXPERIMENTAL_ScenarioClient` as an alias for `ScenarioClient`.
+- d0cfd63: Restore the `withScenario` export from `@osdk/client/unstable-do-not-use` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.105.0
+- @osdk/client.unstable@2.105.0
+- @osdk/generator-converters@2.105.0
+
+## 2.104.0
+
+### Minor Changes
+
+- 31ec1e1: Resolve object type definitions for all distinct object types in a page concurrently when converting wire objects, instead of one metadata round trip per object type in series.
+
+### Patch Changes
+
+- @osdk/api@2.104.0
+- @osdk/client.unstable@2.104.0
+- @osdk/generator-converters@2.104.0
+
+## 2.103.0
+
+### Minor Changes
+
+- 3beea92: Preserve property security metadata for interface properties implemented by structs, struct fields, and reduced values.
+
+### Patch Changes
+
+- Updated dependencies [bc0d766]
+  - @osdk/shared.test@2.71.0
+  - @osdk/api@2.103.0
+  - @osdk/client.unstable@2.103.0
+  - @osdk/generator-converters@2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+- a462957: Add `invalidateObjectOrInterfaceType`, which takes an object or interface definition, and deprecate `invalidateObjectType`. React refetch callbacks use the new API, and aggregations now refresh for interface dependencies, including when a fetch is already running.
+- 714a219: Add experimental `EXPERIMENTAL__websocketLifecycleCbs` (`onOpen`, `onClose`, `onError`) to object set subscription listeners to observe the shared WebSocket opening, closing, and errors
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/generator-converters@2.102.0
+  - @osdk/shared.test@2.70.0
+  - @osdk/client.unstable@2.102.0
+
+## 2.101.0
+
+### Minor Changes
+
+- 16bc4e9: Fix duplicate initial requests when subscribers observe the same object set with identical options.
+- a9dc340: Support observable aggregations on interfaces, including supplied interface object sets in `useOsdkAggregation`. Refresh interface aggregations when an implementing object type is invalidated. Observed aggregations now report the underlying request error, and a distinct error when their invalidation dependencies cannot be resolved.
+
+### Patch Changes
+
+- Updated dependencies [2f42b53]
+  - @osdk/client.unstable@2.101.0
+  - @osdk/api@2.101.0
+  - @osdk/generator-converters@2.101.0
+  - @osdk/shared.test@2.69.0
+
+## 2.100.0
+
+### Minor Changes
+
+- 6cdc4aa: Add support for fetching agent metadata with client.fetchMetadata.
+- 7c1b423: Add experimental `experimental_observeAgentSessionState` and `useExperimentalAgentSessionState` APIs to subscribe to changes in agent sessions.
+- 4ef3d69: Add agent schema metadata.
+
+### Patch Changes
+
+- Updated dependencies [4ef3d69]
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/shared.test@2.68.0
+  - @osdk/client.unstable@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+- @osdk/client.unstable@2.99.0
+- @osdk/generator-converters@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- 7123173: `applyAction` returns the value produced by a function-backed action as `{ returnValue }` (merged with edits when `$returnEdits` is set), and `ObservableClient.applyAction` types the `returnValue` of a single action. Return values are converted the same way as query results.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/shared.test@2.67.0
+  - @osdk/client.unstable@2.98.0
+
+## 2.97.0
+
+### Minor Changes
+
+- 07d9262: Require ws 8.23.0 or newer to fix CVE-2026-140009.
+- dbdad58: Restore the `withScenario` export from `@osdk/client/experimental` for existing consumers.
+
+### Patch Changes
+
+- @osdk/api@2.97.0
+- @osdk/client.unstable@2.97.0
+- @osdk/generator-converters@2.97.0
+
+## 2.96.0
+
+### Minor Changes
+
+- 696bac6: Reuse the in-flight request when an observable query is refreshed from its loading callback.
+- 730df0d: Fire `onSuccessfulSubscription` only on the initial subscribe response, not on every heartbeat response, and ignore responses for subscriptions cancelled before the response arrived
+- 0bfdfd7: Share consistency keys across handles for the same agent session within a client, so a state read through one handle uses the key returned by a read or event sent through another.
+- 8ae7abf: Move scenario APIs to `@osdk/client`, rename `EXPERIMENTAL_ScenarioClient` to `ScenarioClient`, and rename `getEditedEntities`, `editedEntitiesAsyncIter`, and `EditedEntitiesPage` to `getEditedObjects`, `editedObjectsAsyncIter`, and `EditedObjectsPage`. Keep rebase, conflict methods, and the conflict page type in beta with an `EXPERIMENTAL_DO_NOT_USE_` prefix. Remove `getEditedLinkTypes`; use the `linkTypes` field from `getEditedEntityTypes()` instead.
+
+### Patch Changes
+
+- Updated dependencies [097e7d5]
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/shared.test@2.66.0
+
+## 2.95.0
+
+### Minor Changes
+
+- 9a1c66b: Omit unresolved and deleted objects from observable lists before emitting them.
+- 7a3917d: Allow OsdkProvider's client prop to accept an existing ObservableClient so React and non-React consumers can share a cache. Allow creation options only with a plain client. Add ObservableClient.getClient() to access the store's underlying client and registerUserAgent() to preserve request attribution.
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+- Updated dependencies [a5bdff2]
+  - @osdk/client.unstable@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/generator-converters@2.95.0
+  - @osdk/shared.test@2.65.0
+
 ## 2.94.0
 
 ### Minor Changes

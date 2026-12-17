@@ -16,7 +16,9 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { convertActionParameterConditionalOverride } from "../../conversion/toMarketplace/convertActionParameterConditionalOverride.js";
 import type { ActionParameter } from "../action/ActionParameter.js";
+import type { ActionParameterAllowedValues } from "../action/ActionParameterAllowedValues.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import {
   type ActionTypeDefinition,
@@ -41,11 +43,14 @@ import { defineObject } from "../defineObject.js";
 import {
   defineOntology,
   dumpOntologyFullMetadata,
+  extractAllowedValues,
   ontologyDefinition,
 } from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
 import { importOntologyEntity } from "../importOntologyEntity.js";
 import { type InterfaceType } from "../interface/InterfaceType.js";
+import type { ObjectType } from "../object/ObjectType.js";
+import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";
 import { type SharedPropertyType } from "../properties/SharedPropertyType.js";
 import { expectValidationIssues } from "./testUtils.js";
 
@@ -75,6 +80,52 @@ function actionDefinition(): ActionTypeDefinition {
     ],
   };
 }
+
+describe("extractAllowedValues", () => {
+  it("maps configuration-free types to their unconstrained variant", () => {
+    expect(extractAllowedValues({ type: "boolean" })).toEqual({
+      type: "boolean",
+      boolean: { type: "boolean", boolean: {} },
+    });
+    expect(extractAllowedValues({ type: "attachment" })).toEqual({
+      type: "attachment",
+      attachment: { type: "attachment", attachment: {} },
+    });
+  });
+
+  it("delegates struct allowed values to the struct fields", () => {
+    expect(extractAllowedValues({ type: "struct" })).toEqual({
+      type: "struct",
+      struct: {
+        type: "delegateToAllowedStructFieldValues",
+        delegateToAllowedStructFieldValues: {},
+      },
+    });
+  });
+
+  it("throws on unknown allowed values type", () => {
+    expect(() =>
+      extractAllowedValues({
+        type: "string",
+      } as unknown as ActionParameterAllowedValues),
+    ).toThrow("Unknown allowed values type: string");
+  });
+
+  it("throws on unknown allowed values type in conditional override constraint", () => {
+    expect(() =>
+      convertActionParameterConditionalOverride(
+        {
+          type: "constraint",
+          condition: { type: "group", name: "testGroup" },
+          constraint: { type: "string" },
+        } as unknown as Parameters<
+          typeof convertActionParameterConditionalOverride
+        >[0],
+        { allowedValues: { type: "text" } },
+      ),
+    ).toThrow("Unknown allowed values type: string");
+  });
+});
 
 describe("Action Types", () => {
   beforeEach(async () => {
@@ -1304,6 +1355,198 @@ describe("Action Types", () => {
   });
 
   describe("Object Actions", () => {
+    it("carries decimal precision and scale into derived parameters", () => {
+      const input = {
+        titlePropertyApiName: "id",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        apiName: "price",
+        primaryKeyPropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          amount: { type: { type: "decimal", precision: 3, scale: 2 } },
+          total: { type: { type: "decimal", precision: 12 } },
+          fraction: { type: { type: "decimal", scale: 3 } },
+          wholeRates: { type: { type: "decimal", scale: 0 }, array: true },
+          bare: { type: "decimal" },
+          bareRates: { type: "decimal", array: true },
+          unset: { type: { type: "decimal" } },
+          unsetRates: { type: { type: "decimal" }, array: true },
+          rates: {
+            type: { type: "decimal", precision: 10, scale: 4 },
+            array: true,
+          },
+        },
+      } satisfies ObjectTypeDefinition;
+      const objectType = defineObject(input);
+      const expectedBareType = { type: "decimal", precision: 5, scale: 2 };
+      expect(objectType.properties?.bare.type).toEqual(expectedBareType);
+      expect(objectType.properties?.unset.type).toEqual(expectedBareType);
+      expect(
+        ontologyDefinition.OBJECT_TYPE[objectType.apiName].properties?.find(
+          (property) => property.apiName === "bare",
+        )?.type,
+      ).toEqual(expectedBareType);
+      expect(input.properties.bare.type).toBe("decimal");
+      expect(input.properties.unset.type).toEqual({ type: "decimal" });
+      expect(input.properties.total.type).toEqual({
+        type: "decimal",
+        precision: 12,
+      });
+      expect(input.properties.wholeRates.type).toEqual({
+        type: "decimal",
+        scale: 0,
+      });
+
+      defineCreateObjectAction({ objectType });
+      defineModifyObjectAction({ objectType });
+      defineCreateOrModifyObjectAction({ objectType });
+
+      const { actionTypes } = dumpOntologyFullMetadata().ontology;
+      for (const apiName of [
+        "com.palantir.create-object-price",
+        "com.palantir.modify-object-price",
+        "com.palantir.create-or-modify-price",
+      ]) {
+        const { actionType } = actionTypes[apiName];
+        const { parameters } = actionType.metadata;
+        const { parameterValidations } = actionType.actionTypeLogic.validation;
+        expect(parameters.amount.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 3, scale: 2 },
+        });
+        expect(parameters.total.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 12, scale: 2 },
+        });
+        expect(parameters.fraction.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 3 },
+        });
+        expect(parameters.wholeRates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 5, scale: 0 },
+        });
+        expect(parameters.bare.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 2 },
+        });
+        expect(parameters.bareRates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 5, scale: 2 },
+        });
+        expect(parameters.unset.type).toEqual({
+          type: "decimal",
+          decimal: { precision: 5, scale: 2 },
+        });
+        expect(parameters.unsetRates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 5, scale: 2 },
+        });
+        expect(parameters.rates.type).toEqual({
+          type: "decimalList",
+          decimalList: { precision: 10, scale: 4 },
+        });
+        for (const id of [
+          "amount",
+          "total",
+          "fraction",
+          "wholeRates",
+          "bare",
+          "bareRates",
+          "unset",
+          "unsetRates",
+          "rates",
+        ]) {
+          expect(
+            parameterValidations[id].defaultValidation.validation.allowedValues,
+          ).toEqual({ type: "range", range: { type: "range", range: {} } });
+        }
+      }
+    });
+
+    it("preserves supplied bounds without defaulting imported decimals", () => {
+      const objectType: ObjectType = {
+        __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+        apiName: "com.example.Price",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: [
+          { apiName: "id", displayName: "Id", type: "string" },
+          { apiName: "bare", displayName: "Bare", type: "decimal" },
+          { apiName: "unset", displayName: "Unset", type: { type: "decimal" } },
+          {
+            apiName: "amount",
+            displayName: "Amount",
+            type: { type: "decimal", precision: 12, scale: 0 },
+          },
+          {
+            apiName: "rates",
+            displayName: "Rates",
+            type: { type: "decimal", scale: 8 },
+            array: true,
+          },
+        ],
+      };
+      importOntologyEntity(objectType);
+      const action = defineModifyObjectAction({ objectType });
+      const { parameters } =
+        dumpOntologyFullMetadata().ontology.actionTypes[action.apiName]
+          .actionType.metadata;
+      expect(parameters.bare.type).toEqual({ type: "decimal", decimal: {} });
+      expect(parameters.unset.type).toEqual({ type: "decimal", decimal: {} });
+      expect(parameters.amount.type).toEqual({
+        type: "decimal",
+        decimal: { precision: 12, scale: 0 },
+      });
+      expect(parameters.rates.type).toEqual({
+        type: "decimalList",
+        decimalList: { scale: 8 },
+      });
+    });
+
+    it("preserves imported SPT bounds on local object and interface parameters", () => {
+      const sharedPropertyType: SharedPropertyType = {
+        __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName: "com.example.amount",
+        nonNameSpacedApiName: "amount",
+        type: { type: "decimal", precision: 12, scale: 0 },
+      };
+      importOntologyEntity(sharedPropertyType);
+      const objectType = defineObject({
+        apiName: "price",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          amount: { type: "decimal", sharedPropertyType },
+        },
+      });
+      expect(objectType.properties?.amount.type).toEqual({
+        type: "decimal",
+        precision: 12,
+        scale: 0,
+      });
+      const interfaceType = defineInterface({
+        apiName: "priceInterface",
+        properties: { amount: sharedPropertyType },
+      });
+      for (const action of [
+        defineCreateObjectAction({ objectType }),
+        defineCreateInterfaceObjectAction({ interfaceType }),
+      ]) {
+        expect(action.parameters).toContainEqual(
+          expect.objectContaining({
+            type: { type: "decimal", decimal: { precision: 12, scale: 0 } },
+          }),
+        );
+      }
+    });
+
     it("Vector properties are excluded from auto-generated action parameters", () => {
       const objectType = defineObject({
         titlePropertyApiName: "bar",
@@ -1332,6 +1575,62 @@ describe("Action Types", () => {
         const paramIds = (action.parameters ?? []).map((p) => p.id);
         expect(paramIds).toContain("name");
         expect(paramIds).not.toContain("embedding");
+      }
+    });
+
+    it("infers range allowed values for custom decimal parameter types", () => {
+      const objectType = defineObject({
+        titlePropertyApiName: "id",
+        displayName: "Price",
+        pluralDisplayName: "Prices",
+        apiName: "price",
+        primaryKeyPropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          amount: { type: { type: "decimal", precision: 10, scale: 2 } },
+          rates: {
+            type: { type: "decimal", precision: 10, scale: 4 },
+            array: true,
+          },
+        },
+      });
+
+      defineModifyObjectAction({
+        objectType,
+        parameterConfiguration: {
+          amount: {
+            customParameterType: {
+              type: "decimal",
+              decimal: { precision: 3, scale: 2 },
+            },
+          },
+          rates: {
+            customParameterType: {
+              type: "decimalList",
+              decimalList: { precision: 6, scale: 4 },
+            },
+          },
+        },
+      });
+
+      const actionType =
+        dumpOntologyFullMetadata().ontology.actionTypes[
+          "com.palantir.modify-object-price"
+        ].actionType;
+      const { parameters } = actionType.metadata;
+      const { parameterValidations } = actionType.actionTypeLogic.validation;
+      expect(parameters.amount.type).toEqual({
+        type: "decimal",
+        decimal: { precision: 3, scale: 2 },
+      });
+      expect(parameters.rates.type).toEqual({
+        type: "decimalList",
+        decimalList: { precision: 6, scale: 4 },
+      });
+      for (const id of ["amount", "rates"]) {
+        expect(
+          parameterValidations[id].defaultValidation.validation.allowedValues,
+        ).toEqual({ type: "range", range: { type: "range", range: {} } });
       }
     });
 

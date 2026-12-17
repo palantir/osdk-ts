@@ -1,0 +1,968 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`maker-experimental CLI multi-product integration > handles mixed legacy a (2-arg) -> new b (3-arg) -> new c without failing strict checks 1`] = `
+{
+  "bAddDependency": "addDependency("com.example.b", new URL(import.meta.url).pathname, {
+  "dependencyKey": "com.example:product-b",
+  "packageNames": {
+    "OBJECT_TYPE": {
+      "com.example.b.Employee": "com.example.product-b"
+    },
+    "LINK_TYPE": {
+      "employee-department": "com.example.product-b",
+      "employee-manager": "com.example.product-b"
+    },
+    "INTERFACE_TYPE": {
+      "com.example.b.Person": "com.example.product-b"
+    },
+    "ACTION_TYPE": {
+      "com.example.b.create-object-employee": "com.example.product-b"
+    },
+    "VALUE_TYPE": {
+      "WrappedText:1.0.0": "com.example.product-b"
+    }
+  },
+  "randomnessKeys": {
+    "com.example.product-b": null
+  },
+  "incompletePackageMetadata": true
+});",
+  "bDependencies": {
+    "com.example.a": "1.2.3",
+  },
+  "bRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.a.other.namespace.Named",
+          "upstreamOutputReadableId": "interface-com.example.a.other.namespace.Named",
+        },
+      ],
+      "upstreamPackageName": "com.example.a.other.namespace",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+          "upstreamOutputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+        },
+      ],
+      "upstreamPackageName": "com.example.a.other.namespace",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.a.Department",
+          "upstreamOutputReadableId": "object-type-com.example.a.Department",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-id",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-label",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "bValueTypeRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "cDependencies": {
+    "com.example:product-b": "1.2.3",
+  },
+  "cRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.b.Person",
+          "upstreamOutputReadableId": "interface-com.example.b.Person",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.b.Person-role",
+          "upstreamOutputReadableId": "interface-property-type-com.example.b.Person-role",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.b.Employee",
+          "upstreamOutputReadableId": "object-type-com.example.b.Employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-id",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-name",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-name",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-role",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-role",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-label",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-label",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-departmentId",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "link-type-employee-manager",
+          "upstreamOutputReadableId": "link-type-employee-manager",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-type-com.example.b.create-object-employee",
+          "upstreamOutputReadableId": "action-type-com.example.b.create-object-employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-WrappedText-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-WrappedText-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+}
+`;
+
+exports[`maker-experimental CLI multi-product integration > propagates explicit identity, dotted package names, and salts across a -> b -> c 1`] = `
+{
+  "bAddDependency": "addDependency("com.example.b", new URL(import.meta.url).pathname, {
+  "dependencyKey": "com.example:product-b",
+  "packageNames": {
+    "OBJECT_TYPE": {
+      "com.example.a.Department": "legacy.product.a",
+      "com.example.b.Employee": "com.example.product-b"
+    },
+    "LINK_TYPE": {
+      "department-parent": "legacy.product.a",
+      "employee-department": "com.example.product-b",
+      "employee-manager": "com.example.product-b"
+    },
+    "INTERFACE_TYPE": {
+      "com.example.a.other.namespace.Named": "legacy.product.a",
+      "com.example.b.Person": "com.example.product-b"
+    },
+    "SHARED_PROPERTY_TYPE": {
+      "com.example.a.Label": "legacy.product.a"
+    },
+    "ACTION_TYPE": {
+      "com.example.a.create-object-department": "legacy.product.a",
+      "com.example.b.create-object-employee": "com.example.product-b"
+    },
+    "VALUE_TYPE": {
+      "Text:1.0.0": "legacy.product.a",
+      "WrappedText:1.0.0": "com.example.product-b"
+    }
+  },
+  "randomnessKeys": {
+    "legacy.product.a": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+    "com.example.product-b": null
+  },
+  "incompletePackageMetadata": false
+});",
+  "bDependencies": {
+    "com.example:product-a": "1.2.3",
+  },
+  "bRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.a.other.namespace.Named",
+          "upstreamOutputReadableId": "interface-com.example.a.other.namespace.Named",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+          "upstreamOutputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.a.Department",
+          "upstreamOutputReadableId": "object-type-com.example.a.Department",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-id",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-label",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-label",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "bValueTypeRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "cDependencies": {
+    "com.example:product-b": "1.2.3",
+  },
+  "cRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.b.Person",
+          "upstreamOutputReadableId": "interface-com.example.b.Person",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.b.Person-role",
+          "upstreamOutputReadableId": "interface-property-type-com.example.b.Person-role",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.b.Employee",
+          "upstreamOutputReadableId": "object-type-com.example.b.Employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-id",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-name",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-name",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-role",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-role",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-label",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-label",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-departmentId",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "link-type-employee-manager",
+          "upstreamOutputReadableId": "link-type-employee-manager",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-type-com.example.b.create-object-employee",
+          "upstreamOutputReadableId": "action-type-com.example.b.create-object-employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-WrappedText-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-WrappedText-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.product-b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "legacy.product.a",
+      "upstreamRandomnessKey": "b35a33b7-ab4e-4571-bc2a-832a11e45ae3",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+}
+`;
+
+exports[`maker-experimental CLI multi-product integration > supports legacy two-argument addDependency across a -> b -> c via namespace fallback 1`] = `
+{
+  "bAddDependency": "addDependency("com.example.b", new URL(import.meta.url).pathname, {
+  "dependencyKey": "com.example.b",
+  "packageNames": {
+    "OBJECT_TYPE": {
+      "com.example.b.Employee": "com.example.b"
+    },
+    "LINK_TYPE": {
+      "employee-department": "com.example.b",
+      "employee-manager": "com.example.b"
+    },
+    "INTERFACE_TYPE": {
+      "com.example.b.Person": "com.example.b"
+    },
+    "ACTION_TYPE": {
+      "com.example.b.create-object-employee": "com.example.b"
+    },
+    "VALUE_TYPE": {
+      "WrappedText:1.0.0": "com.example.b"
+    }
+  },
+  "randomnessKeys": {
+    "com.example.b": null
+  },
+  "incompletePackageMetadata": true
+});",
+  "bDependencies": {
+    "com.example.a": "1.2.3",
+  },
+  "bRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.a.other.namespace.Named",
+          "upstreamOutputReadableId": "interface-com.example.a.other.namespace.Named",
+        },
+      ],
+      "upstreamPackageName": "com.example.a.other.namespace",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+          "upstreamOutputReadableId": "interface-property-type-com.example.a.other.namespace.Named-name",
+        },
+      ],
+      "upstreamPackageName": "com.example.a.other.namespace",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.a.Department",
+          "upstreamOutputReadableId": "object-type-com.example.a.Department",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-id",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.a.Department-property-type-label",
+          "upstreamOutputReadableId": "com.example.a.Department-property-type-label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "bValueTypeRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+  "cDependencies": {
+    "com.example.b": "1.2.3",
+  },
+  "cRecommendations": [
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-com.example.b.Person",
+          "upstreamOutputReadableId": "interface-com.example.b.Person",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "interface-property-type-com.example.b.Person-role",
+          "upstreamOutputReadableId": "interface-property-type-com.example.b.Person-role",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "shared-property-type-com.example.a.Label",
+          "upstreamOutputReadableId": "shared-property-type-com.example.a.Label",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "object-type-com.example.b.Employee",
+          "upstreamOutputReadableId": "object-type-com.example.b.Employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-id",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-id",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-name",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-name",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-role",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-role",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-label",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-label",
+        },
+        {
+          "targetInputReadableId": "com.example.b.Employee-property-type-departmentId",
+          "upstreamOutputReadableId": "com.example.b.Employee-property-type-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "link-type-employee-manager",
+          "upstreamOutputReadableId": "link-type-employee-manager",
+        },
+      ],
+      "upstreamPackageName": "employee-manager",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-type-com.example.b.create-object-employee",
+          "upstreamOutputReadableId": "action-type-com.example.b.create-object-employee",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-id",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-name",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-role",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-label",
+        },
+        {
+          "targetInputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+          "upstreamOutputReadableId": "action-com.example.b.create-object-employee-parameter-departmentId",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-WrappedText-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-WrappedText-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.b",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+    {
+      "mappings": [
+        {
+          "targetInputReadableId": "consumed-value-type-Text-1.0.0",
+          "upstreamOutputReadableId": "produced-value-type-Text-1.0.0",
+        },
+      ],
+      "upstreamPackageName": "com.example.a",
+      "upstreamVersionCompatibility": {
+        "from": "0.0.0",
+        "until": "x.x.x",
+      },
+    },
+  ],
+}
+`;

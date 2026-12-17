@@ -29,11 +29,12 @@ import { OntologyMetadataResolver } from "./ontologyMetadataResolver.js";
 describe("Load Ontologies Metadata", () => {
   let ontologyMetadataResolver: OntologyMetadataResolver;
   let apiServer: SetupServerApi;
+  let fauxFoundry: LegacyFauxFoundry;
 
   beforeAll(async () => {
     const testSetup = startNodeApiServer(new LegacyFauxFoundry());
 
-    ({ apiServer } = testSetup);
+    ({ apiServer, fauxFoundry } = testSetup);
     ontologyMetadataResolver = new OntologyMetadataResolver(
       await testSetup.auth(),
       testSetup.fauxFoundry.baseUrl,
@@ -135,6 +136,7 @@ describe("Load Ontologies Metadata", () => {
           "objectTypes": {},
           "ontology": {
             "apiName": "default-ontology",
+            "defaultBranchOntologyVersion": "00000000-0000-0000-0000-000000000001",
             "description": "The default ontology",
             "displayName": "Ontology",
             "rid": "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
@@ -336,6 +338,68 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.queryTypes)).toHaveLength(0);
   });
 
+  it("Fails on actions with unsupported return types", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsAttachment",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsAttachment",
+      status: "ACTIVE",
+      operations: [],
+      returnType: { type: "attachment" },
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsAttachment"],
+        },
+      );
+
+    if (ontologyDefinitions.isOk()) {
+      throw new Error();
+    }
+    expect(errorDetails(ontologyDefinitions.error)).toEqual([
+      {
+        message:
+          "Unable to load action because it returns an unsupported type. Specify only the actions you want to load with the --actionTypes argument.",
+        params: undefined,
+        unsafeParams: {
+          actionApiName: "returnsAttachment",
+          actionReturnType: "{\"type\":\"attachment\"}",
+        },
+      },
+    ]);
+  });
+
+  it("Loads actions without a return type", async () => {
+    fauxFoundry.getDefaultOntology().registerActionType({
+      apiName: "returnsNothing",
+      parameters: {},
+      rid: "ri.actions.main.action-type.returnsNothing",
+      status: "ACTIVE",
+      operations: [],
+    });
+
+    const ontologyDefinitions = await ontologyMetadataResolver
+      .getWireOntologyDefinition(
+        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+        {
+          objectTypesApiNamesToLoad: [],
+          actionTypesApiNamesToLoad: ["returnsNothing"],
+        },
+      );
+
+    if (ontologyDefinitions.isErr()) {
+      console.error(ontologyDefinitions.error);
+      throw new Error();
+    }
+    const { actionTypes } = ontologyDefinitions.value.requestedMetadata;
+    expect(Object.keys(actionTypes)).toEqual(["returnsNothing"]);
+    expect(actionTypes.returnsNothing).not.toHaveProperty("returnType");
+  });
+
   it("Loads object, action, interface types without link types", async () => {
     const ontologyMetadataResolver = new OntologyMetadataResolver(
       "myAccessToken",
@@ -450,41 +514,59 @@ describe("Load Ontologies Metadata", () => {
     expect(Object.keys(fullMetadata.actionTypes)).toHaveLength(4);
     expect(ontologyDefinitions.value).toMatchSnapshot();
   });
-  it("Throws error if loading action type with missing interface type", async () => {
-    const ontologyMetadataResolver = new OntologyMetadataResolver(
-      "myAccessToken",
-      "https://stack.palantir.com",
-    );
-    const ontologyDefinitions = await ontologyMetadataResolver
-      .getWireOntologyDefinition(
-        "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
-        {
-          objectTypesApiNamesToLoad: ["Employee", "Office"],
-          actionTypesApiNamesToLoad: [
-            "promoteEmployee",
-            "deleteFooInterface",
-            "createStructPerson",
-            "actionTakesMedia",
-          ],
+  it.each(["interfaceObject", "interfaceObjectSet"] as const)(
+    "Throws error if loading action with missing %s interface type",
+    async (parameterType) => {
+      const actionApiName = `requires${parameterType}`;
+      fauxFoundry.getDefaultOntology().registerActionType({
+        ...stubData.ActionTakesInterface,
+        apiName: actionApiName,
+        rid: `ri.actions.main.action-type.${actionApiName}`,
+        parameters: {
+          deletedInterface: {
+            ...stubData.ActionTakesInterface.parameters.deletedInterface,
+            dataType: {
+              type: parameterType,
+              interfaceTypeApiName: "FooInterface",
+            },
+          },
         },
+      });
+      const ontologyMetadataResolver = new OntologyMetadataResolver(
+        "myAccessToken",
+        "https://stack.palantir.com",
       );
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(
+          "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361",
+          {
+            objectTypesApiNamesToLoad: ["Employee", "Office"],
+            actionTypesApiNamesToLoad: [
+              "promoteEmployee",
+              actionApiName,
+              "createStructPerson",
+              "actionTakesMedia",
+            ],
+          },
+        );
 
-    if (ontologyDefinitions.isOk()) {
-      throw new Error();
-    }
+      if (ontologyDefinitions.isOk()) {
+        throw new Error();
+      }
 
-    expect(errorDetails(ontologyDefinitions.error)).toEqual([
-      {
-        message:
-          "Unable to load action because it takes an unloaded interface type as a parameter. Make sure to specify it as an argument with --interfaceTypes <interfaceTypeApiName>.",
-        params: undefined,
-        unsafeParams: {
-          actionApiName: "deleteFooInterface",
-          interfaceTypeApiName: "FooInterface",
+      expect(errorDetails(ontologyDefinitions.error)).toEqual([
+        {
+          message:
+            "Unable to load action because it takes an unloaded interface type as a parameter. Make sure to specify it as an argument with --interfaceTypes <interfaceTypeApiName>.",
+          params: undefined,
+          unsafeParams: {
+            actionApiName,
+            interfaceTypeApiName: "FooInterface",
+          },
         },
-      },
-    ]);
-  });
+      ]);
+    },
+  );
 
   describe("Load ontology metadata with agents", () => {
     const {
@@ -544,6 +626,9 @@ describe("Load Ontologies Metadata", () => {
                   "type": "string",
                 },
                 "name": "city",
+                "requirement": {
+                  "type": "required",
+                },
               },
             ],
             "contextItemDefinitions": [

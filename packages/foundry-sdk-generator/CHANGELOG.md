@@ -1,5 +1,192 @@
 # @osdk/foundry-sdk-generator
 
+## 2.107.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator@2.107.0
+  - @osdk/generator-converters@2.107.0
+  - @osdk/client@2.107.0
+  - @osdk/client.unstable@2.107.0
+  - @osdk/generator-utils@2.107.0
+
+## 2.106.0
+
+### Patch Changes
+
+- @osdk/api@2.106.0
+- @osdk/client.unstable@2.106.0
+- @osdk/client@2.106.0
+- @osdk/generator-converters@2.106.0
+- @osdk/generator-utils@2.106.0
+- @osdk/generator@2.106.0
+
+## 2.105.0
+
+### Patch Changes
+
+- Updated dependencies [9ba9a8a]
+- Updated dependencies [b19c572]
+- Updated dependencies [d0cfd63]
+  - @osdk/client@2.105.0
+  - @osdk/api@2.105.0
+  - @osdk/client.unstable@2.105.0
+  - @osdk/generator-converters@2.105.0
+  - @osdk/generator-utils@2.105.0
+  - @osdk/generator@2.105.0
+
+## 2.104.0
+
+### Patch Changes
+
+- Updated dependencies [31ec1e1]
+  - @osdk/client@2.104.0
+  - @osdk/api@2.104.0
+  - @osdk/client.unstable@2.104.0
+  - @osdk/generator-converters@2.104.0
+  - @osdk/generator-utils@2.104.0
+  - @osdk/generator@2.104.0
+
+## 2.103.0
+
+### Patch Changes
+
+- Updated dependencies [3beea92]
+  - @osdk/client@2.103.0
+  - @osdk/api@2.103.0
+  - @osdk/client.unstable@2.103.0
+  - @osdk/generator-converters@2.103.0
+  - @osdk/generator-utils@2.103.0
+  - @osdk/generator@2.103.0
+
+## 2.102.0
+
+### Minor Changes
+
+- 3763d5e: Support geotime-series references, interface object sets, and geohash struct fields in action parameters. Update the Foundry platform SDK to 2.90.0 to consume the new parameter definitions. Keep React action forms compatible with the added parameter types.
+
+### Patch Changes
+
+- Updated dependencies [3763d5e]
+- Updated dependencies [a462957]
+- Updated dependencies [714a219]
+  - @osdk/api@2.102.0
+  - @osdk/client@2.102.0
+  - @osdk/generator@2.102.0
+  - @osdk/generator-converters@2.102.0
+  - @osdk/client.unstable@2.102.0
+  - @osdk/generator-utils@2.102.0
+
+## 2.101.0
+
+### Patch Changes
+
+- Updated dependencies [16bc4e9]
+- Updated dependencies [a9dc340]
+- Updated dependencies [2f42b53]
+  - @osdk/client@2.101.0
+  - @osdk/client.unstable@2.101.0
+  - @osdk/api@2.101.0
+  - @osdk/generator-converters@2.101.0
+  - @osdk/generator-utils@2.101.0
+  - @osdk/generator@2.101.0
+
+## 2.100.0
+
+### Patch Changes
+
+- Updated dependencies [6cdc4aa]
+- Updated dependencies [7c1b423]
+- Updated dependencies [4ef3d69]
+  - @osdk/client@2.100.0
+  - @osdk/api@2.100.0
+  - @osdk/generator-converters@2.100.0
+  - @osdk/generator@2.100.0
+  - @osdk/client.unstable@2.100.0
+  - @osdk/generator-utils@2.100.0
+
+## 2.99.0
+
+### Patch Changes
+
+- @osdk/api@2.99.0
+- @osdk/client.unstable@2.99.0
+- @osdk/client@2.99.0
+- @osdk/generator-converters@2.99.0
+- @osdk/generator-utils@2.99.0
+- @osdk/generator@2.99.0
+
+## 2.98.0
+
+### Minor Changes
+
+- 8e86eae: Add types for function-backed action return values: `ActionMetadata.returnType` (an `ActionDataTypeDefinition`), the `ActionResult` namespace, `ActionReturnValue`, and a `ReturnValue` type parameter on `ActionEditResponse` and `ActionReturnTypeForOptions` (defaults keep existing types unchanged). The action metadata converter now fills in `returnType` and throws a `GeneratorError` for return types the OSDK cannot represent; the SDK generator's metadata resolver reports them as errors. Generated actions with a return type now export a `ReturnType` and type `applyAction` as `ActionReturnTypeForOptions<OP, ReturnType>`, and `@osdk/client` re-exports `ActionResult` and `ActionReturnValue` for the generated code.
+- e11de05: Bump the `@osdk/foundry.*` platform SDKs to 2.88.0, which adds `ActionTypeV2.returnType` and `SyncApplyActionResponseV2.returnValue`.
+
+### Patch Changes
+
+- Updated dependencies [8e86eae]
+- Updated dependencies [7123173]
+- Updated dependencies [e11de05]
+  - @osdk/api@2.98.0
+  - @osdk/client@2.98.0
+  - @osdk/generator@2.98.0
+  - @osdk/generator-converters@2.98.0
+  - @osdk/client.unstable@2.98.0
+  - @osdk/generator-utils@2.98.0
+
+## 2.97.0
+
+### Patch Changes
+
+- Updated dependencies [07d9262]
+- Updated dependencies [dbdad58]
+  - @osdk/client@2.97.0
+  - @osdk/api@2.97.0
+  - @osdk/client.unstable@2.97.0
+  - @osdk/generator-converters@2.97.0
+  - @osdk/generator-utils@2.97.0
+  - @osdk/generator@2.97.0
+
+## 2.96.0
+
+### Patch Changes
+
+- Updated dependencies [696bac6]
+- Updated dependencies [097e7d5]
+- Updated dependencies [730df0d]
+- Updated dependencies [0bfdfd7]
+- Updated dependencies [8ae7abf]
+  - @osdk/client@2.96.0
+  - @osdk/client.unstable@2.96.0
+  - @osdk/api@2.96.0
+  - @osdk/generator-converters@2.96.0
+  - @osdk/generator-utils@2.96.0
+  - @osdk/generator@2.96.0
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated dependencies [0f1892a]
+- Updated dependencies [5c5709f]
+- Updated dependencies [a5bdff2]
+- Updated dependencies [9a1c66b]
+- Updated dependencies [7a3917d]
+  - @osdk/client.unstable@2.95.0
+  - @osdk/generator@2.95.0
+  - @osdk/api@2.95.0
+  - @osdk/client@2.95.0
+  - @osdk/generator-converters@2.95.0
+  - @osdk/generator-utils@2.95.0
+
 ## 2.94.0
 
 ### Patch Changes

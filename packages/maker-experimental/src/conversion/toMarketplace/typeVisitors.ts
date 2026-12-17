@@ -17,6 +17,7 @@
 import type {
   BaseType as IrBaseType,
   InterfacePropertyTypeType,
+  MarkingType,
   Type,
 } from "@osdk/client.unstable";
 import type {
@@ -586,4 +587,12 @@ export function typeToMarketplaceBaseType(type: Type | IrBaseType): BaseType {
     default:
       throw new Error(`Unknown property type: ${(type as any).type}`);
   }
+}
+
+export function getMarkingType(type: Type): MarkingType | undefined {
+  if (type.type === "array") {
+    return getMarkingType(type.array.subtype);
+  }
+
+  return type.type === "marking" ? type.marking.markingType : undefined;
 }

@@ -17,15 +17,11 @@
 import type { Client } from "@osdk/client";
 
 import type {
-  AddLinkApiNames,
-  AddLinkSources,
-  AddLinkTargets,
+  AddLinkArgs,
   CreatableObjectOrInterfaceTypeProperties,
   CreatableObjectOrInterfaceTypes,
   DeletableObjectOrInterfaceLocators,
-  RemoveLinkApiNames,
-  RemoveLinkSources,
-  RemoveLinkTargets,
+  RemoveLinkArgs,
   UpdatableObjectOrInterfaceLocatorProperties,
   UpdatableObjectOrInterfaceLocators,
 } from "../edits/EditBatch.js";
@@ -48,20 +44,10 @@ export interface WriteableClient<X extends AnyEdit>
 }
 
 export interface WriteMethods<X extends AnyEdit> {
-  link: <SOL extends AddLinkSources<X>, A extends AddLinkApiNames<X, SOL>>(
-    source: SOL,
-    apiName: A,
-    target: AddLinkTargets<X, SOL, A>,
-  ) => Promise<void>;
+  // Transaction edits currently support concrete links only.
+  link: (...args: AddLinkArgs<X>) => Promise<void>;
 
-  unlink: <
-    SOL extends RemoveLinkSources<X>,
-    A extends RemoveLinkApiNames<X, SOL>,
-  >(
-    source: SOL,
-    apiName: A,
-    target: RemoveLinkTargets<X, SOL, A>,
-  ) => Promise<void>;
+  unlink: (...args: RemoveLinkArgs<X>) => Promise<void>;
 
   create: <OTD extends CreatableObjectOrInterfaceTypes<X>>(
     obj: OTD,

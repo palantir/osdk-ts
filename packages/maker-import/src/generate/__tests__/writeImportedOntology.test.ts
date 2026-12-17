@@ -22,6 +22,7 @@ import type * as Ontologies from "@osdk/foundry.ontologies";
 import { defineOntology, getImportedTypes, type ObjectType } from "@osdk/maker";
 import { afterEach, describe, expect, it } from "vitest";
 
+import main from "../../cli/main.js";
 import { mapActionParameterType } from "../mapActionParameterType.js";
 import { mapPropertyType } from "../mapPropertyType.js";
 import {
@@ -53,7 +54,6 @@ describe("mapPropertyType", () => {
     expect(mapPropertyType({ type: "timestamp" })).toEqual({
       type: "timestamp",
     });
-    expect(mapPropertyType({ type: "decimal" })).toEqual({ type: "decimal" });
     expect(mapPropertyType({ type: "attachment" })).toEqual({
       type: "attachment",
     });
@@ -66,6 +66,19 @@ describe("mapPropertyType", () => {
     expect(mapPropertyType({ type: "mediaReference" })).toEqual({
       type: "mediaReference",
     });
+  });
+
+  it.each<{ precision?: number; scale?: number }>([
+    {},
+    { precision: 12 },
+    { scale: 0 },
+    { precision: 12, scale: 0 },
+  ])("preserves supplied decimal bounds %j", (bounds) => {
+    const decimal = { type: "decimal", ...bounds } as const;
+    expect(mapPropertyType(decimal)).toEqual({ type: decimal });
+    expect(
+      mapPropertyType({ type: "array", subType: decimal, reducers: [] }),
+    ).toEqual({ type: decimal, array: true });
   });
 
   it("maps geotimeSeriesReference to geotimeSeries", () => {
@@ -312,7 +325,8 @@ describe("writeImportedOntology", () => {
       apiName: "test-ontology",
       displayName: "Test",
       description: "",
-      rid: "ri.test",
+      rid: "ri.ontology.main.ontology.test",
+      defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
     },
     objectTypes: {
       Employee: {
@@ -327,19 +341,19 @@ describe("writeImportedOntology", () => {
           status: "ACTIVE",
           properties: {
             employeeId: {
-              rid: "ri.ontology.main.ontology.1",
+              rid: "ri.ontology.main.property-type.employee-id",
               displayName: "Employee ID",
               dataType: { type: "string" },
               typeClasses: [],
             },
             fullName: {
-              rid: "ri.ontology.main.ontology.2",
+              rid: "ri.ontology.main.property-type.full-name",
               displayName: "Full Name",
               dataType: { type: "string" },
               typeClasses: [],
             },
             salary: {
-              rid: "ri.ontology.main.ontology.3",
+              rid: "ri.ontology.main.property-type.salary",
               displayName: "Salary",
               dataType: { type: "double" },
               typeClasses: [],
@@ -347,7 +361,7 @@ describe("writeImportedOntology", () => {
           },
           pluralDisplayName: "",
           icon: { type: "blueprint", color: "", name: "" },
-          rid: "ri.ontology.main.ontology.1",
+          rid: "ri.ontology.main.object-type.employee",
         },
         linkTypes: [],
         implementsInterfaces: [],
@@ -384,7 +398,7 @@ describe("writeImportedOntology", () => {
             objectTypeApiName: "com.example.Employee",
           },
         ],
-        rid: "ri.ontology.main.ontology.1",
+        rid: "ri.actions.main.action-type.create-employee",
       },
     },
     actionTypesFullMetadata: {},
@@ -393,6 +407,69 @@ describe("writeImportedOntology", () => {
     queryTypes: {},
     valueTypes: {},
   };
+
+  it("generates the same modules from legacy and product imports files", async () => {
+    fs.mkdirSync(TEST_OUTPUT_DIR, { recursive: true });
+    const legacyInput = path.join(
+      TEST_OUTPUT_DIR,
+      "ontology-full-metadata.json",
+    );
+    const productInput = path.join(TEST_OUTPUT_DIR, "imports.json");
+    fs.writeFileSync(legacyInput, JSON.stringify(sampleMetadata));
+    fs.writeFileSync(
+      productInput,
+      JSON.stringify({
+        schemaVersion: 1,
+        importedEntities: [
+          ...Object.values(sampleMetadata.objectTypes).map((objectType) => ({
+            source: { type: "external", rid: objectType.objectType.rid },
+            metadata: {
+              type: "objectType",
+              objectType: {
+                ...objectType,
+                ontologyRid: sampleMetadata.ontology.rid,
+              },
+            },
+          })),
+          ...Object.values(sampleMetadata.actionTypes).map((actionType) => ({
+            source: { type: "external", rid: actionType.rid },
+            metadata: {
+              type: "actionType",
+              actionType: {
+                actionType,
+                fullLogicRules: [],
+                ontologyRid: sampleMetadata.ontology.rid,
+              },
+            },
+          })),
+        ],
+      }),
+    );
+
+    const legacyOutput = path.join(TEST_OUTPUT_DIR, "legacy");
+    const productOutput = path.join(TEST_OUTPUT_DIR, "product");
+    for (const [input, output] of [
+      [legacyInput, legacyOutput],
+      [productInput, productOutput],
+    ]) {
+      await main(["node", "maker-import", "-i", input, "-o", output]);
+    }
+
+    const readModules = (directory: string) =>
+      Object.fromEntries(
+        fs
+          .readdirSync(directory, { recursive: true })
+          .map(String)
+          .filter((file) => file.endsWith(".ts"))
+          .map((file) => [
+            file,
+            fs.readFileSync(path.join(directory, file), "utf-8"),
+          ]),
+      );
+    const expected = readModules(legacyOutput);
+    expect(Object.keys(expected)).toHaveLength(3);
+    expect(readModules(productOutput)).toEqual(expected);
+  });
 
   it("imports canonical SPT dependencies through generated object proxies", async () => {
     const sptApiName = "com.example.fullName";
@@ -408,7 +485,7 @@ describe("writeImportedOntology", () => {
         sharedPropertyTypes: {
           [sptApiName]: {
             apiName: sptApiName,
-            rid: "ri.ontology.main.shared-property-type.full-name",
+            rid: "ri.ontology.main.shared-property.full-name",
             displayName: "Canonical Full Name",
             description: "Canonical description",
             dataType: {
@@ -461,7 +538,7 @@ describe("writeImportedOntology", () => {
     expect(objectFile).toContain('"com.example.Employee"');
     expect(objectFile).toContain('"employeeId"');
     expect(objectFile).toContain("export const employee");
-    expect(objectFile).toContain("ri.ontology.main.ontology.1");
+    expect(objectFile).toContain("ri.ontology.main.object-type.employee");
   });
 
   it("generates action type files", () => {
@@ -496,6 +573,7 @@ describe("writeImportedOntology", () => {
         displayName: "Empty",
         description: "",
         rid: "ri.empty",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {},
       actionTypes: {},
@@ -519,6 +597,7 @@ describe("writeImportedOntology", () => {
         displayName: "Test",
         description: "",
         rid: "ri.test",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {
         "com.a.Foo": {
@@ -613,6 +692,7 @@ describe("writeImportedOntology", () => {
         displayName: "Test",
         description: "",
         rid: "ri.test",
+        defaultBranchOntologyVersion: "00000000-0000-0000-0000-000000000000",
       },
       objectTypes: {
         Foo: {

@@ -32,11 +32,6 @@ export async function applyQueryAsync(
   query: QueryDefinition<unknown>,
   params?: Record<string, unknown>,
 ): Promise<FunctionExecution> {
-  if (client.scenarioRid != null) {
-    throw new Error(
-      "Asynchronous function execution is not supported in scenarios",
-    );
-  }
   const clientWithHeaders = addUserAgentHeader(client, query);
   const version = query.isFixedVersion ? query.version : undefined;
   const { output, parameters } =
@@ -65,7 +60,11 @@ export async function applyQueryAsync(
           ? "PUBLISH_TIME"
           : undefined,
     },
-    { transactionId: client.transactionId, preview: true },
+    {
+      transactionId: client.transactionId,
+      scenarioRid: client.scenarioRid,
+      preview: true,
+    },
   );
 
   return createFunctionExecutionHandle(

@@ -21,7 +21,11 @@ import type { InterfaceSchemaGracePeriod } from "../../api/interface/InterfaceSc
 import type { Nullability } from "../../api/properties/Nullability.js";
 import type { SourceCensus } from "../generateOntologySchemaLockfile.js";
 import type {
+  LockedActionTypeConstraint,
+  LockedInterfaceSchema,
   LockedInterfaceType,
+  LockedLinkTypeConstraint,
+  LockedParameterConstraint,
   LockedProperty,
   LockedTransition,
   LockedValueType,
@@ -187,7 +191,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyBecameRequired",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -268,7 +272,8 @@ describe("validateOntologySchemaLockfile", () => {
           transitionId: "requireLastName",
           targets: [
             {
-              propertyApiName: "lastName",
+              kind: "property",
+              apiName: "lastName",
               previous: OPTIONAL_STRING,
               next: undefined,
             },
@@ -347,7 +352,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyRemoved",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -361,7 +366,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousType: "string",
           nextType: "integer",
         },
@@ -377,7 +382,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousType: "string",
           nextType: { type: "array", subtype: "string" },
         },
@@ -393,7 +398,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousType: { type: "array", subtype: "string" },
           nextType: "string",
         },
@@ -414,7 +419,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousType: { type: "array", subtype: "string" },
           nextType: { type: "array", subtype: "integer" },
         },
@@ -431,7 +436,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "requirementRelaxed",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -459,7 +464,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "requirementRelaxed",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -494,7 +499,7 @@ describe("validateOntologySchemaLockfile", () => {
           {
             code: "primaryKeyConstraintChanged",
             interfaceApiName: "Person",
-            property: "id",
+            propertyApiName: "id",
             previousConstraint: "NO_RESTRICTION",
             nextConstraint: primaryKeyConstraint,
           },
@@ -515,7 +520,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "primaryKeyConstraintChanged",
           interfaceApiName: "Person",
-          property: "id",
+          propertyApiName: "id",
           previousConstraint: "MUST_BE_PK",
           nextConstraint: "CANNOT_BE_PK",
         },
@@ -534,7 +539,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "primaryKeyConstraintRelaxed",
           interfaceApiName: "Person",
-          property: "id",
+          propertyApiName: "id",
           previousConstraint: "MUST_BE_PK",
         },
       ]);
@@ -553,7 +558,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "nullabilityTightened",
           interfaceApiName: "Person",
-          property: "name",
+          propertyApiName: "name",
           previousNullability: UNCONSTRAINED,
           nextNullability: nullability,
         },
@@ -594,7 +599,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "nullabilityRelaxed",
           interfaceApiName: "Person",
-          property: "name",
+          propertyApiName: "name",
           previousNullability,
           nextNullability: UNCONSTRAINED,
         },
@@ -610,7 +615,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "valueTypeChanged",
           interfaceApiName: "Person",
-          property: "ssn",
+          propertyApiName: "ssn",
           previousValueType: undefined,
           nextValueType: SSN,
         },
@@ -626,7 +631,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "valueTypeChanged",
           interfaceApiName: "Person",
-          property: "ssn",
+          propertyApiName: "ssn",
           previousValueType: SSN,
           nextValueType: EIN,
         },
@@ -643,7 +648,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "valueTypeRemoved",
           interfaceApiName: "Person",
-          property: "ssn",
+          propertyApiName: "ssn",
           previousValueType: SSN,
         },
       ]);
@@ -658,7 +663,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyDeclarationChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousDeclaration: "interface",
           nextDeclaration: "sharedPropertyType",
         },
@@ -674,7 +679,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyDeclarationChanged",
           interfaceApiName: "Person",
-          property: "com.palantir.firstName",
+          propertyApiName: "com.palantir.firstName",
           previousDeclaration: "sharedPropertyType",
           nextDeclaration: "interface",
         },
@@ -706,8 +711,8 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyNamespaceChanged",
           interfaceApiName: "Person",
-          previousApiName: "com.palantir.firstName",
-          nextApiName: "com.example.firstName",
+          previousPropertyApiName: "com.palantir.firstName",
+          nextPropertyApiName: "com.example.firstName",
         },
       ]);
     });
@@ -734,7 +739,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeClassesChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousTypeClasses: [],
           nextTypeClasses: [SORTABLE],
         },
@@ -750,7 +755,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeClassesChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousTypeClasses: [SORTABLE],
           nextTypeClasses: [],
         },
@@ -768,7 +773,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyTypeClassesChanged",
           interfaceApiName: "Person",
-          property: "firstName",
+          propertyApiName: "firstName",
           previousTypeClasses: [SORTABLE],
           nextTypeClasses: [SELECTABLE],
         },
@@ -800,7 +805,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyBecameRequired",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -814,7 +819,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "requiredPropertyAdded",
           interfaceApiName: "Person",
-          property: "lastName",
+          propertyApiName: "lastName",
         },
       ]);
     });
@@ -999,6 +1004,34 @@ describe("validateOntologySchemaLockfile", () => {
           },
         }),
       },
+      {
+        name: "a required action type constraint",
+        unchanged: lockfile({
+          Person: {
+            schema: {
+              properties: { firstName: REQUIRED_STRING },
+              actionTypeConstraints: {
+                "com.palantir.sendEmail": { requireImplementation: true },
+              },
+            },
+            transitions: [],
+          },
+        }),
+      },
+      {
+        name: "a required link type constraint",
+        unchanged: lockfile({
+          Person: {
+            schema: {
+              properties: { firstName: REQUIRED_STRING },
+              linkTypeConstraints: {
+                "com.palantir.manager": { required: true },
+              },
+            },
+            transitions: [],
+          },
+        }),
+      },
     ])("reports nothing about $name", ({ unchanged }) => {
       const result = validate(unchanged, unchanged);
       expect(result.breakingChanges).toEqual([]);
@@ -1016,7 +1049,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "propertyRemoved",
           interfaceApiName: "Person",
-          property: "toString",
+          propertyApiName: "toString",
         },
       ]);
     });
@@ -1030,7 +1063,7 @@ describe("validateOntologySchemaLockfile", () => {
         {
           code: "requiredPropertyAdded",
           interfaceApiName: "Person",
-          property: "constructor",
+          propertyApiName: "constructor",
         },
       ]);
     });
@@ -1057,6 +1090,581 @@ describe("validateOntologySchemaLockfile", () => {
           transitionId: "requireLastName",
           kind: "finalized",
         },
+      ]);
+    });
+  });
+
+  describe("action type constraints", () => {
+    const SEND_EMAIL = "com.palantir.sendEmail";
+    const OPTIONAL: LockedActionTypeConstraint = {
+      requireImplementation: false,
+    };
+    const REQUIRED: LockedActionTypeConstraint = {
+      requireImplementation: true,
+    };
+
+    const requireSendEmail: LockedTransition = {
+      id: "requireSendEmail",
+      gracePeriod: THIRTY_DAYS,
+      instructions: [
+        {
+          type: "addRequiredActionTypeConstraint",
+          actionTypeConstraint: SEND_EMAIL,
+        },
+      ],
+    };
+
+    /** A single-interface lockfile whose interface declares the given constraints. */
+    function personConstrained(
+      actionTypeConstraints: Record<string, LockedActionTypeConstraint>,
+      transitions: LockedTransition[] = [],
+    ): OntologySchemaLockfile {
+      return lockfile({
+        Person: {
+          schema: {
+            properties: { firstName: REQUIRED_STRING },
+            ...(Object.keys(actionTypeConstraints).length > 0 && {
+              actionTypeConstraints,
+            }),
+          },
+          transitions,
+        },
+      });
+    }
+
+    const sendEmailInFlight = personConstrained({ [SEND_EMAIL]: OPTIONAL }, [
+      requireSendEmail,
+    ]);
+
+    it("reads the constraint becoming required as a finalization", () => {
+      const result = validate(
+        sendEmailInFlight,
+        personConstrained({ [SEND_EMAIL]: REQUIRED }),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.checkpoints).toEqual([
+        {
+          interfaceApiName: "Person",
+          transitionId: "requireSendEmail",
+          kind: "finalized",
+        },
+      ]);
+    });
+
+    it("still checks the target constraint's parameters across a finalization", () => {
+      const subject = { requireImplementation: false };
+      const result = validate(
+        personConstrained(
+          { [SEND_EMAIL]: { ...OPTIONAL, parameters: { subject } } },
+          [requireSendEmail],
+        ),
+        personConstrained({
+          [SEND_EMAIL]: {
+            ...REQUIRED,
+            parameters: {
+              subject: {
+                ...subject,
+                isRequiredParameterOnConcreteAction: true,
+              },
+            },
+          },
+        }),
+      );
+      expect(result.checkpoints).toEqual([
+        {
+          interfaceApiName: "Person",
+          transitionId: "requireSendEmail",
+          kind: "finalized",
+        },
+      ]);
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "parameterBecameRequiredOnConcreteAction",
+          interfaceApiName: "Person",
+          actionTypeConstraintApiName: SEND_EMAIL,
+          parameterApiName: "subject",
+        },
+      ]);
+    });
+
+    it("reads the constraint staying optional as a deletion", () => {
+      const result = validate(
+        sendEmailInFlight,
+        personConstrained({ [SEND_EMAIL]: OPTIONAL }),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.checkpoints).toEqual([
+        {
+          interfaceApiName: "Person",
+          transitionId: "requireSendEmail",
+          kind: "deleted",
+        },
+      ]);
+    });
+
+    it("rejects a disappearance that removes the target constraint", () => {
+      const result = validate(sendEmailInFlight, personConstrained({}));
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "ambiguousDisappearance",
+          interfaceApiName: "Person",
+          transitionId: "requireSendEmail",
+          targets: [
+            {
+              kind: "actionTypeConstraint",
+              apiName: SEND_EMAIL,
+              previous: OPTIONAL,
+              next: undefined,
+            },
+          ],
+          instructions: requireSendEmail.instructions,
+        },
+      ]);
+    });
+
+    it("rejects making an existing constraint required without a migration", () => {
+      const result = validate(
+        personConstrained({ [SEND_EMAIL]: OPTIONAL }),
+        personConstrained({ [SEND_EMAIL]: REQUIRED }),
+      );
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "actionTypeConstraintBecameRequired",
+          interfaceApiName: "Person",
+          actionTypeConstraintApiName: SEND_EMAIL,
+        },
+      ]);
+    });
+
+    it("rejects adding a required constraint", () => {
+      const result = validate(
+        personConstrained({}),
+        personConstrained({ [SEND_EMAIL]: REQUIRED }),
+      );
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "requiredActionTypeConstraintAdded",
+          interfaceApiName: "Person",
+          actionTypeConstraintApiName: SEND_EMAIL,
+        },
+      ]);
+    });
+
+    it("accepts adding an optional constraint", () => {
+      const result = validate(
+        personConstrained({}),
+        personConstrained({ [SEND_EMAIL]: OPTIONAL }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [],
+        warnings: [],
+      });
+    });
+
+    it("warns when a constraint stops being required", () => {
+      const result = validate(
+        personConstrained({ [SEND_EMAIL]: REQUIRED }),
+        personConstrained({ [SEND_EMAIL]: OPTIONAL }),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([
+        {
+          code: "actionTypeConstraintRequirementRelaxed",
+          interfaceApiName: "Person",
+          actionTypeConstraintApiName: SEND_EMAIL,
+        },
+      ]);
+    });
+
+    it.each([
+      ["optional", OPTIONAL],
+      ["required", REQUIRED],
+    ] as const)(
+      "warns when a %s constraint is removed",
+      (_name, constraint) => {
+        const result = validate(
+          personConstrained({ [SEND_EMAIL]: constraint }),
+          personConstrained({}),
+        );
+        expect(result.breakingChanges).toEqual([]);
+        expect(result.warnings).toEqual([
+          {
+            code: "actionTypeConstraintRemoved",
+            interfaceApiName: "Person",
+            actionTypeConstraintApiName: SEND_EMAIL,
+          },
+        ]);
+      },
+    );
+
+    describe("parameters", () => {
+      const OPTIONAL_PARAMETER: LockedParameterConstraint = {
+        requireImplementation: false,
+      };
+      const REQUIRED_PARAMETER: LockedParameterConstraint = {
+        requireImplementation: true,
+      };
+      const REQUIRED_ON_CONCRETE_ACTION: LockedParameterConstraint = {
+        requireImplementation: false,
+        isRequiredParameterOnConcreteAction: true,
+      };
+      const where = {
+        interfaceApiName: "Person",
+        actionTypeConstraintApiName: SEND_EMAIL,
+        parameterApiName: "subject",
+      };
+
+      /** `sendEmail`, with the given requirement and parameters. */
+      function personWithParameters(
+        parameters: Record<string, LockedParameterConstraint>,
+        constraint: LockedActionTypeConstraint = OPTIONAL,
+      ): OntologySchemaLockfile {
+        return personConstrained({
+          [SEND_EMAIL]: {
+            ...constraint,
+            ...(Object.keys(parameters).length > 0 && { parameters }),
+          },
+        });
+      }
+
+      it.each([
+        ["optional", OPTIONAL],
+        ["required", REQUIRED],
+      ] as const)(
+        "rejects tightening a parameter of an %s constraint",
+        (_name, constraint) => {
+          const result = validate(
+            personWithParameters({ subject: OPTIONAL_PARAMETER }, constraint),
+            personWithParameters(
+              {
+                subject: {
+                  requireImplementation: true,
+                  isRequiredParameterOnConcreteAction: true,
+                },
+              },
+              constraint,
+            ),
+          );
+          expect(result.breakingChanges).toEqual([
+            { code: "parameterBecameRequired", ...where },
+            { code: "parameterBecameRequiredOnConcreteAction", ...where },
+          ]);
+          expect(result.warnings).toEqual([]);
+        },
+      );
+
+      it("rejects adding a required parameter to an existing constraint", () => {
+        const result = validate(
+          personWithParameters({}),
+          personWithParameters({ subject: REQUIRED_PARAMETER }),
+        );
+        expect(result.breakingChanges).toEqual([
+          { code: "requiredParameterAdded", ...where },
+        ]);
+      });
+
+      it.each([
+        ["optional", OPTIONAL_PARAMETER],
+        ["required on the concrete action", REQUIRED_ON_CONCRETE_ACTION],
+      ] as const)(
+        "accepts adding a parameter that is %s to an existing constraint",
+        (_name, parameter) => {
+          const result = validate(
+            personWithParameters({}),
+            personWithParameters({ subject: parameter }),
+          );
+          expect(result).toEqual({
+            breakingChanges: [],
+            checkpoints: [],
+            warnings: [],
+          });
+        },
+      );
+
+      it("accepts a new constraint whose parameters are required", () => {
+        const result = validate(
+          personConstrained({}),
+          personWithParameters({
+            subject: {
+              requireImplementation: true,
+              isRequiredParameterOnConcreteAction: true,
+            },
+          }),
+        );
+        expect(result).toEqual({
+          breakingChanges: [],
+          checkpoints: [],
+          warnings: [],
+        });
+      });
+
+      it("warns when a parameter is relaxed", () => {
+        const result = validate(
+          personWithParameters({
+            subject: {
+              requireImplementation: true,
+              isRequiredParameterOnConcreteAction: true,
+            },
+          }),
+          personWithParameters({ subject: OPTIONAL_PARAMETER }),
+        );
+        expect(result.breakingChanges).toEqual([]);
+        expect(result.warnings).toEqual([
+          { code: "parameterRequirementRelaxed", ...where },
+          { code: "parameterNoLongerRequiredOnConcreteAction", ...where },
+        ]);
+      });
+    });
+  });
+
+  describe("link type constraints", () => {
+    const MANAGER = "com.palantir.manager";
+    const OPTIONAL: LockedLinkTypeConstraint = { required: false };
+    const REQUIRED: LockedLinkTypeConstraint = { required: true };
+    const where = {
+      interfaceApiName: "Person",
+      linkTypeConstraintApiName: MANAGER,
+    };
+
+    const requireManager: LockedTransition = {
+      id: "requireManager",
+      gracePeriod: THIRTY_DAYS,
+      instructions: [
+        { type: "addRequiredLinkTypeConstraint", linkTypeConstraint: MANAGER },
+      ],
+    };
+
+    /** A single-interface lockfile whose interface declares the given link type constraints. */
+    function personLinked(
+      linkTypeConstraints: Record<string, LockedLinkTypeConstraint>,
+      transitions: LockedTransition[] = [],
+    ): OntologySchemaLockfile {
+      return lockfile({
+        Person: {
+          schema: {
+            properties: { firstName: REQUIRED_STRING },
+            ...(Object.keys(linkTypeConstraints).length > 0 && {
+              linkTypeConstraints,
+            }),
+          },
+          transitions,
+        },
+      });
+    }
+
+    const managerInFlight = personLinked({ [MANAGER]: OPTIONAL }, [
+      requireManager,
+    ]);
+
+    it("reads the link becoming required as a finalization", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [
+          {
+            interfaceApiName: "Person",
+            transitionId: "requireManager",
+            kind: "finalized",
+          },
+        ],
+        warnings: [],
+      });
+    });
+
+    it("reads the link staying optional as a deletion", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [
+          {
+            interfaceApiName: "Person",
+            transitionId: "requireManager",
+            kind: "deleted",
+          },
+        ],
+        warnings: [],
+      });
+    });
+
+    it("rejects a disappearance that removes the target link", () => {
+      const result = validate(managerInFlight, personLinked({}));
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "ambiguousDisappearance",
+          interfaceApiName: "Person",
+          transitionId: "requireManager",
+          targets: [
+            {
+              kind: "linkTypeConstraint",
+              apiName: MANAGER,
+              previous: OPTIONAL,
+              next: undefined,
+            },
+          ],
+          instructions: requireManager.instructions,
+        },
+      ]);
+    });
+
+    it("rejects requiring the target link while its transition is still in flight", () => {
+      const result = validate(
+        managerInFlight,
+        personLinked({ [MANAGER]: REQUIRED }, [requireManager]),
+      );
+      expect(result.checkpoints).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "linkTypeConstraintBecameRequired", ...where },
+      ]);
+    });
+
+    it("rejects making an existing link required without a migration", () => {
+      const result = validate(
+        personLinked({ [MANAGER]: OPTIONAL }),
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "linkTypeConstraintBecameRequired", ...where },
+      ]);
+    });
+
+    it("rejects adding a required link", () => {
+      const result = validate(
+        personLinked({}),
+        personLinked({ [MANAGER]: REQUIRED }),
+      );
+      expect(result.warnings).toEqual([]);
+      expect(result.breakingChanges).toEqual([
+        { code: "requiredLinkTypeConstraintAdded", ...where },
+      ]);
+    });
+
+    it("accepts adding an optional link", () => {
+      const result = validate(
+        personLinked({}),
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result).toEqual({
+        breakingChanges: [],
+        checkpoints: [],
+        warnings: [],
+      });
+    });
+
+    it("warns when a link stops being required", () => {
+      const result = validate(
+        personLinked({ [MANAGER]: REQUIRED }),
+        personLinked({ [MANAGER]: OPTIONAL }),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([
+        { code: "linkTypeConstraintRequirementRelaxed", ...where },
+      ]);
+    });
+
+    it.each([
+      ["optional", OPTIONAL],
+      ["required", REQUIRED],
+    ] as const)("warns when a %s link is removed", (_name, link) => {
+      const result = validate(
+        personLinked({ [MANAGER]: link }),
+        personLinked({}),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([
+        { code: "linkTypeConstraintRemoved", ...where },
+      ]);
+    });
+  });
+
+  describe("replacement", () => {
+    const replace: LockedTransition = {
+      id: "replace",
+      gracePeriod: THIRTY_DAYS,
+      instructions: [
+        {
+          type: "replace",
+          replacement: { interfaceType: "PersonV2" },
+        },
+      ],
+    };
+
+    const PERSON_PROPERTIES: LockedInterfaceSchema["properties"] = {
+      firstName: REQUIRED_STRING,
+      lastName: OPTIONAL_STRING,
+    };
+
+    function lockedPerson(
+      transitions: LockedTransition[] = [],
+      properties = PERSON_PROPERTIES,
+    ): OntologySchemaLockfile {
+      return lockfile({ Person: { schema: { properties }, transitions } });
+    }
+
+    const replacementInFlight = lockedPerson([replace]);
+    const deleted = {
+      interfaceApiName: "Person",
+      transitionId: "replace",
+      kind: "deleted",
+    };
+
+    it("reads a vanished replace as a deletion, since it is never finalized", () => {
+      const result = validate(replacementInFlight, lockedPerson());
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.warnings).toEqual([]);
+      expect(result.checkpoints).toEqual([deleted]);
+    });
+
+    it("still reports schema breaks made alongside deleting a replace", () => {
+      const result = validate(
+        replacementInFlight,
+        lockedPerson([], {
+          firstName: REQUIRED_STRING,
+          lastName: REQUIRED_STRING,
+        }),
+      );
+      expect(result.checkpoints).toEqual([deleted]);
+      expect(result.breakingChanges).toEqual([
+        {
+          code: "propertyBecameRequired",
+          interfaceApiName: "Person",
+          propertyApiName: "lastName",
+        },
+      ]);
+    });
+
+    it("accepts declaring another migration once the replace is deleted", () => {
+      const result = validate(
+        replacementInFlight,
+        lockedPerson([requireLastName]),
+      );
+      expect(result.breakingChanges).toEqual([]);
+      expect(result.checkpoints).toEqual([deleted]);
+    });
+
+    it("rejects a changed replacement on an in-flight replace", () => {
+      const result = validate(
+        replacementInFlight,
+        lockedPerson([
+          {
+            ...replace,
+            instructions: [
+              { type: "replace", replacement: { interfaceType: "PersonV3" } },
+            ],
+          },
+        ]),
+      );
+      expect(result.breakingChanges.map(({ code }) => code)).toEqual([
+        "instructionsChanged",
       ]);
     });
   });

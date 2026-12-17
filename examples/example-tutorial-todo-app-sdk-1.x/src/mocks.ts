@@ -57,9 +57,7 @@ const projects: MockProject[] = [
 ];
 
 async function delay(): Promise<void> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(), 500 + Math.random() * 1000)
-  );
+  return new Promise((resolve) => setTimeout(() => resolve(), 500 + Math.random() * 1000));
 }
 
 // Good enough random id for mocks
@@ -74,11 +72,7 @@ async function getProjects(): Promise<MockProject[]> {
   return result;
 }
 
-async function createProject({
-  name,
-}: {
-  name: string;
-}): Promise<MockProject["$primaryKey"]> {
+async function createProject({ name }: { name: string }): Promise<MockProject["$primaryKey"]> {
   await delay();
   const id = randomId();
   projects.push({

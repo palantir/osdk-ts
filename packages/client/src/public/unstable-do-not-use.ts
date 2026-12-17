@@ -17,6 +17,9 @@
 export { augment } from "../object/fetchPage.js";
 export { hydrateOsdkObject } from "../object/hydrateOsdkObject.js";
 export { getWireObjectSet, isObjectSet } from "../objectSet/createObjectSet.js";
+export { createScenario } from "../scenarios/createScenario.js";
+export type { ScenarioClient as EXPERIMENTAL_ScenarioClient } from "../scenarios/ScenarioClient.js";
+export { withScenario } from "../scenarios/withScenario.js";
 
 export {
   createClientWithSubscriptionConnection,
@@ -26,10 +29,6 @@ export type {
   CreateSubscriptionConnectionFn,
   SubscriptionConnection,
 } from "../SubscriptionConnection.js";
-
-export { createScenario } from "../scenarios/createScenario.js";
-export type { EXPERIMENTAL_ScenarioClient } from "../scenarios/ScenarioClient.js";
-export { withScenario } from "../scenarios/withScenario.js";
 
 export {
   applyShapeTransformations,

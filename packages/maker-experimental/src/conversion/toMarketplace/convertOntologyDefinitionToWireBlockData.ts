@@ -25,6 +25,7 @@ import type {
   LinkTypeBlockDataV2,
   LinkTypePermissionInformation,
   LinkTypeRestrictionStatus,
+  MarkingType,
   ObjectTypeBlockDataV2,
   ObjectTypePermissionInformation,
   ObjectTypeRestrictionStatus,
@@ -36,6 +37,7 @@ import type {
 import type { EntityPermission, OntologyDefinition } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
+  getDatasourceSecurityConfig,
   isInterfaceSharedPropertyType,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
@@ -317,6 +319,17 @@ function buildKnownIdentifiers(
       ([rid, readableId]) => [rid, ridGenerator.toBlockInternalId(readableId)],
     ),
   );
+
+  // Function IR can reference imported interfaces by temporary RID without
+  // registering their API names during parameter conversion.
+  for (const candidate of ontologiesToScan) {
+    for (const apiName of Object.keys(candidate.INTERFACE_TYPE)) {
+      interfaceMappings[ridGenerator.generateRidForInterface(apiName)] =
+        ridGenerator.toBlockInternalId(
+          ReadableIdGenerator.getForInterface(apiName),
+        );
+    }
+  }
 
   // Shared property types: SharedPropertyTypeRid -> BlockInternalId
   const sharedPropertyMappings = Object.fromEntries(
@@ -605,25 +618,27 @@ function buildKnownIdentifiers(
     });
   });
 
-  // Collect additionalMandatoryMarkings from property security groups.
+  // Collect additionalMandatoryMarkings from object security policies and property security groups.
+  const collectAppliedMarkings = (
+    appliedMarkings?: Record<string, MarkingType>,
+  ) => {
+    if (!appliedMarkings) return;
+    Object.entries(appliedMarkings).forEach(([markingId, markingType]) => {
+      markingEntries.push({
+        markingId,
+        markingType,
+      });
+    });
+  };
   Object.values(ontology[OntologyEntityTypeEnum.OBJECT_TYPE]).forEach(
     (objectType) => {
-      // additionalMandatoryMarkings from property security groups
       (objectType.datasources ?? []).forEach((ds) => {
-        if ("propertySecurityGroups" in ds && ds.propertySecurityGroups) {
-          ds.propertySecurityGroups.forEach((psg) => {
-            if (psg.appliedMarkings) {
-              Object.entries(psg.appliedMarkings).forEach(
-                ([markingId, markingType]) => {
-                  markingEntries.push({
-                    markingId,
-                    markingType: markingType as "CBAC" | "MANDATORY",
-                  });
-                },
-              );
-            }
-          });
-        }
+        const security = getDatasourceSecurityConfig(ds);
+        if (!security) return;
+        collectAppliedMarkings(security.objectSecurityPolicy?.appliedMarkings);
+        security.propertySecurityGroups?.forEach((psg) => {
+          collectAppliedMarkings(psg.appliedMarkings);
+        });
       });
     },
   );
@@ -685,6 +700,9 @@ function buildKnownIdentifiers(
     sharedPropertyTypes: sharedPropertyMappings,
     shapeIdForOntologyAllowSchemaMigrations: ridGenerator.toBlockInternalId(
       MIGRATION_SHAPE_READABLE_ID,
+    ),
+    shapeIdForOntologySchemaMigrationInputs: ridGenerator.toBlockInternalId(
+      ReadableIdGenerator.getForSchemaMigrationInputs(),
     ),
     shapeIdForInstallPrefix: null,
     structFieldRidsToApiNames,

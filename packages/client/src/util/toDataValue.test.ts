@@ -15,7 +15,7 @@
  */
 
 import type { Media, MediaUpload } from "@osdk/api";
-import { Employee, Task } from "@osdk/client.test.ontology";
+import { Employee, FooInterface, Task } from "@osdk/client.test.ontology";
 import type { MediaReference } from "@osdk/foundry.core";
 import type { SetupServer } from "@osdk/shared.test";
 import {
@@ -224,6 +224,32 @@ describe(toDataValue, () => {
     });
     expect(definitionConversion).toMatchInlineSnapshot(expected);
   });
+
+  it.each([
+    ["narrowed", () => client(FooInterface).narrowToType(Employee)],
+    [
+      "derived-property",
+      () =>
+        client(Employee).withProperties({
+          leadName: (base) => base.pivotTo("lead").selectProperty("fullName"),
+        }),
+    ],
+    [
+      "nearest-neighbor",
+      () => client(Employee).nearestNeighbors("skills", 3, "skillSetEmbedding"),
+    ],
+  ] as const)(
+    "serializes %s object sets to wire definitions",
+    async (_, createSet) => {
+      const objectSet = createSet();
+      expect(
+        await toDataValue(objectSet, clientCtx, {
+          type: "objectSet",
+          objectSet: "Employee",
+        }),
+      ).toEqual(getWireObjectSet(objectSet));
+    },
+  );
 
   it("converts blob attachment uploads correctly", async () => {
     const blob = new Blob([JSON.stringify({ hi: "mom" })]);

@@ -29,8 +29,10 @@ const OXC_PACKAGES = [
   "client.test.ontology",
   "e2e.sandbox.oauth",
   "e2e.generated.1.1.x",
+  "create-app.react.beta.common",
   "create-app.template.expo.v2",
   "create-app.template.react",
+  "create-app.template.react-public.beta",
   "create-app.template.react.beta",
   "create-app.template.tutorial-todo-aip-app",
   "create-app.template.tutorial-todo-aip-app.beta",
@@ -98,8 +100,7 @@ const OXC_NESTED_CONFIG_PACKAGES = {
     "packages/vite-plugin-code-workspace-preview/oxlint.config.ts",
   "widget.vite-plugin": "packages/widget.vite-plugin/oxlint.config.ts",
   "ontology-explorer-app": "packages/ontology-explorer-app/oxlint.config.ts",
-  "ontology-explorer-server":
-    "packages/ontology-explorer-server/oxlint.config.ts",
+  "ontology-explorer": "packages/ontology-explorer/oxlint.config.ts",
   "shared.test": "packages/shared.test/oxlint.config.ts",
   "shared.test.intellisense":
     "packages/shared.test.intellisense/oxlint.config.ts",
