@@ -1,14 +1,14 @@
-# Ultracite Code Standards
+# Code Standards
 
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+This project lints with **oxlint** (type-aware) and formats with **oxfmt**, both on their default settings.
 
 ## Quick Reference
 
-- **Format code**: `npx ultracite fix`
-- **Check for issues**: `npx ultracite check`
-- **Diagnose setup**: `npx ultracite doctor`
+- **Fix lint and formatting**: `npm run fix`
+- **Check for issues**: `npm run lint`
+- **Format only**: `npm run format`
 
-Oxlint/Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
+Most issues are automatically fixable.
 
 ---
 
@@ -76,9 +76,9 @@ Write code that is **accessible, performant, type-safe, and maintainable**. Focu
 - Don't use `.only` or `.skip` in committed code
 - Keep test suites reasonably flat - avoid excessive `describe` nesting
 
-## When Oxlint/Oxfmt Can't Help
+## Beyond the Linter
 
-Oxlint/Oxfmt will catch most issues automatically. Focus your attention on:
+The guidance above is not all enforced: oxlint runs its default rules only. Focus your attention on:
 
 1. **Business logic correctness** - the linter can't validate your algorithms
 2. **Meaningful naming** - Use descriptive names for functions, variables, and types
@@ -88,4 +88,4 @@ Oxlint/Oxfmt will catch most issues automatically. Focus your attention on:
 
 ---
 
-Most formatting and common issues are automatically fixed by Oxlint/Oxfmt. Run `npx ultracite fix` before committing to ensure compliance.
+Run `npm run fix` before committing.
