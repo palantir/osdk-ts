@@ -10,9 +10,11 @@
   "scripts": {
     "build": "tsc && vite build",
     "dev": "vite",
+    "fix": "oxlint --fix && oxfmt",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests"
   },

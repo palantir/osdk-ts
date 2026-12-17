@@ -79,8 +79,8 @@ npm run build
 | `build` | `tsc` | Type-checks and emits JavaScript and `.d.ts` files to `dist/`. |
 | `clean` | `rm -rf dist` | Deletes the build output. |
 | `test` | `vitest run` | Runs the tests once. |
-| `test:watch` | `vitest` | Runs the tests in watch mode. |
 | `lint` | `oxlint` | Lints the project, including type-aware rules, and fails on any warning. |
+| `lint:fix` | `oxlint --fix` | Fixes lint issues. |
 | `fix` | `oxlint --fix && oxfmt` | Fixes lint issues, then formats. |
 | `format` | `oxfmt` | Formats every file except `package.json`. |
 | `format:check` | `oxfmt --check` | Checks formatting without changing files, and fails if anything is unformatted. |
