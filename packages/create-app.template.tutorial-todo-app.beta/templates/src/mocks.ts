@@ -1,5 +1,5 @@
-import { IProject } from "./useProjects";
-import { ITask } from "./useProjectTasks";
+import { type IProject } from "./useProjects";
+import { type ITask } from "./useProjectTasks";
 
 const projects: IProject[] = [
   {

@@ -19,20 +19,7 @@
 
     "lint": {
       "outputLogs": "new-only",
-      "inputs": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "src/**/*.css",
-        "src/**/*.scss",
-        "src/**/*.html",
-        ".storybook/**/*.css",
-        "*.html",
-        ".eslintrc.cjs",
-        "eslint.config.mjs",
-        "oxlint.config.ts",
-        "oxfmt.config.ts",
-        "tsconfig.json"
-      ],
+      "inputs": ["$TURBO_DEFAULT$"],
       "outputs": [],
       "dependsOn": [
         "//#global-eslint-config",

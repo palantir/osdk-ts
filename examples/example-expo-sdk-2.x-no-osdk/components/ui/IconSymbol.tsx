@@ -1,9 +1,9 @@
 // This file is a fallback for using MaterialIcons on Android and web.
 
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { SymbolWeight } from "expo-symbols";
+import { type SymbolViewProps, type SymbolWeight } from "expo-symbols";
 import React from "react";
-import { OpaqueColorValue, StyleProp, ViewStyle } from "react-native";
+import { type OpaqueColorValue, type StyleProp, type ViewStyle } from "react-native";
 
 // Add your SFSymbol to MaterialIcons mappings here.
 const MAPPING = {
@@ -16,7 +16,7 @@ const MAPPING = {
   "lock.shield.fill": "login",
 } as Partial<
   Record<
-    import("expo-symbols").SymbolViewProps["name"],
+    SymbolViewProps["name"],
     React.ComponentProps<typeof MaterialIcons>["name"]
   >
 >;
