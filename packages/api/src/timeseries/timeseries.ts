@@ -15,6 +15,7 @@
  */
 
 import { TimeDurationMapping } from "../mapping/DurationMapping.js";
+import type { GeotimeSeriesReference } from "../object/GeotimeSeriesReference.js";
 
 export type TimeSeriesQuery =
   | {
@@ -144,6 +145,16 @@ export interface TimeSeriesProperty<T extends number | string> {
 }
 
 export interface GeotimeSeriesProperty<T extends GeoJSON.Point> {
+  /**
+   * Returns the underlying reference for use in an action parameter.
+   * For properties received through a subscription, loads the reference from the
+   * object on the first call.
+   * @example
+   * ```ts
+   * const reference = await employee.travelHistory?.getGeotimeSeriesReference();
+   * ```
+   */
+  readonly getGeotimeSeriesReference: () => Promise<GeotimeSeriesReference>;
   /**
    * Queries the last point of the Geotime series
    * @example

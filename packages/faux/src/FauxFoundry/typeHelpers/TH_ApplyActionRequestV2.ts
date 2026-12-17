@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { ActionParam } from "@osdk/api";
+import type { ActionParam, GeotimeSeriesReference } from "@osdk/api";
 import type {
   ActionParameterType,
   ActionParameterV2,
@@ -37,22 +37,25 @@ type TH_ActionParameterType_Primitive<X extends ActionParameterType> =
       ? { scenarioRid: string }
       : X extends { type: "timeSeriesReference" }
         ? TH_TimeSeriesReference
-        : X extends { type: "interfaceObjectSet" }
-          ? string | ObjectSet
-          : ActionParam.PrimitiveType<
-              Exclude<
-                X["type"],
-                | "object"
-                | "array"
-                | "objectSet"
-                | "interfaceObject"
-                | "interfaceObjectSet"
-                | "attachment"
-                | "vector"
-                | "scenarioReference"
-                | "timeSeriesReference"
-              >
-            >;
+        : X extends { type: "geotimeSeriesReference" }
+          ? GeotimeSeriesReference
+          : X extends { type: "interfaceObjectSet" }
+            ? string | ObjectSet
+            : ActionParam.PrimitiveType<
+                Exclude<
+                  X["type"],
+                  | "object"
+                  | "array"
+                  | "objectSet"
+                  | "interfaceObject"
+                  | "interfaceObjectSet"
+                  | "attachment"
+                  | "vector"
+                  | "scenarioReference"
+                  | "timeSeriesReference"
+                  | "geotimeSeriesReference"
+                >
+              >;
 
 type TH_ActionParameterType<X extends ActionParameterType> = X extends {
   type: "array";

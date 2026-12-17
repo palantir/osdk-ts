@@ -30,6 +30,7 @@ import {
   msw,
   type SetupServer,
   startNodeApiServer,
+  stubData,
 } from "@osdk/shared.test";
 import ImportedWebSocket from "isomorphic-ws";
 import type { DeferredPromise } from "p-defer";
@@ -405,6 +406,19 @@ describe("ObjectSetListenerWebsocket", () => {
 
         it("should correctly return reference update", async () => {
           const idNum2 = currentSubscriptionId;
+          const reference = stubData.employee1.employeeLocation;
+          const loadReference = vi.fn(({ request }: { request: Request }) => {
+            expect(new URL(request.url).searchParams.get("select")).toBe(
+              "employeeLocation",
+            );
+            return msw.HttpResponse.json({ employeeLocation: reference });
+          });
+          apiServer.use(
+            msw.http.get(
+              `${STACK}api/v2/ontologies/${$ontologyRid}/objects/Employee/12345`,
+              loadReference,
+            ),
+          );
 
           sendReferenceUpdatesResponse(ws, `${idNum2}`);
           await listenerPromise.promise;
@@ -435,6 +449,15 @@ describe("ObjectSetListenerWebsocket", () => {
               "state": "ADDED_OR_UPDATED",
             }
           `);
+          const location = updateReceived?.object.employeeLocation;
+          expect(loadReference).not.toHaveBeenCalled();
+          await expect(location?.getGeotimeSeriesReference()).resolves.toEqual(
+            reference,
+          );
+          await expect(location?.getGeotimeSeriesReference()).resolves.toEqual(
+            reference,
+          );
+          expect(loadReference).toHaveBeenCalledTimes(1);
         });
 
         describe("additional subscription", () => {

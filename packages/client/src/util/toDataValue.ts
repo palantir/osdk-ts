@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import type { ActionMetadata, TimeSeriesReference } from "@osdk/api";
+import type {
+  ActionMetadata,
+  GeotimeSeriesProperty,
+  TimeSeriesReference,
+} from "@osdk/api";
 import { MediaSets } from "@osdk/foundry.mediasets";
 import { type DataValue } from "@osdk/foundry.ontologies";
 import * as Attachments from "@osdk/foundry.ontologies/Attachment";
@@ -111,6 +115,10 @@ export async function toDataValue(
     return value;
   }
 
+  if (isGeotimeSeriesProperty(value)) {
+    return value.getGeotimeSeriesReference();
+  }
+
   // objects just send the JSON'd primaryKey
   if (isOntologyObjectV2(value)) {
     return await toDataValue(value.__primaryKey, client, parameterType);
@@ -194,5 +202,16 @@ function isTimeSeriesReference(value: unknown): value is TimeSeriesReference {
     typeof value === "object" &&
     value != null &&
     ("$seriesId" in value || "$templateRid" in value)
+  );
+}
+
+function isGeotimeSeriesProperty(
+  value: unknown,
+): value is GeotimeSeriesProperty<GeoJSON.Point> {
+  return (
+    typeof value === "object" &&
+    value != null &&
+    "getGeotimeSeriesReference" in value &&
+    typeof value.getGeotimeSeriesReference === "function"
   );
 }

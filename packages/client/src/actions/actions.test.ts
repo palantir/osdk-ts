@@ -25,6 +25,7 @@ import type {
   ApplyActionOptions,
   ApplyBatchActionOptions,
   AttachmentUpload,
+  GeotimeSeriesProperty,
   GeotimeSeriesReference,
   MediaReference,
 } from "@osdk/api";
@@ -507,7 +508,7 @@ describe.each([
     expect(result).toBeUndefined();
   });
 
-  it("serializes geotime references and pivoted interface object sets", async () => {
+  it("serializes geotime inputs and pivoted interface object sets", async () => {
     interface RecordTrack extends ActionDefinition {
       __DefinitionMetadata?: Omit<ActionMetadata, "parameters"> & {
         parameters: {
@@ -519,10 +520,13 @@ describe.each([
         signatures: never;
       };
     }
-    const definition: RecordTrack = { type: "action", apiName: "recordTrack" };
+    const definition: RecordTrack = {
+      type: "action",
+      apiName: "recordTrack",
+    };
     const action = client(definition);
     expectTypeOf<Parameters<typeof action.applyAction>[0]>().toEqualTypeOf<{
-      reference: GeotimeSeriesReference;
+      reference: GeotimeSeriesReference | GeotimeSeriesProperty<GeoJSON.Point>;
       targets: ActionParam.ObjectSetType<FooInterface>;
     }>();
 
@@ -556,24 +560,28 @@ describe.each([
           return {};
         }),
       );
-      const reference: GeotimeSeriesReference = {
-        geotimeSeriesId: "flight-123",
-        geotimeSeriesIntegrationRid: "ri.geotime.main.integration.flights",
-      };
-      await action.applyAction({
-        reference,
-        targets: client(BarInterface).pivotTo("toFoo"),
-      });
-      expect(requestBody).toMatchObject({
-        parameters: {
-          reference,
-          targets: {
-            type: "interfaceLinkSearchAround",
-            objectSet: { type: "interfaceBase", interfaceType: "BarInterface" },
-            interfaceLink: "toFoo",
+      const reference = stubData.employee1.employeeLocation;
+      const property = (await client(Employee).fetchOne(50030))
+        .employeeLocation!;
+      for (const input of [reference, property]) {
+        await action.applyAction({
+          reference: input,
+          targets: client(BarInterface).pivotTo("toFoo"),
+        });
+        expect(requestBody).toMatchObject({
+          parameters: {
+            reference,
+            targets: {
+              type: "interfaceLinkSearchAround",
+              objectSet: {
+                type: "interfaceBase",
+                interfaceType: "BarInterface",
+              },
+              interfaceLink: "toFoo",
+            },
           },
-        },
-      });
+        });
+      }
     })();
   });
 

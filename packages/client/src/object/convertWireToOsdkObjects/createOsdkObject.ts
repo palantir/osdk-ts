@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import type { BaseWirePropertyTypes, PropertySecurity } from "@osdk/api";
+import type {
+  BaseWirePropertyTypes,
+  GeotimeSeriesReference,
+  PropertySecurity,
+} from "@osdk/api";
 import type { MediaReference } from "@osdk/foundry.core";
 import type {
   Attachment,
@@ -336,12 +340,18 @@ function createSpecialProperty(
   }
 
   if (propDef.type === "geotimeSeriesReference") {
+    if (rawValue instanceof GeotimeSeriesPropertyImpl) {
+      return rawValue;
+    }
+    const isReferenceUpdate =
+      (rawValue as ReferenceValue).type === "geotimeSeriesValue";
     return new GeotimeSeriesPropertyImpl<GeoJSON.Point>(
       client,
       objectDef.apiName,
       rawObject[objectDef.primaryKeyApiName as string],
       p as string,
-      (rawValue as ReferenceValue).type === "geotimeSeriesValue"
+      isReferenceUpdate ? undefined : (rawValue as GeotimeSeriesReference),
+      isReferenceUpdate
         ? {
             time: (rawValue as ReferenceValue).timestamp,
             value: {

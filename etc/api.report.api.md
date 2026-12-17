@@ -87,14 +87,14 @@ export namespace ActionMetadata {
             		}
         		// (undocumented)
         export interface InterfaceObjectSet<T_Target extends InterfaceDefinition = never> {
-            // (undocumented)
+            			// (undocumented)
             __OsdkTargetType?: T_Target;
-            // (undocumented)
+            			// (undocumented)
             objectSet: T_Target["apiName"];
-            // (undocumented)
+            			// (undocumented)
             type: "interfaceObjectSet";
-            }
-        // (undocumented)
+            		}
+        		// (undocumented)
         export interface Object<T_Target extends ObjectTypeDefinition = never> {
             			// (undocumented)
             __OsdkTargetType?: T_Target;
@@ -522,8 +522,8 @@ export interface DataValueClientToWire {
     	// (undocumented)
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
-    geotimeSeriesReference: GeotimeSeriesReference;
-    // (undocumented)
+    geotimeSeriesReference: GeotimeSeriesReference | GeotimeSeriesProperty<GeoJSON.Point>;
+    	// (undocumented)
     integer: number;
     	// (undocumented)
     long: string | number;
@@ -589,7 +589,7 @@ export interface DataValueWireToClient {
     geoshape: GeoJSON.GeoJSON;
     	// (undocumented)
     geotimeSeriesReference: GeotimeSeriesReference;
-    // (undocumented)
+    	// (undocumented)
     integer: number;
     	// (undocumented)
     long: string;
@@ -1026,15 +1026,16 @@ export interface GeoMetadata {
 export interface GeotimeSeriesProperty<T extends GeoJSON.Point> {
     	readonly asyncIterValues: (query?: TimeSeriesQuery) => AsyncGenerator<TimeSeriesPoint<T>>;
     	readonly getAllValues: (query?: TimeSeriesQuery) => Promise<Array<TimeSeriesPoint<T>>>;
+    	readonly getGeotimeSeriesReference: () => Promise<GeotimeSeriesReference>;
     	readonly getLatestValue: () => Promise<TimeSeriesPoint<T> | undefined>;
     	readonly lastFetchedValue: TimeSeriesPoint<T> | undefined;
 }
 
 // @public
 export interface GeotimeSeriesReference {
-    // (undocumented)
+    	// (undocumented)
     geotimeSeriesId: string;
-    // (undocumented)
+    	// (undocumented)
     geotimeSeriesIntegrationRid: string;
 }
 
