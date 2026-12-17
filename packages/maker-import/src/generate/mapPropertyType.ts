@@ -35,6 +35,7 @@ export interface MappedPropertyType {
 export function mapPropertyType(
   dataType: ObjectPropertyType,
 ): MappedPropertyType {
+  const typeName = dataType.type;
   switch (dataType.type) {
     case "string":
       return { type: "string" };
@@ -196,7 +197,11 @@ export function mapPropertyType(
         },
       };
     }
-    default:
+    case "cipherText":
+    case "timeseries":
       throw new Error(`Unsupported property type "${dataType.type}"`);
+    default:
+      dataType satisfies never;
+      throw new Error(`Unsupported property type "${typeName}"`);
   }
 }

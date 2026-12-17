@@ -16,44 +16,12 @@
 
 import type { OntologyIrStructFieldBaseParameterType } from "@osdk/client.unstable";
 import type * as Ontologies from "@osdk/foundry.ontologies";
-import type { ActionParameter, ActionParameterType } from "@osdk/maker";
-
-const SIMPLE_PARAM_TYPES: Record<string, ActionParameter["type"]> = {
-  string: "string",
-  integer: "integer",
-  boolean: "boolean",
-  double: "double",
-  long: "long",
-  date: "date",
-  timestamp: "timestamp",
-  attachment: "attachment",
-  marking: "marking",
-  geohash: "geohash",
-  geoshape: "geoshape",
-  mediaReference: "mediaReference",
-  timeSeriesReference: "timeSeriesReference",
-  decimal: "decimal",
-};
-
-const LIST_VARIANT_MAP: Record<string, ActionParameter["type"]> = {
-  string: "stringList",
-  integer: "integerList",
-  boolean: "booleanList",
-  double: "doubleList",
-  long: "longList",
-  date: "dateList",
-  timestamp: "timestampList",
-  attachment: "attachmentList",
-  marking: "markingList",
-  geohash: "geohashList",
-  geoshape: "geoshapeList",
-  mediaReference: "mediaReferenceList",
-  decimal: "decimalList",
-};
+import type { ActionParameterType } from "@osdk/maker";
 
 function mapStructFieldType(
   fieldType: Ontologies.OntologyDataType,
 ): OntologyIrStructFieldBaseParameterType {
+  const typeName = fieldType.type;
   switch (fieldType.type) {
     case "boolean":
       return { type: "boolean", boolean: {} };
@@ -74,10 +42,28 @@ function mapStructFieldType(
         type: "objectReference",
         objectReference: { objectTypeId: fieldType.objectTypeApiName },
       };
-    default:
+    case "struct":
+    case "set":
+    case "byte":
+    case "float":
+    case "any":
+    case "cipherText":
+    case "marking":
+    case "unsupported":
+    case "mediaReference":
+    case "array":
+    case "objectSet":
+    case "binary":
+    case "short":
+    case "decimal":
+    case "map":
+    case "geohash":
       throw new Error(
         `Unsupported struct parameter field type "${fieldType.type}"`,
       );
+    default:
+      fieldType satisfies never;
+      throw new Error(`Unsupported struct parameter field type "${typeName}"`);
   }
 }
 
@@ -98,6 +84,19 @@ function mapGatewayStructFieldsToIr(
   return structFieldTypes;
 }
 
+function mapDecimalParameterType(
+  dataType: Extract<Ontologies.ActionParameterType, { type: "decimal" }>,
+  isList: boolean,
+): ActionParameterType {
+  const decimal = {
+    precision: dataType.precision,
+    scale: dataType.scale,
+  };
+  return isList
+    ? { type: "decimalList", decimalList: decimal }
+    : { type: "decimal", decimal };
+}
+
 /**
  * Maps a gateway ActionParameterType (discriminated union from OntologyFullMetadata)
  * to a maker ActionParameterType (string primitives or complex objects).
@@ -107,12 +106,24 @@ function mapGatewayStructFieldsToIr(
 export function mapActionParameterType(
   dataType: Ontologies.ActionParameterType,
 ): ActionParameterType {
-  const simpleType = SIMPLE_PARAM_TYPES[dataType.type];
-  if (simpleType !== undefined) {
-    return simpleType;
-  }
-
+  const typeName = dataType.type;
   switch (dataType.type) {
+    case "string":
+    case "integer":
+    case "boolean":
+    case "double":
+    case "long":
+    case "date":
+    case "timestamp":
+    case "attachment":
+    case "marking":
+    case "geohash":
+    case "geoshape":
+    case "mediaReference":
+    case "timeSeriesReference":
+      return dataType.type;
+    case "decimal":
+      return mapDecimalParameterType(dataType, false);
     case "object":
       return {
         type: "objectReference",
@@ -136,38 +147,70 @@ export function mapActionParameterType(
         throw new Error("Cannot map array parameter type with missing subType");
       }
 
-      const listVariant = LIST_VARIANT_MAP[subType.type];
-      if (listVariant !== undefined) {
-        return listVariant;
+      const subTypeName = subType.type;
+      switch (subType.type) {
+        case "string":
+          return "stringList";
+        case "integer":
+          return "integerList";
+        case "boolean":
+          return "booleanList";
+        case "double":
+          return "doubleList";
+        case "long":
+          return "longList";
+        case "date":
+          return "dateList";
+        case "timestamp":
+          return "timestampList";
+        case "attachment":
+          return "attachmentList";
+        case "marking":
+          return "markingList";
+        case "geohash":
+          return "geohashList";
+        case "geoshape":
+          return "geoshapeList";
+        case "mediaReference":
+          return "mediaReferenceList";
+        case "decimal":
+          return mapDecimalParameterType(subType, true);
+        case "object":
+          return {
+            type: "objectReferenceList",
+            objectReferenceList: { objectTypeId: subType.objectTypeApiName },
+          };
+        case "interfaceObject":
+          return {
+            type: "interfaceReferenceList",
+            interfaceReferenceList: {
+              interfaceTypeRid: subType.interfaceTypeApiName ?? "",
+            },
+          };
+        case "struct": {
+          const structFields = mapGatewayStructFieldsToIr(subType);
+          return {
+            type: "structList",
+            structList: { structFieldTypes: structFields },
+          };
+        }
+        case "array":
+        case "objectSet":
+        case "objectType":
+        case "scenarioReference":
+        case "timeSeriesReference":
+        case "geotimeSeriesReference":
+        case "interfaceObjectSet":
+        case "vector":
+          throw new Error(
+            `Cannot map array parameter with unsupported subType: ${subType.type}`,
+          );
+        default:
+          subType satisfies never;
+          throw new Error(
+            `Cannot map array parameter with unsupported subType: ${subTypeName}`,
+          );
       }
-
-      if (subType.type === "object") {
-        return {
-          type: "objectReferenceList",
-          objectReferenceList: { objectTypeId: subType.objectTypeApiName },
-        };
-      }
-
-      if (subType.type === "interfaceObject") {
-        return {
-          type: "interfaceReferenceList",
-          interfaceReferenceList: {
-            interfaceTypeRid: subType.interfaceTypeApiName ?? "",
-          },
-        };
-      }
-
-      if (subType.type === "struct") {
-        const structFields = mapGatewayStructFieldsToIr(subType);
-        return {
-          type: "structList",
-          structList: { structFieldTypes: structFields },
-        };
-      }
-
-      throw new Error(
-        `Cannot map array parameter with unsupported subType: ${subType.type}`,
-      );
     }
     case "struct": {
       const structFields = mapGatewayStructFieldsToIr(dataType);
@@ -180,7 +223,12 @@ export function mapActionParameterType(
       throw new Error("Cannot map vector parameter type: no maker equivalent");
     case "objectType":
       return "objectTypeReference";
-    default:
+    case "scenarioReference":
+    case "geotimeSeriesReference":
+    case "interfaceObjectSet":
       throw new Error(`Unsupported action parameter type "${dataType.type}"`);
+    default:
+      dataType satisfies never;
+      throw new Error(`Unsupported action parameter type "${typeName}"`);
   }
 }
