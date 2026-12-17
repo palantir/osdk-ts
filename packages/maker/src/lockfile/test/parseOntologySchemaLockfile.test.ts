@@ -34,6 +34,7 @@ import type {
   LockedInstruction,
   LockedInterfaceSchema,
   LockedInterfaceTypeReplacement,
+  LockedLinkTypeConstraint,
   LockedParameterConstraint,
   LockedProperty,
   LockedPropertyReplacement,
@@ -63,7 +64,11 @@ const EVERY_SCHEMA_FIELD = {
   properties: true,
   extendsInterfaces: true,
   actionTypeConstraints: true,
+  linkTypeConstraints: true,
 } satisfies Record<keyof LockedInterfaceSchema, true>;
+const EVERY_LINK_TYPE_CONSTRAINT_FIELD = {
+  required: true,
+} satisfies Record<keyof LockedLinkTypeConstraint, true>;
 const EVERY_ACTION_TYPE_CONSTRAINT_FIELD = {
   requireImplementation: true,
   parameters: true,
@@ -298,6 +303,13 @@ describe("parseLockfile", () => {
         ),
       ),
     ).toEqual(keysOf(EVERY_PARAMETER_CONSTRAINT_FIELD));
+    expect(
+      keysSeen(
+        schemas.flatMap(({ linkTypeConstraints }) =>
+          Object.values(linkTypeConstraints ?? {}),
+        ),
+      ),
+    ).toEqual(keysOf(EVERY_LINK_TYPE_CONSTRAINT_FIELD));
     expect([...new Set(instructions.map(({ type }) => type))].sort()).toEqual(
       keysOf(EVERY_INSTRUCTION_TYPE),
     );
@@ -507,6 +519,11 @@ describe("parseLockfile", () => {
         },
       }),
       /sendEmail\.parameters: Expected at least one parameter constraint/u,
+    ],
+    [
+      "an empty linkTypeConstraints",
+      withPerson({ schema: { linkTypeConstraints: {} } }),
+      /schema\.linkTypeConstraints: Expected at least one link type constraint/u,
     ],
     [
       "an empty propertyMappings",

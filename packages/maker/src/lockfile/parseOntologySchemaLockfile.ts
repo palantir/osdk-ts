@@ -384,6 +384,34 @@ const interfaceSchema = z
                   `interface that declares none.`,
               })
               .optional(),
+            linkTypeConstraints: z
+              .record(
+                z.string(),
+                z
+                  .object(
+                    { required: z.boolean({ message: "Expected a boolean." }) },
+                    {
+                      message:
+                        "Expected an object recording whether the link type constraint is required.",
+                    },
+                  )
+                  .passthrough(),
+                {
+                  message:
+                    "Expected an object keyed by link type constraint api name.",
+                },
+              )
+              // Absent means "declares none"
+              .refine(
+                (linkTypeConstraints) =>
+                  Object.keys(linkTypeConstraints).length > 0,
+                {
+                  message:
+                    `Expected at least one link type constraint, or no value at all for an ` +
+                    `interface that declares none.`,
+                },
+              )
+              .optional(),
           },
           { message: 'Expected an object with a "properties" key.' },
         )
