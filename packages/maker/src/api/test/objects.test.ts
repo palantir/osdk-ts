@@ -31,10 +31,18 @@ import {
 import { defineSharedPropertyType } from "../defineSpt.js";
 import { importOntologyEntity } from "../importOntologyEntity.js";
 import type { InterfaceType } from "../interface/InterfaceType.js";
-import type { DerivedPropertyAggregation } from "../object/ObjectTypeDatasourceDefinition.js";
+import type {
+  DerivedPropertyAggregation,
+  ObjectTypeDatasourceDefinition_editsOnly,
+} from "../object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "../object/ObjectTypeDefinition.js";
 import type { PropertyTypeTypeVector } from "../properties/PropertyTypeType.js";
 import type { SharedPropertyType } from "../properties/SharedPropertyType.js";
+import {
+  createObjectDefinition,
+  expectValidationIssues,
+  getObjectBlock,
+} from "./testUtils.js";
 
 const VECTOR: PropertyTypeTypeVector = {
   type: "vector",
@@ -1613,6 +1621,396 @@ describe("Object Types", () => {
         type: "none",
         none: {},
       });
+    });
+  });
+
+  describe("editsOnly datasources", () => {
+    function editsOnlyTaskDefinition(
+      overrides: Partial<ObjectTypeDefinition> = {},
+    ): ObjectTypeDefinition {
+      return createObjectDefinition({
+        datasources: [{ type: "editsOnly" }],
+        ...overrides,
+      });
+    }
+
+    it("emits editsOnly metadata with default primary-key PSG and defaults editsEnabled to true", () => {
+      const defined = defineObject(editsOnlyTaskDefinition());
+
+      expect(defined.editsEnabled).toBe(true);
+      expect(defined.datasources).toEqual([{ type: "editsOnly" }]);
+
+      const objectBlock = getObjectBlock("com.palantir.task");
+      expect(objectBlock.entityMetadata?.arePatchesEnabled).toBe(true);
+      expect(objectBlock.datasources).toMatchSnapshot();
+    });
+
+    it("serializes objectSecurityPolicy and propertySecurityGroups on editsOnly", () => {
+      defineObject(
+        editsOnlyTaskDefinition({
+          editsEnabled: true,
+          datasources: [
+            {
+              type: "editsOnly",
+              objectSecurityPolicy: {
+                name: "taskReaders",
+                granularPolicy: { type: "group", name: "taskReaders" },
+                appliedMarkings: { readerMarking: "MANDATORY" },
+              },
+              propertySecurityGroups: [
+                {
+                  name: "privateNotes",
+                  properties: ["privateNotes"],
+                  granularPolicy: {
+                    type: "group",
+                    name: "taskPrivilegedReaders",
+                  },
+                  assumedMarkings: { assumedMarking: "CBAC" },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      const objectBlock = getObjectBlock("com.palantir.task");
+      expect(objectBlock.datasources).toMatchSnapshot();
+    });
+
+    it("keeps derived properties separate from the editsOnly datasource", () => {
+      const project = defineObject(
+        createObjectDefinition({
+          apiName: "project",
+          displayName: "Project",
+          pluralDisplayName: "Projects",
+          titlePropertyApiName: "name",
+          properties: { id: { type: "string" }, name: { type: "string" } },
+        }),
+      );
+      const projectTasks = defineLink({
+        apiName: "projectTasks",
+        one: { object: project, metadata: { apiName: "project" } },
+        toMany: { object: "com.palantir.task", metadata: { apiName: "tasks" } },
+        manyForeignKeyProperty: "projectId",
+      });
+
+      defineObject(
+        editsOnlyTaskDefinition({
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            projectId: { type: "string" },
+            projectName: { type: "string" },
+          },
+          datasources: [
+            { type: "editsOnly" },
+            {
+              type: "derived",
+              linkDefinition: [{ linkType: projectTasks }],
+              propertyMapping: { projectName: "name" },
+            },
+          ],
+        }),
+      );
+
+      const objectBlock = getObjectBlock("com.palantir.task");
+      expect(objectBlock.datasources).toHaveLength(2);
+      const editsOnlyDs = objectBlock.datasources.find(
+        (ds) => ds.datasource.type === "editsOnly",
+      );
+      const derivedDs = objectBlock.datasources.find(
+        (ds) => ds.datasource.type === "derived",
+      );
+      expect(editsOnlyDs?.datasource).toMatchObject({
+        type: "editsOnly",
+        editsOnly: {
+          properties: ["id", "title", "projectId"],
+          propertySecurityGroups: {
+            groups: [{ properties: ["id", "title", "projectId"] }],
+          },
+        },
+      });
+      expect(derivedDs?.datasource).toEqual({
+        type: "derived",
+        derived: {
+          definition: {
+            type: "linkedProperties",
+            linkedProperties: {
+              linkDefinition: {
+                type: "multiHopLink",
+                multiHopLink: {
+                  steps: [
+                    {
+                      type: "searchAround",
+                      searchAround: {
+                        linkTypeIdentifier: {
+                          type: "linkType",
+                          linkType: "project-tasks",
+                        },
+                        linkTypeSide: "TARGET",
+                      },
+                    },
+                  ],
+                },
+              },
+              propertyTypeMapping: {
+                projectName: {
+                  type: "propertyType",
+                  propertyType: "name",
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+
+    it("rejects explicit editsEnabled: false on editsOnly", () => {
+      expectValidationIssues(
+        () => defineObject(editsOnlyTaskDefinition({ editsEnabled: false })),
+        [
+          {
+            path: ["editsEnabled"],
+            message: expect.stringContaining(
+              "uses an editsOnly datasource and cannot set editsEnabled to false",
+            ),
+          },
+        ],
+      );
+    });
+
+    it("rejects includeEmptyBackingDatasource: true on editsOnly", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({ includeEmptyBackingDatasource: true }),
+          ),
+        [
+          {
+            path: ["includeEmptyBackingDatasource"],
+            message: expect.stringContaining(
+              "cannot use includeEmptyBackingDatasource",
+            ),
+          },
+        ],
+      );
+    });
+
+    it("rejects combining editsOnly with dataset", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              datasources: [{ type: "editsOnly" }, { type: "dataset" }],
+            }),
+          ),
+        ["more than one base datasource (got: [editsOnly, dataset])"],
+      );
+    });
+
+    it("rejects combining editsOnly with direct", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              datasources: [{ type: "direct" }, { type: "editsOnly" }],
+            }),
+          ),
+        ["more than one base datasource (got: [direct, editsOnly])"],
+      );
+    });
+
+    it("rejects duplicate editsOnly datasources", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              datasources: [{ type: "editsOnly" }, { type: "editsOnly" }],
+            }),
+          ),
+        ["more than one base datasource (got: [editsOnly, editsOnly])"],
+      );
+    });
+
+    it("still rejects editOnly: true on primary key property", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              properties: {
+                id: { type: "string", editOnly: true },
+                title: { type: "string" },
+              },
+            }),
+          ),
+        ["Primary key property id on object task cannot be edit-only"],
+      );
+    });
+
+    it("rejects explicit editOnly: false on an editsOnly property", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              properties: {
+                id: { type: "string" },
+                title: { type: "string", editOnly: false },
+              },
+            }),
+          ),
+        [
+          {
+            path: ["properties", "title", "editOnly"],
+            message: expect.stringContaining("cannot set editOnly to false"),
+          },
+        ],
+      );
+    });
+
+    it("rejects assigning the primary key to a property security group", () => {
+      defineObject(
+        editsOnlyTaskDefinition({
+          datasources: [
+            {
+              type: "editsOnly",
+              propertySecurityGroups: [
+                { name: "badGroup", properties: ["id"] },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(() => dumpOntologyFullMetadata()).toThrow(
+        /Property "id" in property security group badGroup cannot be the primary key/u,
+      );
+    });
+
+    it("rejects assigning a property to multiple property security groups", () => {
+      defineObject(
+        editsOnlyTaskDefinition({
+          datasources: [
+            {
+              type: "editsOnly",
+              propertySecurityGroups: [
+                { name: "groupA", properties: ["privateNotes"] },
+                { name: "groupB", properties: ["privateNotes"] },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(() => dumpOntologyFullMetadata()).toThrow(
+        /Property "privateNotes" is used in multiple property security groups/u,
+      );
+    });
+
+    it("rejects referencing an unknown property in a property security group", () => {
+      defineObject(
+        editsOnlyTaskDefinition({
+          datasources: [
+            {
+              type: "editsOnly",
+              propertySecurityGroups: [
+                { name: "badGroup", properties: ["nonExistent"] },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(() => dumpOntologyFullMetadata()).toThrow(
+        /Property "nonExistent" in property security group badGroup does not exist/u,
+      );
+    });
+
+    it("preserves implicit dataset backing when datasources is omitted", () => {
+      const defined = defineObject(createObjectDefinition());
+      expect(defined.datasources).toEqual([{ type: "dataset" }]);
+
+      const objectBlock = getObjectBlock("com.palantir.task");
+      expect(objectBlock.entityMetadata?.arePatchesEnabled).toBe(false);
+      expect(objectBlock.datasources[0].datasource.type).toBe("datasetV2");
+    });
+
+    it("preserves implicit dataset backing when datasources is empty", () => {
+      const defined = defineObject(createObjectDefinition({ datasources: [] }));
+      expect(defined.datasources).toEqual([{ type: "dataset" }]);
+      expect(
+        getObjectBlock("com.palantir.task").datasources[0].datasource.type,
+      ).toBe("datasetV2");
+    });
+
+    it("preserves explicit dataset backing", () => {
+      defineObject(
+        createObjectDefinition({ datasources: [{ type: "dataset" }] }),
+      );
+      expect(
+        getObjectBlock("com.palantir.task").datasources[0].datasource.type,
+      ).toBe("datasetV2");
+    });
+
+    it("preserves implicit dataset backing when only derived datasources are provided", () => {
+      const project = defineObject(
+        createObjectDefinition({
+          apiName: "project",
+          displayName: "Project",
+          pluralDisplayName: "Projects",
+          titlePropertyApiName: "name",
+          properties: { id: { type: "string" }, name: { type: "string" } },
+        }),
+      );
+      const projectTasks = defineLink({
+        apiName: "projectTasks",
+        one: { object: project, metadata: { apiName: "project" } },
+        toMany: { object: "com.palantir.task", metadata: { apiName: "tasks" } },
+        manyForeignKeyProperty: "projectId",
+      });
+
+      const defined = defineObject(
+        createObjectDefinition({
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            projectId: { type: "string" },
+            projectName: { type: "string" },
+          },
+          datasources: [
+            {
+              type: "derived",
+              linkDefinition: [{ linkType: projectTasks }],
+              propertyMapping: { projectName: "name" },
+            },
+          ],
+        }),
+      );
+
+      expect(defined.datasources?.map((ds) => ds.type)).toEqual([
+        "dataset",
+        "derived",
+      ]);
+      expect(
+        getObjectBlock("com.palantir.task").datasources.map(
+          (ds) => ds.datasource.type,
+        ),
+      ).toEqual(["derived", "datasetV2"]);
+    });
+
+    it("disallows dataset conflictResolution and stream retentionPeriod on editsOnly at the type level", () => {
+      const invalidConflictResolution: ObjectTypeDatasourceDefinition_editsOnly =
+        {
+          type: "editsOnly",
+          // @ts-expect-error editsOnly does not support conflictResolution
+          conflictResolution: { type: "userEdits" },
+        };
+      const invalidRetentionPeriod: ObjectTypeDatasourceDefinition_editsOnly = {
+        type: "editsOnly",
+        // @ts-expect-error editsOnly does not support retentionPeriod
+        retentionPeriod: "P7D",
+      };
+      expect(invalidConflictResolution.type).toBe("editsOnly");
+      expect(invalidRetentionPeriod.type).toBe("editsOnly");
     });
   });
 });

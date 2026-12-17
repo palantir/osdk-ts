@@ -33,9 +33,10 @@ import {
 import type { EditsHistoryConfig } from "../../api/object/EditsHistoryConfig.js";
 import type { ObjectPropertyType } from "../../api/object/ObjectPropertyType.js";
 import type { ObjectType } from "../../api/object/ObjectType.js";
-import type {
-  DerivedPropertyAggregation,
-  ObjectTypeDatasourceDefinition_derived,
+import {
+  type DerivedPropertyAggregation,
+  type ObjectTypeDatasourceDefinition_derived,
+  resolveBaseDatasource,
 } from "../../api/object/ObjectTypeDatasourceDefinition.js";
 import { resolveDerivedPropertyLinks } from "../../api/object/resolveDerivedPropertyLinks.js";
 import { isExotic } from "../../api/properties/PropertyTypeType.js";
@@ -83,10 +84,7 @@ export function convertObject(
       ? mandatoryMarkingNames.reduce((l, r) => l + "/" + r)
       : undefined;
 
-  // Derived datasources are emitted separately; omission uses the default dataset.
-  const baseDatasource = objectType.datasources?.find(
-    (ds) => ds.type !== "derived",
-  );
+  const baseDatasource = resolveBaseDatasource(objectType.datasources);
   const objectDatasource = buildDatasource(
     objectType.apiName,
     convertDatasourceDefinition(
@@ -98,7 +96,7 @@ export function convertObject(
     ),
     classificationInputGroup,
     mandatoryInputGroup,
-    baseDatasource?.markingConstraints,
+    baseDatasource.markingConstraints,
   );
 
   const implementations = objectType.implementsInterfaces ?? [];

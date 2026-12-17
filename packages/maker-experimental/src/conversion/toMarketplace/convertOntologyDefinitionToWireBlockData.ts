@@ -36,6 +36,7 @@ import type {
 import type { EntityPermission, OntologyDefinition } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
+  getDatasourceSecurityConfig,
   isInterfaceSharedPropertyType,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
@@ -616,25 +617,25 @@ function buildKnownIdentifiers(
     });
   });
 
-  // Collect additionalMandatoryMarkings from property security groups.
+  // Collect additionalMandatoryMarkings from object security policies and property security groups.
+  const collectAppliedMarkings = (appliedMarkings?: Record<string, string>) => {
+    if (!appliedMarkings) return;
+    Object.entries(appliedMarkings).forEach(([markingId, markingType]) => {
+      markingEntries.push({
+        markingId,
+        markingType: markingType as "CBAC" | "MANDATORY",
+      });
+    });
+  };
   Object.values(ontology[OntologyEntityTypeEnum.OBJECT_TYPE]).forEach(
     (objectType) => {
-      // additionalMandatoryMarkings from property security groups
       (objectType.datasources ?? []).forEach((ds) => {
-        if ("propertySecurityGroups" in ds && ds.propertySecurityGroups) {
-          ds.propertySecurityGroups.forEach((psg) => {
-            if (psg.appliedMarkings) {
-              Object.entries(psg.appliedMarkings).forEach(
-                ([markingId, markingType]) => {
-                  markingEntries.push({
-                    markingId,
-                    markingType: markingType as "CBAC" | "MANDATORY",
-                  });
-                },
-              );
-            }
-          });
-        }
+        const security = getDatasourceSecurityConfig(ds);
+        if (!security) return;
+        collectAppliedMarkings(security.objectSecurityPolicy?.appliedMarkings);
+        security.propertySecurityGroups?.forEach((psg) => {
+          collectAppliedMarkings(psg.appliedMarkings);
+        });
       });
     },
   );

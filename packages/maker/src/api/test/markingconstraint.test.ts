@@ -284,7 +284,13 @@ describe("Marking Constraints", () => {
       ].datasources[0].dataSecurity;
     }
 
-    it.each(["dataset", "restrictedView", "stream", "direct"] as const)(
+    it.each([
+      "dataset",
+      "restrictedView",
+      "stream",
+      "direct",
+      "editsOnly",
+    ] as const)(
       "emits marking constraint settings on a %s datasource",
       (type) => {
         defineDocument({ cbac: { allowEmptyMarkings: true } }, type);

@@ -80,7 +80,7 @@ Each entry in `properties` maps an API name to a property definition. Only `type
 | `nullability` | `{ noNulls: boolean; noEmptyCollections: boolean }` | | Disallow nulls or empty lists. Generated actions make the parameter required when `noNulls` is set. |
 | `visibility` | `"PROMINENT" \| "NORMAL" \| "HIDDEN"` | `"NORMAL"` | How prominently Foundry shows the property. |
 | `status` | `ObjectTypeStatus` | | The property's status. Must match the object's status unless the object is active. |
-| `editOnly` | `boolean` | | The property has no datasource column and only holds values written by edits. |
+| `editOnly` | `boolean` | | On a backed object type (such as `dataset` or `direct`), marks a single property as having no datasource column so it only holds values written by edits. Not allowed on the primary key. For an object type with no backing datasource at all, use `{ type: "editsOnly" }` in `datasources` instead. |
 | `indexedForSearch` | `boolean` | `true`, except `attachment` | Whether the property is searchable. |
 | `typeClasses` | `Array<{ kind: string; name: string }>` | `SELECTABLE` and `SORTABLE` render hints | Type classes. `struct`, `geoshape`, `mediaReference`, `geotimeSeries`, `attachment`, and `vector` properties cannot have render hints. |
 | `baseFormatter` | `OntologyIrBaseFormatter` | | How Foundry formats values for display. |
@@ -252,14 +252,15 @@ export const legacyBadge = defineObject({
 
 ## Datasources
 
-`datasources` says where property values come from. Without it, a dataset backs every property. Give an object type one base datasource (`dataset`, `stream`, `restrictedView`, or `direct`) plus any number of `derived` datasources; `defineObject` throws if you list more than one `dataset`, `stream`, or `restrictedView`. Properties not mapped by a `derived` datasource come from the base datasource.
+`datasources` says where property values come from. Without it, a dataset backs every property. Give an object type one base datasource (`dataset`, `stream`, `restrictedView`, `direct`, or `editsOnly`) plus any number of `derived` datasources; `defineObject` throws if you list more than one base datasource. Properties not mapped by a `derived` datasource come from the base datasource.
 
 | `type` | Options | Description |
 | --- | --- | --- |
-| `"dataset"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A dataset backs the properties. |
-| `"stream"` | `retentionPeriod?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. |
-| `"restrictedView"` | | A restricted view backs the properties. |
-| `"direct"` | `objectSecurityPolicy?`, `propertySecurityGroups?` | A direct source backs the properties. |
+| `"dataset"` | `objectSecurityPolicy?`, `propertySecurityGroups?`, `conflictResolution?`, `markingConstraints?` | A dataset backs the properties. |
+| `"stream"` | `retentionPeriod?`, `markingConstraints?` | A stream backs the properties. `retentionPeriod` is an ISO 8601 duration, such as `"P90D"`. |
+| `"restrictedView"` | `conflictResolution?`, `markingConstraints?` | A restricted view backs the properties. |
+| `"direct"` | `objectSecurityPolicy?`, `propertySecurityGroups?`, `conflictResolution?`, `markingConstraints?` | A direct source backs the properties. |
+| `"editsOnly"` | `objectSecurityPolicy?`, `propertySecurityGroups?`, `markingConstraints?` | No backing dataset, restricted view, stream, or direct source. Property values come entirely from edits (requires Object Storage V2). |
 | `"derived"` | `linkDefinition`, `propertyMapping` | Properties computed from linked objects. See [Derived properties](#derived-properties). |
 
 ```ts title=".ontology/ontology.mts"
@@ -279,9 +280,57 @@ export const badgeScan = defineObject({
 });
 ```
 
+### Edits-only object types
+
+Use `datasources: [{ type: "editsOnly", ... }]` when an object type has no backing dataset, restricted view, stream, or direct source and all objects are created and modified through actions (requires Object Storage V2):
+
+- `editsEnabled` defaults to `true` and cannot be set to `false`.
+- `includeEmptyBackingDatasource: true` is rejected because there is no backing dataset.
+- Do not set per-property `editOnly: true` on properties (including the primary key).
+- Access is controlled through `objectSecurityPolicy` and `propertySecurityGroups`, with the same semantics as `dataset` and `direct`.
+
+```ts title=".ontology/ontology.mts"
+import { defineObject } from "@osdk/maker";
+
+export const task = defineObject({
+  apiName: "task",
+  displayName: "Task",
+  pluralDisplayName: "Tasks",
+  primaryKeyPropertyApiName: "id",
+  titlePropertyApiName: "title",
+  properties: {
+    id: { type: "string" },
+    title: { type: "string" },
+    privateNotes: { type: "string" },
+  },
+  datasources: [
+    {
+      type: "editsOnly",
+      objectSecurityPolicy: {
+        name: "taskReaders",
+        granularPolicy: {
+          type: "group",
+          name: "taskReaders",
+        },
+      },
+      propertySecurityGroups: [
+        {
+          name: "privateNotes",
+          properties: ["privateNotes"],
+          granularPolicy: {
+            type: "group",
+            name: "taskPrivilegedReaders",
+          },
+        },
+      ],
+    },
+  ],
+});
+```
+
 ### Property security
 
-On `dataset` and `direct` datasources, `propertySecurityGroups` restricts who can read a set of properties, and `objectSecurityPolicy` restricts who can read the objects. Each takes a `name`, an optional `granularPolicy` condition, and optional `appliedMarkings` and `assumedMarkings` maps from a marking input name to `"CBAC"` or `"MANDATORY"`.
+On `dataset`, `direct`, and `editsOnly` datasources, `propertySecurityGroups` restricts who can read a set of properties, and `objectSecurityPolicy` restricts who can read the objects. Each takes a `name`, an optional `granularPolicy` condition, and optional `appliedMarkings` and `assumedMarkings` maps from a marking input name to `"CBAC"` or `"MANDATORY"`.
 
 A `granularPolicy` condition is one of:
 

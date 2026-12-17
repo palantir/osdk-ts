@@ -45,10 +45,13 @@ import {
 import type { ObjectPropertyType } from "./object/ObjectPropertyType.js";
 import type { ObjectPropertyTypeUserDefinition } from "./object/ObjectPropertyTypeUserDefinition.js";
 import type { ObjectType } from "./object/ObjectType.js";
-import type {
-  DerivedPropertyAggregation,
-  ObjectTypeDatasourceDefinition_derived,
-  ObjectTypeDatasourceDefinition_stream,
+import {
+  type DerivedPropertyAggregation,
+  filterDatasourcesByType,
+  getDatasourceConflictResolution,
+  isBaseDatasource,
+  type ObjectTypeDatasourceDefinition,
+  type ObjectTypeDatasourceDefinition_derived,
 } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
 import type { ObjectTypeStatus } from "./object/ObjectTypeStatus.js";
@@ -163,97 +166,13 @@ export function defineObject(
     `Primary key property ${objectDef.primaryKeyPropertyApiName} on object ${objectDef.apiName} cannot be edit-only`,
   );
 
-  const hasMarkingProperty = (markingType: "CBAC" | "MANDATORY") =>
-    Object.values(properties).some(
-      (property) =>
-        typeof property.type === "object" &&
-        property.type.type === "marking" &&
-        property.type.markingType === markingType,
+  const { datasources: normalizedDatasources, editsEnabled } =
+    validateAndNormalizeObjectDatasources(
+      objectDef,
+      apiName,
+      properties,
+      collector,
     );
-  for (const datasource of objectDef.datasources ?? []) {
-    if (datasource.type === "derived") continue;
-    const { markingConstraints } = datasource;
-    collector.check(
-      markingConstraints?.mandatory === undefined ||
-        hasMarkingProperty("MANDATORY"),
-      `Object "${objectDef.apiName}" sets datasource markingConstraints.mandatory but has no MANDATORY marking property. Add a MANDATORY marking property or remove markingConstraints.mandatory.`,
-    );
-    collector.check(
-      markingConstraints?.cbac === undefined || hasMarkingProperty("CBAC"),
-      `Object "${objectDef.apiName}" sets datasource markingConstraints.cbac but has no CBAC marking property. Add a CBAC marking property or remove markingConstraints.cbac.`,
-    );
-  }
-
-  if (objectDef.includeEmptyBackingDatasource && objectDef.datasources) {
-    const nonDatasetDatasources = objectDef.datasources.filter(
-      (ds) => ds.type !== "dataset" && ds.type !== "derived",
-    );
-    collector.check(
-      nonDatasetDatasources.length === 0,
-      `Object type "${objectDef.apiName}" has non-dataset datasources (${nonDatasetDatasources
-        .map((ds) => ds.type)
-        .join(", ")}) and cannot use includeEmptyBackingDatasource. ` +
-        `Empty backing datasources are only supported for object types with dataset datasources.`,
-    );
-  }
-
-  const retentionPeriods = (
-    (objectDef.datasources ?? []).filter(
-      (ds) => ds.type === "stream",
-    ) as ObjectTypeDatasourceDefinition_stream[]
-  ).map((ds) => ds.retentionPeriod);
-  retentionPeriods.forEach((retentionPeriod) => {
-    collector.check(
-      retentionPeriod === undefined || ISO_8601_DURATION.test(retentionPeriod),
-      `Retention period "${retentionPeriod}" on object "${objectDef.apiName}" is not a valid ISO 8601 duration string`,
-    );
-  });
-
-  const baseDatasources = (objectDef.datasources ?? []).filter((ds) =>
-    ["dataset", "stream", "restrictedView", "direct"].includes(ds.type),
-  );
-  collector.check(
-    baseDatasources.length <= 1,
-    `Object ${objectDef.apiName} has more than one base datasource (got: [${baseDatasources
-      .map((ds) => ds.type)
-      .join(", ")}])`,
-  );
-  const derivedDatasources = (objectDef.datasources ?? []).filter(
-    (ds) => ds.type === "derived",
-  );
-  for (const [index, datasource] of (objectDef.datasources ?? []).entries()) {
-    if (
-      datasource.type === "derived" ||
-      datasource.type === "stream" ||
-      datasource.conflictResolution?.type !== "mostRecentValue"
-    )
-      continue;
-    const { timestampPropertyApiName } = datasource.conflictResolution;
-    const property = properties[timestampPropertyApiName];
-    collector.check(
-      property?.type === "timestamp" &&
-        !property.array &&
-        !property.editOnly &&
-        !derivedDatasources.some((derived) =>
-          Object.hasOwn(derived.propertyMapping, timestampPropertyApiName),
-        ),
-      {
-        code: "validation_error",
-        message: `Object "${objectDef.apiName}" conflictResolution property "${timestampPropertyApiName}" must be a scalar timestamp backed by this datasource.`,
-        path: [
-          "datasources",
-          index,
-          "conflictResolution",
-          "timestampPropertyApiName",
-        ],
-      },
-    );
-  }
-  if (derivedDatasources.length > 0) {
-    derivedDatasources.forEach((ds) =>
-      validateDerivedDatasource(objectDef, apiName, ds, collector),
-    );
-  }
 
   // Validate property statuses match the object status.
   // An experimental object can only have experimental properties.
@@ -379,8 +298,14 @@ export function defineObject(
     convertUserObjectPropertyType(apiName, property),
   );
 
-  const finalObject: ObjectType = {
+  const normalizedObjectDef: ObjectTypeDefinition = {
     ...objectDef,
+    editsEnabled,
+    datasources: normalizedDatasources,
+  };
+
+  const finalObject: ObjectType = {
+    ...normalizedObjectDef,
     apiName,
     __type: OntologyEntityTypeEnum.OBJECT_TYPE,
     properties: flattenedProperties,
@@ -399,7 +324,127 @@ export function defineObject(
   }
   collector.throwIfAnyIssues();
   updateOntology(finalObject);
-  return { ...objectDef, apiName };
+  return { ...normalizedObjectDef, apiName };
+}
+
+function validateAndNormalizeObjectDatasources(
+  objectDef: ObjectTypeDefinition,
+  apiName: string,
+  properties: Record<string, ObjectPropertyTypeUserDefinition>,
+  collector: MakerValidationIssueCollector,
+): {
+  datasources: Array<ObjectTypeDatasourceDefinition>;
+  editsEnabled: boolean | undefined;
+} {
+  const datasources = objectDef.datasources ?? [];
+  const baseDatasources = datasources.filter(isBaseDatasource);
+  const derivedDatasources = filterDatasourcesByType(datasources, "derived");
+
+  collector.check(
+    baseDatasources.length <= 1,
+    `Object ${objectDef.apiName} has more than one base datasource (got: [${baseDatasources
+      .map((ds) => ds.type)
+      .join(", ")}])`,
+  );
+
+  const hasEditsOnly = baseDatasources.some((ds) => ds.type === "editsOnly");
+  if (hasEditsOnly) {
+    collector.check(objectDef.editsEnabled !== false, {
+      code: "validation_error",
+      message: `Object "${objectDef.apiName}" uses an editsOnly datasource and cannot set editsEnabled to false.`,
+      path: ["editsEnabled"],
+    });
+
+    for (const [propApiName, prop] of Object.entries(properties)) {
+      collector.check(prop.editOnly !== false, {
+        code: "validation_error",
+        message: `Property "${propApiName}" on editsOnly object "${objectDef.apiName}" cannot set editOnly to false.`,
+        path: ["properties", propApiName, "editOnly"],
+      });
+    }
+  }
+
+  const hasMarkingProperty = (markingType: "CBAC" | "MANDATORY") =>
+    Object.values(properties).some(
+      (property) =>
+        typeof property.type === "object" &&
+        property.type.type === "marking" &&
+        property.type.markingType === markingType,
+    );
+  for (const datasource of baseDatasources) {
+    const { markingConstraints } = datasource;
+    collector.check(
+      markingConstraints?.mandatory === undefined ||
+        hasMarkingProperty("MANDATORY"),
+      `Object "${objectDef.apiName}" sets datasource markingConstraints.mandatory but has no MANDATORY marking property. Add a MANDATORY marking property or remove markingConstraints.mandatory.`,
+    );
+    collector.check(
+      markingConstraints?.cbac === undefined || hasMarkingProperty("CBAC"),
+      `Object "${objectDef.apiName}" sets datasource markingConstraints.cbac but has no CBAC marking property. Add a CBAC marking property or remove markingConstraints.cbac.`,
+    );
+  }
+
+  if (objectDef.includeEmptyBackingDatasource) {
+    const nonDatasetDatasources = baseDatasources.filter(
+      (ds) => ds.type !== "dataset",
+    );
+    collector.check(nonDatasetDatasources.length === 0, {
+      code: "validation_error",
+      message:
+        `Object type "${objectDef.apiName}" has non-dataset datasources (${nonDatasetDatasources
+          .map((ds) => ds.type)
+          .join(", ")}) and cannot use includeEmptyBackingDatasource. ` +
+        `Empty backing datasources are only supported for object types with dataset datasources.`,
+      path: ["includeEmptyBackingDatasource"],
+    });
+  }
+
+  const streamDatasources = filterDatasourcesByType(baseDatasources, "stream");
+  for (const { retentionPeriod } of streamDatasources) {
+    collector.check(
+      retentionPeriod === undefined || ISO_8601_DURATION.test(retentionPeriod),
+      `Retention period "${retentionPeriod}" on object "${objectDef.apiName}" is not a valid ISO 8601 duration string`,
+    );
+  }
+
+  for (const [index, datasource] of datasources.entries()) {
+    const conflictResolution = getDatasourceConflictResolution(datasource);
+    if (conflictResolution?.type !== "mostRecentValue") {
+      continue;
+    }
+    const { timestampPropertyApiName } = conflictResolution;
+    const property = properties[timestampPropertyApiName];
+    collector.check(
+      property?.type === "timestamp" &&
+        !property.array &&
+        !property.editOnly &&
+        !derivedDatasources.some((derived) =>
+          Object.hasOwn(derived.propertyMapping, timestampPropertyApiName),
+        ),
+      {
+        code: "validation_error",
+        message: `Object "${objectDef.apiName}" conflictResolution property "${timestampPropertyApiName}" must be a scalar timestamp backed by this datasource.`,
+        path: [
+          "datasources",
+          index,
+          "conflictResolution",
+          "timestampPropertyApiName",
+        ],
+      },
+    );
+  }
+
+  for (const ds of derivedDatasources) {
+    validateDerivedDatasource(objectDef, apiName, ds, collector);
+  }
+
+  const normalizedDatasources: Array<ObjectTypeDatasourceDefinition> =
+    baseDatasources.length === 0
+      ? [{ type: "dataset" }, ...datasources]
+      : datasources;
+  const editsEnabled = hasEditsOnly ? true : objectDef.editsEnabled;
+
+  return { datasources: normalizedDatasources, editsEnabled };
 }
 
 type ValidationResult = { type: "valid" } | { type: "invalid"; reason: string };

@@ -162,6 +162,11 @@ const myObject_base: ObjectType = {
       ]
     }
   ],
+  "datasources": [
+    {
+      "type": "dataset"
+    }
+  ],
   "__type": OntologyEntityTypeEnum.OBJECT_TYPE
 } as unknown as ObjectType;
         
