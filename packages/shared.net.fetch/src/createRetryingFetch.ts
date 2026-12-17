@@ -18,21 +18,44 @@ import { PalantirApiError } from "@osdk/shared.net.errors";
 import type { RequestInitRetryParams } from "fetch-retry";
 import fetchRetry from "fetch-retry";
 
-const INITIAL_DELAY = 1000;
+const DEFAULT_INITIAL_DELAY_MS = 1000;
 const JITTER_FACTOR = 0.5;
-const MAX_RETRIES = 3;
+const DEFAULT_MAX_RETRIES = 3;
+
+export interface RetryOptions {
+  /**
+   * How many times to retry a request that fails with `429` or `503`.
+   * `0` turns retries off.
+   *
+   * @default 3
+   */
+  maxRetries?: number;
+
+  /**
+   * The delay before the first retry, in milliseconds. Each later retry
+   * waits twice as long as the one before it, and every delay has random
+   * jitter applied.
+   *
+   * @default 1000
+   */
+  initialDelayMs?: number;
+}
 
 export function createRetryingFetch(
   fetch: typeof globalThis.fetch,
+  options: RetryOptions = {},
 ): (
   input: RequestInfo | URL,
   init?:
     | (RequestInit & RequestInitRetryParams<typeof globalThis.fetch>)
     | undefined,
 ) => ReturnType<typeof globalThis.fetch> {
+  const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const initialDelayMs = options.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS;
+
   return fetchRetry(fetch, {
     retryDelay(attempt) {
-      const delay = INITIAL_DELAY * 2 ** attempt;
+      const delay = initialDelayMs * 2 ** attempt;
       const jitter = delay * JITTER_FACTOR * (Math.random() * 2 - 1);
       return delay + jitter;
     },
@@ -41,7 +64,7 @@ export function createRetryingFetch(
       return (
         !(status >= 200 && status < 300) &&
         isRetryable(error) &&
-        attempt < MAX_RETRIES &&
+        attempt < maxRetries &&
         response?.headers.get(QOS_RETRY_HINT_HEADER) !== DO_NOT_RETRY_HINT
       );
     },

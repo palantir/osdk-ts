@@ -157,6 +157,23 @@ describe(createClient, () => {
     });
   });
 
+  describe("retry options", () => {
+    it("passes retry options to the shared client context", () => {
+      const spy = vi.spyOn(SharedClientContext, "createSharedClientContext");
+      const retry = { maxRetries: 0, initialDelayMs: 250 };
+
+      createClient(
+        "https://mock.com",
+        ontologyRid,
+        () => Promise.resolve("Token"),
+        { retry },
+        fetchFunction,
+      );
+
+      expect(spy.mock.lastCall?.[5]).toEqual(retry);
+    });
+  });
+
   describe("check url formatting", () => {
     it("urls are correctly formatted", () => {
       const spy = vi.spyOn(SharedClientContext, "createSharedClientContext");

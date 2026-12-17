@@ -96,6 +96,17 @@ if (isOk(result)) {
 
 The client retries a request that fails with `429 Too Many Requests` or `503 Service Unavailable`, up to three times. The delays grow exponentially from about one second, with random jitter. Other errors, including network failures, are not retried. Your code sees the error only after the last attempt.
 
+To change the number of retries or the first delay, pass `retry` to `createClient`. Options you leave out keep their defaults, and `maxRetries: 0` turns retries off.
+
+```ts title="src/client.ts"
+import { $ontologyRid } from "@my-app/sdk";
+import { createClient } from "@osdk/client";
+
+export const client = createClient(foundryUrl, $ontologyRid, auth, {
+  retry: { maxRetries: 5, initialDelayMs: 500 },
+});
+```
+
 ## Errors before a request
 
 These throw a plain `Error` before any request is sent:

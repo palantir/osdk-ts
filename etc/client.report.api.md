@@ -154,6 +154,10 @@ export const createClient: (baseUrl: string, ontologyRid: string | Promise<strin
     	logger?: Logger
     	UNSTABLE_DO_NOT_USE_BRANCH?: string | null
     	headers?: Record<string, string>
+    	retry?: {
+        		maxRetries?: number
+        		initialDelayMs?: number
+        	}
 } | undefined, fetchFn?: typeof fetch | undefined) => Client;
 
 // @public

@@ -145,6 +145,7 @@ export function createClientInternal(
         logger?: Logger;
         UNSTABLE_DO_NOT_USE_BRANCH?: string | null;
         headers?: Record<string, string>;
+        retry?: { maxRetries?: number; initialDelayMs?: number };
       }
     | undefined = undefined,
   fetchFn: typeof globalThis.fetch = fetch,
@@ -492,6 +493,15 @@ export const createClient: (
          */
         UNSTABLE_DO_NOT_USE_BRANCH?: string | null;
         headers?: Record<string, string>;
+        /**
+         * How the client retries a request that fails with `429` or `503`.
+         *
+         * `maxRetries` is the number of retries (default `3`; `0` turns
+         * retries off). `initialDelayMs` is the delay before the first retry
+         * (default `1000`); each later retry waits twice as long, with
+         * random jitter.
+         */
+        retry?: { maxRetries?: number; initialDelayMs?: number };
       }
     | undefined,
   fetchFn?: typeof fetch | undefined,
