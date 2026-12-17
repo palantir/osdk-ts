@@ -23,6 +23,7 @@ import type {
 import { $ontologyRid, Employee, Office } from "@osdk/client.test.ontology";
 import type {
   ObjectSetStreamSubscribeRequests,
+  ObjectState,
   StreamMessage,
 } from "@osdk/foundry.ontologies";
 import {
@@ -387,6 +388,10 @@ describe("ObjectSetListenerWebsocket", () => {
           sendObjectUpdateResponse(ws, `${idNum2}`);
           await listenerPromise.promise;
           expect(listener.onChange).toHaveBeenCalled();
+          expect(listener.onChange.mock.calls[0][0]).toHaveProperty(
+            "isObjectEnteringSet",
+            undefined,
+          );
           expect(updateReceived).toMatchInlineSnapshot(`
             {
               "object": {
@@ -403,12 +408,55 @@ describe("ObjectSetListenerWebsocket", () => {
           `);
         });
 
+        it.each([true, false])(
+          "passes through isObjectEnteringSet=%s on object updates",
+          async (isObjectEnteringSet) => {
+            sendObjectUpdateResponse(
+              ws,
+              `${currentSubscriptionId}`,
+              isObjectEnteringSet,
+            );
+            await listenerPromise.promise;
+
+            expect(listener.onChange).toHaveBeenCalledWith(
+              expect.objectContaining({
+                state: "ADDED_OR_UPDATED",
+                isObjectEnteringSet,
+              }),
+            );
+          },
+        );
+
+        it.each([false, undefined])(
+          "reports isObjectEnteringSet=%s on removed objects",
+          async (isObjectEnteringSet) => {
+            sendObjectUpdateResponse(
+              ws,
+              `${currentSubscriptionId}`,
+              isObjectEnteringSet,
+              "REMOVED",
+            );
+            await listenerPromise.promise;
+
+            expect(listener.onChange).toHaveBeenCalledWith(
+              expect.objectContaining({
+                state: "REMOVED",
+                isObjectEnteringSet,
+              }),
+            );
+          },
+        );
+
         it("should correctly return reference update", async () => {
           const idNum2 = currentSubscriptionId;
 
           sendReferenceUpdatesResponse(ws, `${idNum2}`);
           await listenerPromise.promise;
           expect(listener.onChange).toHaveBeenCalled();
+          expect(listener.onChange.mock.calls[0][0]).toHaveProperty(
+            "isObjectEnteringSet",
+            undefined,
+          );
           expect(updateReceived).toMatchInlineSnapshot(`
             {
               "object": {
@@ -672,23 +720,27 @@ function respondSuccessToSubscribe(
   });
 }
 
-function sendObjectUpdateResponse(ws: MockedWebSocket, subId: string) {
-  const updateMessage: StreamMessage = {
+function sendObjectUpdateResponse(
+  ws: MockedWebSocket,
+  subId: string,
+  isObjectEnteringSet?: boolean,
+  state: ObjectState = "ADDED_OR_UPDATED",
+) {
+  const update = {
+    type: "object",
+    state,
+    isObjectEnteringSet,
+    object: {
+      __apiName: "Employee",
+      employeeId: 1,
+    },
+  } as const;
+
+  sendToClient<StreamMessage>(ws, {
     type: "objectSetChanged",
     id: subId,
-    updates: [
-      {
-        type: "object",
-        state: "ADDED_OR_UPDATED",
-        object: {
-          __apiName: "Employee",
-          employeeId: 1,
-        },
-      },
-    ],
-  };
-
-  sendToClient<StreamMessage>(ws, updateMessage);
+    updates: [update],
+  });
 }
 
 function sendReferenceUpdatesResponse(ws: MockedWebSocket, subId: string) {
