@@ -74,6 +74,7 @@ export const fetchMetadataInternal = async <
     return client.ontologyProvider.getAgentDefinition(
       definition.apiName,
       definition.version,
+      { mode: "REQUEST_AND_RESPONSE" },
     ) as any;
   } else {
     throw new Error("Not implemented for given definition");

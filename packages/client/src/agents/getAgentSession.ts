@@ -31,7 +31,9 @@ export async function getAgentSession(
   const clientWithHeaders = addUserAgentHeader(client, agent);
   const [response, pinnedDefinition] = await Promise.all([
     Sessions.get(clientWithHeaders, sessionId, { preview: true }),
-    client.ontologyProvider.getAgentDefinition(agent.apiName, agent.version),
+    client.ontologyProvider.getAgentDefinition(agent.apiName, agent.version, {
+      mode: "REQUEST_AND_RESPONSE",
+    }),
   ]);
   if (
     pinnedDefinition.rid !== response.agentRid ||
@@ -45,7 +47,12 @@ export async function getAgentSession(
       : await client.ontologyProvider.getAgentDefinition(
           response.agentApiNameIdentifier.agentApiName,
           response.agentVersion,
+          {
+            mode: "RESPONSE_ONLY",
+            ontology: response.agentApiNameIdentifier.ontology,
+          },
         );
+
   return createAgentSessionHandle(
     clientWithHeaders,
     response.id,

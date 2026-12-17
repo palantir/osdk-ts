@@ -74,7 +74,9 @@ it("rejects unsupported types", async () => {
     contextItemDefinitions: [],
   });
 
-  const result = loadAgentMetadata(client, "weatherAgent:1.x");
+  const result = loadAgentMetadata(client, "weatherAgent", "1.x", {
+    mode: "REQUEST_AND_RESPONSE",
+  });
 
   await expect(result).rejects.toThrow(
     "Unsupported AgentDataType.type futureType",
@@ -86,7 +88,9 @@ it("loads a version range", async () => {
     ontologyRid: "ri.ontology.main.ontology.sdk-ontology",
   } as MinimalClient;
 
-  const metadata = await loadAgentMetadata(client, "weatherAgent:1.x");
+  const metadata = await loadAgentMetadata(client, "weatherAgent", "1.x", {
+    mode: "REQUEST_AND_RESPONSE",
+  });
 
   expect(AgentDefinitionVersions.get).toHaveBeenCalledWith(
     client,

@@ -18,16 +18,32 @@ import type { AgentMetadata } from "@osdk/api/unstable";
 import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVersion";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
+import type { AgentDefinitionRemapping } from "./OntologyProvider.js";
 
 export async function loadAgentMetadata(
   client: MinimalClient,
-  agentApiNameAndVersion: string,
+  apiName: string,
+  version: string,
+  remapping: AgentDefinitionRemapping,
 ): Promise<AgentMetadata> {
-  const [apiName, version] = agentApiNameAndVersion.split(":");
-  const response = await AgentDefinitionVersions.get(client, apiName, version, {
-    ontology: await client.ontologyRid,
-    preview: true,
-  });
+  const queryParams = (
+    remapping.mode === "RESPONSE_ONLY"
+      ? {
+          ontology: remapping.ontology,
+          remappingMode: "RESPONSE_ONLY",
+          preview: true,
+        }
+      : {
+          ontology: await client.ontologyRid,
+          preview: true,
+        }
+  ) as Parameters<typeof AgentDefinitionVersions.get>[3];
+  const response = await AgentDefinitionVersions.get(
+    client,
+    apiName,
+    version,
+    queryParams,
+  );
   const { __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata } =
     await import("@osdk/generator-converters");
   return __UNSTABLE_wireAgentDefinitionVersionToSdkAgentMetadata(
