@@ -50,7 +50,6 @@ import {
   filterDatasourcesByType,
   getDatasourceConflictResolution,
   isBaseDatasource,
-  type ObjectTypeDatasourceDefinition,
   type ObjectTypeDatasourceDefinition_derived,
 } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
@@ -166,13 +165,12 @@ export function defineObject(
     `Primary key property ${objectDef.primaryKeyPropertyApiName} on object ${objectDef.apiName} cannot be edit-only`,
   );
 
-  const { datasources: normalizedDatasources, editsEnabled } =
-    validateAndNormalizeObjectDatasources(
-      objectDef,
-      apiName,
-      properties,
-      collector,
-    );
+  const editsEnabled = validateObjectDatasources(
+    objectDef,
+    apiName,
+    properties,
+    collector,
+  );
 
   // Validate property statuses match the object status.
   // An experimental object can only have experimental properties.
@@ -301,7 +299,6 @@ export function defineObject(
   const normalizedObjectDef: ObjectTypeDefinition = {
     ...objectDef,
     editsEnabled,
-    datasources: normalizedDatasources,
   };
 
   const finalObject: ObjectType = {
@@ -327,15 +324,12 @@ export function defineObject(
   return { ...normalizedObjectDef, apiName };
 }
 
-function validateAndNormalizeObjectDatasources(
+function validateObjectDatasources(
   objectDef: ObjectTypeDefinition,
   apiName: string,
   properties: Record<string, ObjectPropertyTypeUserDefinition>,
   collector: MakerValidationIssueCollector,
-): {
-  datasources: Array<ObjectTypeDatasourceDefinition>;
-  editsEnabled: boolean | undefined;
-} {
+): boolean | undefined {
   const datasources = objectDef.datasources ?? [];
   const baseDatasources = datasources.filter(isBaseDatasource);
   const derivedDatasources = filterDatasourcesByType(datasources, "derived");
@@ -349,6 +343,41 @@ function validateAndNormalizeObjectDatasources(
 
   const hasEditsOnly = baseDatasources.some((ds) => ds.type === "editsOnly");
   if (hasEditsOnly) {
+    collector.check(objectDef.permission === "publicProject", {
+      code: "validation_error",
+      message: `Object "${objectDef.apiName}" uses an editsOnly datasource and requires permission: "publicProject".`,
+      path: ["permission"],
+    });
+    for (const [index, datasource] of datasources.entries()) {
+      if (datasource.type !== "editsOnly") continue;
+      collector.check(
+        Object.keys(datasource.objectSecurityPolicy?.assumedMarkings ?? {})
+          .length === 0,
+        {
+          code: "validation_error",
+          message: `Object "${objectDef.apiName}" uses an editsOnly datasource and cannot set assumedMarkings on its object security policy.`,
+          path: [
+            "datasources",
+            index,
+            "objectSecurityPolicy",
+            "assumedMarkings",
+          ],
+        },
+      );
+      datasource.propertySecurityGroups?.forEach((group, groupIndex) => {
+        collector.check(Object.keys(group.assumedMarkings ?? {}).length === 0, {
+          code: "validation_error",
+          message: `Property security group "${group.name}" on editsOnly object "${objectDef.apiName}" cannot set assumedMarkings.`,
+          path: [
+            "datasources",
+            index,
+            "propertySecurityGroups",
+            groupIndex,
+            "assumedMarkings",
+          ],
+        });
+      });
+    }
     collector.check(objectDef.editsEnabled !== false, {
       code: "validation_error",
       message: `Object "${objectDef.apiName}" uses an editsOnly datasource and cannot set editsEnabled to false.`,
@@ -438,13 +467,7 @@ function validateAndNormalizeObjectDatasources(
     validateDerivedDatasource(objectDef, apiName, ds, collector);
   }
 
-  const normalizedDatasources: Array<ObjectTypeDatasourceDefinition> =
-    baseDatasources.length === 0
-      ? [{ type: "dataset" }, ...datasources]
-      : datasources;
-  const editsEnabled = hasEditsOnly ? true : objectDef.editsEnabled;
-
-  return { datasources: normalizedDatasources, editsEnabled };
+  return hasEditsOnly ? true : objectDef.editsEnabled;
 }
 
 type ValidationResult = { type: "valid" } | { type: "invalid"; reason: string };

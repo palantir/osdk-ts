@@ -3977,10 +3977,10 @@ exports[`Object Types > editsOnly datasources > serializes objectSecurityPolicy 
                   "viewPolicy": {
                     "additionalMandatory": {
                       "assumedMarkings": [],
-                      "assumedMarkingsV2": {
-                        "assumedMarking": "CBAC",
+                      "assumedMarkingsV2": {},
+                      "markings": {
+                        "privateMarking": "CBAC",
                       },
-                      "markings": {},
                     },
                     "granularPolicyCondition": {
                       "comparison": {

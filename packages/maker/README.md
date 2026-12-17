@@ -644,6 +644,8 @@ import { defineObject } from "@osdk/maker";
 
 const taskObject = defineObject({
   apiName: "task",
+  // Edit-only object types require project-based permissions
+  permission: "publicProject",
   displayName: "Task",
   pluralDisplayName: "Tasks",
   primaryKeyPropertyApiName: "id",
@@ -677,6 +679,8 @@ const taskObject = defineObject({
   ],
 });
 ```
+
+> Object types without datasources require project-based permissions, make sure to set `permission: "publicProject"`.
 
 ## Defining Links
 

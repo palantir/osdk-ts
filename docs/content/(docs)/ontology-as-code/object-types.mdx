@@ -284,16 +284,18 @@ export const badgeScan = defineObject({
 
 Use `datasources: [{ type: "editsOnly", ... }]` when an object type has no backing dataset, restricted view, stream, or direct source and all objects are created and modified through actions (requires Object Storage V2):
 
+- Set `permission: "publicProject"` to use project-based permissions.
 - `editsEnabled` defaults to `true` and cannot be set to `false`.
 - `includeEmptyBackingDatasource: true` is rejected because there is no backing dataset.
 - Do not set per-property `editOnly: true` on properties (including the primary key).
-- Access is controlled through `objectSecurityPolicy` and `propertySecurityGroups`, with the same semantics as `dataset` and `direct`.
+- Access is controlled through `objectSecurityPolicy` and `propertySecurityGroups`. Unlike `dataset` and `direct`, neither policy can specify nonempty `assumedMarkings` because there is no backing resource.
 
 ```ts title=".ontology/ontology.mts"
 import { defineObject } from "@osdk/maker";
 
 export const task = defineObject({
   apiName: "task",
+  permission: "publicProject",
   displayName: "Task",
   pluralDisplayName: "Tasks",
   primaryKeyPropertyApiName: "id",

@@ -179,6 +179,7 @@ describe("Object type datasources", () => {
       overrides: Partial<ObjectTypeDefinition> = {},
     ): ObjectTypeDefinition {
       return createTaskDefinition({
+        permission: "publicProject",
         datasources: [{ type: "editsOnly" }],
         ...overrides,
       });
@@ -192,6 +193,11 @@ describe("Object type datasources", () => {
       const objectBlock = getObjectTypeBlock(result, "com.palantir.task");
       const rids = getPropertyRidsByApiName(objectBlock);
 
+      expect(
+        result.ontologyIr.ontology.blockPermissionInformation?.objectTypes[
+          objectBlock.objectType.rid
+        ].restrictionStatus,
+      ).toMatchObject({ publicProject: true });
       expect(objectBlock.entityMetadata?.arePatchesEnabled).toBe(true);
       expect(objectBlock.entityMetadata?.editsResolutionStrategies).toEqual({
         strategies: {},

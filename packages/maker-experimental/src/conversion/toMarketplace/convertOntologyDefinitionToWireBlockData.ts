@@ -25,6 +25,7 @@ import type {
   LinkTypeBlockDataV2,
   LinkTypePermissionInformation,
   LinkTypeRestrictionStatus,
+  MarkingType,
   ObjectTypeBlockDataV2,
   ObjectTypePermissionInformation,
   ObjectTypeRestrictionStatus,
@@ -618,12 +619,14 @@ function buildKnownIdentifiers(
   });
 
   // Collect additionalMandatoryMarkings from object security policies and property security groups.
-  const collectAppliedMarkings = (appliedMarkings?: Record<string, string>) => {
+  const collectAppliedMarkings = (
+    appliedMarkings?: Record<string, MarkingType>,
+  ) => {
     if (!appliedMarkings) return;
     Object.entries(appliedMarkings).forEach(([markingId, markingType]) => {
       markingEntries.push({
         markingId,
-        markingType: markingType as "CBAC" | "MANDATORY",
+        markingType,
       });
     });
   };

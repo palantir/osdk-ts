@@ -1629,6 +1629,7 @@ describe("Object Types", () => {
       overrides: Partial<ObjectTypeDefinition> = {},
     ): ObjectTypeDefinition {
       return createObjectDefinition({
+        permission: "publicProject",
         datasources: [{ type: "editsOnly" }],
         ...overrides,
       });
@@ -1665,7 +1666,7 @@ describe("Object Types", () => {
                     type: "group",
                     name: "taskPrivilegedReaders",
                   },
-                  assumedMarkings: { assumedMarking: "CBAC" },
+                  appliedMarkings: { privateMarking: "CBAC" },
                 },
               ],
             },
@@ -1763,6 +1764,141 @@ describe("Object Types", () => {
           },
         },
       });
+    });
+
+    it("rejects assumed markings on an editsOnly object security policy", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              datasources: [
+                {
+                  type: "editsOnly",
+                  objectSecurityPolicy: {
+                    name: "taskReaders",
+                    assumedMarkings: { marking: "MANDATORY" },
+                  },
+                },
+              ],
+            }),
+          ),
+        [
+          {
+            path: ["datasources", 0, "objectSecurityPolicy", "assumedMarkings"],
+            message: expect.stringContaining("cannot set assumedMarkings"),
+          },
+        ],
+      );
+    });
+
+    it("rejects assumed markings on an editsOnly property security group", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              datasources: [
+                {
+                  type: "editsOnly",
+                  propertySecurityGroups: [
+                    {
+                      name: "privateNotes",
+                      properties: ["privateNotes"],
+                      assumedMarkings: { marking: "CBAC" },
+                    },
+                  ],
+                },
+              ],
+            }),
+          ),
+        [
+          {
+            path: [
+              "datasources",
+              0,
+              "propertySecurityGroups",
+              0,
+              "assumedMarkings",
+            ],
+            message: expect.stringContaining("cannot set assumedMarkings"),
+          },
+        ],
+      );
+    });
+
+    it("allows empty assumed marking maps on editsOnly", () => {
+      defineObject(
+        editsOnlyTaskDefinition({
+          datasources: [
+            {
+              type: "editsOnly",
+              objectSecurityPolicy: {
+                name: "taskReaders",
+                assumedMarkings: {},
+              },
+              propertySecurityGroups: [
+                {
+                  name: "privateNotes",
+                  properties: ["privateNotes"],
+                  assumedMarkings: {},
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      expect(
+        getObjectBlock("com.palantir.task").datasources[0].datasource.type,
+      ).toBe("editsOnly");
+    });
+
+    it("requires explicit project permissions on editsOnly", () => {
+      expectValidationIssues(
+        () => defineObject(editsOnlyTaskDefinition({ permission: undefined })),
+        [
+          {
+            path: ["permission"],
+            message: expect.stringContaining(
+              'requires permission: "publicProject"',
+            ),
+          },
+        ],
+      );
+    });
+
+    it("rejects role permissions on editsOnly", () => {
+      expectValidationIssues(
+        () => defineObject(editsOnlyTaskDefinition({ permission: "roles" })),
+        [
+          {
+            path: ["permission"],
+            message: expect.stringContaining(
+              'requires permission: "publicProject"',
+            ),
+          },
+        ],
+      );
+    });
+
+    it("rejects ontology package permissions on editsOnly", () => {
+      expectValidationIssues(
+        () =>
+          defineObject(
+            editsOnlyTaskDefinition({
+              permission: {
+                type: "ontologyPackage",
+                ontologyPackageRid: "ri.ontology..package.test",
+              },
+            }),
+          ),
+        [
+          {
+            path: ["permission"],
+            message: expect.stringContaining(
+              'requires permission: "publicProject"',
+            ),
+          },
+        ],
+      );
     });
 
     it("rejects explicit editsEnabled: false on editsOnly", () => {
@@ -1927,7 +2063,7 @@ describe("Object Types", () => {
 
     it("preserves implicit dataset backing when datasources is omitted", () => {
       const defined = defineObject(createObjectDefinition());
-      expect(defined.datasources).toEqual([{ type: "dataset" }]);
+      expect(defined.datasources).toBeUndefined();
 
       const objectBlock = getObjectBlock("com.palantir.task");
       expect(objectBlock.entityMetadata?.arePatchesEnabled).toBe(false);
@@ -1936,10 +2072,22 @@ describe("Object Types", () => {
 
     it("preserves implicit dataset backing when datasources is empty", () => {
       const defined = defineObject(createObjectDefinition({ datasources: [] }));
-      expect(defined.datasources).toEqual([{ type: "dataset" }]);
+      expect(defined.datasources).toEqual([]);
       expect(
         getObjectBlock("com.palantir.task").datasources[0].datasource.type,
       ).toBe("datasetV2");
+    });
+
+    it("uses a base datasource appended after defining an empty datasource list", () => {
+      const defined = defineObject(createObjectDefinition({ datasources: [] }));
+      defined.datasources?.push({ type: "direct" });
+
+      expect(
+        getObjectBlock("com.palantir.task").datasources[0].datasource,
+      ).toMatchObject({
+        type: "direct",
+        direct: { directSourceRid: "com.palantir.task" },
+      });
     });
 
     it("preserves explicit dataset backing", () => {
@@ -1986,10 +2134,7 @@ describe("Object Types", () => {
         }),
       );
 
-      expect(defined.datasources?.map((ds) => ds.type)).toEqual([
-        "dataset",
-        "derived",
-      ]);
+      expect(defined.datasources?.map((ds) => ds.type)).toEqual(["derived"]);
       expect(
         getObjectBlock("com.palantir.task").datasources.map(
           (ds) => ds.datasource.type,

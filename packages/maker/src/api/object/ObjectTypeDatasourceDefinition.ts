@@ -226,9 +226,10 @@ export interface ObjectTypeDatasourceDefinition_direct {
 }
 
 /**
- * Edits-only datasource with no backing dataset, restricted view, stream, or
- * direct source. Property values come entirely from edits, with access
- * controlled by property security groups. Requires Object Storage V2.
+ * Edits-only datasource with no backing datasource. Property values come
+ * entirely from edits, with access controlled by property security groups.
+ * Requires permission: "publicProject". Object and property security policies
+ * cannot include assumedMarkings.
  */
 export interface ObjectTypeDatasourceDefinition_editsOnly {
   type: "editsOnly";

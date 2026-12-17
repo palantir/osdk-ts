@@ -274,6 +274,8 @@ describe("Marking Constraints", () => {
             displayName: "Mandatory",
           },
         },
+        permission:
+          datasourceType === "editsOnly" ? "publicProject" : undefined,
         datasources: [{ type: datasourceType, markingConstraints }],
       });
     }
