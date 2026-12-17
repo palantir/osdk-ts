@@ -23,6 +23,7 @@ import type {
   ObjectSet,
   ObjectTypeDefinition,
   Osdk,
+  WhereClause,
 } from "@osdk/api";
 import type React from "react";
 
@@ -484,8 +485,9 @@ type ObjectSelectDataSource<Q extends ObjectTypeDefinition> =
  * Object select field props for selecting object instances from the ontology.
  * Used for action parameters that accept a single object or multiple objects.
  *
- * Extends DropdownFieldProps with props that ObjectSelectField
- * manages internally (items, search, filtering) omitted from the public surface.
+ * Extends DropdownFieldProps with the item, search-text, and filtering props
+ * omitted, because the field loads and filters options itself. Use `search`
+ * to change how the search text filters the options.
  */
 export type ObjectSelectFieldProps<
   Q extends ObjectTypeDefinition = ObjectTypeDefinition,
@@ -501,7 +503,28 @@ export type ObjectSelectFieldProps<
   | "disableClientSideFiltering"
   | "renderItemList"
 > &
-  ObjectSelectDataSource<Q>;
+  ObjectSelectDataSource<Q> & {
+    /**
+     * Customizes how the search text filters the options.
+     *
+     * @default matches objects whose title contains every search word, whole,
+     * in order, and next to each other
+     */
+    search?: {
+      /**
+       * Returns the where clause that filters the options for the search
+       * text. Not called while the text is blank.
+       *
+       * Each property the clause searches must be searchable in the ontology;
+       * otherwise the search fails with an error.
+       *
+       * @param searchText the search text, without surrounding whitespace
+       * @returns the where clause for the options, or `undefined` to show all
+       * options
+       */
+      where: (searchText: string) => WhereClause<Q> | undefined;
+    };
+  };
 
 /**
  * Custom field props for user-defined renderers
