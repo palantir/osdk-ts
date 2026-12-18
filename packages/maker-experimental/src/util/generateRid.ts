@@ -497,20 +497,6 @@ export class BiMapImpl<K, V> implements BiMap<K, V> {
   }
 }
 
-function importedRids<T extends { apiName: string; ridHint?: string }>(
-  local: Readonly<Record<string, T>>,
-  entities: Iterable<T>,
-  readableId: (apiName: string) => ReadableId,
-): BiMap<ReadableId, string> {
-  const rids = BiMapImpl.create<ReadableId, string>();
-  for (const { apiName, ridHint } of entities) {
-    if (ridHint === undefined || Object.hasOwn(local, apiName)) continue;
-    const id = readableId(apiName);
-    if (!rids.includes(id)) rids.put(id, ridHint);
-  }
-  return rids;
-}
-
 export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   private readonly actionTypeRids: BiMap<ReadableId, ActionTypeRid>;
   private readonly parameterRids: Map<
@@ -582,12 +568,12 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     this.randomnessUuid = randomnessUuid;
     // Local references are converted before imported definitions, so seed both
     // directions of each lookup before converting either ontology.
-    this.objectTypeRids = importedRids(
+    this.objectTypeRids = this.importedRids(
       ontology.OBJECT_TYPE,
       Object.values(importedTypes.OBJECT_TYPE),
       ReadableIdGenerator.getForObjectType,
     );
-    this.actionTypeRids = importedRids(
+    this.actionTypeRids = this.importedRids(
       ontology.ACTION_TYPE,
       Object.values(importedTypes.ACTION_TYPE),
       ReadableIdGenerator.getForActionType,
@@ -596,7 +582,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const interfaces = collectInterfaceDefinitions(
       Object.values(importedTypes.INTERFACE_TYPE),
     );
-    this.interfaceRids = importedRids(
+    this.interfaceRids = this.importedRids(
       ontology.INTERFACE_TYPE,
       interfaces.values(),
       ReadableIdGenerator.getForInterface,
@@ -618,7 +604,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
         }
       }
     }
-    this.sharedPropertyTypeRids = importedRids(
+    this.sharedPropertyTypeRids = this.importedRids(
       ontology.SHARED_PROPERTY_TYPE,
       sharedProperties,
       ReadableIdGenerator.getForSpt,
@@ -791,6 +777,20 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     }
 
     return { input, output };
+  }
+
+  private importedRids<T extends { apiName: string; ridHint?: string }>(
+    local: Readonly<Record<string, T>>,
+    entities: Iterable<T>,
+    readableId: (apiName: string) => ReadableId,
+  ): BiMap<ReadableId, string> {
+    const rids = BiMapImpl.create<ReadableId, string>();
+    for (const { apiName, ridHint } of entities) {
+      if (ridHint === undefined || Object.hasOwn(local, apiName)) continue;
+      const id = readableId(apiName);
+      if (!rids.includes(id)) rids.put(id, ridHint);
+    }
+    return rids;
   }
 
   private entityRid(

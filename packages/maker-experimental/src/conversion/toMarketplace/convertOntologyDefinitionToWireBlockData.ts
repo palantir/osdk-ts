@@ -175,7 +175,12 @@ export function convertOntologyDefinitionToWireBlockData(
   const actionTypes = Object.fromEntries(
     Object.entries(ontology[OntologyEntityTypeEnum.ACTION_TYPE])
       .map(([apiName, action]) => {
-        const converted = convertAction(action, ridGenerator, functionsIr);
+        const converted = convertAction(
+          action,
+          ridGenerator,
+          ontologiesToScan,
+          functionsIr,
+        );
         if (converted === undefined) return undefined;
         return [ridGenerator.generateRidForActionType(apiName), converted];
       })

@@ -18,6 +18,7 @@ import type {
   ActionTypeIsolationSettings,
   OntologyIrAddObjectRule,
   OntologyIrInterfacePropertyLogicRuleValue,
+  OntologyIrLogicRuleValue,
   OntologyIrParameterPrefill,
   OntologyIrStructFieldBaseParameterType,
   ParameterId,
@@ -238,39 +239,32 @@ export function defineAction(actionDefInput: ActionTypeDefinition): ActionType {
         `Interface type ${interfaceReference} does not exist`,
       );
 
-      // All referenced SPTs must exist on the interface
-      Object.keys(rule.modifyInterfaceRule.sharedPropertyValues).forEach(
-        (spt) => {
-          collector.check(
-            Object.keys(
-              getFlattenedInterfaceProperties(interfaceType),
-            ).includes(spt),
-            `Shared property type ${spt} does not exist in interface type ${interfaceReference}`,
-          );
-        },
+      normalizeSharedPropertyValues(
+        interfaceType,
+        rule.modifyInterfaceRule.sharedPropertyValues,
+        collector,
       );
     }
     if (rule.type === "addInterfaceRule") {
-      // The referenced interface must exist globally
+      const target = rule.addInterfaceRule;
+      if (
+        !Object.hasOwn(importedTypes.INTERFACE_TYPE, target.interfaceApiName)
+      ) {
+        target.interfaceApiName = sanitize(target.interfaceApiName);
+      }
       const interfaceType =
-        ontologyDefinition.INTERFACE_TYPE[
-          rule.addInterfaceRule.interfaceApiName
-        ] ??
-        importedTypes.INTERFACE_TYPE[rule.addInterfaceRule.interfaceApiName];
+        ontologyDefinition.INTERFACE_TYPE[target.interfaceApiName] ??
+        importedTypes.INTERFACE_TYPE[target.interfaceApiName];
       collector.assert(
         interfaceType !== undefined,
-        `Interface type ${rule.addInterfaceRule.interfaceApiName} does not exist`,
+        `Interface type ${target.interfaceApiName} does not exist`,
       );
 
-      // All referenced SPTs must exist on the interface
-      Object.keys(rule.addInterfaceRule.sharedPropertyValues).forEach((spt) => {
-        collector.check(
-          Object.keys(getFlattenedInterfaceProperties(interfaceType)).includes(
-            spt,
-          ),
-          `Shared property type ${spt} does not exist in interface type ${interfaceType.apiName}`,
-        );
-      });
+      normalizeSharedPropertyValues(
+        interfaceType,
+        target.sharedPropertyValues,
+        collector,
+      );
     }
     if (rule.type === "addInterfaceLinkRuleV2") {
       const ilr = rule.addInterfaceLinkRuleV2;
@@ -736,6 +730,32 @@ function getTargetParameters(
   return targetParams;
 }
 
+function normalizeSharedPropertyValues(
+  interfaceType: InterfaceType,
+  values: Record<string, OntologyIrLogicRuleValue>,
+  collector: MakerValidationIssueCollector,
+): void {
+  const properties = getFlattenedInterfaceProperties(interfaceType);
+  for (const [key, value] of Object.entries(values)) {
+    // Imported shared properties can have unqualified API names.
+    if (
+      Object.hasOwn(properties, key) &&
+      isInterfaceSharedPropertyType(properties[key])
+    ) {
+      continue;
+    }
+    const spt = sanitize(key);
+    collector.check(
+      Object.hasOwn(properties, spt),
+      `Shared property type ${spt} does not exist in interface type ${interfaceType.apiName}`,
+    );
+    if (spt !== key) {
+      delete values[key];
+      values[spt] = value;
+    }
+  }
+}
+
 function referencedParameterIds(
   actionDef: ActionTypeDefinition,
 ): Set<ParameterId> {
@@ -758,34 +778,21 @@ function referencedParameterIds(
     // when visiting each rule, we also do drive-by namespace prefixing
     switch (rule.type) {
       case "addInterfaceRule":
-        rule.addInterfaceRule.interfaceApiName = sanitize(
-          rule.addInterfaceRule.interfaceApiName,
-        );
-        parameterIds.add(rule.addInterfaceRule.objectTypeParameter);
-        Object.entries(rule.addInterfaceRule.sharedPropertyValues).forEach(
-          ([k, v]) => {
-            if (v.type === "parameterId") {
-              parameterIds.add(v.parameterId);
-            }
-            delete rule.addInterfaceRule.sharedPropertyValues[k];
-            rule.addInterfaceRule.sharedPropertyValues[sanitize(k)] = v;
-          },
-        );
-        break;
-      case "modifyInterfaceRule":
+      case "modifyInterfaceRule": {
+        const target =
+          rule.type === "addInterfaceRule"
+            ? rule.addInterfaceRule
+            : rule.modifyInterfaceRule;
         parameterIds.add(
-          rule.modifyInterfaceRule.interfaceObjectToModifyParameter,
+          "objectTypeParameter" in target
+            ? target.objectTypeParameter
+            : target.interfaceObjectToModifyParameter,
         );
-        Object.entries(rule.modifyInterfaceRule.sharedPropertyValues).forEach(
-          ([k, v]) => {
-            if (v.type === "parameterId") {
-              parameterIds.add(v.parameterId);
-            }
-            delete rule.modifyInterfaceRule.sharedPropertyValues[k];
-            rule.modifyInterfaceRule.sharedPropertyValues[sanitize(k)] = v;
-          },
-        );
+        for (const value of Object.values(target.sharedPropertyValues)) {
+          if (value.type === "parameterId") parameterIds.add(value.parameterId);
+        }
         break;
+      }
       case "addObjectRule":
         Object.entries(rule.addObjectRule.propertyValues).forEach(([k, v]) => {
           if (v.type === "parameterId") {
