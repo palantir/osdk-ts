@@ -86,7 +86,8 @@ it("sorts arguments without changing the source or nested field order", () => {
 });
 
 it("maps argument requirement and struct/union field isOptional independently of nullability", () => {
-  const input: AgentDefinitionVersion = {
+  const input: AgentDefinitionVersion & { agentRid: string } = {
+    agentRid: "ri.aip-agents.main.agent.test",
     version: "1.0.0",
     createdTime: "2026-01-01T00:00:00Z",
     createdBy: "user",
