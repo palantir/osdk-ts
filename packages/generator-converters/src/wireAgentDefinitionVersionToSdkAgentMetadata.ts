@@ -25,6 +25,7 @@ export function wireAgentDefinitionVersionToSdkAgentMetadata(
   return {
     type: "agent",
     apiName,
+    rid: input.agentRid,
     version: input.version,
     createdTime: input.createdTime,
     createdBy: input.createdBy,
@@ -69,6 +70,7 @@ export function wireAgentDefinitionVersionToSdkAgentDefinitionNoParams(
 ): {
   type: string;
   apiName: string;
+  rid: string;
   version: string;
   createdTime: string;
   createdBy: string;
@@ -76,6 +78,7 @@ export function wireAgentDefinitionVersionToSdkAgentDefinitionNoParams(
   return {
     type: "agent",
     apiName,
+    rid: input.agentRid,
     version: input.version,
     createdTime: input.createdTime,
     createdBy: input.createdBy,

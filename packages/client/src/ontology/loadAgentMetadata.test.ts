@@ -16,6 +16,7 @@
 
 import type { DataType } from "@osdk/foundry.agents";
 import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVersion";
+import { stubData } from "@osdk/shared.test";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
@@ -27,9 +28,8 @@ vi.mock("@osdk/foundry.agents/AgentDefinitionVersion", () => ({
 
 beforeEach(() => {
   vi.mocked(AgentDefinitionVersions.get).mockResolvedValue({
+    ...stubData.weatherAgentVersion,
     version: "1.4.0",
-    createdTime: "2026-01-01T00:00:00Z",
-    createdBy: "user",
     argumentDefinitions: [
       {
         name: "city",
@@ -58,9 +58,8 @@ it("rejects unsupported types", async () => {
     ontologyRid: "ri.ontology.main.ontology.sdk-ontology",
   } as MinimalClient;
   vi.mocked(AgentDefinitionVersions.get).mockResolvedValueOnce({
+    ...stubData.weatherAgentVersion,
     version: "1.4.0",
-    createdTime: "2026-01-01T00:00:00Z",
-    createdBy: "user",
     argumentDefinitions: [],
     eventDefinitions: [],
     agentStateType: {
@@ -97,6 +96,7 @@ it("loads a version range", async () => {
   );
   expect(metadata).toEqual({
     type: "agent",
+    rid: stubData.weatherAgentVersion.agentRid,
     apiName: "weatherAgent",
     version: "1.4.0",
     createdTime: "2026-01-01T00:00:00Z",

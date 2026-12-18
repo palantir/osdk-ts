@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { stubData } from "@osdk/shared.test";
 import type { WireOntologyDefinition } from "../../WireOntologyDefinition.js";
 
 export const TodoWireOntology: WireOntologyDefinition = {
@@ -26,15 +27,8 @@ export const TodoWireOntology: WireOntologyDefinition = {
   },
   agents: {
     weatherAgent: {
-      apiName: "weatherAgent",
-      version: "1.2.3",
-      createdTime: "2026-01-01T00:00:00Z",
-      createdBy: "user",
-      argumentDefinitions: [{
-        name: "city",
-        dataType: { type: "string" },
-        requirement: { type: "required" },
-      }],
+      ...stubData.weatherAgentVersion,
+      apiName: stubData.weatherAgentApiName,
       eventDefinitions: [],
       agentStateType: { type: "struct", fields: [] },
       contextItemDefinitions: [],

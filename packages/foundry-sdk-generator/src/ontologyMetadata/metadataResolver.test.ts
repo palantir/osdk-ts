@@ -595,6 +595,7 @@ describe("Load Ontologies Metadata", () => {
       expect(result.value.requestedMetadata.agents).toMatchInlineSnapshot(`
         {
           "noArgumentsAgent": {
+            "agentRid": "ri.aip-agents.main.agent.no-arguments",
             "agentStateType": {
               "fields": [],
               "type": "struct",
@@ -608,6 +609,7 @@ describe("Load Ontologies Metadata", () => {
             "version": "1.2.3",
           },
           "weatherAgent": {
+            "agentRid": "ri.aip-agents.main.agent.weather",
             "agentStateType": {
               "fields": [
                 {

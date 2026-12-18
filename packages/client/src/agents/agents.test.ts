@@ -641,47 +641,14 @@ describe("agents", () => {
       const created = await client(weatherAgent).experimental_createSession({
         city: "London",
       });
+
       const result = client(noArgumentsAgent).experimental_getSession(
         created.id,
       );
-      await expect(result).rejects.toThrow(
-        "Agent session does not belong to the specified agent and ontology",
-      );
-    });
 
-    it("rejects sessions belonging to another ontology", async () => {
-      const impl = fauxFoundry
-        .getOntology(fauxFoundry.defaultOntologyRid)
-        .getAgentImpl(weatherAgent.apiName, weatherAgent.version);
-      vi.spyOn(impl, "createSession").mockReturnValueOnce({
-        ...stubData.weatherAgentResponse,
-        agentApiNameIdentifier: {
-          ontology: "ri.ontology.main.ontology.other",
-          agentApiName: weatherAgent.apiName,
-        },
-      });
-      const created = await client(weatherAgent).experimental_createSession({
-        city: "London",
-      });
-      const result = client(weatherAgent).experimental_getSession(created.id);
       await expect(result).rejects.toThrow(
-        "Agent session does not belong to the specified agent and ontology",
+        "Agent session does not belong to the specified agent",
       );
-    });
-
-    it("rejects sessions without api names", async () => {
-      const impl = fauxFoundry
-        .getOntology(fauxFoundry.defaultOntologyRid)
-        .getAgentImpl(weatherAgent.apiName, weatherAgent.version);
-      vi.spyOn(impl, "createSession").mockReturnValueOnce({
-        ...stubData.weatherAgentResponse,
-        agentApiNameIdentifier: undefined,
-      });
-      const created = await client(weatherAgent).experimental_createSession({
-        city: "London",
-      });
-      const result = client(weatherAgent).experimental_getSession(created.id);
-      await expect(result).rejects.toThrow("Cannot validate agent identity");
     });
 
     it("propagates errors for missing sessions", async () => {

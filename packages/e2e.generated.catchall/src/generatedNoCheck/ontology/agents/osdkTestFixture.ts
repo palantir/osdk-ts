@@ -126,6 +126,7 @@ export interface osdkTestFixture
     apiName: 'osdkTestFixture';
     createdBy: '59a138e5-881f-4171-841c-eb3e124fe166';
     createdTime: '2026-09-30T10:59:49.13834977Z';
+    rid: 'ri.agent-engine..agent-definition.00000000-0000-0000-0000-000000000001';
     type: 'agent';
     version: '0.5.0';
     arguments: { defaultCity: { nullable: false; optional: false; type: 'string' } };

@@ -28,11 +28,7 @@ import {
   $Objects,
   $Queries,
 } from "@osdk/client.test.ontology";
-import {
-  LegacyFauxFoundry,
-  startNodeApiServer,
-  stubData,
-} from "@osdk/shared.test";
+import { LegacyFauxFoundry, startNodeApiServer } from "@osdk/shared.test";
 import {
   afterEach,
   beforeAll,
@@ -489,6 +485,7 @@ describe("FetchMetadata", () => {
             "type": "double",
           },
         },
+        "rid": "ri.aip-agents.main.agent.weather",
         "type": "agent",
         "version": "1.2.3",
       }

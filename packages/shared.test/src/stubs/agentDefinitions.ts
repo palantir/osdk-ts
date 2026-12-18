@@ -21,6 +21,7 @@ import { defaultOntologyMetadata } from "./ontologies/defaultOntologyMetadata.js
 export const weatherAgentApiName = "weatherAgent";
 
 export const weatherAgentVersion: AgentDefinitionVersion = {
+  agentRid: "ri.aip-agents.main.agent.weather",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
@@ -64,6 +65,7 @@ export const weatherAgentOtherVersion: AgentDefinitionVersion = {
 
 export const noArgumentsAgentApiName = "noArgumentsAgent";
 export const noArgumentsAgentVersion: AgentDefinitionVersion = {
+  agentRid: "ri.aip-agents.main.agent.no-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
@@ -98,6 +100,7 @@ const employeesField: StructField = {
 
 export const objectArgumentsAgentApiName = "objectArgumentsAgent";
 export const objectArgumentsAgentVersion: AgentDefinitionVersion = {
+  agentRid: "ri.aip-agents.main.agent.object-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
@@ -119,6 +122,7 @@ export const objectArgumentsAgentVersion: AgentDefinitionVersion = {
 
 export const optionalArgumentsAgentApiName = "optionalArgumentsAgent";
 export const optionalArgumentsAgentVersion: AgentDefinitionVersion = {
+  agentRid: "ri.aip-agents.main.agent.optional-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",
@@ -136,6 +140,7 @@ export const optionalArgumentsAgentVersion: AgentDefinitionVersion = {
 
 export const structuredArgumentsAgentApiName = "structuredArgumentsAgent";
 export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
+  agentRid: "ri.aip-agents.main.agent.structured-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
   createdBy: "user",

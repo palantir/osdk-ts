@@ -60,6 +60,7 @@ export interface objectArgumentsAgent
     apiName: 'objectArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.object-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
