@@ -618,7 +618,7 @@ function buildKnownIdentifiers(
     });
   });
 
-  // OMS indexes known markings by marking set, so one marking registered under both types breaks the install.
+  // known markings are indexed by marking set, so one marking registered under both types breaks installation.
   const declaredMarkingTypes = new Map<string, MarkingType>();
   const declareMarkingType = (markingId: string, markingType: MarkingType) => {
     const declaredMarkingType = declaredMarkingTypes.get(markingId);
@@ -670,6 +670,7 @@ function buildKnownIdentifiers(
         Object.entries(markings).forEach(([markingId, markingType]) =>
           declareMarkingType(markingId, markingType),
         );
+
         const { readableId, placeholderMarkings } =
           getMediaSetMarkings(markings);
         markingsMappings[ridGenerator.toBlockInternalId(readableId)] =

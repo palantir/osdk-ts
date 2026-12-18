@@ -35,11 +35,12 @@ export interface PropertySecurityGroupMarkingSet {
 }
 
 /**
- * Returns the marking sets that OMS resolves for object security policies and property security groups, keyed by
- * the readable ID of their markings input.
+ * Returns the marking sets for object security policies and property security groups, keyed by the readable ID
+ * of their markings input.
  *
- * @implNote OMS resolves a policy's applied and assumed markings separately, splits each by marking type, and looks
- * up each per-type subset as an exact known identifier, so every subset needs its own markings input.
+ * @implNote At installation-time, a policy's applied and assumed markings are resolved separately, each split
+ * by marking type, and each per-type subset is looked up as an exact known identifier, so every subset needs its
+ * own markings input.
  */
 export function getPropertySecurityGroupMarkingSets(
   ontology: OntologyDefinition,
@@ -57,6 +58,7 @@ export function getPropertySecurityGroupMarkingSets(
       if (markingIds.length === 0) {
         continue;
       }
+
       const readableId =
         ReadableIdGenerator.getForPropertySecurityGroupMarkings(
           markingIds,
@@ -84,11 +86,13 @@ export function getPropertySecurityGroupMarkingSets(
           propertyApiName,
         ),
       );
+
     for (const datasource of objectType.datasources ?? []) {
       const security = getDatasourceSecurityConfig(datasource);
       if (!security) {
         continue;
       }
+
       const groupedProperties = new Set(
         security.propertySecurityGroups?.flatMap((psg) => psg.properties),
       );

@@ -16,7 +16,6 @@
 
 import type {
   MarkingType,
-  PropertySecurityGroups,
   SecurityGroupMandatoryPolicy,
 } from "@osdk/client.unstable";
 import {
@@ -35,31 +34,31 @@ function getMandatoryPolicies(
   return Object.values(result.ontologyIr.ontology.objectTypes).flatMap(
     ({ datasources }) =>
       datasources.flatMap(({ datasource }) => {
-        const definition = (datasource as unknown as Record<string, unknown>)[
-          datasource.type
-        ] as { propertySecurityGroups?: PropertySecurityGroups } | undefined;
-        return (definition?.propertySecurityGroups?.groups ?? []).map(
-          ({ security }) => {
-            switch (security.type) {
-              case "granular":
-                return security.granular.viewPolicy.additionalMandatory;
-              case "mandatoryOnly":
-                return security.mandatoryOnly.policy;
-              default:
-                throw new Error("Unexpected security type");
-            }
-          },
-        );
+        const groups =
+          datasource.type === "datasetV3"
+            ? (datasource.datasetV3.propertySecurityGroups?.groups ?? [])
+            : [];
+        return groups.map(({ security }) => {
+          switch (security.type) {
+            case "granular":
+              return security.granular.viewPolicy.additionalMandatory;
+            case "mandatoryOnly":
+              return security.mandatoryOnly.policy;
+            default:
+              throw new Error("Unexpected security type");
+          }
+        });
       }),
   );
 }
 
 /**
- * Mirrors how OMS resolves PSG markings under PSG packaging V2: each marking's type comes from the markings input
- * its known identifier points to, and each per-type subset of a policy's applied or assumed markings must be an
- * exact known identifier with a markings input. Returns the marking types OMS would see.
+ * Returns the marking types installation would see.
+ *
+ * Each marking's type comes from the markings input its known identifier points to, and each per-type subset of a
+ * policy's applied or assumed markings must be an exact known identifier with a markings input.
  */
-function resolvePolicyMarkingsLikeOms(
+function resolvePolicyMarkings(
   result: OntologyV2Result,
 ): Map<string, MarkingType> {
   const markingInputTypes = new Map<string, MarkingType>();
@@ -71,6 +70,7 @@ function resolvePolicyMarkingsLikeOms(
       );
     }
   }
+
   const markingTypes = new Map<string, MarkingType>();
   const resolvableSets = new Set<string>();
   for (const [blockShapeId, markingIds] of Object.entries(
@@ -80,6 +80,7 @@ function resolvePolicyMarkingsLikeOms(
     if (markingType === undefined) {
       continue;
     }
+
     resolvableSets.add(JSON.stringify([...markingIds].sort()));
     markingIds.forEach((markingId) => markingTypes.set(markingId, markingType));
   }
@@ -189,7 +190,7 @@ describe("property security group markings", () => {
     async ({ name: _name, expected, ...security }) => {
       const result = await defineSecuredOntology(security);
 
-      expect(Object.fromEntries(resolvePolicyMarkingsLikeOms(result))).toEqual(
+      expect(Object.fromEntries(resolvePolicyMarkings(result))).toEqual(
         expected,
       );
     },

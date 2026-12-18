@@ -186,11 +186,13 @@ export async function defineOntologyV2(
     // through SuperRepo
     packagingOptions.targetEnvironment !== "EDGE",
   );
+  // the IR drops marking types, so PSG markings inputs are built from the definition instead
   addPropertySecurityGroupMarkingShapes(
     shapes,
     ontologyDefinition,
     ridGenerator,
   );
+
   const folders = getOntologyFolders(folderDefinitions, shapes.outputShapes);
   const folderLocations = getFolderLocationInputs(folders);
   for (const [id, input] of folderLocations.inputShapes) {
