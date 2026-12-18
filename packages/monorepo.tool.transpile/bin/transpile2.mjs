@@ -132,13 +132,6 @@ async function transformTypes() {
     await mkdir(path.dirname(destPathRightExt), { recursive: true });
     await writeFile(destPathRightExt, result.code, "utf-8");
     if (result.map) {
-      // API Extractor resolves unmapped segments to the containing directory.
-      // A line with just a generated column is already unmapped. Keep its
-      // line separator so subsequent source positions stay unchanged.
-      result.map.mappings = result.map.mappings.replace(
-        /(^|;)[g-z0-9+/]*[A-Za-f](?=;|$)/g,
-        "$1",
-      );
       result.map.sources = result.map.sources.map(s =>
         path.relative(path.dirname(destPathRightExt), s)
       );
