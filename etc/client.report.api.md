@@ -151,9 +151,9 @@ export { CreateCipherText }
 
 // @public
 export const createClient: (baseUrl: string, ontologyRid: string | Promise<string>, tokenProvider: () => Promise<string>, options?: {
-    	logger?: Logger
-    	UNSTABLE_DO_NOT_USE_BRANCH?: string | null
-    	headers?: Record<string, string>
+    	logger?: Logger;
+    	UNSTABLE_DO_NOT_USE_BRANCH?: string | null;
+    	headers?: Record<string, string>;
 } | undefined, fetchFn?: typeof fetch | undefined) => Client;
 
 // @public
@@ -164,7 +164,7 @@ export function createPlatformClient(baseUrl: string, tokenProvider: () => Promi
 
 // @public
 export function createScenario(client: Client, options?: {
-    	expireAfter?: Date
+    	expireAfter?: Date;
 }): Promise<ScenarioClient>;
 
 export { DerivedProperty }
@@ -289,12 +289,12 @@ export { Result }
 
 // @public (undocumented)
 export type ResultOrError<T extends object> = ({
-    	type: "ok"
-    	err?: never
+    	type: "ok";
+    	err?: never;
 } & T) | {
-    	type: "err"
-    	data?: never
-    	err?: unknown
+    	type: "err";
+    	data?: never;
+    	err?: unknown;
 };
 
 // @public
@@ -303,19 +303,19 @@ export interface ScenarioClient extends Client {
     		Q extends ObjectOrInterfaceDefinition,
     		LINK_TYPE_API_NAME extends LinkTypeApiNamesFor<Q>
     	>(sourceObjectType: Q, linkType: LINK_TYPE_API_NAME, options?: {
-        		pageSize?: number
+        		pageSize?: number;
         	}): AsyncIterableIterator<MinimalDirectedObjectLinkInstance<Q, LINK_TYPE_API_NAME>>;
     	editedObjectsAsyncIter<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
-        		pageSize?: number
+        		pageSize?: number;
         	}): AsyncIterableIterator<ObjectIdentifiers<Q>>;
     	// @beta
     EXPERIMENTAL_DO_NOT_USE_conflictingObjectsAsyncIter<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
-        		pageSize?: number
+        		pageSize?: number;
         	}): AsyncIterableIterator<ObjectIdentifiers<Q>>;
     	// @beta
     EXPERIMENTAL_DO_NOT_USE_getConflictingObjects<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
-        		pageSize?: number
-        		pageToken?: string
+        		pageSize?: number;
+        		pageToken?: string;
         	}): Promise<EXPERIMENTAL_DO_NOT_USE_ConflictingObjectsPage<Q>>;
     	// @beta
     EXPERIMENTAL_DO_NOT_USE_rebase(): Promise<void>;
@@ -324,12 +324,12 @@ export interface ScenarioClient extends Client {
     		Q extends ObjectOrInterfaceDefinition,
     		LINK_TYPE_API_NAME extends LinkTypeApiNamesFor<Q>
     	>(sourceObjectType: Q, linkType: LINK_TYPE_API_NAME, options?: {
-        		pageSize?: number
-        		pageToken?: string
+        		pageSize?: number;
+        		pageToken?: string;
         	}): Promise<EditedLinksPage<Q, LINK_TYPE_API_NAME>>;
     	getEditedObjects<Q extends ObjectTypeDefinition>(objectType: Q, options?: {
-        		pageSize?: number
-        		pageToken?: string
+        		pageSize?: number;
+        		pageToken?: string;
         	}): Promise<EditedObjectsPage<Q>>;
     	getScenarioReference(): string;
 }
