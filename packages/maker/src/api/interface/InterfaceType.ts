@@ -43,6 +43,8 @@ export interface InterfaceType
       | "extendsInterfaces"
       | "extendsInterfacesMetadata"
     > {
+  /** Original Foundry RID when imported from ontology metadata. */
+  ridHint?: string;
   propertiesV2: Record<string, InterfaceSharedPropertyType>;
   propertiesV3: Record<string, InterfacePropertyType>;
   extendsInterfaces: Array<InterfaceType>;

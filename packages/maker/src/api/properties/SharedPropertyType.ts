@@ -30,6 +30,8 @@ import type { PropertyTypeType } from "./PropertyTypeType.js";
 import type { ReducerType } from "./ReducerType.js";
 
 export interface SharedPropertyType extends OntologyEntityBase, PropertyType {
+  /** Original Foundry RID when imported from ontology metadata. */
+  ridHint?: string;
   apiName: string;
   nonNameSpacedApiName: string;
   aliases?: Array<string>;

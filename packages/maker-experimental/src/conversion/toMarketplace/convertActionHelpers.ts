@@ -37,12 +37,11 @@ import type {
   ActionParameterType,
   ActionParameterValidation,
   ActionType,
-  InterfaceType,
   ObjectTypeDatasourceMarkingConstraints,
+  OntologyDefinition,
 } from "@osdk/maker";
 import {
   extractAllowedValuesFromActionParameterType,
-  getOntologyDefinition,
   isActionParameterTypePrimitive,
   uppercaseFirstLetter,
 } from "@osdk/maker";
@@ -58,6 +57,7 @@ import {
 } from "./convertActionParameters.js";
 import { convertActionSections } from "./convertActionSections.js";
 import { convertActionValidation } from "./convertActionValidation.js";
+import { interfacePropertyWireRid } from "./convertInterfacePropertyType.js";
 import { flattenInterface } from "./convertObject.js";
 import { getFormContentOrdering } from "./getFormContentOrdering.js";
 
@@ -104,6 +104,7 @@ export function buildDatasource(
 export function convertAction(
   action: ActionType,
   ridGenerator: OntologyRidGenerator,
+  ontologies: OntologyDefinition[],
   functionsIr?: FunctionsIr,
 ): ActionTypeBlockDataV2 | undefined {
   if (action.rules.map((rule) => rule.type === "functionRule").some((v) => v)) {
@@ -136,13 +137,19 @@ export function convertAction(
     parameterIds[uuid] = p.id;
   });
 
-  const ontologyDefinition = getOntologyDefinition();
-
   // Helper function to convert interface property values from API names to RIDs
   const convertInterfacePropertyValuesToRids = <T>(
     interfacePropertyValues: Record<string, T>,
-    allParentInterfaces: Array<InterfaceType>,
+    interfaceApiName: string,
   ): Record<string, T> => {
+    const target = ontologies.find((ontology) =>
+      Object.hasOwn(ontology.INTERFACE_TYPE, interfaceApiName),
+    )?.INTERFACE_TYPE[interfaceApiName];
+    invariant(
+      target,
+      `Unknown interface "${interfaceApiName}" in action "${action.apiName}"`,
+    );
+    const allParentInterfaces = flattenInterface(target, new Set());
     const result: Record<string, T> = {};
     for (const [apiName, value] of Object.entries(interfacePropertyValues)) {
       const parentInterface = allParentInterfaces.find(
@@ -150,10 +157,11 @@ export function convertAction(
           maybeSourceParent.propertiesV3[apiName] !== undefined,
       );
       if (parentInterface) {
-        // check for IDP first
-        const rid = ridGenerator.generateInterfacePropertyTypeRid(
+        const rid = interfacePropertyWireRid(
+          parentInterface.propertiesV3[apiName],
           apiName,
           parentInterface.apiName,
+          ridGenerator,
         );
         result[rid] = value;
       } else {
@@ -166,11 +174,7 @@ export function convertAction(
           sptRid,
           `Could not find SPT RID for property "${apiName}" used in action logic rule`,
         );
-        const iptRid = sptRid.replace(
-          "shared-property-type",
-          "interface-property-type",
-        );
-        result[iptRid] = value;
+        result[ridGenerator.generateIptRidFromSptRid(sptRid)] = value;
       }
     }
     return result;
@@ -213,12 +217,6 @@ export function convertAction(
           // Convert logic rules with proper RID mappings
           rules: action.rules.map((rule) => {
             if (rule.type === "addInterfaceRule") {
-              const interfaceAndParents = flattenInterface(
-                ontologyDefinition.INTERFACE_TYPE[
-                  rule.addInterfaceRule.interfaceApiName
-                ],
-                new Set(),
-              );
               return {
                 type: "addInterfaceRule",
                 addInterfaceRule: {
@@ -228,7 +226,7 @@ export function convertAction(
                   objectType: rule.addInterfaceRule.objectTypeParameter,
                   interfacePropertyValues: convertInterfacePropertyValuesToRids(
                     rule.addInterfaceRule.interfacePropertyValues,
-                    interfaceAndParents,
+                    rule.addInterfaceRule.interfaceApiName,
                   ),
                   sharedPropertyValues: convertSharedPropertyValuesToRids(
                     rule.addInterfaceRule.sharedPropertyValues,
@@ -238,13 +236,6 @@ export function convertAction(
                 },
               };
             } else if (rule.type === "modifyInterfaceRule") {
-              const interfaceAndParents = flattenInterface(
-                ontologyDefinition.INTERFACE_TYPE[
-                  rule.modifyInterfaceRule.interfaceApiName
-                ],
-                new Set(),
-              );
-
               return {
                 type: "modifyInterfaceRule",
                 modifyInterfaceRule: {
@@ -252,7 +243,7 @@ export function convertAction(
                     rule.modifyInterfaceRule.interfaceObjectToModifyParameter,
                   interfacePropertyValues: convertInterfacePropertyValuesToRids(
                     rule.modifyInterfaceRule.interfacePropertyValues,
-                    interfaceAndParents,
+                    rule.modifyInterfaceRule.interfaceApiName,
                   ),
                   sharedPropertyValues: convertSharedPropertyValuesToRids(
                     rule.modifyInterfaceRule.sharedPropertyValues,

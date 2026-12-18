@@ -43,6 +43,7 @@ export function convertActionType(action: Ontologies.ActionTypeV2): ActionType {
 
   return {
     __type: OntologyEntityTypeEnum.ACTION_TYPE,
+    ridHint: action.rid,
     apiName: action.apiName,
     displayName: action.displayName ?? action.apiName,
     description: action.description,

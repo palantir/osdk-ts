@@ -47,7 +47,11 @@ import type {
 type ParameterRid = string;
 import { createHash } from "crypto";
 
-import type { OntologyDefinition } from "@osdk/maker";
+import {
+  collectInterfaceDefinitions,
+  isInterfaceSharedPropertyType,
+  type OntologyContext,
+} from "@osdk/maker";
 
 import { toBlockShapeId } from "../cli/marketplaceSerialization/CodeBlockSpec.js";
 import type { InputMappingEntry } from "../cli/marketplaceSerialization/index.js";
@@ -560,27 +564,59 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   private readonly objectTypeIds: BiMap<ReadableId, string>;
   private readonly randomnessUuid?: string;
 
-  constructor(importedTypes: OntologyDefinition, randomnessUuid?: string) {
-    this.objectTypeRids = BiMapImpl.create();
-
-    Object.entries(importedTypes.OBJECT_TYPE)
-      .filter(([_apiName, object]) => object.ridHint !== undefined)
-      .map(([, object]) =>
-        this.objectTypeRids.put(
-          ReadableIdGenerator.getForObjectType(object.apiName),
-          object.ridHint!,
-        ),
-      );
+  constructor(
+    { ontology, importedTypes }: OntologyContext,
+    randomnessUuid?: string,
+  ) {
     this.randomnessUuid = randomnessUuid;
+    // Local references are converted before imported definitions, so seed both
+    // directions of each lookup before converting either ontology.
+    this.objectTypeRids = this.importedRids(
+      ontology.OBJECT_TYPE,
+      Object.values(importedTypes.OBJECT_TYPE),
+      ReadableIdGenerator.getForObjectType,
+    );
+    this.actionTypeRids = this.importedRids(
+      ontology.ACTION_TYPE,
+      Object.values(importedTypes.ACTION_TYPE),
+      ReadableIdGenerator.getForActionType,
+    );
+    const sharedProperties = Object.values(importedTypes.SHARED_PROPERTY_TYPE);
+    const interfaces = collectInterfaceDefinitions(
+      Object.values(importedTypes.INTERFACE_TYPE),
+    );
+    this.interfaceRids = this.importedRids(
+      ontology.INTERFACE_TYPE,
+      interfaces.values(),
+      ReadableIdGenerator.getForInterface,
+    );
+    this.interfacePropertyTypeRids = BiMapImpl.create();
+    for (const iface of interfaces.values()) {
+      for (const [apiName, property] of Object.entries(iface.propertiesV3)) {
+        if (isInterfaceSharedPropertyType(property)) {
+          // An interface can be the only import carrying its shared property's RID.
+          sharedProperties.push(property.sharedPropertyType);
+        } else if (
+          property.ridHint !== undefined &&
+          !Object.hasOwn(ontology.INTERFACE_TYPE, iface.apiName)
+        ) {
+          this.interfacePropertyTypeRids.put(
+            ReadableIdGenerator.getForInterfaceProperty(iface.apiName, apiName),
+            property.ridHint,
+          );
+        }
+      }
+    }
+    this.sharedPropertyTypeRids = this.importedRids(
+      ontology.SHARED_PROPERTY_TYPE,
+      sharedProperties,
+      ReadableIdGenerator.getForSpt,
+    );
     this.geotimeSeriesIntegrationRids = BiMapImpl.create();
     this.interfaceLinkTypeRids = BiMapImpl.create();
     this.interfaceActionTypeConstraintRids = BiMapImpl.create();
     this.interfaceParameterConstraintRids = BiMapImpl.create();
-    this.interfacePropertyTypeRids = BiMapImpl.create();
-    this.interfaceRids = BiMapImpl.create();
-    this.actionTypeRids = BiMapImpl.create();
     this.parameterRids = new Map();
-    this.sharedPropertyTypeRids = BiMapImpl.create();
     this.consumedValueTypeReferences = BiMapImpl.create();
     this.producedValueTypeReferences = new Map();
     this.datasourceLocators = BiMapImpl.create();
@@ -746,13 +782,41 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     return { input, output };
   }
 
+  private importedRids<T extends { apiName: string; ridHint?: string }>(
+    local: Readonly<Record<string, T>>,
+    entities: Iterable<T>,
+    readableId: (apiName: string) => ReadableId,
+  ): BiMap<ReadableId, string> {
+    const rids = BiMapImpl.create<ReadableId, string>();
+    for (const { apiName, ridHint } of entities) {
+      if (ridHint === undefined || Object.hasOwn(local, apiName)) continue;
+      const id = readableId(apiName);
+      if (!rids.includes(id)) rids.put(id, ridHint);
+    }
+    return rids;
+  }
+
+  private entityRid(
+    rids: BiMap<ReadableId, string>,
+    readableId: ReadableId,
+    kind: string,
+    apiName: string,
+  ): string {
+    const existing = rids.get(readableId);
+    if (existing !== undefined) return existing;
+    const rid = `ri.ontology-metadata.temp.${kind}.${this.hashString(apiName)}`;
+    rids.put(readableId, rid);
+    return rid;
+  }
+
   // Interface types
   generateRidForInterface(apiName: string): InterfaceTypeRid {
-    const rid = `ri.ontology-metadata.temp.interface-type.${this.hashString(
+    return this.entityRid(
+      this.interfaceRids,
+      ReadableIdGenerator.getForInterface(apiName),
+      "interface-type",
       apiName,
-    )}` as InterfaceTypeRid;
-    this.interfaceRids.put(ReadableIdGenerator.getForInterface(apiName), rid);
-    return rid;
+    );
   }
 
   // Interface Link Types
@@ -824,15 +888,12 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
 
   // Object Types
   generateRidForObjectType(apiName: string): ObjectTypeRid {
-    const readableId = ReadableIdGenerator.getForObjectType(apiName);
-    if (this.objectTypeRids.includes(readableId)) {
-      return this.objectTypeRids.get(readableId)!;
-    }
-    const rid = `ri.ontology-metadata.temp.object-type.${this.hashString(
+    return this.entityRid(
+      this.objectTypeRids,
+      ReadableIdGenerator.getForObjectType(apiName),
+      "object-type",
       apiName,
-    )}` as ObjectTypeRid;
-    this.objectTypeRids.put(readableId, rid);
-    return rid;
+    );
   }
 
   // Value Types
@@ -903,11 +964,12 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   }
 
   generateRidForActionType(apiName: string): ActionTypeRid {
-    const rid = `ri.ontology-metadata.temp.action-type.${this.hashString(
+    return this.entityRid(
+      this.actionTypeRids,
+      ReadableIdGenerator.getForActionType(apiName),
+      "action-type",
       apiName,
-    )}` as ActionTypeRid;
-    this.actionTypeRids.put(ReadableIdGenerator.getForActionType(apiName), rid);
-    return rid;
+    );
   }
 
   generateRidForParameter(
@@ -933,15 +995,12 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
 
   // Shared Property Types
   generateSptRid(apiName: string): SharedPropertyTypeRid {
-    const rid =
-      `ri.ontology-metadata.temp.shared-property-type.${this.hashString(
-        apiName,
-      )}` as SharedPropertyTypeRid;
-    this.sharedPropertyTypeRids.put(
+    return this.entityRid(
+      this.sharedPropertyTypeRids,
       ReadableIdGenerator.getForSpt(apiName),
-      rid,
+      "shared-property-type",
+      apiName,
     );
-    return rid;
   }
 
   generatePropertyRid(
@@ -963,25 +1022,23 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     apiName: string,
     interfaceTypeApiName: string,
   ): InterfacePropertyTypeRid {
-    const rid =
-      `ri.ontology-metadata.temp.interface-property-type.${this.hashString(
-        interfaceTypeApiName + "." + apiName,
-      )}` as InterfacePropertyTypeRid;
-    this.interfacePropertyTypeRids.put(
+    return this.entityRid(
+      this.interfacePropertyTypeRids,
       ReadableIdGenerator.getForInterfaceProperty(
         interfaceTypeApiName,
         apiName,
       ),
-      rid,
+      "interface-property-type",
+      interfaceTypeApiName + "." + apiName,
     );
-    return rid;
   }
 
   generateIptRidFromSptRid(sptRid: string): InterfacePropertyTypeRid {
+    // Foundry uses shared-property, while Maker's temporary RIDs use shared-property-type.
     return sptRid.replace(
-      "shared-property-type",
-      "interface-property-type",
-    ) as InterfacePropertyTypeRid;
+      /\.shared-property(-type)?\./u,
+      ".interface-property$1.",
+    );
   }
 
   // Struct Field RIDs

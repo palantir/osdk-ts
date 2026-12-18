@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
-import type { OntologyDefinition } from "@osdk/maker";
+import type { OntologyDefinition, SharedPropertyType } from "@osdk/maker";
+import { OntologyEntityTypeEnum } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
-import { OntologyRidGeneratorImpl } from "./generateRid.js";
+import {
+  OntologyRidGeneratorImpl,
+  ReadableIdGenerator,
+} from "./generateRid.js";
 
 const emptyOntology: OntologyDefinition = {
   ACTION_TYPE: {},
@@ -28,9 +32,49 @@ const emptyOntology: OntologyDefinition = {
   VALUE_TYPE: {},
 };
 
+describe("imported RIDs", () => {
+  const rid = "ri.ontology.main.shared-property.name";
+  const name: SharedPropertyType = {
+    __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+    apiName: "name",
+    nonNameSpacedApiName: "name",
+    type: "string",
+  };
+  const importedTypes = {
+    ...emptyOntology,
+    SHARED_PROPERTY_TYPE: { name: { ...name, ridHint: rid } },
+  };
+
+  it("registers source RIDs in both directions before conversion", () => {
+    const generator = new OntologyRidGeneratorImpl(
+      { ontology: emptyOntology, importedTypes },
+      "salt",
+    );
+    const ids = generator.getSharedPropertyTypeRids();
+    const id = ReadableIdGenerator.getForSpt("name");
+    expect(ids.get(id)).toBe(rid);
+    expect(ids.inverse().get(rid)).toBe(id);
+    expect(generator.generateSptRid("name")).toBe(rid);
+  });
+
+  it("ignores the imported hint when the same name is defined locally", () => {
+    const ontology = { ...emptyOntology, SHARED_PROPERTY_TYPE: { name } };
+    const generator = new OntologyRidGeneratorImpl({ ontology, importedTypes });
+    expect(
+      generator.getSharedPropertyTypeRids().inverse().get(rid),
+    ).toBeUndefined();
+    expect(generator.generateSptRid("name")).toMatch(
+      /^ri\.ontology-metadata\.temp\.shared-property-type\./u,
+    );
+  });
+});
+
 describe("OntologyRidGeneratorImpl.generateRidForValueType", () => {
   it("gives different value types at the same semantic version distinct version IDs", () => {
-    const ridGenerator = new OntologyRidGeneratorImpl(emptyOntology);
+    const ridGenerator = new OntologyRidGeneratorImpl({
+      ontology: emptyOntology,
+      importedTypes: emptyOntology,
+    });
     const classification = ridGenerator.generateRidForValueType(
       "classification",
       "1.0.0",

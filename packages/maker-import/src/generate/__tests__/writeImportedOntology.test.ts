@@ -517,6 +517,7 @@ describe("writeImportedOntology", () => {
       [sptApiName]: {
         __type: "SHARED_PROPERTY_TYPE",
         apiName: sptApiName,
+        ridHint: "ri.ontology.main.shared-property.full-name",
         nonNameSpacedApiName: "fullName",
         displayName: "Canonical Full Name",
         description: "Canonical description",
@@ -551,6 +552,9 @@ describe("writeImportedOntology", () => {
     expect(actionFile).toContain("wrapWithProxy");
     expect(actionFile).toContain("OntologyEntityTypeEnum.ACTION_TYPE");
     expect(actionFile).toContain('"com.example.createEmployee"');
+    expect(actionFile).toContain(
+      '"ridHint": "ri.actions.main.action-type.create-employee"',
+    );
     expect(actionFile).toContain('"objectReference"');
     expect(actionFile).toContain("export const createEmployee");
   });

@@ -28,6 +28,7 @@ export function convertSharedPropertyType(
 
   return {
     __type: OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+    ridHint: spt.rid,
     apiName: spt.apiName,
     nonNameSpacedApiName: withoutNamespace(spt.apiName),
     displayName: spt.displayName ?? withoutNamespace(spt.apiName),

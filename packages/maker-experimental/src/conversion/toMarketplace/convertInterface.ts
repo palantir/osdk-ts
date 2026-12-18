@@ -35,6 +35,7 @@ export function convertInterface(
 ): MarketplaceInterfaceType {
   const {
     __type,
+    ridHint: _ridHint,
     status,
     linkedInterfaces: _linkedInterfaces,
     schemaMigrations,

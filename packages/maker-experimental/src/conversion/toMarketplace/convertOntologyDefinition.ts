@@ -15,12 +15,8 @@
  */
 
 import type { ActionTypeBlockDataV2 } from "@osdk/client.unstable";
-import type { OntologyDefinition } from "@osdk/maker";
-import {
-  collectInterfaceDefinitions,
-  getImportedTypes,
-  validateOntology,
-} from "@osdk/maker";
+import type { OntologyContext, OntologyDefinition } from "@osdk/maker";
+import { collectInterfaceDefinitions, validateOntology } from "@osdk/maker";
 import invariant from "tiny-invariant";
 
 import type { FunctionsIr } from "../../api/defineOntologyV2.js";
@@ -32,14 +28,14 @@ import { convertOntologyDefinitionToWireBlockData } from "./convertOntologyDefin
 import { convertValueTypeToWireBlockData } from "./convertValueTypeToWireBlockData.js";
 
 export function convertOntologyDefinition(
-  ontology: OntologyDefinition,
+  context: OntologyContext,
   ridGenerator: OntologyRidGeneratorImpl,
   functionsIr?: FunctionsIr,
   randomnessKey?: string,
   packageForEdge = false,
 ): OntologyIrV2 {
-  const importedTypes = getImportedTypes();
-  validateOntology({ ontology, importedTypes });
+  validateOntology(context);
+  const { ontology, importedTypes } = context;
 
   const allOntologies = [ontology, importedTypes];
   validateInterfaceEditsValidationsPackageable(ontology, allOntologies);
@@ -86,7 +82,7 @@ export function convertOntologyDefinition(
   };
 
   const throwawayRidGenerator = new OntologyRidGeneratorImpl(
-    getImportedTypes(),
+    context,
     randomnessKey,
   );
   const transitiveImportedOntology = convertOntologyDefinitionToWireBlockData(

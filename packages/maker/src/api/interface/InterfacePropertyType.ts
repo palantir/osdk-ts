@@ -41,6 +41,8 @@ export type PrimaryKeyConstraint =
   | "NO_RESTRICTION";
 
 export interface InterfaceDefinedProperty extends PropertyType {
+  /** Original interface property RID when imported from ontology metadata. */
+  ridHint?: string;
   required?: boolean;
   primaryKeyConstraint?: PrimaryKeyConstraint;
   baseFormatter?: OntologyIrBaseFormatter;
