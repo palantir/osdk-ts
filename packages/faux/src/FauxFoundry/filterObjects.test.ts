@@ -95,6 +95,15 @@ describe(filterObjects, () => {
       }),
     ).toEqual([object1, object3]));
 
+  it("properly handles eq on the primary key property", () =>
+    expect(
+      filterObjects(objects, {
+        type: "eq",
+        propertyIdentifier: { type: "primaryKeyProperty" },
+        value: "3",
+      }),
+    ).toEqual([object2]));
+
   it("properly handles gt", () =>
     expect(
       filterObjects(objects, {

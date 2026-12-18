@@ -28,6 +28,9 @@ export function filterObjects(
   switch (where.type) {
     case "eq": {
       const { propertyIdentifier, field } = where;
+      if (propertyIdentifier?.type === "primaryKeyProperty") {
+        return objects.filter((obj) => obj.__primaryKey === where.value);
+      }
       if (propertyIdentifier) {
         console.error("propertyIdentifier not supported", where);
         throw new Error("propertyIdentifier not supported");
