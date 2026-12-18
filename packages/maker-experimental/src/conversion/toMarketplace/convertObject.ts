@@ -57,6 +57,7 @@ import {
   convertDatasourceDefinition,
   convertDatasourceForEdge,
 } from "./convertDatasourceDefinition.js";
+import { interfacePropertyWireRid } from "./convertInterfacePropertyType.js";
 import { convertObjectPropertyType } from "./convertObjectPropertyType.js";
 
 type EditsResolutionStrategies = NonNullable<
@@ -340,18 +341,12 @@ export function convertObject(
                 resolvedProperty !== undefined,
                 `Interface property '${mappings.interfaceProperty}' not found on interface '${impl.implements.apiName}'`,
               );
-              const interfacePropertyTypeRid = isInterfaceSharedPropertyType(
+              const interfacePropertyTypeRid = interfacePropertyWireRid(
                 resolvedProperty.property,
-              )
-                ? ridGenerator.generateIptRidFromSptRid(
-                    ridGenerator.generateSptRid(
-                      resolvedProperty.property.sharedPropertyType.apiName,
-                    ),
-                  )
-                : ridGenerator.generateInterfacePropertyTypeRid(
-                    resolvedProperty.apiName,
-                    resolvedProperty.interfaceType.apiName,
-                  );
+                resolvedProperty.apiName,
+                resolvedProperty.interfaceType.apiName,
+                ridGenerator,
+              );
               return [
                 interfacePropertyTypeRid,
                 {

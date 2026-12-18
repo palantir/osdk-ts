@@ -56,6 +56,7 @@ export function convertInterfaceType(
     } else if (prop.type === "interfaceDefinedPropertyType") {
       const mapped = mapPropertyType(prop.dataType);
       propertiesV3[withoutNamespace(prop.apiName)] = {
+        ridHint: prop.rid,
         type: mapped.type,
         array: mapped.array,
         displayName: prop.displayName,
@@ -76,6 +77,7 @@ export function convertInterfaceType(
 
   return {
     __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+    ridHint: iface.rid,
     apiName: iface.apiName,
     displayMetadata: {
       displayName: iface.displayName ?? shortName,

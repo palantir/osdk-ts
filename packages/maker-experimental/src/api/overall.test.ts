@@ -28,6 +28,7 @@ import type {
   BaseParameterConstraintType,
   ResolvedBlockSetInputShape,
 } from "@osdk/client.unstable/api";
+import { PreviewOntologyIrConverter } from "@osdk/generator-converters.preview";
 import type {
   ActionType,
   InterfaceType,
@@ -57,6 +58,7 @@ import {
   importSharedPropertyType,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
+import { convertOntologyFullMetadata } from "@osdk/maker-import";
 import invariant from "tiny-invariant";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -1928,6 +1930,25 @@ describe("Experimental Test Suite", () => {
         packagingOptions: { isImportsV1: true },
       });
 
+      const { importedOntology } = result.ontologyIr;
+      expect(
+        importedOntology.objectTypes[objectTypeRid].objectType.apiName,
+      ).toBe("com.source.Employee");
+      expect(Object.keys(importedOntology.actionTypes)).toEqual([
+        actionTypeRid,
+      ]);
+      expect(Object.keys(importedOntology.sharedPropertyTypes)).toEqual([
+        levelSptRid,
+      ]);
+      expect(
+        importedOntology.interfaceTypes[interfaceTypeRid].interfaceType,
+      ).toMatchObject({
+        rid: interfaceTypeRid,
+        propertiesV2: {
+          [nameSptRid]: { sharedPropertyType: { rid: nameSptRid } },
+        },
+      });
+
       const objectId = ReadableIdGenerator.getForObjectType(
         "com.source.Employee",
       );
@@ -2226,14 +2247,149 @@ describe("Experimental Test Suite", () => {
       });
     });
 
+    it("resolves an imported parent and its inherited properties in preview metadata", async () => {
+      const apiName = "com.source.Named";
+      const rid = "ri.ontology.main.interface-type.named";
+      const metadata = createImportedInterfaceMetadata({
+        apiName,
+        rid,
+        displayName: "Named",
+      });
+      const name = {
+        apiName: "name",
+        displayName: "Name",
+        rid: "ri.ontology.main.interface-property-type.name",
+        dataType: { type: "string" },
+        requireImplementation: true,
+      } as const;
+      metadata.interfaceTypes[apiName].propertiesV2.name = {
+        ...name,
+        type: "interfaceDefinedPropertyType",
+        typeClasses: [],
+      };
+      metadata.interfaceTypes[apiName].allPropertiesV2.name = name;
+      const parent =
+        convertOntologyFullMetadata(metadata).INTERFACE_TYPE[apiName];
+      const { ontologyIr } = await defineTestOntology(
+        () => {
+          defineInterface({ apiName: "NamedChild", extends: parent });
+        },
+        { externalImportedMetadata: metadata },
+      );
+
+      const preview =
+        PreviewOntologyIrConverter.getPreviewFullMetadataFromBlockData(
+          ontologyIr.ontology,
+          metadata,
+        );
+      expect(preview.interfaceTypes["com.palantir.NamedChild"]).toMatchObject({
+        extendsInterfaces: [apiName],
+        allExtendsInterfaces: [apiName],
+        allPropertiesV2: { name },
+      });
+      expect(
+        ontologyIr.importedOntology.interfaceTypes[rid].interfaceType,
+      ).not.toHaveProperty("ridHint");
+    });
+
+    it("maps inline and shared properties of an imported interface to local SDK properties", async () => {
+      const apiName = "com.source.Worker";
+      const rid = "ri.ontology.main.interface.worker";
+      const metadata = createImportedInterfaceMetadata({
+        apiName,
+        rid,
+        displayName: "Worker",
+      });
+      const worker = metadata.interfaceTypes[apiName];
+      const name = {
+        apiName: "name",
+        displayName: "Name",
+        dataType: { type: "string" },
+        requireImplementation: true,
+        rid: "ri.ontology.main.interface-property.name",
+      } as const;
+      const employeeId = {
+        apiName: "employeeId",
+        displayName: "Employee ID",
+        dataType: { type: "string" },
+      } as const;
+      worker.propertiesV2 = {
+        name: {
+          ...name,
+          type: "interfaceDefinedPropertyType",
+          typeClasses: [],
+        },
+        employeeId: {
+          ...employeeId,
+          type: "interfaceSharedPropertyType",
+          required: true,
+          rid: "ri.ontology.main.shared-property.employee-id",
+          typeClasses: [],
+        },
+      };
+      worker.allPropertiesV2 = {
+        name,
+        employeeId: {
+          ...employeeId,
+          requireImplementation: true,
+          rid: "ri.ontology.main.interface-property.employee-id",
+        },
+      };
+      const imported =
+        convertOntologyFullMetadata(metadata).INTERFACE_TYPE[apiName];
+      const { ontologyIr } = await defineTestOntology(
+        () => {
+          defineObject({
+            apiName: "Employee",
+            displayName: "Employee",
+            pluralDisplayName: "Employees",
+            primaryKeyPropertyApiName: "id",
+            titlePropertyApiName: "fullName",
+            properties: {
+              id: { type: "string" },
+              fullName: { type: "string" },
+            },
+            implementsInterfaces: [
+              {
+                implements: imported,
+                propertyMapping: [
+                  { interfaceProperty: "employeeId", mapsTo: "id" },
+                  { interfaceProperty: "name", mapsTo: "fullName" },
+                ],
+              },
+            ],
+          });
+        },
+        { externalImportedMetadata: metadata },
+      );
+
+      const preview =
+        PreviewOntologyIrConverter.getPreviewFullMetadataFromBlockData(
+          ontologyIr.ontology,
+          metadata,
+        );
+      expect(
+        preview.objectTypes["com.palantir.Employee"].implementsInterfaces2[
+          apiName
+        ].propertiesV2,
+      ).toEqual({
+        name: {
+          type: "localPropertyImplementation",
+          propertyApiName: "fullName",
+        },
+        employeeId: {
+          type: "localPropertyImplementation",
+          propertyApiName: "id",
+        },
+      });
+    });
+
     it("resolves imported interfaces in function-backed action parameters and function shapes", async () => {
       const apiName = "intelligenceSubject";
-      // Discovery uses Maker's temporary RID, not the source ontology's metadata RID.
-      const temporaryRid =
-        "ri.ontology-metadata.temp.interface-type.b03e1a4e596c195ad74a09a7e25fed3dd5c7d02642129e1a05b0284bf535bd2d";
+      const sourceRid = "ri.ontology.main.interface.imported-subject";
       const importedMetadata = createImportedInterfaceMetadata({
         apiName,
-        rid: "ri.ontology.main.interface-type.imported-subject",
+        rid: sourceRid,
         displayName: "Intelligence Subject",
       });
       const result = await withFunctionsIr(
@@ -2242,7 +2398,7 @@ describe("Experimental Test Suite", () => {
             name: "assessedEntity",
             dataType: {
               type: "interface",
-              interface: { interfaceTypeRid: temporaryRid },
+              interface: { interfaceTypeRid: sourceRid },
             },
             required: true,
           },
@@ -2568,6 +2724,95 @@ describe("Experimental Test Suite", () => {
           upstreamOutputReadableId: localLinkId,
         },
       ]);
+    });
+
+    it("keeps local RIDs when imports have the same API names", async () => {
+      const defineLocalTypes = () => {
+        defineInterface({
+          apiName: "Worker",
+          properties: { name: { type: "string" } },
+        });
+        const employee = defineObject({
+          apiName: "Employee",
+          displayName: "Employee",
+          pluralDisplayName: "Employees",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "id",
+          properties: { id: { type: "string" } },
+        });
+        defineCreateObjectAction({ objectType: employee, apiName: "hire" });
+      };
+      const local = await defineTestOntology(defineLocalTypes);
+      const { ontologyIr } = await defineTestOntology(() => {
+        defineLocalTypes();
+        const ontology = getOntologyDefinition();
+        importOntologyEntity({
+          ...ontology.OBJECT_TYPE["com.palantir.Employee"],
+          ridHint: "ri.ontology.main.object-type.employee",
+        });
+        importOntologyEntity({
+          ...ontology.ACTION_TYPE["com.palantir.hire"],
+          ridHint: "ri.actions.main.action-type.hire",
+        });
+        importOntologyEntity({
+          ...ontology.INTERFACE_TYPE["com.palantir.Worker"],
+          ridHint: "ri.ontology.main.interface.worker",
+          propertiesV3: {
+            name: {
+              type: "string",
+              ridHint: "ri.ontology.main.interface-property.name",
+            },
+          },
+        } satisfies InterfaceType);
+      });
+
+      const expected = local.ontologyIr.ontology.knownIdentifiers;
+      const actual = ontologyIr.ontology.knownIdentifiers;
+      expect.soft(actual.objectTypes).toEqual(expected.objectTypes);
+      expect.soft(actual.actionTypes).toEqual(expected.actionTypes);
+      expect.soft(actual.interfaceTypes).toEqual(expected.interfaceTypes);
+      expect(actual.interfacePropertyTypes).toEqual(
+        expected.interfacePropertyTypes,
+      );
+    });
+
+    it("keeps the local shared property RID when an imported interface also references it", async () => {
+      const apiName = "com.source.Worker";
+      const rid = "ri.ontology.main.interface-type.worker";
+      const metadata = createImportedInterfaceMetadata({
+        apiName,
+        rid,
+        displayName: "Worker",
+      });
+      metadata.interfaceTypes[apiName].propertiesV2["com.palantir.name"] = {
+        type: "interfaceSharedPropertyType",
+        apiName: "com.palantir.name",
+        displayName: "Name",
+        dataType: { type: "string" },
+        required: true,
+        rid: "ri.ontology.main.shared-property-type.name",
+        typeClasses: [],
+      };
+      const body = () => {
+        defineSharedPropertyType({ apiName: "name", type: "string" });
+      };
+      const local = await defineTestOntology(body);
+      const [localRid] = Object.keys(
+        local.ontologyIr.ontology.sharedPropertyTypes,
+      );
+      const { ontologyIr } = await defineTestOntology(body, {
+        externalImportedMetadata: metadata,
+      });
+
+      expect(Object.keys(ontologyIr.ontology.sharedPropertyTypes)).toEqual([
+        localRid,
+      ]);
+      expect(
+        Object.keys(
+          ontologyIr.importedOntology.interfaceTypes[rid].interfaceType
+            .propertiesV2,
+        ),
+      ).toEqual([localRid]);
     });
 
     it("maps imported SPT-backed interface properties using the SPT API name", async () => {

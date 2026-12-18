@@ -34,6 +34,13 @@ import { OntologyRidGeneratorImpl } from "../../util/generateRid.js";
 import { convertActionValidation } from "./convertActionValidation.js";
 import { convertOntologyDefinition } from "./convertOntologyDefinition.js";
 
+function definedContext() {
+  return {
+    ontology: getOntologyDefinition(),
+    importedTypes: getImportedTypes(),
+  };
+}
+
 describe("struct field defaults", () => {
   beforeEach(() => initializeOntologyState("com.palantir."));
 
@@ -48,9 +55,10 @@ describe("struct field defaults", () => {
     it(`prefills every struct and struct-list field in ${name} actions`, () => {
       const objectType = defineFixture();
       defineEditAction({ objectType });
-      const ridGenerator = new OntologyRidGeneratorImpl(getImportedTypes());
+      const context = definedContext();
+      const ridGenerator = new OntologyRidGeneratorImpl(context);
       const metadata = convertOntologyDefinition(
-        getOntologyDefinition(),
+        context,
         ridGenerator,
       ).ontology;
       const validations = Object.values(metadata.actionTypes)[0].actionType
@@ -124,7 +132,7 @@ describe("struct field defaults", () => {
         visualizationJson: { structFieldValidations: configuration },
       },
     });
-    const ridGenerator = new OntologyRidGeneratorImpl(getImportedTypes());
+    const ridGenerator = new OntologyRidGeneratorImpl(definedContext());
     const fields = convertActionValidation(action, ridGenerator)
       .parameterValidations.visualizationJson.structFieldValidations;
     assert.deepEqual(fields.title.defaultValidation.display.prefill, {
@@ -185,7 +193,7 @@ describe("struct field defaults", () => {
         },
       },
     });
-    const ridGenerator = new OntologyRidGeneratorImpl(getImportedTypes());
+    const ridGenerator = new OntologyRidGeneratorImpl(definedContext());
     const fields = convertActionValidation(action, ridGenerator)
       .parameterValidations.visualizationJson.structFieldValidations;
     for (const [field, validation] of Object.entries(fields)) {
@@ -323,7 +331,7 @@ describe("struct field defaults", () => {
       () =>
         convertActionValidation(
           action,
-          new OntologyRidGeneratorImpl(getImportedTypes()),
+          new OntologyRidGeneratorImpl(definedContext()),
         ),
       /cannot define a top-level default value/u,
     );

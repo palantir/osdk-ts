@@ -54,7 +54,8 @@ export interface ObjectTypeInner extends Omit<
   | "primaryKeys"
   | "status"
 > {
-  ridHint: string | undefined; // This is a hint for maker-experimental to enable moving
+  /** Original Foundry RID when imported from ontology metadata. */
+  ridHint: string | undefined;
   primaryKeyPropertyApiName: string;
   properties: Array<ObjectPropertyType>;
   titlePropertyApiName: string;

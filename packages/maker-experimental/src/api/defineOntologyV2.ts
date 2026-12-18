@@ -163,12 +163,9 @@ export async function defineOntologyV2(
     ontologyDefinition,
   );
 
-  const ridGenerator = new OntologyRidGeneratorImpl(
-    importedTypes,
-    randomnessKey,
-  );
+  const ridGenerator = new OntologyRidGeneratorImpl(context, randomnessKey);
   const ontologyIr = convertOntologyDefinition(
-    ontologyDefinition,
+    context,
     ridGenerator,
     functionsIr,
     randomnessKey,

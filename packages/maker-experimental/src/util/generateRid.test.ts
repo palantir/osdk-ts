@@ -30,7 +30,10 @@ const emptyOntology: OntologyDefinition = {
 
 describe("OntologyRidGeneratorImpl.generateRidForValueType", () => {
   it("gives different value types at the same semantic version distinct version IDs", () => {
-    const ridGenerator = new OntologyRidGeneratorImpl(emptyOntology);
+    const ridGenerator = new OntologyRidGeneratorImpl({
+      ontology: emptyOntology,
+      importedTypes: emptyOntology,
+    });
     const classification = ridGenerator.generateRidForValueType(
       "classification",
       "1.0.0",

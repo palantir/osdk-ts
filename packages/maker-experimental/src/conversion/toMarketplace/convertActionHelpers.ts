@@ -57,6 +57,7 @@ import {
 } from "./convertActionParameters.js";
 import { convertActionSections } from "./convertActionSections.js";
 import { convertActionValidation } from "./convertActionValidation.js";
+import { interfacePropertyWireRid } from "./convertInterfacePropertyType.js";
 import { flattenInterface } from "./convertObject.js";
 import { getFormContentOrdering } from "./getFormContentOrdering.js";
 
@@ -149,10 +150,11 @@ export function convertAction(
           maybeSourceParent.propertiesV3[apiName] !== undefined,
       );
       if (parentInterface) {
-        // check for IDP first
-        const rid = ridGenerator.generateInterfacePropertyTypeRid(
+        const rid = interfacePropertyWireRid(
+          parentInterface.propertiesV3[apiName],
           apiName,
           parentInterface.apiName,
+          ridGenerator,
         );
         result[rid] = value;
       } else {
@@ -165,11 +167,7 @@ export function convertAction(
           sptRid,
           `Could not find SPT RID for property "${apiName}" used in action logic rule`,
         );
-        const iptRid = sptRid.replace(
-          "shared-property-type",
-          "interface-property-type",
-        );
-        result[iptRid] = value;
+        result[ridGenerator.generateIptRidFromSptRid(sptRid)] = value;
       }
     }
     return result;

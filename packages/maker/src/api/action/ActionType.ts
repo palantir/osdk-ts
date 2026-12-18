@@ -38,6 +38,8 @@ import type { ActionStatus } from "./ActionStatus.js";
 import type { SubmissionMetadata } from "./SubmissionMetadata.js";
 
 interface ActionTypeInner {
+  /** Original Foundry RID when imported from ontology metadata. */
+  ridHint: string;
   apiName: ActionTypeApiName;
   displayName: string;
   description: string;

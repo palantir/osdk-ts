@@ -69,8 +69,6 @@ export function convertActionParameters(
             convertedType = {
               type: "interfaceReference",
               interfaceReference: {
-                // the functionsIR uses resolved rids over the wire, so function-backed action
-                // interface parameters should be unconverted
                 interfaceTypeRid: resolveInterfaceTypeRid(
                   parameter.type.interfaceReference.interfaceTypeRid,
                   ridGenerator,
@@ -149,7 +147,16 @@ export function resolveInterfaceTypeRid(
   interfaceTypeRidOrApiName: string,
   ridGenerator: OntologyRidGenerator,
 ): string {
-  return FUNCTIONS_IR_INTERFACE_TYPE_RID_REGEX.test(interfaceTypeRidOrApiName)
-    ? interfaceTypeRidOrApiName
-    : ridGenerator.generateRidForInterface(interfaceTypeRidOrApiName);
+  // Function discovery supplies temporary RIDs for local interfaces and
+  // source RIDs for interfaces imported from Foundry.
+  if (
+    FUNCTIONS_IR_INTERFACE_TYPE_RID_REGEX.test(interfaceTypeRidOrApiName) ||
+    ridGenerator
+      .getInterfaceRids()
+      .inverse()
+      .includes(interfaceTypeRidOrApiName)
+  ) {
+    return interfaceTypeRidOrApiName;
+  }
+  return ridGenerator.generateRidForInterface(interfaceTypeRidOrApiName);
 }

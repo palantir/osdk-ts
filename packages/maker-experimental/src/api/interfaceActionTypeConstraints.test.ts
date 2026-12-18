@@ -483,10 +483,14 @@ describe("interface action type constraints", () => {
         isRequiredParameterOnConcreteAction: true,
         functionBacked: true,
       });
+      const context = {
+        ontology: getOntologyDefinition(),
+        importedTypes: getImportedTypes(),
+      };
       expect(() =>
         convertOntologyDefinition(
-          getOntologyDefinition(),
-          new OntologyRidGeneratorImpl(getImportedTypes()),
+          context,
+          new OntologyRidGeneratorImpl(context),
         ),
       ).not.toThrow();
     });
@@ -639,9 +643,13 @@ function convertFunctionWithParameterRequirement({
       isRequiredParameterOnConcreteAction: true,
       functionBacked: true,
     });
+    const context = {
+      ontology: getOntologyDefinition(),
+      importedTypes: getImportedTypes(),
+    };
     return convertOntologyDefinition(
-      getOntologyDefinition(),
-      new OntologyRidGeneratorImpl(getImportedTypes()),
+      context,
+      new OntologyRidGeneratorImpl(context),
       functionsIr,
     );
   } finally {
