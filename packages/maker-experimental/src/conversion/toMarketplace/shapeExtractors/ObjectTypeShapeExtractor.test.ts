@@ -183,6 +183,14 @@ function createMockRidGenerator(
     ) => `interface-schema-transition.${interfaceTypeApiName}.${transitionId}`,
     getInterfaceActionTypeConstraintRids: () => new MockBiMap([]),
     getInterfaceParameterConstraintRids: () => new MockBiMap([]),
+    getReadableId: (rid: string) => {
+      throw new Error(`Missing readable ID for ${rid}`);
+    },
+    getParameterReadableId: (actionTypeRid: string, parameterId: string) => {
+      throw new Error(
+        `Missing readable ID for parameter ${parameterId} on action ${actionTypeRid}`,
+      );
+    },
     ...overrides,
   };
 }

@@ -727,10 +727,7 @@ function getInterfacePropertyMappings(
     for (const [iptRid, property] of Object.entries(iface.propertiesV3)) {
       let readableId;
       if (property.type === "interfaceDefinedPropertyType") {
-        readableId = ReadableIdGenerator.getForInterfaceProperty(
-          iface.apiName,
-          property.interfaceDefinedPropertyType.apiName,
-        );
+        readableId = ridGenerator.getReadableId(iptRid);
       } else {
         const sptApiName =
           property.sharedPropertyBasedPropertyType.sharedPropertyType.apiName;

@@ -83,6 +83,11 @@ export interface MediaSetViewLocator {
 export interface OntologyRidGenerator {
   getActionTypeRids(): BiMap<ReadableId, ActionTypeRid>;
   getParameterRidAndIds(): Map<string, BiMap<ReadableId, ParameterRidAndId>>;
+  getReadableId(rid: string): ReadableId;
+  getParameterReadableId(
+    actionTypeRid: ActionTypeRid,
+    parameterId: string,
+  ): ReadableId;
   getInterfaceRids(): BiMap<ReadableId, InterfaceTypeRid>;
   getSharedPropertyTypeRids(): BiMap<ReadableId, SharedPropertyTypeRid>;
   getInterfaceLinkTypeRids(): BiMap<ReadableId, InterfaceLinkTypeRid>;
@@ -497,10 +502,15 @@ export class BiMapImpl<K, V> implements BiMap<K, V> {
 }
 
 export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
+  private readonly readableIdsByRid: Map<string, ReadableId>;
   private readonly actionTypeRids: BiMap<ReadableId, ActionTypeRid>;
   private readonly parameterRids: Map<
     string,
     BiMap<ReadableId, ParameterRidAndId>
+  >;
+  private readonly parameterReadableIds: Map<
+    ReadableId,
+    Map<string, ReadableId>
   >;
   private readonly interfaceRids: BiMap<ReadableId, InterfaceTypeRid>;
   private readonly sharedPropertyTypeRids: BiMap<
@@ -561,12 +571,14 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
   private readonly randomnessUuid?: string;
 
   constructor(importedTypes: OntologyDefinition, randomnessUuid?: string) {
+    this.readableIdsByRid = new Map();
     this.objectTypeRids = BiMapImpl.create();
 
     Object.entries(importedTypes.OBJECT_TYPE)
       .filter(([_apiName, object]) => object.ridHint !== undefined)
       .map(([, object]) =>
-        this.objectTypeRids.put(
+        this.registerRid(
+          this.objectTypeRids,
           ReadableIdGenerator.getForObjectType(object.apiName),
           object.ridHint!,
         ),
@@ -576,6 +588,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     this.interfaceLinkTypeRids = BiMapImpl.create();
     this.interfaceActionTypeConstraintRids = BiMapImpl.create();
     this.interfaceParameterConstraintRids = BiMapImpl.create();
+    this.parameterReadableIds = new Map();
     this.interfacePropertyTypeRids = BiMapImpl.create();
     this.interfaceRids = BiMapImpl.create();
     this.actionTypeRids = BiMapImpl.create();
@@ -676,6 +689,50 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     return this.propertyTypeRids;
   }
 
+  getReadableId(rid: string): ReadableId {
+    const readableId = this.readableIdsByRid.get(rid);
+    if (readableId === undefined) {
+      throw new Error(`Missing readable ID for ${rid}`);
+    }
+    return readableId;
+  }
+
+  getParameterReadableId(
+    actionTypeRid: ActionTypeRid,
+    parameterId: string,
+  ): ReadableId {
+    const actionReadableId = this.actionTypeRids.inverse().get(actionTypeRid);
+    const readableId =
+      actionReadableId !== undefined
+        ? this.parameterReadableIds.get(actionReadableId)?.get(parameterId)
+        : undefined;
+    if (readableId === undefined) {
+      throw new Error(
+        `Missing readable ID for parameter ${parameterId} on action ${actionTypeRid}`,
+      );
+    }
+    return readableId;
+  }
+
+  private recordReadableId(readableId: ReadableId, rid: string): void {
+    const existing = this.readableIdsByRid.get(rid);
+    if (existing !== undefined && existing !== readableId) {
+      throw new Error(
+        `Conflicting readable IDs for ${rid}: ${existing} vs ${readableId}`,
+      );
+    }
+    this.readableIdsByRid.set(rid, readableId);
+  }
+
+  private registerRid<R extends string>(
+    rids: BiMap<ReadableId, R>,
+    readableId: ReadableId,
+    rid: R,
+  ): void {
+    this.recordReadableId(readableId, rid);
+    rids.put(readableId, rid);
+  }
+
   getDatasourceLocators(): BiMap<ReadableId, DatasourceLocator> {
     return this.datasourceLocators;
   }
@@ -751,7 +808,11 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.interface-type.${this.hashString(
       apiName,
     )}` as InterfaceTypeRid;
-    this.interfaceRids.put(ReadableIdGenerator.getForInterface(apiName), rid);
+    this.registerRid(
+      this.interfaceRids,
+      ReadableIdGenerator.getForInterface(apiName),
+      rid,
+    );
     return rid;
   }
 
@@ -768,7 +829,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.interface-link-type.${this.hashString(
         readableId,
       )}` as InterfaceLinkTypeRid;
-    this.interfaceLinkTypeRids.put(readableId, rid);
+    this.registerRid(this.interfaceLinkTypeRids, readableId, rid);
     return rid;
   }
 
@@ -785,7 +846,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.interface-action-type-constraint.${this.hashString(
         readableId,
       )}` as InterfaceActionTypeConstraintRid;
-    this.interfaceActionTypeConstraintRids.put(readableId, rid);
+    this.registerRid(this.interfaceActionTypeConstraintRids, readableId, rid);
     return rid;
   }
 
@@ -804,7 +865,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.interface-parameter-constraint.${this.hashString(
         readableId,
       )}` as InterfaceParameterConstraintRid;
-    this.interfaceParameterConstraintRids.put(readableId, rid);
+    this.registerRid(this.interfaceParameterConstraintRids, readableId, rid);
     return rid;
   }
 
@@ -817,9 +878,12 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       interfaceTypeApiName,
       transitionId,
     );
-    return `ri.ontology-metadata.temp.interface-schema-transition.${this.hashString(
-      readableId,
-    )}` as InterfaceTypeSchemaTransitionRid;
+    const rid =
+      `ri.ontology-metadata.temp.interface-schema-transition.${this.hashString(
+        readableId,
+      )}` as InterfaceTypeSchemaTransitionRid;
+    this.recordReadableId(readableId, rid);
+    return rid;
   }
 
   // Object Types
@@ -831,7 +895,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.object-type.${this.hashString(
       apiName,
     )}` as ObjectTypeRid;
-    this.objectTypeRids.put(readableId, rid);
+    this.registerRid(this.objectTypeRids, readableId, rid);
     return rid;
   }
 
@@ -873,7 +937,8 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.time-series-sync.${this.hashString(
       name,
     )}` as TimeSeriesSyncRid;
-    this.timeSeriesSyncs.put(
+    this.registerRid(
+      this.timeSeriesSyncs,
       ReadableIdGenerator.getForTimeSeriesSync(name),
       rid,
     );
@@ -884,7 +949,11 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.link-type.${this.hashString(
       linkTypeId,
     )}` as LinkTypeRid;
-    this.linkTypeRids.put(ReadableIdGenerator.getForLinkType(linkTypeId), rid);
+    this.registerRid(
+      this.linkTypeRids,
+      ReadableIdGenerator.getForLinkType(linkTypeId),
+      rid,
+    );
     return rid;
   }
 
@@ -895,7 +964,8 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.geotime-series-integration.${this.hashString(
         name,
       )}` as GeotimeSeriesIntegrationRid;
-    this.geotimeSeriesIntegrationRids.put(
+    this.registerRid(
+      this.geotimeSeriesIntegrationRids,
       ReadableIdGenerator.getForGeotimeSeriesIntegration(name),
       rid,
     );
@@ -906,7 +976,11 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.action-type.${this.hashString(
       apiName,
     )}` as ActionTypeRid;
-    this.actionTypeRids.put(ReadableIdGenerator.getForActionType(apiName), rid);
+    this.registerRid(
+      this.actionTypeRids,
+      ReadableIdGenerator.getForActionType(apiName),
+      rid,
+    );
     return rid;
   }
 
@@ -924,10 +998,20 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       this.parameterRids.set(actionTypeApiName, innerMap);
     }
 
-    innerMap.put(
-      ReadableIdGenerator.getForParameter(actionTypeApiName, parameterId),
-      { rid, id: parameterId },
+    const paramReadableId = ReadableIdGenerator.getForParameter(
+      actionTypeApiName,
+      parameterId,
     );
+    innerMap.put(paramReadableId, { rid, id: parameterId });
+
+    const actionReadableId =
+      ReadableIdGenerator.getForActionType(actionTypeApiName);
+    let actionParams = this.parameterReadableIds.get(actionReadableId);
+    if (!actionParams) {
+      actionParams = new Map();
+      this.parameterReadableIds.set(actionReadableId, actionParams);
+    }
+    actionParams.set(parameterId, paramReadableId);
     return rid;
   }
 
@@ -937,7 +1021,8 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.shared-property-type.${this.hashString(
         apiName,
       )}` as SharedPropertyTypeRid;
-    this.sharedPropertyTypeRids.put(
+    this.registerRid(
+      this.sharedPropertyTypeRids,
       ReadableIdGenerator.getForSpt(apiName),
       rid,
     );
@@ -951,7 +1036,8 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
     const rid = `ri.ontology-metadata.temp.property-type.${this.hashString(
       objectTypeApiName + "." + apiName,
     )}` as PropertyTypeRid;
-    this.propertyTypeRids.put(
+    this.registerRid(
+      this.propertyTypeRids,
       ReadableIdGenerator.getForObjectProperty(objectTypeApiName, apiName),
       rid,
     );
@@ -967,7 +1053,8 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
       `ri.ontology-metadata.temp.interface-property-type.${this.hashString(
         interfaceTypeApiName + "." + apiName,
       )}` as InterfacePropertyTypeRid;
-    this.interfacePropertyTypeRids.put(
+    this.registerRid(
+      this.interfacePropertyTypeRids,
       ReadableIdGenerator.getForInterfaceProperty(
         interfaceTypeApiName,
         apiName,

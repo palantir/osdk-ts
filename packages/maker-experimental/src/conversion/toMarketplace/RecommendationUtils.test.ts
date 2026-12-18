@@ -49,6 +49,7 @@ function callGetExternalRecommendations(
     importedTypes: result.importedTypes,
     inputShapes: result.shapes.inputShapes,
     importedProductMetadata: result.importedProductMetadata,
+    ridGenerator: result.ridGenerator,
   });
 }
 
@@ -483,6 +484,7 @@ describe("RecommendationUtils", () => {
         producedValueTypes: [],
         importedTypes: result.importedTypes,
         inputShapes: result.shapes.inputShapes,
+        ridGenerator: result.ridGenerator,
         importedProductMetadata: {
           packageNames: new Map([
             [

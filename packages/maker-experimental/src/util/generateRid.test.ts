@@ -17,7 +17,10 @@
 import type { OntologyDefinition } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
-import { OntologyRidGeneratorImpl } from "./generateRid.js";
+import {
+  OntologyRidGeneratorImpl,
+  ReadableIdGenerator,
+} from "./generateRid.js";
 
 const emptyOntology: OntologyDefinition = {
   ACTION_TYPE: {},
@@ -42,5 +45,40 @@ describe("OntologyRidGeneratorImpl.generateRidForValueType", () => {
 
     expect(classification.rid).not.toBe(countryCode.rid);
     expect(classification.versionId).not.toBe(countryCode.versionId);
+  });
+});
+
+describe("OntologyRidGeneratorImpl readable ID reverse lookups", () => {
+  it("looks up parameter readable IDs by action RID regardless of registration order", () => {
+    const ridGenerator = new OntologyRidGeneratorImpl(emptyOntology);
+    ridGenerator.generateRidForParameter("com.example.createTask", "title");
+    const actionRid = ridGenerator.generateRidForActionType(
+      "com.example.createTask",
+    );
+
+    expect(ridGenerator.getParameterReadableId(actionRid, "title")).toBe(
+      ReadableIdGenerator.getForParameter("com.example.createTask", "title"),
+    );
+    expect(() =>
+      ridGenerator.getParameterReadableId(actionRid, "unknown"),
+    ).toThrow("Missing readable ID for parameter unknown");
+  });
+
+  it("looks up registered entity readable IDs by RID and throws for unknown RIDs", () => {
+    const ridGenerator = new OntologyRidGeneratorImpl(emptyOntology);
+    const transitionRid = ridGenerator.generateRidForInterfaceSchemaTransition(
+      "v1-to-v2",
+      "com.example.Worker",
+    );
+
+    expect(ridGenerator.getReadableId(transitionRid)).toBe(
+      ReadableIdGenerator.getForInterfaceSchemaTransition(
+        "com.example.Worker",
+        "v1-to-v2",
+      ),
+    );
+    expect(() =>
+      ridGenerator.getReadableId("ri.ontology-metadata.temp.unknown"),
+    ).toThrow("Missing readable ID for ri.ontology-metadata.temp.unknown");
   });
 });
