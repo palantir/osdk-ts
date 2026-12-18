@@ -237,7 +237,7 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     Object.keys(SCHEMA_MIGRATION_CASES) as SchemaMigrationCaseName[],
   )("%s", (name) => {
     const migration = SCHEMA_MIGRATION_CASES[name];
-    const run = (stage: SchemaMigrationStage, ...flags: string[]) =>
+    const runStage = (stage: SchemaMigrationStage, ...flags: string[]) =>
       runSchemaMigration(name, stage, ...flags);
     const locked = (required: boolean, transitions: unknown[] = []) => ({
       version: 1,
@@ -262,16 +262,16 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     const FINALIZED = locked(true);
 
     it("locks the in-flight migration with the optional constraint", async () => {
-      await run("inFlight", "--write-locks");
+      await runStage("inFlight", "--write-locks");
 
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
     });
 
     it("does not write block data when the declared migration is not locked", async () => {
-      await run("optional", "--write-locks");
+      await runStage("optional", "--write-locks");
       await fs.rm(output);
 
-      await expect(run("inFlight")).rejects.toThrowError(
+      await expect(runStage("inFlight")).rejects.toThrowError(
         /is out of date[\s\S]*\n {2}Person\n/u,
       );
       expect(await exists(output)).toBe(false);
@@ -279,25 +279,25 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
     });
 
     it("locks a migration declared on top of an existing lockfile", async () => {
-      await run("optional", "--write-locks");
+      await runStage("optional", "--write-locks");
 
-      await run("inFlight", "--write-locks");
+      await runStage("inFlight", "--write-locks");
 
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
       await fs.rm(output);
-      await run("inFlight");
+      await runStage("inFlight");
       expect(await exists(output)).toBe(true);
     });
 
     it("finalizes the migration once the constraint is required", async () => {
-      await run("inFlight", "--write-locks");
+      await runStage("inFlight", "--write-locks");
 
-      await expect(run("finalized", "--write-locks")).rejects.toThrowError(
+      await expect(runStage("finalized", "--write-locks")).rejects.toThrowError(
         /cannot prompt\. Re-run with --yes/u,
       );
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
 
-      await run("finalized", "--write-locks", "--yes");
+      await runStage("finalized", "--write-locks", "--yes");
 
       expect(consola.warn).toHaveBeenCalledWith(
         expect.stringMatching(
@@ -309,20 +309,20 @@ describe("maker-experimental CLI ontology schema lockfile", () => {
       );
       expect(await readLockfile()).toStrictEqual(FINALIZED);
       const contents = await fs.readFile(lockfile, "utf-8");
-      await run("finalized", "--write-locks");
-      await run("finalized");
+      await runStage("finalized", "--write-locks");
+      await runStage("finalized");
       expect(await fs.readFile(lockfile, "utf-8")).toBe(contents);
     });
 
     it("deletes the migration when the constraint stays optional", async () => {
-      await run("inFlight", "--write-locks");
+      await runStage("inFlight", "--write-locks");
 
-      await expect(run("optional", "--write-locks")).rejects.toThrowError(
+      await expect(runStage("optional", "--write-locks")).rejects.toThrowError(
         /cannot prompt\. Re-run with --yes/u,
       );
       expect(await readLockfile()).toStrictEqual(IN_FLIGHT);
 
-      await run("optional", "--write-locks", "--yes");
+      await runStage("optional", "--write-locks", "--yes");
 
       expect(consola.warn).toHaveBeenCalledWith(
         expect.stringMatching(
