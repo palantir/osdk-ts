@@ -111,22 +111,22 @@ export function defineObject(
     path: ["apiName"],
   });
   const propertyBySharedPropertyType = new Map<string, string>();
-  propertyApiNames.forEach((apiName) => {
+  propertyApiNames.forEach((propertyApiName) => {
     collector.check(
-      isValidApiName(apiName),
-      `Invalid API name ${apiName} for property on object ${objectDef.apiName}. API names must match the regex ${API_NAME_PATTERN}.`,
+      isValidApiName(propertyApiName),
+      `Invalid API name ${propertyApiName} for property on object ${objectDef.apiName}. API names must match the regex ${API_NAME_PATTERN}.`,
     );
     collector.check(
-      properties[apiName].includeEmptyBackingMediaSet !== true ||
-        properties[apiName].type === "mediaReference",
-      `Property ${apiName} on object ${objectDef.apiName} can only use includeEmptyBackingMediaSet when its type is mediaReference`,
+      properties[propertyApiName].includeEmptyBackingMediaSet !== true ||
+        properties[propertyApiName].type === "mediaReference",
+      `Property ${propertyApiName} on object ${objectDef.apiName} can only use includeEmptyBackingMediaSet when its type is mediaReference`,
     );
-    const sharedPropertyType = properties[apiName].sharedPropertyType;
+    const sharedPropertyType = properties[propertyApiName].sharedPropertyType;
     collector.check(
-      properties[apiName].backingMediaSetMarkings === undefined ||
-        (properties[apiName].type === "mediaReference" &&
-          properties[apiName].includeEmptyBackingMediaSet === true),
-      `Property ${apiName} on object ${objectDef.apiName} can only use backingMediaSetMarkings with includeEmptyBackingMediaSet on a mediaReference`,
+      properties[propertyApiName].backingMediaSetMarkings === undefined ||
+        (properties[propertyApiName].type === "mediaReference" &&
+          properties[propertyApiName].includeEmptyBackingMediaSet === true),
+      `Property ${propertyApiName} on object ${objectDef.apiName} can only use backingMediaSetMarkings with includeEmptyBackingMediaSet on a mediaReference`,
     );
     if (sharedPropertyType !== undefined) {
       const type = sharedPropertyType.type;
@@ -138,7 +138,7 @@ export function defineObject(
           typeof type === "object" &&
             type.precision != null &&
             type.scale != null,
-          `Decimal shared property type "${sharedPropertyType.apiName}" backing property "${apiName}" on object "${objectDef.apiName}" must specify both precision and scale. If this was imported, please regenerate the ontology import.`,
+          `Decimal shared property type "${sharedPropertyType.apiName}" backing property "${propertyApiName}" on object "${objectDef.apiName}" must specify both precision and scale. If this was imported, please regenerate the ontology import.`,
         );
       }
       const previousProperty = propertyBySharedPropertyType.get(
@@ -146,9 +146,12 @@ export function defineObject(
       );
       collector.check(
         previousProperty === undefined,
-        `Shared property type "${sharedPropertyType.apiName}" cannot back both "${previousProperty}" and "${apiName}" on object "${objectDef.apiName}". A shared property type can only back one property per object.`,
+        `Shared property type "${sharedPropertyType.apiName}" cannot back both "${previousProperty}" and "${propertyApiName}" on object "${objectDef.apiName}". A shared property type can only back one property per object.`,
       );
-      propertyBySharedPropertyType.set(sharedPropertyType.apiName, apiName);
+      propertyBySharedPropertyType.set(
+        sharedPropertyType.apiName,
+        propertyApiName,
+      );
     }
   });
   collector.check(
@@ -184,11 +187,11 @@ export function defineObject(
     objectStatusType === "example"
   ) {
     const mismatchedProperties: string[] = [];
-    Object.entries(properties).forEach(([apiName, property]) => {
+    Object.entries(properties).forEach(([propertyApiName, property]) => {
       if (property.status !== undefined) {
         const propertyStatusType = getStatusType(property.status);
         if (propertyStatusType !== objectStatusType) {
-          mismatchedProperties.push(apiName);
+          mismatchedProperties.push(propertyApiName);
         }
       }
     });
@@ -259,14 +262,16 @@ export function defineObject(
     const validateProperty = (
       interfaceProp: [string, InterfacePropertyType],
     ): ValidationResult => {
-      const apiName = isInterfaceSharedPropertyType(interfaceProp[1])
+      const interfacePropertyApiName = isInterfaceSharedPropertyType(
+        interfaceProp[1],
+      )
         ? interfaceProp[1].sharedPropertyType.apiName
         : interfaceProp[0];
-      if (apiName in interfaceToObjectProperties) {
+      if (interfacePropertyApiName in interfaceToObjectProperties) {
         return validateInterfaceImplProperty(
           interfaceProp[1],
-          apiName,
-          interfaceToObjectProperties[apiName],
+          interfacePropertyApiName,
+          interfaceToObjectProperties[interfacePropertyApiName],
           objectDef,
         );
       }
@@ -275,7 +280,7 @@ export function defineObject(
       }
       return {
         type: "invalid",
-        reason: `Interface spt ${apiName} not implemented by ${objectDef.apiName} object definition`,
+        reason: `Interface spt ${interfacePropertyApiName} not implemented by ${objectDef.apiName} object definition`,
       };
     };
     const validations = Object.entries(
@@ -292,8 +297,8 @@ export function defineObject(
 
   const flattenedProperties: Array<ObjectPropertyType> = Object.entries(
     properties,
-  ).map(([apiName, property]) =>
-    convertUserObjectPropertyType(apiName, property),
+  ).map(([propertyApiName, property]) =>
+    convertUserObjectPropertyType(propertyApiName, property),
   );
 
   const normalizedObjectDef: ObjectTypeDefinition = {

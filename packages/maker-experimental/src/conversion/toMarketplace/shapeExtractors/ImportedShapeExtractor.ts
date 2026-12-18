@@ -777,9 +777,9 @@ function extractImportedInterfaceTypes(
           actionTypeConstraint.metadata.apiName,
         );
 
-      const parameterConstraintRefs: string[] = Object.entries(
+      const parameterConstraintRefs: string[] = Object.values(
         actionTypeConstraint.parameters ?? {},
-      ).map(([paramRid, paramConstraint]) => {
+      ).map((paramConstraint) => {
         const paramDisplayApiName = paramConstraint.displayMetadata.apiName!;
         return ridGenerator.toBlockInternalId(
           ReadableIdGenerator.getForInterfaceParameterConstraint(
@@ -812,7 +812,7 @@ function extractImportedInterfaceTypes(
       );
 
       // Generate interface parameter constraint input shapes
-      for (const [paramRid, paramConstraint] of Object.entries(
+      for (const paramConstraint of Object.values(
         actionTypeConstraint.parameters ?? {},
       )) {
         const paramDisplayApiName = paramConstraint.displayMetadata.apiName!;

@@ -21,6 +21,7 @@ import type {
   ObjectTypeDatasource,
   ObjectTypeDatasourceDefinition,
   OntologyIrAllowedParameterValues,
+  OntologyIrLabelledValue,
   OntologyIrStructFieldBaseParameterType,
   Parameter,
   ParameterId,
@@ -138,11 +139,11 @@ export function convertAction(
   const ontologyDefinition = getOntologyDefinition();
 
   // Helper function to convert interface property values from API names to RIDs
-  const convertInterfacePropertyValuesToRids = (
-    interfacePropertyValues: Record<string, any>,
+  const convertInterfacePropertyValuesToRids = <T>(
+    interfacePropertyValues: Record<string, T>,
     allParentInterfaces: Array<InterfaceType>,
-  ): Record<string, any> => {
-    const result: Record<string, any> = {};
+  ): Record<string, T> => {
+    const result: Record<string, T> = {};
     for (const [apiName, value] of Object.entries(interfacePropertyValues)) {
       const parentInterface = allParentInterfaces.find(
         (maybeSourceParent) =>
@@ -176,10 +177,10 @@ export function convertAction(
   };
 
   // Helper function to convert shared property values from API names to RIDs
-  const convertSharedPropertyValuesToRids = (
-    sharedPropertyValues: Record<string, any>,
-  ): Record<string, any> => {
-    const result: Record<string, any> = {};
+  const convertSharedPropertyValuesToRids = <T>(
+    sharedPropertyValues: Record<string, T>,
+  ): Record<string, T> => {
+    const result: Record<string, T> = {};
     for (const [apiName, value] of Object.entries(sharedPropertyValues)) {
       const rid = ridGenerator.generateSptRid(apiName);
       result[rid] = value;
@@ -327,7 +328,7 @@ export function convertAction(
               };
             }
             // Pass through other rule types unchanged
-            return rule as any;
+            return rule;
           }),
         },
         validation: actionValidation,
@@ -875,9 +876,9 @@ function buildActionMetadata(
 
 // Helper function to convert allowed value option values with ObjectTypeId conversion
 function convertAllowedValueOptionValue(
-  value: any,
+  value: OntologyIrLabelledValue["value"],
   ridGenerator: OntologyRidGenerator,
-): any {
+): OntologyIrLabelledValue["value"] {
   if (value?.type === "objectType") {
     return {
       type: "objectType",

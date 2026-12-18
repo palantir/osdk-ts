@@ -537,7 +537,7 @@ export class ObjectTypeShapeExtractor {
     ]);
   }
 
-  private getShapesFromStream<T>(
+  private getShapesFromStream(
     datasourcesByReadableId: Map<ReadableId, DatasourceLocator>,
     propertyTypes: Map<PropertyTypeRid, Type>,
     propertyReadableIdsByRid: Map<PropertyTypeRid, ReadableId>,
@@ -545,7 +545,9 @@ export class ObjectTypeShapeExtractor {
     columnReadableIds: Map<ReadableId, ResolvedDatasourceColumnShape>,
     streamLocatorRid: StreamLocatorRid,
     branchId: BranchId,
-    propertyMapping: Map<PropertyTypeRid, T> | Record<string, T>,
+    propertyMapping:
+      | Map<PropertyTypeRid, ColumnName>
+      | Record<string, ColumnName>,
     ridGenerator: OntologyRidGenerator,
   ): Map<ReadableId, InputShape> {
     const streamLocator: DatasourceLocator = {
@@ -572,7 +574,9 @@ export class ObjectTypeShapeExtractor {
       propertyMapping instanceof Map
         ? propertyMapping
         : new Map(
-            Object.entries(propertyMapping) as Array<[PropertyTypeRid, T]>,
+            Object.entries(propertyMapping) as Array<
+              [PropertyTypeRid, ColumnName]
+            >,
           );
 
     const columnShapes = this.getColumnShapes(
@@ -584,7 +588,7 @@ export class ObjectTypeShapeExtractor {
       datasourceReadableId,
       propertyMappingMap,
       ridGenerator,
-      (val: T) => (typeof val === "string" ? val : (val as any)),
+      (val) => val,
     );
 
     const datasourceInputShape: TabularDatasourceInputShape = {
@@ -872,11 +876,11 @@ export class ObjectTypeShapeExtractor {
     return isNumeric ? "NUMERIC" : "CATEGORICAL";
   }
 
-  private convertPropertyTypeToMarketplaceType(type: Type): any {
+  private convertPropertyTypeToMarketplaceType(type: Type) {
     return typeToMarketplaceObjectPropertyType(type);
   }
 
-  private typeToConcreteDataType(type: Type): any {
+  private typeToConcreteDataType(type: Type) {
     return typeToConcreteDataType(type);
   }
 

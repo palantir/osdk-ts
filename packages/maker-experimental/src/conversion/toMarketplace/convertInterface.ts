@@ -133,8 +133,8 @@ export function convertInterface(
             interfaceType.apiName,
           ),
           parameters: Object.fromEntries(
-            Object.entries(constraint.parameters ?? {}).map(
-              ([paramApiName, paramConstraint]) => {
+            Object.values(constraint.parameters ?? {}).map(
+              (paramConstraint) => {
                 const paramDisplayApiName =
                   paramConstraint.displayMetadata.apiName!;
                 return [

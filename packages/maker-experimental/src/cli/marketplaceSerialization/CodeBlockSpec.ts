@@ -96,9 +96,14 @@ export function getBlockVersionId(
 
 function generateUUIDFromStr(input: crypto.BinaryLike): UUID {
   const md5Bytes = crypto.createHash("md5").update(input).digest();
+  // Set the UUID version and variant bits without changing the remaining hash bits.
+  // oxlint-disable-next-line no-bitwise
   md5Bytes[6] &= 0x0f; /* clear version        */
+  // oxlint-disable-next-line no-bitwise
   md5Bytes[6] |= 0x30; /* set to version 3     */
+  // oxlint-disable-next-line no-bitwise
   md5Bytes[8] &= 0x3f; /* clear variant        */
+  // oxlint-disable-next-line no-bitwise
   md5Bytes[8] |= 0x80; /* set to IETF variant  */
   const hex = md5Bytes.toString("hex");
   const uuid = hex.replace(

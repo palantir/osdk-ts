@@ -234,10 +234,12 @@ export interface ShapeSpec {
 /**
  * ReadableId generator functions matching Java's ReadableIdGenerator
  */
+// oxlint-disable-next-line typescript/no-extraneous-class
 export class ReadableIdGenerator {
   static get(interfaceTypeApiName: string): ReadableId;
   static get(
     interfaceApiName: string,
+    // oxlint-disable-next-line typescript/unified-signatures -- Arity changes the first argument's meaning.
     interfaceLinkTypeApiName: string,
   ): ReadableId;
   static get(arg1: string, arg2?: string): ReadableId {
@@ -381,6 +383,7 @@ export class ReadableIdGenerator {
   static getForSptBackedInterfaceProperty(sptApiName: string): ReadableId;
   static getForSptBackedInterfaceProperty(
     interfaceTypeApiName: string,
+    // oxlint-disable-next-line typescript/unified-signatures -- Arity changes the first argument's meaning.
     sptApiName: string,
   ): ReadableId;
   static getForSptBackedInterfaceProperty(
@@ -562,7 +565,7 @@ export class OntologyRidGeneratorImpl implements OntologyRidGenerator {
 
     Object.entries(importedTypes.OBJECT_TYPE)
       .filter(([_apiName, object]) => object.ridHint !== undefined)
-      .map(([apiName, object]) =>
+      .map(([, object]) =>
         this.objectTypeRids.put(
           ReadableIdGenerator.getForObjectType(object.apiName),
           object.ridHint!,

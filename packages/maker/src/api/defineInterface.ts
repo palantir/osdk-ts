@@ -144,10 +144,10 @@ export function defineInterface(
   const propertiesV3 = Object.fromEntries(
     Object.entries(interfaceDef.properties ?? {}).map<
       [string, InterfacePropertyType]
-    >(([apiName, prop]) => {
+    >(([propertyApiName, prop]) => {
       collector.check(
-        isValidApiName(apiName),
-        `Invalid API name ${apiName} for property on interface ${interfaceDef.apiName}. API names must match the regex ${API_NAME_PATTERN}.`,
+        isValidApiName(propertyApiName),
+        `Invalid API name ${propertyApiName} for property on interface ${interfaceDef.apiName}. API names must match the regex ${API_NAME_PATTERN}.`,
       );
       const required =
         typeof prop === "object" && isInterfaceSharedPropertyType(prop)
@@ -163,7 +163,7 @@ export function defineInterface(
       ) {
         // SPT
         return [
-          apiName,
+          propertyApiName,
           {
             required,
             sharedPropertyType: propertyBase,
@@ -172,7 +172,7 @@ export function defineInterface(
       } else {
         // IDP
         return [
-          apiName,
+          propertyApiName,
           {
             ...propertyBase,
             type: applyDecimalDefaults(propertyBase.type),
@@ -277,7 +277,7 @@ export function defineInterface(
 }
 
 function verifyBasePropertyDefinition(
-  namespace: string,
+  namespacePrefix: string,
   apiName: string,
   type: SharedPropertyType,
   collector: MakerValidationIssueCollector,
@@ -290,7 +290,8 @@ function verifyBasePropertyDefinition(
     )} for property ${apiName} on InterfaceType ${apiName}`,
   );
   collector.check(
-    namespace + apiName === type.apiName || apiName === unNamespacedTypeApiName,
+    namespacePrefix + apiName === type.apiName ||
+      apiName === unNamespacedTypeApiName,
     `property key and it's apiName must be identical. ${JSON.stringify({
       key: apiName,
       apiName: type.apiName,
