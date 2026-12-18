@@ -21,8 +21,8 @@ import { createObjectSet } from "../objectSet/createObjectSet.js";
 import { createQueryObjectResponse } from "../queries/applyQuery.js";
 import {
   assertRecord,
+  checkOntology,
   getPropertyPath,
-  getValidatedOntologyRid,
   remapFields,
   wrapConversionError,
 } from "./dataValueAgentsUtils.js";
@@ -54,14 +54,9 @@ export async function fromDataValueAgents(
       assertRecord(value, path, "value");
       assertRecord(value.primaryKey, path, "value");
       try {
-        const ontologyRid = await getValidatedOntologyRid(
-          client,
-          desiredType.ontologyApiName,
-          path,
-          "value",
-        );
+        await checkOntology(client, desiredType.ontologyApiName, path, "value");
         if (
-          value.ontologyRid !== ontologyRid ||
+          value.ontologyRid !== (await client.ontologyRid) ||
           value.objectTypeApiName !== desiredType.object
         ) {
           throw new TypeError(
@@ -97,12 +92,7 @@ export async function fromDataValueAgents(
         );
       }
       try {
-        await getValidatedOntologyRid(
-          client,
-          desiredType.ontologyApiName,
-          path,
-          "value",
-        );
+        await checkOntology(client, desiredType.ontologyApiName, path, "value");
         return createObjectSet(
           { type: "object", apiName: desiredType.objectSet },
           client,
