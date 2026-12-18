@@ -1,6 +1,6 @@
 # `@osdk/aliases`
 
-This package provides named string configuration values for websites. Its browser API is experimental.
+This package resolves aliases for websites and custom widgets. Its browser API is experimental.
 
 ## Install
 
@@ -43,3 +43,31 @@ const welcomeMessage = await Aliases.custom("welcomeMessage");
 ```
 
 Alias values are public because they are served with the website. Do not put secrets in them.
+
+## Dataset aliases
+
+For apps and custom widgets, declare datasets under `resources.datasets` in `public/resources.json`:
+
+```json
+{
+  "version": 1,
+  "resources": {
+    "datasets": [
+      {
+        "identifier": { "rid": "ri.foundry.main.dataset.0" },
+        "alias": "datasetAlias"
+      }
+    ]
+  }
+}
+```
+
+Read a dataset's RID by alias:
+
+```ts
+import { Aliases } from "@osdk/aliases/experimental";
+
+const { rid } = await Aliases.dataset("datasetAlias");
+```
+
+`Aliases.dataset()` returns `Promise<Dataset>` with a `rid: string` field. Missing aliases reject the promise.

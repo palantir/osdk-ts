@@ -16,10 +16,8 @@
 
 export function distributeTypeHelper<T extends string>(
   type: T,
-): T extends any
-  ? { type: T } & {
-      [K in T]: {};
-    }
-  : never {
-  return { type, [type]: {} } as any; // any cast to match conditional return type
+): T extends unknown ? { type: T } & { [K in T]: {} } : never {
+  return { type, [type]: {} } as T extends unknown
+    ? { type: T } & { [K in T]: {} }
+    : never;
 }

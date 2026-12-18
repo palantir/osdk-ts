@@ -29,6 +29,7 @@ import type {
   ActionParameterAllowedValues,
   ActionParameterRequirementConstraint,
   ActionType,
+  ConditionDefinition,
   StructFieldDefaultValue,
   StructFieldValidationConfiguration,
 } from "@osdk/maker";
@@ -64,7 +65,7 @@ const STRUCT_FIELD_TYPES_SUPPORTING_ONE_OF: ReadonlySet<
 
 // Helper function to recursively scan conditions and register groups
 function registerGroupsFromCondition(
-  condition: any,
+  condition: ConditionDefinition,
   ridGenerator: OntologyRidGenerator,
 ): void {
   if (!condition) return;
@@ -83,15 +84,17 @@ function registerGroupsFromCondition(
       // Converted format (action-level validations)
       // Check if this is a group comparison by looking at the left side
       if (
-        condition.comparison?.left?.type === "userProperty" &&
-        condition.comparison?.left?.userProperty?.propertyValue?.type ===
-          "groupIds"
+        condition.comparison.left.type === "userProperty" &&
+        condition.comparison.left.userProperty.propertyValue.type ===
+          "groupIds" &&
+        condition.comparison.right.type === "staticValue" &&
+        condition.comparison.right.staticValue.type === "stringList"
       ) {
         // Extract group names from the right side
         const strings =
-          condition.comparison?.right?.staticValue?.stringList?.strings;
+          condition.comparison.right.staticValue.stringList.strings;
         if (Array.isArray(strings)) {
-          strings.forEach((groupName: string) => {
+          strings.forEach((groupName) => {
             ridGenerator
               .getGroupIds()
               .put(ReadableIdGenerator.getForGroup(groupName), groupName);
@@ -102,23 +105,16 @@ function registerGroupsFromCondition(
 
     case "and":
     case "or":
-      // Recursively process nested conditions
-      if (condition.conditions) {
-        condition.conditions.forEach((c: any) =>
-          registerGroupsFromCondition(c, ridGenerator),
-        );
-      }
-      // Handle converted and/or format
-      if (condition.and?.conditions) {
-        condition.and.conditions.forEach((c: any) =>
-          registerGroupsFromCondition(c, ridGenerator),
-        );
-      }
-      if (condition.or?.conditions) {
-        condition.or.conditions.forEach((c: any) =>
-          registerGroupsFromCondition(c, ridGenerator),
-        );
-      }
+      // Authoring conditions store children directly; converted conditions use the union payload.
+      const conditions =
+        "conditions" in condition
+          ? condition.conditions
+          : condition.type === "and"
+            ? condition.and.conditions
+            : condition.or.conditions;
+      conditions.forEach((child) =>
+        registerGroupsFromCondition(child, ridGenerator),
+      );
       break;
 
     // Other condition types don't have groups
@@ -218,7 +214,7 @@ export function convertActionValidation(
     ),
     sectionValidations: {
       ...Object.fromEntries(
-        Object.entries(action.sections ?? {}).map(([sectionId, section]) => [
+        Object.values(action.sections ?? {}).map((section) => [
           section.id,
           {
             defaultDisplayMetadata:

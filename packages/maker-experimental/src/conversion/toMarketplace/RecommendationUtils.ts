@@ -16,7 +16,6 @@
 
 import type {
   ActionType,
-  ActionTypeRid,
   OntologyBlockDataV2,
   OntologyIrValueTypeReferenceWithMetadata,
   ValueTypeBlockData,
@@ -25,7 +24,8 @@ import type {
   BlockSetVersionRange,
   InputShape,
 } from "@osdk/client.unstable/api";
-import type { OntologyDefinition } from "@osdk/maker";
+import type { ImportedProductMetadata, OntologyDefinition } from "@osdk/maker";
+import { getValueTypeReferenceKey, OntologyEntityTypeEnum } from "@osdk/maker";
 
 import type {
   GeneratedBlockExternalRecommendations,
@@ -38,22 +38,85 @@ import {
   type ShapeSpec,
 } from "../../util/generateRid.js";
 
+export interface ResolvedUpstreamProduct {
+  readonly packageName: string;
+  readonly randomnessKey?: string;
+}
+
+interface RecommendationContext {
+  ridGenerator: OntologyRidGenerator;
+  importedOntology: OntologyBlockDataV2;
+  importedProductMetadata: ImportedProductMetadata;
+  producedValueTypes: ValueTypeBlockData[];
+  importedTypes: OntologyDefinition;
+  inputShapes: Map<string, InputShape>;
+  shapeSpec?: ShapeSpec;
+}
+
 const DEFAULT_VERSION_RANGE: BlockSetVersionRange = {
   from: "0.0.0",
   until: "x.x.x",
 };
 
-/**
- * Extract the package namespace from a dotted api name.
- * E.g. "com.palantir.MyType" -> "com.palantir"
- * If there's no dot, returns the full name.
- */
-function getPackage(fullApiName: string): string {
+function stripEntityNamespace(fullApiName: string): string {
   const lastDotIndex = fullApiName.lastIndexOf(".");
   if (lastDotIndex === -1) {
     return fullApiName;
   }
   return fullApiName.substring(0, lastDotIndex);
+}
+
+/**
+ * Resolves the upstream Marketplace package and salt for an imported entity.
+ * Fails fast when explicit product metadata is present and an entry is missing;
+ * falls back to legacy namespace inference only when importing without metadata.
+ */
+function resolveUpstreamProduct(
+  importedProductMetadata: ImportedProductMetadata,
+  type: OntologyEntityTypeEnum,
+  key: string,
+  legacyFallback: () => string,
+): ResolvedUpstreamProduct {
+  const packageName = importedProductMetadata.packageNames.get(type)?.get(key);
+
+  if (packageName !== undefined) {
+    // If we have a packageName, that means we're using the new dependency injection
+    // system, and we should fail fast if something is missing
+    if (!importedProductMetadata.randomnessKeys.has(packageName)) {
+      throw new Error(
+        `Missing randomnessKeys entry for Marketplace package "${packageName}"`,
+      );
+    }
+    return {
+      packageName,
+      randomnessKey:
+        importedProductMetadata.randomnessKeys.get(packageName) ?? undefined,
+    };
+  }
+
+  // If we get here, that means either something has gone wrong, or
+  // the generated code is still using the old dependency system that relies
+  // on namespaces. Check if we're in "strict" mode aka all dependencies are using
+  // the new system. If so, fail fast.
+  if (importedProductMetadata.strict) {
+    throw new Error(`Missing Marketplace package name for ${type} "${key}"`);
+  }
+
+  // Fallback to the previous behavior (the API namespace)
+  return { packageName: legacyFallback() };
+}
+
+function getUpstreamProduct(
+  importedProductMetadata: ImportedProductMetadata,
+  type: OntologyEntityTypeEnum,
+  fullApiName: string,
+): ResolvedUpstreamProduct {
+  return resolveUpstreamProduct(
+    importedProductMetadata,
+    type,
+    fullApiName,
+    () => stripEntityNamespace(fullApiName),
+  );
 }
 
 /**
@@ -65,13 +128,19 @@ function getExternalRecommendationsForType<T>(
   items: Iterable<T>,
   getApiName: (item: T) => string,
   getReadableId: (item: T) => ReadableId,
-  packageNameOverride?: string,
+  getProduct:
+    | ResolvedUpstreamProduct
+    | ((apiName: string) => ResolvedUpstreamProduct),
 ): GeneratedBlockExternalRecommendations[] {
-  const groups = new Map<string, ReadableIdMappingPair[]>();
+  const groups = new Map<
+    string,
+    { randomnessKey?: string; mappings: ReadableIdMappingPair[] }
+  >();
 
   for (const item of items) {
     const apiName = getApiName(item);
-    const packageName = packageNameOverride ?? getPackage(apiName);
+    const { packageName, randomnessKey } =
+      typeof getProduct === "function" ? getProduct(apiName) : getProduct;
     const readableId = getReadableId(item);
     const pair: ReadableIdMappingPair = {
       targetInputReadableId: readableId,
@@ -80,34 +149,45 @@ function getExternalRecommendationsForType<T>(
 
     const existing = groups.get(packageName);
     if (existing) {
-      existing.push(pair);
+      existing.mappings.push(pair);
     } else {
-      groups.set(packageName, [pair]);
+      groups.set(packageName, { randomnessKey, mappings: [pair] });
     }
   }
 
-  return Array.from(groups.entries()).map(([packageName, mappings]) => ({
-    upstreamPackageName: packageName,
-    upstreamVersionCompatibility: DEFAULT_VERSION_RANGE,
-    mappings,
-  }));
+  return Array.from(groups.entries()).map(
+    ([packageName, { randomnessKey, mappings }]) => ({
+      upstreamPackageName: packageName,
+      upstreamVersionCompatibility: DEFAULT_VERSION_RANGE,
+      mappings,
+      upstreamRandomnessKey: randomnessKey,
+    }),
+  );
 }
 
-function externalRecsForInterfaces(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForInterfaces({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
     Object.values(importedOntology.interfaceTypes),
     (i) => i.interfaceType.apiName,
     (i) => ridGenerator.getReadableId(i.interfaceType.rid),
+    (apiName) =>
+      getUpstreamProduct(
+        importedProductMetadata,
+        OntologyEntityTypeEnum.INTERFACE_TYPE,
+        apiName,
+      ),
   );
 }
 
-function externalRecsForInterfaceProperties(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForInterfaceProperties({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
@@ -122,7 +202,11 @@ function externalRecsForInterfaceProperties(
         (property) => property.interfaceDefinedPropertyType.apiName,
         (property) =>
           ridGenerator.getReadableId(property.interfaceDefinedPropertyType.rid),
-        getPackage(interfaceApiName),
+        getUpstreamProduct(
+          importedProductMetadata,
+          OntologyEntityTypeEnum.INTERFACE_TYPE,
+          interfaceApiName,
+        ),
       ),
     );
   }
@@ -130,12 +214,13 @@ function externalRecsForInterfaceProperties(
   return results;
 }
 
-function externalRecsForInterfaceLinks(
-  importedOntology: OntologyBlockDataV2,
-  inputShapes: Map<string, InputShape>,
-  ridGenerator: OntologyRidGenerator,
-  shapeSpec?: ShapeSpec,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForInterfaceLinks({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+  inputShapes,
+  shapeSpec,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
@@ -150,7 +235,11 @@ function externalRecsForInterfaceLinks(
         links,
         (link) => link.metadata.apiName,
         (link) => ridGenerator.getReadableId(link.rid),
-        getPackage(interfaceApiName),
+        getUpstreamProduct(
+          importedProductMetadata,
+          OntologyEntityTypeEnum.INTERFACE_TYPE,
+          interfaceApiName,
+        ),
       ),
     );
   }
@@ -158,10 +247,11 @@ function externalRecsForInterfaceLinks(
   return results;
 }
 
-function externalRecsForInterfaceActionTypeConstraints(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForInterfaceActionTypeConstraints({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
@@ -174,7 +264,11 @@ function externalRecsForInterfaceActionTypeConstraints(
         constraints,
         (constraint) => constraint.metadata.apiName,
         (constraint) => ridGenerator.getReadableId(constraint.rid),
-        getPackage(interfaceApiName),
+        getUpstreamProduct(
+          importedProductMetadata,
+          OntologyEntityTypeEnum.INTERFACE_TYPE,
+          interfaceApiName,
+        ),
       ),
     );
   }
@@ -182,10 +276,11 @@ function externalRecsForInterfaceActionTypeConstraints(
   return results;
 }
 
-function externalRecsForInterfaceParameterConstraints(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForInterfaceParameterConstraints({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const interfaceBlock of Object.values(importedOntology.interfaceTypes)) {
@@ -198,7 +293,11 @@ function externalRecsForInterfaceParameterConstraints(
           Object.entries(constraint.parameters ?? {}),
           ([_paramRid, parameter]) => parameter.displayMetadata.apiName!,
           ([paramRid]) => ridGenerator.getReadableId(paramRid),
-          getPackage(interfaceApiName),
+          getUpstreamProduct(
+            importedProductMetadata,
+            OntologyEntityTypeEnum.INTERFACE_TYPE,
+            interfaceApiName,
+          ),
         ),
       );
     }
@@ -207,10 +306,11 @@ function externalRecsForInterfaceParameterConstraints(
   return results;
 }
 
-function externalRecsForSpts(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForSpts({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   // Collect SPTs from standalone shared property types
   const spts: Array<{
     apiName: string;
@@ -236,26 +336,40 @@ function externalRecsForSpts(
     spts,
     (spt) => spt.apiName,
     (spt) => ridGenerator.getReadableId(spt.rid),
+    (apiName) =>
+      getUpstreamProduct(
+        importedProductMetadata,
+        OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE,
+        apiName,
+      ),
   );
 }
 
-function externalRecsForObjects(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForObjects({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
     Object.entries(importedOntology.objectTypes).filter(
       ([_rid, o]) => o.objectType.apiName != null,
     ),
     ([_rid, o]) => o.objectType.apiName as string,
     ([rid]) => ridGenerator.getReadableId(rid),
+    (apiName) =>
+      getUpstreamProduct(
+        importedProductMetadata,
+        OntologyEntityTypeEnum.OBJECT_TYPE,
+        apiName,
+      ),
   );
 }
 
-function externalRecsForProperties(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForProperties({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
   for (const objectBlock of Object.values(importedOntology.objectTypes)) {
@@ -271,7 +385,11 @@ function externalRecsForProperties(
         properties,
         ([_propRid, p]) => p.apiName as string,
         ([propRid]) => ridGenerator.getReadableId(propRid),
-        getPackage(objectApiName),
+        getUpstreamProduct(
+          importedProductMetadata,
+          OntologyEntityTypeEnum.OBJECT_TYPE,
+          objectApiName,
+        ),
       ),
     );
   }
@@ -279,38 +397,52 @@ function externalRecsForProperties(
   return results;
 }
 
-function externalRecsForLinks(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForLinks({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
     Object.entries(importedOntology.linkTypes),
     ([_rid, l]) => l.linkType.id,
     ([rid]) => ridGenerator.getReadableId(rid),
+    (id) =>
+      getUpstreamProduct(
+        importedProductMetadata,
+        OntologyEntityTypeEnum.LINK_TYPE,
+        id,
+      ),
   );
 }
 
-function externalRecsForActions(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForActions({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   return getExternalRecommendationsForType(
     Object.entries(importedOntology.actionTypes),
     ([_rid, a]) => (a.actionType as ActionType).metadata.apiName,
     ([rid]) => ridGenerator.getReadableId(rid),
+    (apiName) =>
+      getUpstreamProduct(
+        importedProductMetadata,
+        OntologyEntityTypeEnum.ACTION_TYPE,
+        apiName,
+      ),
   );
 }
 
-function externalRecsForActionParams(
-  importedOntology: OntologyBlockDataV2,
-  ridGenerator: OntologyRidGenerator,
-): GeneratedBlockExternalRecommendations[] {
+function externalRecsForActionParams({
+  ridGenerator,
+  importedOntology,
+  importedProductMetadata,
+}: RecommendationContext): GeneratedBlockExternalRecommendations[] {
   const results: GeneratedBlockExternalRecommendations[] = [];
 
-  for (const [rid, actionBlock] of Object.entries(
+  for (const [actionTypeRid, actionBlock] of Object.entries(
     importedOntology.actionTypes,
   )) {
-    const actionTypeRid = rid as ActionTypeRid;
     const actionApiName = (actionBlock.actionType as ActionType).metadata
       .apiName;
     const parameters = (actionBlock.actionType as ActionType).metadata
@@ -323,12 +455,32 @@ function externalRecsForActionParams(
         (paramId) => paramId,
         (paramId) =>
           ridGenerator.getParameterReadableId(actionTypeRid, paramId),
-        getPackage(actionApiName),
+        getUpstreamProduct(
+          importedProductMetadata,
+          OntologyEntityTypeEnum.ACTION_TYPE,
+          actionApiName,
+        ),
       ),
     );
   }
 
   return results;
+}
+
+/** Value-type namespaces identify types; Marketplace ownership and salt are registered separately. */
+export function getValueTypeUpstreamProduct(
+  importedProductMetadata: ImportedProductMetadata,
+  valueType: Pick<
+    OntologyIrValueTypeReferenceWithMetadata,
+    "apiName" | "version" | "packageNamespace"
+  >,
+): ResolvedUpstreamProduct {
+  return resolveUpstreamProduct(
+    importedProductMetadata,
+    OntologyEntityTypeEnum.VALUE_TYPE,
+    getValueTypeReferenceKey(valueType.apiName, valueType.version),
+    () => valueType.packageNamespace,
+  );
 }
 
 /**
@@ -416,6 +568,7 @@ export function getValueTypeExternalRecommendations(
   producedValueTypes: ValueTypeBlockData[],
   importedTypes: OntologyDefinition,
   inputShapes: Map<string, InputShape>,
+  importedProductMetadata: ImportedProductMetadata,
 ): GeneratedBlockExternalRecommendations[] {
   const producedApiNames = new Set(
     producedValueTypes.map((vt) => vt.metadata.apiName as string),
@@ -435,22 +588,48 @@ export function getValueTypeExternalRecommendations(
     );
     if (consumedVersions.length === 0) continue;
 
-    const mappings: ReadableIdMappingPair[] = consumedVersions.map((v) => ({
-      targetInputReadableId: ReadableIdGenerator.getForConsumedValueType(
-        apiName,
-        v.version,
-      ),
-      upstreamOutputReadableId: ReadableIdGenerator.getForProducedValueType(
-        apiName,
-        v.version,
-      ),
-    }));
+    const mappingsByPackage = new Map<
+      string,
+      { randomnessKey?: string; mappings: ReadableIdMappingPair[] }
+    >();
+    for (const valueType of consumedVersions) {
+      const { packageName, randomnessKey } = getValueTypeUpstreamProduct(
+        importedProductMetadata,
+        {
+          apiName,
+          ...valueType,
+        },
+      );
+      const group = mappingsByPackage.get(packageName) ?? {
+        randomnessKey,
+        mappings: [],
+      };
+      group.mappings.push({
+        targetInputReadableId: ReadableIdGenerator.getForConsumedValueType(
+          apiName,
+          valueType.version,
+        ),
+        upstreamOutputReadableId: ReadableIdGenerator.getForProducedValueType(
+          apiName,
+          valueType.version,
+        ),
+      });
+      mappingsByPackage.set(packageName, group);
+    }
 
-    results.push({
-      upstreamPackageName: consumedVersions[0].packageNamespace,
-      upstreamVersionCompatibility: DEFAULT_VERSION_RANGE,
-      mappings,
-    });
+    for (const [
+      upstreamPackageName,
+      { randomnessKey, mappings },
+    ] of mappingsByPackage) {
+      results.push({
+        upstreamPackageName,
+        upstreamVersionCompatibility: DEFAULT_VERSION_RANGE,
+        mappings,
+        ...(randomnessKey !== undefined
+          ? { upstreamRandomnessKey: randomnessKey }
+          : {}),
+      });
+    }
   }
 
   return results;
@@ -461,40 +640,25 @@ export function getValueTypeExternalRecommendations(
  * Port of Java's RecommendationUtils.getRecommendations() (external portion).
  */
 export function getExternalRecommendations(
-  importedOntology: OntologyBlockDataV2,
-  producedValueTypes: ValueTypeBlockData[],
-  importedTypes: OntologyDefinition,
-  inputShapes: Map<string, InputShape>,
-  ridGenerator: OntologyRidGenerator,
-  shapeSpec?: ShapeSpec,
+  context: RecommendationContext,
 ): GeneratedBlockExternalRecommendations[] {
   return [
-    ...externalRecsForInterfaces(importedOntology, ridGenerator),
-    ...externalRecsForInterfaceProperties(importedOntology, ridGenerator),
-    ...externalRecsForInterfaceLinks(
-      importedOntology,
-      inputShapes,
-      ridGenerator,
-      shapeSpec,
-    ),
-    ...externalRecsForInterfaceActionTypeConstraints(
-      importedOntology,
-      ridGenerator,
-    ),
-    ...externalRecsForInterfaceParameterConstraints(
-      importedOntology,
-      ridGenerator,
-    ),
-    ...externalRecsForSpts(importedOntology, ridGenerator),
-    ...externalRecsForObjects(importedOntology, ridGenerator),
-    ...externalRecsForProperties(importedOntology, ridGenerator),
-    ...externalRecsForLinks(importedOntology, ridGenerator),
-    ...externalRecsForActions(importedOntology, ridGenerator),
-    ...externalRecsForActionParams(importedOntology, ridGenerator),
+    ...externalRecsForInterfaces(context),
+    ...externalRecsForInterfaceProperties(context),
+    ...externalRecsForInterfaceLinks(context),
+    ...externalRecsForInterfaceActionTypeConstraints(context),
+    ...externalRecsForInterfaceParameterConstraints(context),
+    ...externalRecsForSpts(context),
+    ...externalRecsForObjects(context),
+    ...externalRecsForProperties(context),
+    ...externalRecsForLinks(context),
+    ...externalRecsForActions(context),
+    ...externalRecsForActionParams(context),
     ...getValueTypeExternalRecommendations(
-      producedValueTypes,
-      importedTypes,
-      inputShapes,
+      context.producedValueTypes,
+      context.importedTypes,
+      context.inputShapes,
+      context.importedProductMetadata,
     ),
   ];
 }

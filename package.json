@@ -31,7 +31,7 @@
     "@changesets/changelog-git": "^0.2.1",
     "@changesets/cli": "^2.29.6",
     "@microsoft/api-documenter": "^7.26.32",
-    "@microsoft/api-extractor": "^7.52.11",
+    "@microsoft/api-extractor": "^7.61.1",
     "@monorepolint/archetypes": "0.6.0-alpha.4",
     "@monorepolint/cli": "0.6.0-alpha.4",
     "@monorepolint/config": "0.6.0-alpha.4",

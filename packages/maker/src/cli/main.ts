@@ -25,6 +25,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { defineOntology } from "../api/defineOntology.js";
+import type { OntologyProductIdentityOptions } from "../api/OntologyProductIdentity.js";
 import type { OntologyContext } from "../api/validateOntology.js";
 import { DEFAULT_ONTOLOGY_SCHEMA_LOCKFILE_NAME } from "../lockfile/OntologySchemaLockfile.js";
 import { reconcileOntologySchemaLockfile } from "../lockfile/reconcileOntologySchemaLockfile.js";
@@ -40,6 +41,8 @@ export default async function main(
     input: string;
     output: string;
     apiNamespace: string;
+    packageName?: string;
+    mavenCoordinate?: string;
     snapshotDir: string;
     valueTypesOutput: string;
     outputDir?: string;
@@ -76,6 +79,18 @@ export default async function main(
         describe: "Api name prefix for namespaced ontology types",
         type: "string",
         default: "",
+      },
+      packageName: {
+        describe:
+          "Marketplace package name (defaults to mavenCoordinate, then apiNamespace)",
+        type: "string",
+        requiresArg: true,
+      },
+      mavenCoordinate: {
+        describe:
+          "Maven product ID (group:artifact) for downstream product dependencies",
+        type: "string",
+        requiresArg: true,
       },
       snapshotDir: {
         alias: "s",
@@ -224,6 +239,10 @@ export default async function main(
         writeLocks: commandLineOpts.writeLocks ?? false,
         assumeYes: commandLineOpts.yes ?? false,
       }),
+    {
+      packageName: commandLineOpts.packageName,
+      mavenCoordinate: commandLineOpts.mavenCoordinate,
+    },
   );
 
   consola.info(`Saving ontology to ${commandLineOpts.output}`);
@@ -263,6 +282,7 @@ async function loadOntology(
   codeSnippetDir: string,
   randomnessKey: string | undefined,
   beforeWrite: (context: OntologyContext) => Promise<void>,
+  productIdentity: OntologyProductIdentityOptions,
 ) {
   const q = await defineOntology(
     apiNamespace,
@@ -274,6 +294,7 @@ async function loadOntology(
     codeSnippetDir,
     randomnessKey,
     beforeWrite,
+    productIdentity,
   );
   return q;
 }

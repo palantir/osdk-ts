@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx ultracite fix --skip=correctness/noUnusedImports"
+            "command": "npm run fix --silent"
           }
         ]
       }

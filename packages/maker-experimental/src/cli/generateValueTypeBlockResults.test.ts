@@ -23,6 +23,7 @@ import type { InputShape } from "@osdk/client.unstable/api";
 import {
   defineObject,
   defineValueType,
+  OntologyEntityTypeEnum,
   type ValueTypeDefinitionVersion,
 } from "@osdk/maker";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -111,6 +112,12 @@ describe("generateValueTypeBlockResults", () => {
     buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "vt-test-"));
   });
 
+  const EMPTY_METADATA = {
+    packageNames: new Map(),
+    randomnessKeys: new Map(),
+    strict: false,
+  };
+
   afterEach(() => {
     fs.rmSync(buildDir, { recursive: true, force: true });
   });
@@ -120,6 +127,7 @@ describe("generateValueTypeBlockResults", () => {
       [],
       buildDir,
       undefined,
+      EMPTY_METADATA,
     );
     expect(results).toEqual([]);
   });
@@ -134,6 +142,7 @@ describe("generateValueTypeBlockResults", () => {
       data.map((blockData) => converted(blockData)),
       buildDir,
       undefined,
+      EMPTY_METADATA,
     );
 
     expect(results).toHaveLength(2);
@@ -150,6 +159,7 @@ describe("generateValueTypeBlockResults", () => {
       data.map((blockData) => converted(blockData)),
       buildDir,
       undefined,
+      EMPTY_METADATA,
     );
 
     const outputs = results[0].outputs;
@@ -173,6 +183,7 @@ describe("generateValueTypeBlockResults", () => {
       data.map((blockData) => converted(blockData)),
       buildDir,
       undefined,
+      EMPTY_METADATA,
     );
 
     expect(results[0].inputs).toEqual({});
@@ -240,6 +251,7 @@ describe("generateValueTypeBlockResults", () => {
         authored.ontologyIr.valueTypes,
         buildDir,
         randomnessKey,
+        authored.importedProductMetadata,
       );
       const result = getBlockResult(results, "classifiedRecords");
       const consumedId = ReadableIdGenerator.getForConsumedValueType(
@@ -306,6 +318,7 @@ describe("generateValueTypeBlockResults", () => {
       authored.ontologyIr.valueTypes,
       buildDir,
       undefined,
+      authored.importedProductMetadata,
     );
     const result = getBlockResult(results, "classifiedAddress");
     for (const dependency of classifiedAddress.dependencies) {
@@ -368,6 +381,7 @@ describe("generateValueTypeBlockResults", () => {
       authored.ontologyIr.valueTypes,
       buildDir,
       undefined,
+      authored.importedProductMetadata,
     );
     const result = getBlockResult(results, "classifiedPair");
     const consumedId = ReadableIdGenerator.getForConsumedValueType(
@@ -390,7 +404,7 @@ describe("generateValueTypeBlockResults", () => {
     });
   });
 
-  it("recommends an upstream Maker package for an imported value type", async () => {
+  it("uses explicit Marketplace ownership for an imported value type", async () => {
     const { downstream } = await simulatePackageDependency(
       () => ({
         classification: defineValueType({
@@ -438,10 +452,21 @@ describe("generateValueTypeBlockResults", () => {
       },
     );
 
+    const upstreamSalt = "123e4567-e89b-12d3-a456-426614174000";
     const [result] = await generateValueTypeBlockResults(
       downstream.ontologyIr.valueTypes,
       buildDir,
       undefined,
+      {
+        packageNames: new Map([
+          [
+            OntologyEntityTypeEnum.VALUE_TYPE,
+            new Map([["classification:1.0.0", "marketplace-upstream"]]),
+          ],
+        ]),
+        randomnessKeys: new Map([["marketplace-upstream", upstreamSalt]]),
+        strict: true,
+      },
     );
 
     const consumedId = ReadableIdGenerator.getForConsumedValueType(
@@ -458,7 +483,8 @@ describe("generateValueTypeBlockResults", () => {
     });
     expect(result.external_recommendations).toEqual([
       {
-        upstreamPackageName: "upstream",
+        upstreamPackageName: "marketplace-upstream",
+        upstreamRandomnessKey: upstreamSalt,
         upstreamVersionCompatibility: { from: "0.0.0", until: "x.x.x" },
         mappings: [
           {
@@ -486,6 +512,7 @@ describe("generateValueTypeBlockResults", () => {
         [converted(entry)],
         buildDir,
         randomnessKey,
+        EMPTY_METADATA,
       );
 
       const firstOutput = ReadableIdGenerator.getForProducedValueType(
@@ -515,6 +542,7 @@ describe("generateValueTypeBlockResults", () => {
       [converted(entry)],
       buildDir,
       undefined,
+      EMPTY_METADATA,
     );
 
     const blockDataPath = path.join(
@@ -561,7 +589,7 @@ describe("getValueTypeInternalMappings", () => {
         },
         baseType: {
           type: "primitive",
-          primitive: { type: "string", string: {} as any },
+          primitive: { type: "string", string: {} },
         },
       },
     });
@@ -594,7 +622,7 @@ describe("getValueTypeInternalMappings", () => {
             },
             baseType: {
               type: "primitive",
-              primitive: { type: "string", string: {} as any },
+              primitive: { type: "string", string: {} },
             },
           },
         },

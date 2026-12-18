@@ -46,6 +46,7 @@ import type {
 } from "./action/ActionParameter.js";
 import type { ActionParameterAllowedValues } from "./action/ActionParameterAllowedValues.js";
 import type { ActionType } from "./action/ActionType.js";
+import type { OntologyDependencyMetadata } from "./addDependency.js";
 import { createCodeSnippets } from "./code-snippets/createCodeSnippets.js";
 import type { OntologyDefinition } from "./common/OntologyDefinition.js";
 import { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
@@ -60,7 +61,13 @@ import type { InterfaceImplementation } from "./object/InterfaceImplementation.j
 import type { ObjectType } from "./object/ObjectType.js";
 import type { ObjectTypeDatasourceMarkingConstraints } from "./object/ObjectTypeDatasourceDefinition.js";
 import type { ObjectTypeDefinition } from "./object/ObjectTypeDefinition.js";
+import {
+  type OntologyProductIdentity,
+  type OntologyProductIdentityOptions,
+  resolveOntologyProductIdentity,
+} from "./OntologyProductIdentity.js";
 import { type OntologyContext, validateOntology } from "./validateOntology.js";
+import { getValueTypeReferenceKey } from "./values/getValueTypeReferenceKey.js";
 import type { ValueTypeDefinitionVersion } from "./values/ValueTypeDefinitionVersion.js";
 
 // type -> apiName -> entity
@@ -74,9 +81,48 @@ export let folderDefinitions: Map<string, FolderDefinition>;
 /** @internal */
 export let importedTypes: OntologyDefinition;
 
-// namespace -> version
+// Maven product ID (or legacy API namespace) -> version
 /** @internal */
 export let dependencies: Record<string, string>;
+
+/** Entity kind -> entity key -> Marketplace package name. Keys are API names, canonical link IDs, or value-type reference keys. */
+export type ImportedPackageNames = ReadonlyMap<
+  OntologyEntityTypeEnum,
+  ReadonlyMap<string, string>
+>;
+
+/** Snapshot of upstream ownership and salt metadata captured during ontology registration. */
+export interface ImportedProductMetadata {
+  readonly packageNames: ImportedPackageNames;
+  /** Marketplace package name -> upstream randomness key, or null when unsalted. */
+  readonly randomnessKeys: ReadonlyMap<string, string | null>;
+  /** True when all imported dependencies supplied explicit metadata (no legacy 2-arg or stack imports). */
+  readonly strict: boolean;
+}
+
+/** @internal */
+export let importedPackageNames: Map<
+  OntologyEntityTypeEnum,
+  Map<string, string>
+>;
+
+/** @internal */
+export let importedRandomnessKeys: Map<string, string | null>;
+
+let hasExplicitProductMetadata = false;
+let hasLegacyDependency = false;
+
+/** @internal */
+export function markExplicitProductMetadata(): void {
+  hasExplicitProductMetadata = true;
+}
+
+/** @internal */
+export function markLegacyDependency(): void {
+  hasLegacyDependency = true;
+}
+
+let productIdentity: OntologyProductIdentity;
 
 /** @internal */
 export let namespace: string;
@@ -109,25 +155,9 @@ export async function defineOntology(
   randomnessKey?: string,
   /** Runs once the ontology is fully registered, but before anything is written to disk. */
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
+  identity?: OntologyProductIdentityOptions,
 ): Promise<OntologyIr> {
-  namespace = ns;
-  dependencies = {};
-  ontologyDefinition = {
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    SHARED_PROPERTY_TYPE: {},
-    VALUE_TYPE: {},
-  };
-  importedTypes = {
-    SHARED_PROPERTY_TYPE: {},
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    INTERFACE_TYPE: {},
-    VALUE_TYPE: {},
-  };
+  initializeOntologyState(ns, identity);
   try {
     await body();
   } catch (e) {
@@ -139,7 +169,7 @@ export async function defineOntology(
   validateOntology(context);
   await beforeWrite?.(context);
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, randomnessKey);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -155,7 +185,10 @@ export async function defineOntology(
   return convertOntologyDefinition(ontologyDefinition, randomnessKey);
 }
 
-export function writeStaticObjects(outputDir: string): void {
+export function writeStaticObjects(
+  outputDir: string,
+  randomnessKey?: string,
+): void {
   const codegenDir = path.resolve(outputDir, "codegen");
   const typeDirs = {
     [OntologyEntityTypeEnum.SHARED_PROPERTY_TYPE]: "shared-property-types",
@@ -269,7 +302,9 @@ export function writeStaticObjects(outputDir: string): void {
 
   if (topLevelExportStatements.length > 0) {
     const mainIndexContent =
-      dependencyInjectionString() + topLevelExportStatements.join("\n") + "\n";
+      dependencyInjectionString(randomnessKey) +
+      topLevelExportStatements.join("\n") +
+      "\n";
     const mainIndexFilePath = path.join(outputDir, "index.ts");
     fs.writeFileSync(mainIndexFilePath, mainIndexContent, { flag: "w" });
   }
@@ -496,6 +531,8 @@ export function dumpValueTypeWireType(): OntologyIrValueTypeBlockData {
   return convertOntologyToValueTypeIr(ontologyDefinition);
 }
 
+// The public status helper accepts arbitrary representations and passes unrecognized values through.
+// oxlint-disable-next-line typescript/no-explicit-any
 export function convertObjectStatus(status: any): any {
   if (status === undefined) {
     return {
@@ -804,13 +841,14 @@ export function extractAllowedValues(
         type: "geoshape",
         geoshape: { type: "geoshape", geoshape: {} },
       };
-    // TODO: this is not a valid ParameterStructOrEmpty variant; the experimental
-    // converter emits delegateToAllowedStructFieldValues. Preserved as-is for now.
     case "struct":
       return {
         type: "struct",
-        struct: { type: "struct", struct: {} },
-      } as unknown as OntologyIrAllowedParameterValues;
+        struct: {
+          type: "delegateToAllowedStructFieldValues",
+          delegateToAllowedStructFieldValues: {},
+        },
+      };
     default: {
       const exhaustive: never = allowedValues;
       throw new Error(
@@ -931,14 +969,52 @@ export function writeDependencyFile(dependencyFile: string): void {
   fs.writeFileSync(dependencyFile, JSON.stringify(dependencies, null, 2));
 }
 
-function dependencyInjectionString(): string {
-  const namespaceNoDot: string = namespace.endsWith(".")
-    ? namespace.slice(0, -1)
-    : namespace;
+/** Records this package's exports, salt, and ownership of embedded upstream references. */
+function dependencyInjectionString(randomnessKey?: string): string {
+  const packageNames: Partial<
+    Record<OntologyEntityTypeEnum, Record<string, string>>
+  > = Object.fromEntries(
+    [...importedPackageNames].map(([type, names]) => [
+      type,
+      Object.fromEntries(names),
+    ]),
+  );
+  for (const type of Object.values(OntologyEntityTypeEnum)) {
+    const keys =
+      type === OntologyEntityTypeEnum.VALUE_TYPE
+        ? Object.values(ontologyDefinition.VALUE_TYPE).flatMap((versions) =>
+            versions.map(({ apiName, version }) =>
+              getValueTypeReferenceKey(apiName, version),
+            ),
+          )
+        : Object.keys(ontologyDefinition[type]).map((apiName) =>
+            type === OntologyEntityTypeEnum.LINK_TYPE
+              ? cleanAndValidateLinkTypeId(apiName)
+              : apiName,
+          );
+    if (keys.length === 0) continue;
+    const owners = packageNames[type] ?? {};
+    for (const key of keys) owners[key] = productIdentity.packageName;
+    packageNames[type] = owners;
+  }
+  const randomnessKeys: Record<string, string | null> = {
+    ...Object.fromEntries(importedRandomnessKeys),
+    [productIdentity.packageName]: randomnessKey ?? null,
+  };
+  const metadata = JSON.stringify(
+    {
+      dependencyKey: productIdentity.dependencyKey,
+      packageNames,
+      randomnessKeys,
+      incompletePackageMetadata: hasLegacyDependency,
+    } satisfies OntologyDependencyMetadata,
+    null,
+    2,
+  );
 
   return `import { addDependency } from "@osdk/maker";
 // @ts-ignore
-addDependency("${namespaceNoDot}", new URL(import.meta.url).pathname);
+addDependency(${JSON.stringify(productIdentity.apiNamespace)}, new URL(import.meta.url).pathname, ${metadata});
 `;
 }
 
@@ -946,9 +1022,20 @@ export function addNamespaceIfNone(apiName: string): string {
   return apiName.includes(".") ? apiName : namespace + apiName;
 }
 
-export function initializeOntologyState(ns: string): void {
+export function initializeOntologyState(
+  ns: string,
+  identity?: OntologyProductIdentityOptions,
+): void {
+  productIdentity = resolveOntologyProductIdentity({
+    apiNamespace: ns,
+    ...identity,
+  });
   namespace = ns;
   dependencies = {};
+  importedPackageNames = new Map();
+  importedRandomnessKeys = new Map();
+  hasExplicitProductMetadata = false;
+  hasLegacyDependency = false;
   folderDefinitions = new Map();
   ontologyDefinition = {
     OBJECT_TYPE: {},
@@ -982,4 +1069,20 @@ export function getImportedTypes(): OntologyDefinition {
 
 export function getNamespace(): string {
   return namespace;
+}
+
+/** Resolved product identity for the current ontology. */
+export function getProductIdentity(): OntologyProductIdentity {
+  return productIdentity;
+}
+
+/** Captures upstream ownership and salt metadata independently of subsequent registration sessions. */
+export function getImportedProductMetadata(): ImportedProductMetadata {
+  return {
+    packageNames: new Map(
+      [...importedPackageNames].map(([type, names]) => [type, new Map(names)]),
+    ),
+    randomnessKeys: new Map(importedRandomnessKeys),
+    strict: hasExplicitProductMetadata && !hasLegacyDependency,
+  };
 }

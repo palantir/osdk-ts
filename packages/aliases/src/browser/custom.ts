@@ -26,6 +26,6 @@ export type { Custom } from "../types.js";
  * Repeated and concurrent calls share the same load.
  */
 export async function customForBrowser(alias: string): Promise<Custom> {
-  const aliases = await initAliases();
-  return getAlias(aliases.custom, alias, "Custom") as Custom;
+  const aliases = await initAliases("custom");
+  return getAlias(aliases, alias, "Custom") as Custom;
 }

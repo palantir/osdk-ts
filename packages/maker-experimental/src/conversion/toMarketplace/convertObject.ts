@@ -39,10 +39,12 @@ import type {
 import {
   cleanAndValidateLinkTypeId,
   convertObjectStatus,
+  getDatasourceConflictResolution,
   getOntologyDefinition,
   isExotic,
   isInterfaceSharedPropertyType,
   OntologyEntityTypeEnum,
+  resolveBaseDatasource,
   resolveDerivedPropertyLinks,
   withoutNamespace,
 } from "@osdk/maker";
@@ -197,10 +199,7 @@ export function convertObject(
       ? mandatoryMarkingNames.reduce((l, r) => l + "/" + r)
       : undefined;
 
-  // Derived datasources are emitted separately; omission uses the default dataset.
-  const baseDatasource = objectType.datasources?.find(
-    (ds) => ds.type !== "derived",
-  );
+  const baseDatasource = resolveBaseDatasource(objectType.datasources);
   const objectDatasource = buildDatasource(
     objectType.apiName,
     convertDatasourceDefinition(
@@ -214,20 +213,18 @@ export function convertObject(
     ridGenerator,
     classificationInputGroup,
     mandatoryInputGroup,
-    baseDatasource?.markingConstraints,
+    baseDatasource.markingConstraints,
   );
   const editsResolutionStrategies: EditsResolutionStrategies = {
     strategies: {},
   };
-  if (
-    baseDatasource?.type !== "stream" &&
-    baseDatasource?.conflictResolution?.type === "mostRecentValue"
-  ) {
+  const conflictResolution = getDatasourceConflictResolution(baseDatasource);
+  if (conflictResolution?.type === "mostRecentValue") {
     editsResolutionStrategies.strategies[objectDatasource.rid] = {
       type: "timestampProperty",
       timestampProperty: {
         timestampPropertyRid: ridGenerator.generatePropertyRid(
-          baseDatasource.conflictResolution.timestampPropertyApiName,
+          conflictResolution.timestampPropertyApiName,
           objectType.apiName,
         ),
       },

@@ -1,7 +1,7 @@
 {
   "name": "@osdk/create-app.template.typescript-library.beta",
   "private": true,
-  "version": "2.106.0",
+  "version": "2.107.0",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -37,7 +37,7 @@
     "@osdk/create-app.template-packager": "workspace:~",
     "@osdk/monorepo.api-extractor": "workspace:~",
     "@osdk/monorepo.tsconfig": "workspace:~",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "publishConfig": {
     "access": "public"

@@ -24,7 +24,12 @@ import { addDependency } from "../addDependency.js";
 import { OntologyEntityTypeEnum } from "../common/OntologyEntityTypeEnum.js";
 import { defineInterface } from "../defineInterface.js";
 import { defineObject } from "../defineObject.js";
-import { defineOntology, dumpOntologyFullMetadata } from "../defineOntology.js";
+import {
+  defineOntology,
+  dumpOntologyFullMetadata,
+  getImportedProductMetadata,
+  dependencies,
+} from "../defineOntology.js";
 import { defineSharedPropertyType } from "../defineSpt.js";
 import { importOntologyEntity } from "../importOntologyEntity.js";
 import { importSharedPropertyType } from "../importSharedPropertyType.js";
@@ -42,7 +47,7 @@ describe("Miscellaneous Tests", () => {
         packageName: "com.palantir.core.ontology.types",
         typeHint: "string",
       });
-      const myInterface = defineInterface({
+      defineInterface({
         apiName: "myInterface",
         properties: {
           id,
@@ -60,7 +65,7 @@ describe("Miscellaneous Tests", () => {
       };
       importOntologyEntity(spt);
 
-      const myInterface = defineInterface({
+      defineInterface({
         apiName: "myInterface",
         properties: {
           spt,
@@ -90,7 +95,7 @@ describe("Miscellaneous Tests", () => {
               mySpt,
             },
           });
-          const myObject = defineObject({
+          defineObject({
             titlePropertyApiName: "bar",
             displayName: "My Object",
             pluralDisplayName: "myObjects",
@@ -164,7 +169,7 @@ describe("Miscellaneous Tests", () => {
               property1,
             },
           });
-          const childInterface = defineInterface({
+          defineInterface({
             apiName: "childInterface",
             properties: {
               property2,
@@ -208,7 +213,7 @@ describe("Miscellaneous Tests", () => {
         },
         extends: [parentInterface],
       });
-      const objectDef = defineObject({
+      defineObject({
         apiName: "objectDef",
         primaryKeyPropertyApiName: "property1",
         titlePropertyApiName: "property1",
@@ -240,6 +245,78 @@ describe("Miscellaneous Tests", () => {
   });
 
   describe("Dependencies", () => {
+    it("tracks Marketplace ownership and salt by entity kind independently of Maven dependencies", () => {
+      const file = fileURLToPath(import.meta.url);
+      const objectsSalt = "11111111-1111-1111-1111-111111111111";
+      addDependency("objects", file, {
+        dependencyKey: "group:objects",
+        packageNames: {
+          OBJECT_TYPE: { "com.example.Employee": "object-package" },
+        },
+        randomnessKeys: { "object-package": objectsSalt },
+        incompletePackageMetadata: false,
+      });
+      addDependency("interfaces", file, {
+        dependencyKey: "group:interfaces",
+        packageNames: {
+          INTERFACE_TYPE: { "com.example.Employee": "interface-package" },
+        },
+        randomnessKeys: { "interface-package": null },
+        incompletePackageMetadata: false,
+      });
+
+      expect(Object.keys(dependencies)).toEqual([
+        "group:objects",
+        "group:interfaces",
+      ]);
+      expect(getImportedProductMetadata()).toEqual({
+        packageNames: new Map([
+          [
+            OntologyEntityTypeEnum.OBJECT_TYPE,
+            new Map([["com.example.Employee", "object-package"]]),
+          ],
+          [
+            OntologyEntityTypeEnum.INTERFACE_TYPE,
+            new Map([["com.example.Employee", "interface-package"]]),
+          ],
+        ]),
+        randomnessKeys: new Map([
+          ["object-package", objectsSalt],
+          ["interface-package", null],
+        ]),
+        strict: true,
+      });
+    });
+
+    it("fails fast when addDependency omits a randomnessKeys entry for a packageName", () => {
+      const file = fileURLToPath(import.meta.url);
+      expect(() =>
+        addDependency("objects", file, {
+          dependencyKey: "group:objects",
+          packageNames: {
+            OBJECT_TYPE: { "com.example.Employee": "object-package" },
+          },
+          randomnessKeys: {},
+          incompletePackageMetadata: false,
+        }),
+      ).toThrow(/Missing randomnessKeys entry.*object-package/u);
+    });
+
+    it("disables strict mode when a legacy two-argument addDependency is used", () => {
+      const file = fileURLToPath(import.meta.url);
+      addDependency("objects", file, {
+        dependencyKey: "group:objects",
+        packageNames: {
+          OBJECT_TYPE: { "com.example.Employee": "object-package" },
+        },
+        randomnessKeys: { "object-package": null },
+        incompletePackageMetadata: false,
+      });
+      addDependency("legacy", file);
+
+      expect(getImportedProductMetadata().strict).toBe(false);
+    });
+
     it("Correctly adds dependencies", async () => {
       const generatedDir = path.resolve(
         path.join(
@@ -283,7 +360,7 @@ describe("Miscellaneous Tests", () => {
       expect(
         fs.readFileSync(path.join(generatedDir, "index.ts"), "utf8"),
       ).toContain(
-        `addDependency("com.palantir", new URL(import.meta.url).pathname);`,
+        `addDependency("com.palantir", new URL(import.meta.url).pathname, {`,
       );
 
       fs.rmSync(path.join(generatedDir, ".."), {

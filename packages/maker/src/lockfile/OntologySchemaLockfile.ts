@@ -79,6 +79,11 @@ export interface LockedInterfaceSchema {
    * fully-qualified api name. Absent when it declares none.
    */
   actionTypeConstraints?: Record<string, LockedActionTypeConstraint>;
+  /**
+   * The link type constraints the interface declares directly (i.e. non-inherited), keyed by
+   * fully-qualified api name. Absent when it declares none.
+   */
+  linkTypeConstraints?: Record<string, LockedLinkTypeConstraint>;
 }
 
 export interface LockedActionTypeConstraint {
@@ -91,6 +96,10 @@ export interface LockedParameterConstraint {
   requireImplementation: boolean;
   /** Present when the implementing action must declare its mapped parameter required. */
   isRequiredParameterOnConcreteAction?: true;
+}
+
+export interface LockedLinkTypeConstraint {
+  required: boolean;
 }
 
 /** Where a property's definition comes from. */
@@ -133,6 +142,7 @@ export interface LockedTransition {
 export type LockedInstruction =
   | { type: "addRequiredProperty"; property: string }
   | { type: "addRequiredActionTypeConstraint"; actionTypeConstraint: string }
+  | { type: "addRequiredLinkTypeConstraint"; linkTypeConstraint: string }
   | { type: "replace"; replacement: LockedInterfaceTypeReplacement };
 
 export interface LockedInterfaceTypeReplacement {
@@ -184,6 +194,12 @@ export function parametersOf(
   constraint: LockedActionTypeConstraint,
 ): Record<string, LockedParameterConstraint> {
   return constraint.parameters ?? {};
+}
+
+export function linkTypeConstraintsOf(
+  schema: LockedInterfaceSchema,
+): Record<string, LockedLinkTypeConstraint> {
+  return schema.linkTypeConstraints ?? {};
 }
 
 export function primaryKeyConstraintOf(

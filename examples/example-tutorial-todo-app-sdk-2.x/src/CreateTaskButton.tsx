@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import CreateTaskDialog from "./CreateTaskDialog";
-import { IProject } from "./useProjects";
+import { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
 
 interface CreateTaskButtonProps {
@@ -8,9 +8,7 @@ interface CreateTaskButtonProps {
 }
 
 function CreateTaskButton({ project }: CreateTaskButtonProps) {
-  const { isLoading: isLoadingTasks, isError: isErrorTasks } = useProjectTasks(
-    project,
-  );
+  const { isLoading: isLoadingTasks, isError: isErrorTasks } = useProjectTasks(project);
 
   const [isOpen, setIsOpen] = useState(false);
   const handleOpen = useCallback(() => setIsOpen(true), []);
@@ -23,11 +21,7 @@ function CreateTaskButton({ project }: CreateTaskButtonProps) {
   return (
     <>
       <button onClick={handleOpen}>Create Task</button>
-      <CreateTaskDialog
-        project={project}
-        isOpen={isOpen}
-        onClose={handleClose}
-      />
+      {isOpen && <CreateTaskDialog project={project} onClose={handleClose} />}
     </>
   );
 }

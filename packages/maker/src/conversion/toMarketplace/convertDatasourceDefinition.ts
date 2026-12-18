@@ -29,23 +29,18 @@ import invariant from "tiny-invariant";
 import type { ObjectPropertyType } from "../../api/object/ObjectPropertyType.js";
 import type { ObjectType } from "../../api/object/ObjectType.js";
 import type {
-  ObjectTypeDatasourceDefinition_dataset,
-  ObjectTypeDatasourceDefinition_direct,
+  ObjectTypeBaseDatasourceDefinition,
+  ObjectTypePsgDatasourceDefinition,
 } from "../../api/object/ObjectTypeDatasourceDefinition.js";
 import type { SecurityConditionDefinition } from "../../api/object/SecurityCondition.js";
 
 export function convertDatasourceDefinition(
   objectType: ObjectType,
   properties: ObjectPropertyType[],
-  baseDatasource:
-    | Exclude<
-        NonNullable<ObjectType["datasources"]>[number],
-        { type: "derived" }
-      >
-    | undefined,
+  baseDatasource: ObjectTypeBaseDatasourceDefinition,
 ): OntologyIrObjectTypeDatasourceDefinition {
-  switch (baseDatasource?.type) {
-    case "stream":
+  switch (baseDatasource.type) {
+    case "stream": {
       const window = baseDatasource.retentionPeriod;
       const retentionPolicy: RetentionPolicy = window
         ? { type: "time", time: { window } }
@@ -62,6 +57,7 @@ export function convertDatasourceDefinition(
           propertySecurityGroups: undefined,
         },
       };
+    }
     case "restrictedView":
       return {
         type: "restrictedViewV2",
@@ -83,15 +79,26 @@ export function convertDatasourceDefinition(
           ),
         },
       };
+    case "editsOnly":
+      return {
+        type: "editsOnly",
+        editsOnly: {
+          properties: properties.map((prop) => prop.apiName),
+          propertySecurityGroups: convertPropertySecurityGroups(
+            baseDatasource,
+            properties,
+            objectType.primaryKeyPropertyApiName,
+          ),
+        },
+      };
     case "dataset":
-    default:
       if (
         objectType.properties?.some(
           (prop) =>
             typeof prop.type === "object" && prop.type.type === "marking",
         ) ||
-        baseDatasource?.objectSecurityPolicy ||
-        baseDatasource?.propertySecurityGroups
+        baseDatasource.objectSecurityPolicy ||
+        baseDatasource.propertySecurityGroups
       ) {
         return {
           type: "datasetV3",
@@ -114,55 +121,22 @@ export function convertDatasourceDefinition(
           propertyMapping: buildPropertyMapping(properties),
         },
       };
+    default: {
+      const _exhaustive: never = baseDatasource;
+      throw new Error(
+        `Unsupported datasource type: ${JSON.stringify(_exhaustive)}`,
+      );
+    }
   }
 }
 
 function convertPropertySecurityGroups(
-  ds:
-    | ObjectTypeDatasourceDefinition_dataset
-    | ObjectTypeDatasourceDefinition_direct
-    | undefined,
+  ds: ObjectTypePsgDatasourceDefinition,
   properties: ObjectPropertyType[],
   primaryKeyPropertyApiName: string,
 ): OntologyIrPropertySecurityGroups {
-  if (
-    !ds ||
-    (!("objectSecurityPolicy" in ds) && !("propertySecurityGroups" in ds))
-  ) {
-    return {
-      groups: [
-        {
-          properties: properties.map((prop) => prop.apiName),
-          rid: "defaultObjectSecurityPolicy",
-          security: {
-            type: "granular",
-            granular: {
-              viewPolicy: {
-                granularPolicyCondition: {
-                  type: "and",
-                  and: {
-                    conditions: [],
-                  },
-                },
-                additionalMandatory: {
-                  markings: {},
-                  assumedMarkingsV2: {},
-                  assumedMarkings: [],
-                },
-              },
-            },
-          },
-          type: {
-            type: "primaryKey",
-            primaryKey: {},
-          },
-        },
-      ],
-    };
-  }
-
   const validPropertyNames = new Set(properties.map((prop) => prop.apiName));
-  const usedProperties = new Set();
+  const usedProperties = new Set<string>();
 
   ds.propertySecurityGroups?.forEach((psg) => {
     psg.properties.forEach((propertyName) => {

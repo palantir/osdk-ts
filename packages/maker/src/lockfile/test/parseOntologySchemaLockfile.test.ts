@@ -34,6 +34,7 @@ import type {
   LockedInstruction,
   LockedInterfaceSchema,
   LockedInterfaceTypeReplacement,
+  LockedLinkTypeConstraint,
   LockedParameterConstraint,
   LockedProperty,
   LockedPropertyReplacement,
@@ -63,7 +64,11 @@ const EVERY_SCHEMA_FIELD = {
   properties: true,
   extendsInterfaces: true,
   actionTypeConstraints: true,
+  linkTypeConstraints: true,
 } satisfies Record<keyof LockedInterfaceSchema, true>;
+const EVERY_LINK_TYPE_CONSTRAINT_FIELD = {
+  required: true,
+} satisfies Record<keyof LockedLinkTypeConstraint, true>;
 const EVERY_ACTION_TYPE_CONSTRAINT_FIELD = {
   requireImplementation: true,
   parameters: true,
@@ -75,6 +80,7 @@ const EVERY_PARAMETER_CONSTRAINT_FIELD = {
 const EVERY_INSTRUCTION_TYPE = {
   addRequiredProperty: true,
   addRequiredActionTypeConstraint: true,
+  addRequiredLinkTypeConstraint: true,
   replace: true,
 } satisfies Record<LockedInstruction["type"], true>;
 const EVERY_REPLACEMENT_FIELD = {
@@ -170,8 +176,25 @@ function lockEveryField(): OntologySchemaLockfile {
             },
           ],
         },
+        {
+          id: "requireManager",
+          title: "Require manager",
+          gracePeriod: { type: "afterInstall", days: 30 },
+          instructions: [
+            {
+              type: "addRequiredLinkTypeConstraint",
+              linkTypeConstraint: "manager",
+            },
+          ],
+        },
       ],
     },
+  });
+  defineInterfaceLinkConstraint({
+    apiName: "manager",
+    from: person,
+    toOne: person,
+    required: false,
   });
   defineActionTypeConstraint(person, "sendEmail", ["subject"], {
     isRequiredParameterOnConcreteAction: true,
@@ -273,9 +296,11 @@ describe("parseLockfile", () => {
   it("exercises every locked field in the round-trip fixture", () => {
     const locked = Object.values(lockEveryField().interfaces);
     const schemas = locked.map(({ schema }) => schema);
-    const transitions = locked.flatMap(({ transitions }) => transitions);
+    const transitions = locked.flatMap(
+      ({ transitions: schemaTransitions }) => schemaTransitions,
+    );
     const instructions = transitions.flatMap(
-      ({ instructions }) => instructions,
+      ({ instructions: migrationInstructions }) => migrationInstructions,
     );
     const replacements = instructions.flatMap((instruction) =>
       instruction.type === "replace" ? [instruction.replacement] : [],
@@ -285,8 +310,9 @@ describe("parseLockfile", () => {
       keysSeen(schemas.flatMap(({ properties }) => Object.values(properties))),
     ).toEqual(keysOf(EVERY_PROPERTY_FIELD));
     expect(keysSeen(schemas)).toEqual(keysOf(EVERY_SCHEMA_FIELD));
-    const actionTypeConstraints = schemas.flatMap(({ actionTypeConstraints }) =>
-      Object.values(actionTypeConstraints ?? {}),
+    const actionTypeConstraints = schemas.flatMap(
+      ({ actionTypeConstraints: constraints }) =>
+        Object.values(constraints ?? {}),
     );
     expect(keysSeen(actionTypeConstraints)).toEqual(
       keysOf(EVERY_ACTION_TYPE_CONSTRAINT_FIELD),
@@ -298,6 +324,13 @@ describe("parseLockfile", () => {
         ),
       ),
     ).toEqual(keysOf(EVERY_PARAMETER_CONSTRAINT_FIELD));
+    expect(
+      keysSeen(
+        schemas.flatMap(({ linkTypeConstraints }) =>
+          Object.values(linkTypeConstraints ?? {}),
+        ),
+      ),
+    ).toEqual(keysOf(EVERY_LINK_TYPE_CONSTRAINT_FIELD));
     expect([...new Set(instructions.map(({ type }) => type))].sort()).toEqual(
       keysOf(EVERY_INSTRUCTION_TYPE),
     );
@@ -507,6 +540,11 @@ describe("parseLockfile", () => {
         },
       }),
       /sendEmail\.parameters: Expected at least one parameter constraint/u,
+    ],
+    [
+      "an empty linkTypeConstraints",
+      withPerson({ schema: { linkTypeConstraints: {} } }),
+      /schema\.linkTypeConstraints: Expected at least one link type constraint/u,
     ],
     [
       "an empty propertyMappings",

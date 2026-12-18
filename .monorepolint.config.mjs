@@ -44,9 +44,11 @@ const rootPackageJson = JSON.parse(
 
 const LATEST_TYPESCRIPT_DEP = "~5.5.4";
 
-// Shipped to new apps through the template packages' devDependencies. Stays on
-// ~ because typescript-eslint, which the templates lint with, only supports <6.1.
-const TEMPLATE_TYPESCRIPT_DEP = "~6.0.3";
+// Shipped to new apps through the template packages' devDependencies.
+const TEMPLATE_TYPESCRIPT_DEP = "~7.0.2";
+
+// vue-tsc and Expo CLI need the TypeScript JS API, which TypeScript 7 doesn't ship.
+const TEMPLATE_TYPESCRIPT_6_DEP = "~6.0.3";
 
 const DELETE_SCRIPT_ENTRY = { options: [undefined], fixValue: undefined };
 
@@ -205,12 +207,32 @@ const archetypeRules = archetypes(standardPackageRules, {
       // ignored by oxlint + oxfmt and migrates separately. Their devDependencies
       // ship to new apps, so they carry the templates' TypeScript version.
       "@osdk/create-app.react.beta.common",
-      "@osdk/create-app.template.*",
+      "@osdk/create-app.template.react",
+      "@osdk/create-app.template.react-public.beta",
+      "@osdk/create-app.template.react.beta",
+      "@osdk/create-app.template.tutorial-todo-aip-app",
+      "@osdk/create-app.template.tutorial-todo-aip-app.beta",
+      "@osdk/create-app.template.tutorial-todo-app",
+      "@osdk/create-app.template.tutorial-todo-app.beta",
+      "@osdk/create-app.template.typescript-library.beta",
       "@osdk/create-widget.template.*",
     ],
     {
       ...INTERNAL_LIBRARY_RULES,
       tsVersion: TEMPLATE_TYPESCRIPT_DEP,
+      oxc: true,
+    },
+  )
+  .addArchetype(
+    "oxc migrated templates on typescript 6",
+    [
+      "@osdk/create-app.template.expo.v2",
+      "@osdk/create-app.template.vue",
+      "@osdk/create-app.template.vue.v2",
+    ],
+    {
+      ...INTERNAL_LIBRARY_RULES,
+      tsVersion: TEMPLATE_TYPESCRIPT_6_DEP,
       oxc: true,
     },
   )
@@ -1124,7 +1146,7 @@ function minimalPackageRules(shared, options) {
  * @property { string } repositoryUrl
  * @property { boolean } private
  * @property { string[] =} customTsconfigExcludes
- * @property { typeof LATEST_TYPESCRIPT_DEP | typeof TEMPLATE_TYPESCRIPT_DEP | "^4.9.5"=} tsVersion
+ * @property { typeof LATEST_TYPESCRIPT_DEP | typeof TEMPLATE_TYPESCRIPT_DEP | typeof TEMPLATE_TYPESCRIPT_6_DEP | "^4.9.5"=} tsVersion
  * @property { boolean } [react]
  * @property { string[] } [extraPublishFiles]
  * * @property { boolean } [skipBuildInFiles]

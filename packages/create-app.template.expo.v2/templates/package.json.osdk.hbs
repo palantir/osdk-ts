@@ -10,6 +10,12 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web --port 8080",
+    "fix": "oxlint --fix && oxfmt",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "build": "expo export -p web"
   },

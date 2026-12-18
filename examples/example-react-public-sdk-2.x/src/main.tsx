@@ -1,7 +1,7 @@
+import { OsdkProvider } from "@osdk/react";
 import { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
-import { OsdkProvider } from "@osdk/react";
 import client from "@/client";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Loading from "@/components/Loading";

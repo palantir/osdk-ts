@@ -18,25 +18,23 @@ import { defineConfig } from "oxlint";
 
 import root from "../../oxlint.config.ts";
 
-// Nested oxlint config for @osdk/maker-experimental. It inherits the whole repo
-// ruleset by `extends`-ing the root config, then turns off the error-level rules
-// that this package's existing source first surfaces. Every rule below is a NEW
-// Ultracite-preset rule that the repo's prior ESLint config did not enforce at
-// error level (the existing code already violates them and CI was green), so
-// disabling them keeps the ESLint -> oxlint migration behavior-preserving: the
-// package is reformatted, not rewritten, and `oxlint --fix` applies no source
-// rewrites (the diff is pure oxfmt). Keeping these here rather than in the root
-// config keeps the shared config from accumulating package-specific carve-outs
-// (the nested-config pattern; cf. packages/client/oxlint.config.ts).
-//
-// `extends` only carries `rules`/`plugins`/`overrides`, so the root's
-// `ignorePatterns` are re-applied explicitly (otherwise generated/ignored files
-// would start being linted).
+// Package-local severity overrides and exceptions to the shared ruleset.
+// Disabled rules retain existing code patterns; individual comments explain why.
+// `extends` does not inherit `ignorePatterns`, so reapply them explicitly.
 export default defineConfig({
   extends: [root],
   ignorePatterns: root.ignorePatterns,
 
   rules: {
+    // Enforce these rules locally even while the shared config keeps them at warn.
+    "no-unused-vars": "error",
+    "no-shadow": "error",
+    "typescript/no-explicit-any": "error",
+    "guard-for-in": "error",
+    "no-bitwise": "error",
+    "typescript/unified-signatures": "error",
+    "typescript/no-extraneous-class": "error",
+
     // --- typescript ---
     // Non-null assertions (`x!`); rewriting changes type-narrowing and risks
     // runtime behavior.

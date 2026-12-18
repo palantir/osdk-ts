@@ -7,8 +7,7 @@ interface CreateProjectButtonProps {
 }
 
 function CreateProjectButton({ onProjectCreated }: CreateProjectButtonProps) {
-  const { isLoading: isLoadingProjects, isError: isErrorProjects } =
-    useProjects();
+  const { isLoading: isLoadingProjects, isError: isErrorProjects } = useProjects();
 
   const [isOpen, setIsOpen] = useState(false);
   const handleOpen = useCallback(() => setIsOpen(true), []);
@@ -21,11 +20,7 @@ function CreateProjectButton({ onProjectCreated }: CreateProjectButtonProps) {
   return (
     <>
       <button onClick={handleOpen}>Create Project</button>
-      <CreateProjectDialog
-        isOpen={isOpen}
-        onClose={handleClose}
-        onProjectCreated={onProjectCreated}
-      />
+      {isOpen && <CreateProjectDialog onClose={handleClose} onProjectCreated={onProjectCreated} />}
     </>
   );
 }

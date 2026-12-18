@@ -19,12 +19,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { TypeClass } from "../../api/common/TypeClass.js";
 import { defineInterface } from "../../api/defineInterface.js";
 import { defineInterfaceActionTypeConstraint } from "../../api/defineInterfaceActionTypeConstraint.js";
+import { defineInterfaceLinkConstraint } from "../../api/defineInterfaceLinkConstraint.js";
 import {
   defineOntology,
   getImportedTypes,
   getOntologyDefinition,
+  initializeOntologyState,
 } from "../../api/defineOntology.js";
 import { defineSharedPropertyType } from "../../api/defineSpt.js";
+import { defineValueType } from "../../api/defineValueType.js";
 import type { InterfaceSchemaTransition } from "../../api/interface/InterfaceSchemaMigrations.js";
 import type { InterfaceType } from "../../api/interface/InterfaceType.js";
 import { defaultTypeClasses } from "../../api/propertyConversionUtils.js";
@@ -264,6 +267,40 @@ describe("generateOntologySchemaLockfile", () => {
   });
 
   describe("value types", () => {
+    it.each([
+      { mavenCoordinate: "com.example:product" },
+      { packageName: "marketplace-product" },
+      {
+        packageName: "marketplace-product",
+        mavenCoordinate: "com.example:product",
+      },
+    ])(
+      "does not change the lockfile when product identity changes: %j",
+      (identity) => {
+        function lockWithIdentity(product: {
+          packageName?: string;
+          mavenCoordinate?: string;
+        }): OntologySchemaLockfile {
+          initializeOntologyState("com.palantir.", product);
+          const text = defineValueType({
+            apiName: "Text",
+            displayName: "Text",
+            type: { type: "string" },
+            version: "1.0.0",
+          });
+          defineInterface({
+            apiName: "Person",
+            properties: { name: { type: "string", valueType: text } },
+            schemaMigrations: { transitions: [] },
+          });
+          return generateOntologySchemaLockfile(definedContext());
+        }
+
+        const baseline = lockWithIdentity({});
+        expect(lockWithIdentity(identity)).toEqual(baseline);
+      },
+    );
+
     it("records what identifies the value type, without its display metadata", () => {
       defineInterface({
         apiName: "Person",
@@ -714,6 +751,97 @@ describe("action type constraints", () => {
           {
             type: "addRequiredActionTypeConstraint",
             actionTypeConstraint: "com.palantir.sendEmail",
+          },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("link type constraints", () => {
+  function link(
+    from: InterfaceType,
+    apiName: string,
+    required: boolean | undefined,
+  ): void {
+    defineInterfaceLinkConstraint({ apiName, from, toOne: from, required });
+  }
+
+  it("records whether each directly-declared constraint is required, by api name", () => {
+    const person = defineInterface({
+      apiName: "Person",
+      schemaMigrations: { transitions: [] },
+    });
+    link(person, "manager", false);
+    link(person, "employer", true);
+    link(person, "buddy", undefined);
+
+    const { linkTypeConstraints } = lockedSchema();
+    expect(linkTypeConstraints).toEqual({
+      // `required` defaults to true
+      "com.palantir.buddy": { required: true },
+      "com.palantir.employer": { required: true },
+      "com.palantir.manager": { required: false },
+    });
+    // NB: should be sorted for lockfile stability
+    expect(Object.keys(linkTypeConstraints ?? {})).toStrictEqual([
+      "com.palantir.buddy",
+      "com.palantir.employer",
+      "com.palantir.manager",
+    ]);
+  });
+
+  it("does not record the constraints an extended interface declares", () => {
+    const named = defineInterface({
+      apiName: "Named",
+      schemaMigrations: { transitions: [] },
+    });
+    link(named, "alias", true);
+    defineInterface({
+      apiName: "Person",
+      extends: [named],
+      schemaMigrations: { transitions: [] },
+    });
+
+    expect(Object.keys(lockedSchema())).toEqual([
+      "properties",
+      "extendsInterfaces",
+    ]);
+  });
+
+  it("records an addRequiredLinkTypeConstraint instruction by fully-qualified api name", () => {
+    const person = defineInterface({
+      apiName: "Person",
+      schemaMigrations: {
+        transitions: [
+          {
+            id: "requireManager",
+            title: "Require manager",
+            gracePeriod: { type: "afterInstall", days: 30 },
+            instructions: [
+              {
+                type: "addRequiredLinkTypeConstraint",
+                linkTypeConstraint: "manager",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    link(person, "manager", false);
+
+    expect(
+      generateOntologySchemaLockfile(definedContext()).interfaces[
+        "com.palantir.Person"
+      ].transitions,
+    ).toEqual([
+      {
+        id: "requireManager",
+        gracePeriod: { type: "afterInstall", days: 30 },
+        instructions: [
+          {
+            type: "addRequiredLinkTypeConstraint",
+            linkTypeConstraint: "com.palantir.manager",
           },
         ],
       },

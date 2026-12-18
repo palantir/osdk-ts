@@ -1,20 +1,10 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-export const useDarkTheme = () => useMediaQuery("(prefers-color-scheme: dark)");
+const darkThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-const useMediaQuery = (query: string) => {
-  const [matches, setMatches] = useState(false);
-
-  const handleChange = (e: MediaQueryListEvent) => setMatches(e.matches);
-
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    setMatches(m.matches);
-    m.addEventListener("change", handleChange);
-    return () => {
-      m.removeEventListener("change", handleChange);
-    };
-  }, [query]);
-
-  return matches;
+const subscribe = (onChange: () => void) => {
+  darkThemeQuery.addEventListener("change", onChange);
+  return () => darkThemeQuery.removeEventListener("change", onChange);
 };
+
+export const useDarkTheme = () => useSyncExternalStore(subscribe, () => darkThemeQuery.matches);

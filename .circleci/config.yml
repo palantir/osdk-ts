@@ -18,6 +18,14 @@ aliases:
     --filter=!@osdk/react-components-storybook
     --filter=!@osdk/e2e.sandbox.catchall
 
+  # Packages that need Node 22+ (the templates and the examples generated from
+  # them use Vitest 5)
+  - &node-20-excludes >-
+    --filter=!@osdk/create-app.template.*
+    --filter=!@osdk/create-widget.template.*
+    --filter=!@osdk/examples.*
+    --filter=!@psdk/examples.*
+
 executors:
   node:
     parameters:
@@ -290,8 +298,8 @@ jobs:
           name: Restore build artifacts from cache
           command: pnpm exec turbo run transpile transpileTypes
       - run:
-          name: Lint and monorepolint
-          command: pnpm exec turbo run lint //#check-mrl
+          name: Lint, format check and monorepolint
+          command: pnpm exec turbo run lint format:check //#check-mrl
           no_output_timeout: 20m
       - verify-working-tree-clean
       - save-turbo-cache:
@@ -320,6 +328,7 @@ jobs:
     parallelism: 2
     environment:
       NODE_18_EXCLUDES: *node-18-excludes
+      NODE_20_EXCLUDES: *node-20-excludes
     steps:
       - prepare
       # Keyed per Node version: turbo's hash does not encode the Node runtime,
@@ -332,6 +341,9 @@ jobs:
             case "<< parameters.node-version >>" in
               18 | 18.*)
                 echo "export TURBO_FILTERS=\"$NODE_18_EXCLUDES\"" >> "$BASH_ENV"
+                ;;
+              20 | 20.*)
+                echo "export TURBO_FILTERS=\"$NODE_20_EXCLUDES\"" >> "$BASH_ENV"
                 ;;
               *)
                 echo "export TURBO_FILTERS=" >> "$BASH_ENV"

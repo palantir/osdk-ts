@@ -20,7 +20,11 @@ import type {
   PropertySecurityGroups,
   PropertyTypeMappingInfo,
 } from "@osdk/client.unstable";
-import { defineObject } from "@osdk/maker";
+import {
+  defineObject,
+  importOntologyEntity,
+  OntologyEntityTypeEnum,
+} from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
 import { convertDatasourceForEdge } from "../conversion/toMarketplace/convertDatasourceDefinition.js";
@@ -28,7 +32,6 @@ import {
   defineOntologyV2,
   type OntologyPackagingOptions,
 } from "./defineOntologyV2.js";
-import { defineImportObject } from "./importObjectType.js";
 
 const DATASOURCE_RID = "ri.ontology.main.datasource.source";
 const BACKING_RID = "ri.foundry.main.dataset.backing";
@@ -211,9 +214,14 @@ describe("edge ontology packaging", () => {
   it("does not edge-package imported objects", async () => {
     const result = await buildOntology({ targetEnvironment: "EDGE" }, () => {
       defineTestObject();
-      defineImportObject({
+      importOntologyEntity({
+        __type: OntologyEntityTypeEnum.OBJECT_TYPE,
         apiName: "upstream.Imported",
-        properties: { id: { type: "string" } },
+        displayName: "Imported Object",
+        pluralDisplayName: "Imported Objects",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: [{ apiName: "id", displayName: "Id", type: "string" }],
       });
     });
     const imported = Object.values(

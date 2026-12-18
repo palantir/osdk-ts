@@ -102,6 +102,32 @@ export function describeBreakingChange(
       );
     }
 
+    case "linkTypeConstraintBecameRequired": {
+      const linkTypeConstraint = authoredKeyOf(
+        breakingChange.linkTypeConstraintApiName,
+      );
+      return (
+        `${where}: link type constraint "${linkTypeConstraint}" became required without a schema ` +
+        `migration. If there's any implementing object types of this interface that do not ` +
+        `implement it already, the interface type will be blocked from upgrading. ` +
+        `Keep it declared \`required: false\` and phase it in instead through a migration like:\n` +
+        `  ${describeSuggestedTransition({ type: "addRequiredLinkTypeConstraint", linkTypeConstraint })}`
+      );
+    }
+
+    case "requiredLinkTypeConstraintAdded": {
+      const linkTypeConstraint = authoredKeyOf(
+        breakingChange.linkTypeConstraintApiName,
+      );
+      return (
+        `${where}: link type constraint "${linkTypeConstraint}" was added as required (link type ` +
+        `constraints are \`required: true\` unless declared otherwise). Existing implementing ` +
+        `object types do not implement it yet, so this is a breaking change. Declare it ` +
+        `\`required: false\` and phase it in instead through a migration like:\n` +
+        `  ${describeSuggestedTransition({ type: "addRequiredLinkTypeConstraint", linkTypeConstraint })}`
+      );
+    }
+
     case "parameterBecameRequired": {
       const constraint = authoredKeyOf(
         breakingChange.actionTypeConstraintApiName,
@@ -356,6 +382,29 @@ export function describeWarning(warning: LockfileWarning): string {
       );
     }
 
+    case "linkTypeConstraintRequirementRelaxed": {
+      const linkTypeConstraint = authoredKeyOf(
+        warning.linkTypeConstraintApiName,
+      );
+      return (
+        `Interface ${warning.interfaceApiName}: link type constraint "${linkTypeConstraint}" is no ` +
+        `longer required. Implementing object types need not implement it from this release on, ` +
+        `so clients that expect it to always be available will start finding it missing. Nothing ` +
+        `to do if that was intended; declare it \`required: true\` again if it was not.`
+      );
+    }
+
+    case "linkTypeConstraintRemoved": {
+      const linkTypeConstraint = authoredKeyOf(
+        warning.linkTypeConstraintApiName,
+      );
+      return (
+        `Interface ${warning.interfaceApiName}: link type constraint "${linkTypeConstraint}" was ` +
+        `removed. Clients that traverse links through it will stop finding it. Nothing to do if ` +
+        `that was intended; restore it if it was not.`
+      );
+    }
+
     case "parameterRequirementRelaxed": {
       const constraint = authoredKeyOf(warning.actionTypeConstraintApiName);
       return (
@@ -397,6 +446,11 @@ function toAuthoredInstruction(
       return {
         type: "addRequiredActionTypeConstraint",
         actionTypeConstraint: authoredKeyOf(instruction.actionTypeConstraint),
+      };
+    case "addRequiredLinkTypeConstraint":
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        linkTypeConstraint: authoredKeyOf(instruction.linkTypeConstraint),
       };
     case "replace": {
       const { replacement } = instruction;
@@ -503,6 +557,11 @@ function describeTargetDrift(targets: readonly TargetState[]): string {
         return target.next === undefined
           ? `action type constraint "${authoredName}" was removed from the interface`
           : `"${authoredName}" is \`requireImplementation: ${target.next.requireImplementation}\``;
+
+      case "linkTypeConstraint":
+        return target.next === undefined
+          ? `link type constraint "${authoredName}" was removed from the interface`
+          : `"${authoredName}" is \`required: ${target.next.required}\``;
 
       default: {
         const unhandled: never = target;

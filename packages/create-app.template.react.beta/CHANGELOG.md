@@ -1,5 +1,7 @@
 # @osdk/create-app.template.react
 
+## 2.107.0
+
 ## 2.106.0
 
 ## 2.105.0

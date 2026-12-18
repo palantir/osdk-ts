@@ -1,5 +1,12 @@
 # @osdk/widget.api
 
+## 3.107.0
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+  - @osdk/api@2.107.0
+
 ## 3.106.0
 
 ### Patch Changes

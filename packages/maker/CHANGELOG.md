@@ -1,5 +1,24 @@
 # @osdk/maker
 
+## 0.103.0
+
+### Minor Changes
+
+- d59d01f: Give a mediaReference or geotimeSeries property datasource a distinct name when the property shares its object type's apiName, so the two datasources no longer resolve to the same datasource RID
+- b9038e9: Make allowed values conversion exhaustive and throw on unknown types instead of emitting an invalid IR variant
+- eb46fab: Infer range allowed values for custom decimal parameters and preserve decimal bounds in derived action parameters. Default omitted local decimal bounds to precision 5 and scale 2. Require complete bounds on decimal shared property types used to back object properties, and use the shared property's type instead of the object's authored type. Preserve supplied decimal precision and scale in imported property types.
+- fcb78f3: Add explicit Marketplace package names and Maven coordinates to generated as-code exports so downstream recommendations and product dependencies no longer rely on API namespaces.
+- 3e629d1: Emit a valid `delegateToAllowedStructFieldValues` variant for struct action parameter allowed values
+- 555023e: Forward base formatter to published interface defined properties
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/typescript-sdk-docs@0.32.0
+
 ## 0.102.0
 
 ### Minor Changes

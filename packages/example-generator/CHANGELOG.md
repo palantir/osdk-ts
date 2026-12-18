@@ -1,5 +1,12 @@
 # @osdk/example-generator
 
+## 0.81.0
+
+### Patch Changes
+
+- @osdk/create-app@2.107.0
+- @osdk/create-widget@3.107.0
+
 ## 0.80.0
 
 ### Patch Changes

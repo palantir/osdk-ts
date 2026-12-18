@@ -25,6 +25,7 @@ import type {
   KnownMarketplaceIdentifiers,
   MarketplaceInterfaceLinkType,
   MarketplaceInterfaceType,
+  ObjectTypeDatasourceDefinition,
   ObjectTypeRid,
   OntologyBlockDataV2,
   PropertyTypeRid,
@@ -291,7 +292,7 @@ function extractInterfaceType(
     ),
     properties,
     propertiesV2,
-    links: (interfaceType.links ?? []).map((ilt: any) => {
+    links: (interfaceType.links ?? []).map((ilt) => {
       const iltId = knownMarketplaceIdentifiers.interfaceLinkTypes?.[ilt.rid];
       return iltId ?? ilt.rid;
     }),
@@ -497,9 +498,16 @@ function toMarketplaceSchemaMigrationInstruction(
         },
       };
     case "addRequiredLinkTypeConstraint":
-      throw new Error(
-        "addRequiredLinkTypeConstraint schema migrations are not yet supported",
-      );
+      return {
+        type: "addRequiredLinkTypeConstraint",
+        addRequiredLinkTypeConstraint: {
+          linkTypeConstraint: requireKnownIdentifier(
+            knownMarketplaceIdentifiers.interfaceLinkTypes,
+            instruction.addRequiredLinkTypeConstraint.linkTypeConstraintRid,
+            "interface link type",
+          ),
+        },
+      };
     case "replace":
       return {
         type: "replace",
@@ -1002,7 +1010,7 @@ export function extractValueTypeInputShapeIfPresent(
  * Get title and description for shared property type
  */
 function getTitleAndDescriptionForSharedPropertyType(
-  sharedPropertyType: SharedPropertyType | any,
+  sharedPropertyType: SharedPropertyType,
 ): LocalizedTitleAndDescription {
   return createLocalizedAbout(
     sharedPropertyType.displayMetadata.displayName,
@@ -1126,78 +1134,49 @@ const MAX_CLASS_DESC =
 /**
  * Get properties for a datasource definition (keys of propertyMapping).
  */
-function getPropertiesForDatasource(datasourceDef: {
-  type: string;
-  [key: string]: unknown;
-}): Set<string> {
-  const dsType = datasourceDef.type;
-  let propertyMapping: Record<string, unknown> | undefined;
-
-  switch (dsType) {
+function getPropertiesForDatasource(
+  ds: ObjectTypeDatasourceDefinition,
+): Set<string> {
+  switch (ds.type) {
     case "dataset":
-      propertyMapping = (
-        datasourceDef.dataset as { propertyMapping?: Record<string, unknown> }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.dataset.propertyMapping));
     case "datasetV2":
-      propertyMapping = (
-        datasourceDef.datasetV2 as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.datasetV2.propertyMapping));
     case "datasetV3":
-      propertyMapping = (
-        datasourceDef.datasetV3 as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.datasetV3.propertyMapping));
     case "direct":
-      propertyMapping = (
-        datasourceDef.direct as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.direct.propertyMapping));
+    case "editsOnly":
+      return new Set(ds.editsOnly.properties);
+    case "geotimeSeries":
+      return new Set(ds.geotimeSeries.properties);
+    case "media":
+      return new Set(ds.media.properties);
+    case "mediaSetView":
+      return new Set(ds.mediaSetView.properties);
+    case "restrictedStream":
+      return new Set(Object.keys(ds.restrictedStream.propertyMapping));
     case "restrictedView":
-      propertyMapping = (
-        datasourceDef.restrictedView as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.restrictedView.propertyMapping));
     case "restrictedViewV2":
-      propertyMapping = (
-        datasourceDef.restrictedViewV2 as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.restrictedViewV2.propertyMapping));
     case "stream":
-      propertyMapping = (
-        datasourceDef.stream as { propertyMapping?: Record<string, unknown> }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.stream.propertyMapping));
     case "streamV2":
-      propertyMapping = (
-        datasourceDef.streamV2 as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
+      return new Set(Object.keys(ds.streamV2.propertyMapping));
     case "streamV3":
-      propertyMapping = (
-        datasourceDef.streamV3 as {
-          propertyMapping?: Record<string, unknown>;
-        }
-      )?.propertyMapping;
-      break;
-    default:
+      return new Set(Object.keys(ds.streamV3.propertyMapping));
+    case "table":
+      return new Set(Object.keys(ds.table.propertyMapping));
+    case "timeSeries":
+      return new Set(ds.timeSeries.properties);
+    case "derived":
       return new Set();
+    default: {
+      const _never: never = ds;
+      return new Set();
+    }
   }
-
-  return new Set(propertyMapping ? Object.keys(propertyMapping) : []);
 }
 
 /**
@@ -1244,9 +1223,7 @@ function getMarkingShapes(
 
     // For each datasource, extract marking constraints
     for (const ds of objectType.datasources) {
-      const propertiesForDs = getPropertiesForDatasource(
-        ds.datasource as unknown as { type: string; [key: string]: unknown },
-      );
+      const propertiesForDs = getPropertiesForDatasource(ds.datasource);
 
       // Find CBAC and mandatory props affected by this datasource
       const cbacPropsAffected = new Set<string>();

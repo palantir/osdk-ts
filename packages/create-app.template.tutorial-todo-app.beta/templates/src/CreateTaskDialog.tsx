@@ -1,15 +1,14 @@
-import { ChangeEvent, useCallback, useEffect, useState } from "react";
+import { type ChangeEvent, useCallback, useState } from "react";
 import Dialog from "./Dialog";
-import { IProject } from "./useProjects";
+import { type IProject } from "./useProjects";
 import { useProjectTasks } from "./useProjectTasks";
 
 interface CreateTaskDialogProps {
   project: IProject;
-  isOpen: boolean;
   onClose: () => void;
 }
 
-function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
+function CreateTaskDialog({ project, onClose }: CreateTaskDialogProps) {
   const { createTask } = useProjectTasks(project);
 
   const [name, setName] = useState<string>("New task");
@@ -17,8 +16,6 @@ function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
     (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value),
     [],
   );
-
-  useEffect(() => setName("New task"), [isOpen]);
 
   const [isCreating, setIsCreating] = useState(false);
   const handleSubmit = useCallback(async () => {
@@ -33,7 +30,7 @@ function CreateTaskDialog({ project, isOpen, onClose }: CreateTaskDialogProps) {
 
   return (
     <Dialog
-      isOpen={isOpen}
+      isOpen
       buttons={[
         <button disabled={isCreating} onClick={onClose} key="cancel">
           Cancel

@@ -30,6 +30,7 @@ import type {
   LockedInstruction,
   LockedInterfaceSchema,
   LockedInterfaceType,
+  LockedLinkTypeConstraint,
   LockedProperty,
   LockedPropertyType,
   LockedTransition,
@@ -42,6 +43,7 @@ import {
   authoredKeyOf,
   declarationOf,
   extensionsOf,
+  linkTypeConstraintsOf,
   nullabilityOf,
   own,
   parametersOf,
@@ -79,7 +81,18 @@ export interface TargetActionTypeConstraintState {
   next: LockedActionTypeConstraint | undefined;
 }
 
-export type TargetState = TargetPropertyState | TargetActionTypeConstraintState;
+/** A link type constraint a transition targets, as the lockfile records it and as the source now declares it. */
+export interface TargetLinkTypeConstraintState {
+  kind: "linkTypeConstraint";
+  apiName: string;
+  previous: LockedLinkTypeConstraint | undefined;
+  next: LockedLinkTypeConstraint | undefined;
+}
+
+export type TargetState =
+  | TargetPropertyState
+  | TargetActionTypeConstraintState
+  | TargetLinkTypeConstraintState;
 
 /** A change that would be rejected at installation-time, in machine-readable form. */
 export type LockfileBreakingChange =
@@ -111,6 +124,16 @@ export type LockfileBreakingChange =
       code: "requiredActionTypeConstraintAdded";
       interfaceApiName: string;
       actionTypeConstraintApiName: string;
+    }
+  | {
+      code: "linkTypeConstraintBecameRequired";
+      interfaceApiName: string;
+      linkTypeConstraintApiName: string;
+    }
+  | {
+      code: "requiredLinkTypeConstraintAdded";
+      interfaceApiName: string;
+      linkTypeConstraintApiName: string;
     }
   | {
       code: "parameterBecameRequired";
@@ -249,6 +272,17 @@ export type LockfileWarning =
       interfaceApiName: string;
       actionTypeConstraintApiName: string;
     }
+  /** A link type constraint implementing object types had to implement no longer has to be. */
+  | {
+      code: "linkTypeConstraintRequirementRelaxed";
+      interfaceApiName: string;
+      linkTypeConstraintApiName: string;
+    }
+  | {
+      code: "linkTypeConstraintRemoved";
+      interfaceApiName: string;
+      linkTypeConstraintApiName: string;
+    }
   /** A parameter that implementing actions had to map no longer has to be. */
   | {
       code: "parameterRequirementRelaxed";
@@ -355,6 +389,7 @@ function validateInterface(
   const accountedFor: AccountedFor = {
     properties: new Set(),
     actionTypeConstraints: new Set(),
+    linkTypeConstraints: new Set(),
   };
 
   for (const previousTransition of previousInterface.transitions) {
@@ -390,6 +425,9 @@ function validateInterface(
             break;
           case "actionTypeConstraint":
             accountedFor.actionTypeConstraints.add(element.apiName);
+            break;
+          case "linkTypeConstraint":
+            accountedFor.linkTypeConstraints.add(element.apiName);
             break;
           default: {
             const unhandled: never = element;
@@ -432,6 +470,14 @@ function validateInterface(
     accountedFor.actionTypeConstraints,
     result,
   );
+
+  validateLinkTypeConstraintsDiff(
+    interfaceApiName,
+    previousInterface.schema,
+    nextInterface.schema,
+    accountedFor.linkTypeConstraints,
+    result,
+  );
 }
 
 interface AccountedFor {
@@ -439,6 +485,8 @@ interface AccountedFor {
   properties: Set<string>;
   /** Fully-qualified api names. */
   actionTypeConstraints: Set<string>;
+  /** Fully-qualified api names. */
+  linkTypeConstraints: Set<string>;
 }
 
 /**
@@ -572,6 +620,65 @@ function validateParameterConstraintsDiff(
   }
 }
 
+/**
+ * Reports changes to the link type constraints the interface declares directly.
+ */
+function validateLinkTypeConstraintsDiff(
+  interfaceApiName: string,
+  previousSchema: LockedInterfaceSchema,
+  nextSchema: LockedInterfaceSchema,
+  accountedFor: ReadonlySet<string>,
+  { breakingChanges, warnings }: LockfileValidationResult,
+): void {
+  const previousConstraints = linkTypeConstraintsOf(previousSchema);
+  const nextConstraints = linkTypeConstraintsOf(nextSchema);
+
+  for (const [linkTypeConstraintApiName, previous] of Object.entries(
+    previousConstraints,
+  )) {
+    if (accountedFor.has(linkTypeConstraintApiName)) {
+      continue;
+    }
+
+    const next = own(nextConstraints, linkTypeConstraintApiName);
+    if (next === undefined) {
+      warnings.push({
+        code: "linkTypeConstraintRemoved",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    } else if (!previous.required && next.required) {
+      breakingChanges.push({
+        code: "linkTypeConstraintBecameRequired",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    } else if (previous.required && !next.required) {
+      warnings.push({
+        code: "linkTypeConstraintRequirementRelaxed",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    }
+  }
+
+  for (const [linkTypeConstraintApiName, next] of Object.entries(
+    nextConstraints,
+  )) {
+    if (
+      next.required &&
+      !accountedFor.has(linkTypeConstraintApiName) &&
+      own(previousConstraints, linkTypeConstraintApiName) === undefined
+    ) {
+      breakingChanges.push({
+        code: "requiredLinkTypeConstraintAdded",
+        interfaceApiName,
+        linkTypeConstraintApiName,
+      });
+    }
+  }
+}
+
 function validateExtensionsDiff(
   interfaceApiName: string,
   previousSchema: LockedInterfaceSchema,
@@ -646,6 +753,15 @@ function classifyDisappearance(
               element.apiName,
             ),
             next: own(actionTypeConstraintsOf(nextSchema), element.apiName),
+          };
+        case "linkTypeConstraint":
+          return {
+            ...element,
+            previous: own(
+              linkTypeConstraintsOf(previousSchema),
+              element.apiName,
+            ),
+            next: own(linkTypeConstraintsOf(nextSchema), element.apiName),
           };
         default: {
           const unhandled: never = element;

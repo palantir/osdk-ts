@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import useSWR from "swr";
-import Mocks, { MockProject, MockTask } from "./mocks";
+import Mocks, { type MockProject, type MockTask } from "./mocks";
 
 export function useProjectTasks(project: MockProject | undefined) {
   const { data, isLoading, isValidating, error, mutate } = useSWR<MockTask[]>(
@@ -14,9 +14,7 @@ export function useProjectTasks(project: MockProject | undefined) {
     },
   );
 
-  const createTask: (
-    title: string,
-  ) => Promise<MockTask["$primaryKey"] | undefined> = useCallback(
+  const createTask: (title: string) => Promise<MockTask["$primaryKey"] | undefined> = useCallback(
     async (title) => {
       if (project == null) {
         return undefined;
@@ -56,5 +54,5 @@ export function useProjectTasks(project: MockProject | undefined) {
 }
 
 function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

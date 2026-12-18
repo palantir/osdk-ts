@@ -1,5 +1,19 @@
 # @osdk/seed-compiler
 
+## 0.22.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+  - @osdk/api@2.107.0
+  - @osdk/client@2.107.0
+  - @osdk/seed-helpers@0.38.0
+
 ## 0.21.0
 
 ### Minor Changes

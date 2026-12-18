@@ -20,13 +20,16 @@ import type { MarkingType } from "@osdk/client.unstable";
 import type { InputPreset } from "@osdk/client.unstable/api";
 import type { IDiscoveredFunction } from "@osdk/generator-converters.ontologyir";
 import type {
+  ImportedProductMetadata,
   LinkType,
   ObjectType,
-  OntologyDefinition,
   OntologyContext,
+  OntologyDefinition,
+  OntologyProductIdentityOptions,
 } from "@osdk/maker";
 import {
   getFolderDefinitions,
+  getImportedProductMetadata,
   getImportedTypes,
   getOntologyDefinition,
   importOntologyEntity,
@@ -66,7 +69,7 @@ import {
 import { getMediaSetMarkings } from "../util/mediaSetMarkings.js";
 import type { OntologyIrV2 } from "./OntologyIrV2.js";
 
-export interface OntologyPackagingOptions {
+export interface OntologyPackagingOptions extends OntologyProductIdentityOptions {
   // EDGE packages datasource definitions for both cloud and edge. Defaults to CLOUD.
   targetEnvironment?: "CLOUD" | "EDGE";
   // The imports file uses the schemaVersion 1 imports.json format.
@@ -77,6 +80,7 @@ export interface OntologyV2Result {
   ontologyIr: OntologyIrV2;
   importedTypes: OntologyDefinition;
   ridGenerator: OntologyRidGenerator;
+  importedProductMetadata: ImportedProductMetadata;
   shapes: BlockShapes;
   blockDataAddOn: BlockDataAddOn;
   importedInputPresets: Map<ReadableId, InputPreset>;
@@ -116,7 +120,10 @@ export async function defineOntologyV2(
   /** Runs once the ontology is fully converted, but before any block data is written to disk. */
   beforeWrite?: (context: OntologyContext) => void | Promise<void>,
 ): Promise<OntologyV2Result> {
-  initializeOntologyState(ns);
+  initializeOntologyState(ns, {
+    packageName: packagingOptions.packageName,
+    mavenCoordinate: packagingOptions.mavenCoordinate,
+  });
   const functionsIr: FunctionsIr | undefined = functionsIrFile
     ? JSON.parse(fs.readFileSync(functionsIrFile, "utf-8"))
     : undefined;
@@ -124,13 +131,6 @@ export async function defineOntologyV2(
 
   try {
     await body();
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error(
-      "Unexpected error while processing the body of the ontology",
-      e,
-    );
-    throw e;
   } finally {
     setFunctionsIr(undefined);
   }
@@ -153,6 +153,11 @@ export async function defineOntologyV2(
 
   const ontologyDefinition = getOntologyDefinition();
   const importedTypes = getImportedTypes();
+  const baseImportedProductMetadata = getImportedProductMetadata();
+  const importedProductMetadata: ImportedProductMetadata =
+    externalImportedMetadata
+      ? { ...baseImportedProductMetadata, strict: false }
+      : baseImportedProductMetadata;
   const context = { ontology: ontologyDefinition, importedTypes };
 
   const folderDefinitions = resolveFolderDefinitions(
@@ -247,10 +252,10 @@ export async function defineOntologyV2(
             includeEmptyBackingMediaSet === true,
         )
         .map(
-          ({ apiName, backingMediaSetMarkings }) =>
+          ({ apiName, backingMediaSetMarkings: propertyMarkings }) =>
             [
               `${objectType.apiName}.${apiName}`,
-              backingMediaSetMarkings ?? {},
+              propertyMarkings ?? {},
             ] as const,
         );
     }),
@@ -329,7 +334,7 @@ export async function defineOntologyV2(
   await beforeWrite?.(context);
 
   if (outputDir) {
-    writeStaticObjects(outputDir);
+    writeStaticObjects(outputDir, randomnessKey);
   }
   if (dependencyFile) {
     writeDependencyFile(dependencyFile);
@@ -360,6 +365,7 @@ export async function defineOntologyV2(
     ontologyIr,
     importedTypes,
     ridGenerator,
+    importedProductMetadata,
     shapes,
     blockDataAddOn,
     importedInputPresets: new Map([

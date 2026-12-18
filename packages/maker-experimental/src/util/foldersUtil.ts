@@ -100,7 +100,7 @@ export function resolveFolderDefinitions(
       );
       invariant(
         matches.length === 1,
-        `Folder "${id}": resource "${apiName}" is ambiguous; matches ${matches.map((resource) => `${resource.__type} "${resource.apiName}"`).join(", ")}`,
+        `Folder "${id}": resource "${apiName}" is ambiguous; matches ${matches.map((matchedResource) => `${matchedResource.__type} "${matchedResource.apiName}"`).join(", ")}`,
       );
       const entity = matches[0];
       invariant(

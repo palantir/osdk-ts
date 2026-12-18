@@ -1,16 +1,15 @@
 import { useCallback, useState } from "react";
-import css from "./DeleteProjectButton.module.css";
 import DeleteProjectDialog from "./DeleteProjectDialog";
 import type { MockProject } from "./mocks";
 import useProjects from "./useProjects";
+import css from "./DeleteProjectButton.module.css";
 
 interface DeleteProjectButtonProps {
   project: MockProject;
 }
 
 function DeleteProjectButton({ project }: DeleteProjectButtonProps) {
-  const { isLoading: isLoadingProjects, isError: isErrorProjects } =
-    useProjects();
+  const { isLoading: isLoadingProjects, isError: isErrorProjects } = useProjects();
 
   const [isOpen, setIsOpen] = useState(false);
   const handleOpen = useCallback(() => setIsOpen(true), []);
@@ -25,11 +24,7 @@ function DeleteProjectButton({ project }: DeleteProjectButtonProps) {
       <button onClick={handleOpen} className={css.button}>
         Delete Project
       </button>
-      <DeleteProjectDialog
-        project={project}
-        isOpen={isOpen}
-        onClose={handleClose}
-      />
+      <DeleteProjectDialog project={project} isOpen={isOpen} onClose={handleClose} />
     </>
   );
 }

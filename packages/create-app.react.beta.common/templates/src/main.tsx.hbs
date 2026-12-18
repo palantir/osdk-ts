@@ -1,8 +1,10 @@
+{{#if osdkPackage}}
+import { OsdkProvider } from "@osdk/react";
+{{/if}}
 import { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 {{#if osdkPackage}}
-import { OsdkProvider } from "@osdk/react";
 import client from "@/client";
 {{/if}}
 import ErrorBoundary from "@/components/ErrorBoundary";

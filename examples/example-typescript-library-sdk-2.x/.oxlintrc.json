@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "typescript", "oxc", "import"],
+  "options": { "typeAware": true, "maxWarnings": 0, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "import/no-duplicates": "error",
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }]
+  }
+}

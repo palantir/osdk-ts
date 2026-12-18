@@ -1,5 +1,32 @@
 # @osdk/maker-experimental
 
+## 0.103.0
+
+### Minor Changes
+
+- 00c3f1b: Bump the `@osdk/foundry.*` platform SDKs to 2.94.0.
+- d59d01f: Give a mediaReference or geotimeSeries property datasource a distinct name when the property shares its object type's apiName, so the two datasources no longer resolve to the same datasource RID
+- b9038e9: Make allowed values conversion exhaustive and throw on unknown types instead of emitting an invalid IR variant
+- fcb78f3: Add explicit Marketplace package names and Maven coordinates to generated as-code exports so downstream recommendations and product dependencies no longer rely on API namespaces.
+- 555023e: Forward base formatter to published interface defined properties
+
+### Patch Changes
+
+- Updated dependencies [2f7a717]
+- Updated dependencies [00c3f1b]
+- Updated dependencies [d59d01f]
+- Updated dependencies [b9038e9]
+- Updated dependencies [eb46fab]
+- Updated dependencies [fcb78f3]
+- Updated dependencies [3e629d1]
+- Updated dependencies [555023e]
+  - @osdk/api@2.107.0
+  - @osdk/generator-converters.ontologyir@2.107.0
+  - @osdk/generator-converters.preview@0.74.0
+  - @osdk/maker-import@0.66.0
+  - @osdk/maker@0.103.0
+  - @osdk/client.unstable@2.107.0
+
 ## 0.102.0
 
 ### Minor Changes

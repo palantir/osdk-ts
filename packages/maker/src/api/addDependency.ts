@@ -17,13 +17,35 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { dependencies } from "./defineOntology.js";
+import type { OntologyEntityTypeEnum } from "./common/OntologyEntityTypeEnum.js";
+import {
+  dependencies,
+  importedPackageNames,
+  importedRandomnessKeys,
+  markExplicitProductMetadata,
+  markLegacyDependency,
+} from "./defineOntology.js";
 
 const MAX_SEARCH_DEPTH = 5;
 
+/** Product dependency identity, ownership, and salt metadata emitted by a generated package. */
+export interface OntologyDependencyMetadata {
+  dependencyKey: string;
+  /** Owners of exports and embedded references, keyed as in ImportedPackageNames. */
+  packageNames: Partial<
+    Record<OntologyEntityTypeEnum, Readonly<Record<string, string>>>
+  >;
+  /** Marketplace package name -> upstream randomness key, or null when unsalted. */
+  randomnessKeys: Readonly<Record<string, string | null>>;
+  /** True when an upstream dependency lacked explicit product metadata, so packageNames is incomplete. */
+  incompletePackageMetadata: boolean;
+}
+
+/** Registers resolved dependency, ownership, and salt metadata from a generated package. */
 export function addDependency(
   namespaceNoDot: string,
   fileInPackage: string,
+  product?: OntologyDependencyMetadata,
 ): void {
   let dir = path.dirname(fileInPackage);
   let packageJsonPath = null;
@@ -46,5 +68,39 @@ export function addDependency(
   }
 
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
-  dependencies[namespaceNoDot] = packageJson.version ?? "";
+  if (product === undefined) {
+    markLegacyDependency();
+    dependencies[namespaceNoDot] = packageJson.version ?? "";
+    return;
+  }
+
+  for (const names of Object.values(product.packageNames)) {
+    for (const owner of Object.values(names)) {
+      if (!Object.hasOwn(product.randomnessKeys, owner)) {
+        throw new Error(
+          `Missing randomnessKeys entry for Marketplace package "${owner}" in dependency "${product.dependencyKey}"`,
+        );
+      }
+    }
+  }
+
+  markExplicitProductMetadata();
+  if (product.incompletePackageMetadata) {
+    markLegacyDependency();
+  }
+  dependencies[product.dependencyKey] = packageJson.version ?? "";
+
+  for (const [packageName, randomnessKey] of Object.entries(
+    product.randomnessKeys,
+  )) {
+    importedRandomnessKeys.set(packageName, randomnessKey);
+  }
+
+  for (const [type, names] of Object.entries(product.packageNames)) {
+    const entityType = type as OntologyEntityTypeEnum;
+    const owners =
+      importedPackageNames.get(entityType) ?? new Map<string, string>();
+    for (const [key, owner] of Object.entries(names)) owners.set(key, owner);
+    importedPackageNames.set(entityType, owners);
+  }
 }
