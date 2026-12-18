@@ -76,7 +76,9 @@ describe("browser aliases", () => {
     });
 
     it("lists available aliases when a key is unknown", async () => {
-      await initAliases({ fetch: mockFetch({ body: RESOURCES_JSON }) });
+      await initAliases("custom", {
+        fetch: mockFetch({ body: RESOURCES_JSON }),
+      });
 
       await expect(custom("missing")).rejects.toThrow(
         "Custom alias 'missing' not found. Available aliases: " +
@@ -95,7 +97,9 @@ describe("browser aliases", () => {
     it.each(INHERITED_NAMES)(
       "does not resolve inherited property %s",
       async (name) => {
-        await initAliases({ fetch: mockFetch({ body: RESOURCES_JSON }) });
+        await initAliases("custom", {
+          fetch: mockFetch({ body: RESOURCES_JSON }),
+        });
 
         await expect(custom(name)).rejects.toThrow(
           `Custom alias '${name}' not found`,
@@ -104,7 +108,7 @@ describe("browser aliases", () => {
     );
 
     it.each(INHERITED_NAMES)("resolves a real alias named %s", async (name) => {
-      await initAliases({
+      await initAliases("custom", {
         fetch: mockFetch({
           body: { aliases: { custom: { [name]: { value: "real-value" } } } },
         }),

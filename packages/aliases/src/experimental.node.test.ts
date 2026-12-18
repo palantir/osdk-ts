@@ -28,12 +28,13 @@ import { Aliases } from "./public/experimental.js";
 
 vi.mock("fs");
 
+const identifier = { rid: "ri.foundry.main.dataset.0" };
 const ALIASES_JSON = JSON.stringify({
   defaults: {
     custom: { myAlias: "value" },
     models: {},
     egressConnections: {},
-    datasets: {},
+    datasets: { datasetAlias: { id: identifier } },
     mediasets: {},
     streams: {},
   },
@@ -68,6 +69,7 @@ describe("experimental Node entry point", () => {
 
   it("resolves aliases through the filesystem runtime", async () => {
     await expect(Aliases.custom("myAlias")).resolves.toBe("value");
+    await expect(Aliases.dataset("datasetAlias")).resolves.toEqual(identifier);
     expect(fs.readFileSync).toHaveBeenCalledOnce();
   });
 
@@ -87,8 +89,8 @@ describe("experimental Node entry point", () => {
     await expect(Aliases.custom("previewAlias")).resolves.toBe("preview-value");
   });
 
-  it("exposes custom only through the Aliases namespace", () => {
+  it("exposes lookups only through the Aliases namespace", () => {
     expect(Object.keys(experimental)).toEqual(["Aliases"]);
-    expect(Object.keys(Aliases)).toEqual(["custom"]);
+    expect(Object.keys(Aliases)).toEqual(["custom", "dataset"]);
   });
 });

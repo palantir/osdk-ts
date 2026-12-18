@@ -16,17 +16,14 @@
 
 import { isJsonObject } from "./utils.js";
 
-export function extractCustomAliases(
-  aliases: unknown,
-  url: string,
-): Record<string, string> {
+export function extractCustomAliases(aliases: unknown): Record<string, string> {
   if (aliases == null) {
     return {};
   }
   if (!isJsonObject(aliases)) {
     throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'aliases' to look like ` +
-        `{ "custom": { "myAlias": { "value": "..." } } } in resources.json.`,
+      `Failed to read aliases from resources.json: expected 'aliases' to look like ` +
+        `{ "custom": { "myAlias": { "value": "..." } } }.`,
     );
   }
 
@@ -36,7 +33,7 @@ export function extractCustomAliases(
   }
   if (!isJsonObject(declarations)) {
     throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'aliases.custom' to map ` +
+      `Failed to read aliases from resources.json: expected 'aliases.custom' to map ` +
         `alias names to declarations, for example ` +
         `{ "myAlias": { "value": "..." } }.`,
     );
@@ -45,13 +42,13 @@ export function extractCustomAliases(
   for (const [key, declaration] of Object.entries(declarations)) {
     if (!isJsonObject(declaration)) {
       throw new TypeError(
-        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
+        `Failed to read custom alias '${key}' from resources.json: expected its declaration ` +
           `to be an object, for example { "value": "..." }.`,
       );
     }
     if (!Object.hasOwn(declaration, "value")) {
       throw new TypeError(
-        `Failed to read custom alias '${key}' from ${url}: expected its declaration ` +
+        `Failed to read custom alias '${key}' from resources.json: expected its declaration ` +
           `to include a string 'value'.`,
       );
     }

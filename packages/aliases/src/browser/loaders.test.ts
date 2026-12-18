@@ -16,7 +16,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Dataset } from "../types.js";
 import { customForBrowser as custom } from "./custom.js";
+import { datasetForBrowser as dataset } from "./dataset.js";
 import {
   DEFAULT_RESOURCES_PATH,
   initAliases,
@@ -73,7 +75,7 @@ describe("browser aliases", () => {
     it("fetches resources.json", async () => {
       const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-      await initAliases({ fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
 
       expect(fetchImpl).toHaveBeenCalledOnce();
       expect(fetchImpl).toHaveBeenCalledWith(DEFAULT_RESOURCES_PATH);
@@ -97,27 +99,28 @@ describe("browser aliases", () => {
         vi.stubGlobal("document", { baseURI: pageUrl });
         const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-        await initAliases({ fetch: fetchImpl });
+        await initAliases("custom", { fetch: fetchImpl });
 
         expect(fetchImpl).toHaveBeenCalledWith(url);
       },
     );
 
     it.each([
-      "https://example.com/apps/my-app/",
-      "https://cdn.example.com/assets/",
-    ])("ignores document.baseURI when it is %s", async (baseURI) => {
+      [
+        "https://example.com/apps/my-app/",
+        "https://example.com/resources.json",
+      ],
+      ["http://localhost:8080/", "http://localhost:8080/resources.json"],
+    ])("uses the origin of document.baseURI %s", async (baseURI, url) => {
       vi.stubGlobal("window", {
         location: new URL("https://example.com/reports/123"),
       });
       vi.stubGlobal("document", { baseURI });
       const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-      await initAliases({ fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
 
-      expect(fetchImpl).toHaveBeenCalledWith(
-        "https://example.com/resources.json",
-      );
+      expect(fetchImpl).toHaveBeenCalledWith(url);
     });
 
     it.each(["", "reports/123", "reports/123/?view=summary#details"])(
@@ -130,7 +133,7 @@ describe("browser aliases", () => {
           location: new URL(`https://example.com/preview/app/${route}`),
         });
         vi.stubGlobal("document", {
-          baseURI: "https://cdn.example.com/assets/",
+          baseURI: `https://example.com/preview/app/${route}`,
         });
         const fetchImpl = mockFetch({ body: RESOURCES_JSON });
         vi.stubGlobal("fetch", fetchImpl);
@@ -156,12 +159,12 @@ describe("browser aliases", () => {
         vi.stubEnv("MODE", mode);
         vi.stubEnv("DEV", dev);
         vi.stubEnv("BASE_URL", base);
-        vi.stubGlobal("window", {
-          location: new URL("https://example.com/reports/123"),
+        vi.stubGlobal("document", {
+          baseURI: "https://example.com/reports/123",
         });
         const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-        await initAliases({ fetch: fetchImpl });
+        await initAliases("custom", { fetch: fetchImpl });
 
         expect(fetchImpl).toHaveBeenCalledWith(
           "https://example.com/resources.json",
@@ -172,8 +175,8 @@ describe("browser aliases", () => {
     it("fetches only once across repeated calls", async () => {
       const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-      await initAliases({ fetch: fetchImpl });
-      await initAliases({ fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
 
       expect(fetchImpl).toHaveBeenCalledOnce();
     });
@@ -182,9 +185,9 @@ describe("browser aliases", () => {
       const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
       await Promise.all([
-        initAliases({ fetch: fetchImpl }),
-        initAliases({ fetch: fetchImpl }),
-        initAliases({ fetch: fetchImpl }),
+        initAliases("custom", { fetch: fetchImpl }),
+        initAliases("custom", { fetch: fetchImpl }),
+        initAliases("custom", { fetch: fetchImpl }),
       ]);
 
       expect(fetchImpl).toHaveBeenCalledOnce();
@@ -193,16 +196,16 @@ describe("browser aliases", () => {
     it("re-fetches after resetting the cache", async () => {
       const fetchImpl = mockFetch({ body: RESOURCES_JSON });
 
-      await initAliases({ fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
       resetAliasesCache();
-      await initAliases({ fetch: fetchImpl });
+      await initAliases("custom", { fetch: fetchImpl });
 
       expect(fetchImpl).toHaveBeenCalledTimes(2);
     });
 
     it("allows retry after a failed request", async () => {
       await expect(
-        initAliases({
+        initAliases("custom", {
           fetch: mockFetch({
             ok: false,
             status: 500,
@@ -211,7 +214,9 @@ describe("browser aliases", () => {
         }),
       ).rejects.toThrow("Failed to load aliases");
 
-      await initAliases({ fetch: mockFetch({ body: RESOURCES_JSON }) });
+      await initAliases("custom", {
+        fetch: mockFetch({ body: RESOURCES_JSON }),
+      });
       await expect(custom("apiBaseUrl")).resolves.toBe(
         "https://api.example.com",
       );
@@ -241,8 +246,35 @@ describe("browser aliases", () => {
       expect(fetchImpl).toHaveBeenCalledTimes(2);
     });
 
+    it("retries dataset validation with a new file load", async () => {
+      const identifier: Dataset = { rid: "ri.foundry.main.dataset.0" };
+      const fetchImpl = mockFetch({
+        body: {
+          resources: {
+            datasets: [{ alias: "datasetAlias", identifier }],
+          },
+        },
+      });
+      vi.mocked(fetchImpl).mockResolvedValueOnce(
+        fakeResponse({
+          body: {
+            resources: {
+              datasets: [{ alias: "datasetAlias", identifier: {} }],
+            },
+          },
+        }),
+      );
+      vi.stubGlobal("fetch", fetchImpl);
+
+      await expect(dataset("datasetAlias")).rejects.toThrow(
+        "expected a non-empty string 'identifier.rid'",
+      );
+      await expect(dataset("datasetAlias")).resolves.toEqual(identifier);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    });
+
     it("treats a missing resources.json as no aliases", async () => {
-      await initAliases({
+      await initAliases("custom", {
         fetch: mockFetch({
           ok: false,
           status: 404,
@@ -256,7 +288,7 @@ describe("browser aliases", () => {
     it.each(["<!doctype html><html></html>", "  <HTML><body></body></html>"])(
       "handles an SPA fallback as a missing resources.json: %s",
       async (text) => {
-        await initAliases({ fetch: mockFetch({ text }) });
+        await initAliases("custom", { fetch: mockFetch({ text }) });
 
         await expect(custom("anything")).rejects.toThrow(
           "Available aliases: []",
@@ -266,13 +298,13 @@ describe("browser aliases", () => {
 
     it("does not mistake malformed JSON for a missing file", async () => {
       await expect(
-        initAliases({ fetch: mockFetch({ text: "{ not json" }) }),
+        initAliases("custom", { fetch: mockFetch({ text: "{ not json" }) }),
       ).rejects.toThrow("not valid JSON");
     });
 
     it("does not mistake other markup for an SPA fallback", async () => {
       await expect(
-        initAliases({
+        initAliases("custom", {
           fetch: mockFetch({
             text: "<Error><Code>AccessDenied</Code></Error>",
           }),
@@ -284,7 +316,7 @@ describe("browser aliases", () => {
       "rejects a non-object file: %j",
       async (body) => {
         await expect(
-          initAliases({ fetch: mockFetch({ body }) }),
+          initAliases("custom", { fetch: mockFetch({ body }) }),
         ).rejects.toThrow("expected a JSON object");
       },
     );
