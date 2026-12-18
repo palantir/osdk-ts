@@ -25,7 +25,7 @@ export function wireAgentDefinitionVersionToSdkAgentMetadata(
   return {
     type: "agent",
     apiName,
-    rid: getAgentRid(input),
+    rid: input.agentRid,
     version: input.version,
     createdTime: input.createdTime,
     createdBy: input.createdBy,
@@ -78,16 +78,9 @@ export function wireAgentDefinitionVersionToSdkAgentDefinitionNoParams(
   return {
     type: "agent",
     apiName,
-    rid: getAgentRid(input),
+    rid: input.agentRid,
     version: input.version,
     createdTime: input.createdTime,
     createdBy: input.createdBy,
   };
-}
-
-function getAgentRid(input: AgentDefinitionVersion): string {
-  if ("agentRid" in input && typeof input.agentRid === "string") {
-    return input.agentRid;
-  }
-  throw new Error("Agent definition version is missing a valid agentRid");
 }

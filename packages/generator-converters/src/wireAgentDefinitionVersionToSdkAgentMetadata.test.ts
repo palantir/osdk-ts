@@ -21,7 +21,7 @@ import {
   wireAgentDefinitionVersionToSdkAgentMetadata,
 } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
 
-const agent: AgentDefinitionVersion & { agentRid: string } = {
+const agent: AgentDefinitionVersion = {
   agentRid: "ri.agent-engine.main.agent-definition.123",
   version: "1.4.0",
   createdTime: "2026-01-01T00:00:00Z",
@@ -86,7 +86,7 @@ it("sorts arguments without changing the source or nested field order", () => {
 });
 
 it("maps argument requirement and struct/union field isOptional independently of nullability", () => {
-  const input: AgentDefinitionVersion & { agentRid: string } = {
+  const input: AgentDefinitionVersion = {
     agentRid: "ri.aip-agents.main.agent.test",
     version: "1.0.0",
     createdTime: "2026-01-01T00:00:00Z",

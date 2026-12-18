@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import type {
-  AgentDefinition,
-  AgentSession,
-} from "@osdk/api/unstable";
+import type { AgentDefinition, AgentSession } from "@osdk/api/unstable";
 import * as Sessions from "@osdk/foundry.agents/AgentSession";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
@@ -37,9 +34,7 @@ export async function getAgentSession(
     client.ontologyProvider.getAgentDefinition(agent.apiName, agent.version),
   ]);
   if (pinnedDefinition.rid !== response.agentRid) {
-    throw new Error(
-      "Agent session does not belong to the specified agent and ontology",
-    );
+    throw new Error("Agent session does not belong to the specified agent");
   }
   const sessionAgentDefinition =
     response.agentVersion === pinnedDefinition.version

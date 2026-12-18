@@ -14,19 +14,13 @@
  * limitations under the License.
  */
 
-import type {
-  AgentDefinitionVersion,
-  AgentRid,
-  StructField,
-} from "@osdk/foundry.agents";
+import type { AgentDefinitionVersion, StructField } from "@osdk/foundry.agents";
 
 import { defaultOntologyMetadata } from "./ontologies/defaultOntologyMetadata.js";
 
-type AgentVersionFixture = AgentDefinitionVersion & { agentRid: AgentRid };
-
 export const weatherAgentApiName = "weatherAgent";
 
-export const weatherAgentVersion: AgentVersionFixture = {
+export const weatherAgentVersion: AgentDefinitionVersion = {
   agentRid: "ri.aip-agents.main.agent.weather",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
@@ -64,13 +58,13 @@ export const weatherAgentVersion: AgentVersionFixture = {
   ],
 };
 
-export const weatherAgentOtherVersion: AgentVersionFixture = {
+export const weatherAgentOtherVersion: AgentDefinitionVersion = {
   ...weatherAgentVersion,
   version: "2.0.0",
 };
 
 export const noArgumentsAgentApiName = "noArgumentsAgent";
-export const noArgumentsAgentVersion: AgentVersionFixture = {
+export const noArgumentsAgentVersion: AgentDefinitionVersion = {
   agentRid: "ri.aip-agents.main.agent.no-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
@@ -81,7 +75,7 @@ export const noArgumentsAgentVersion: AgentVersionFixture = {
   contextItemDefinitions: [],
 };
 
-export const noArgumentsAgentOtherVersion: AgentVersionFixture = {
+export const noArgumentsAgentOtherVersion: AgentDefinitionVersion = {
   ...noArgumentsAgentVersion,
   version: "2.0.0",
 };
@@ -105,7 +99,7 @@ const employeesField: StructField = {
 };
 
 export const objectArgumentsAgentApiName = "objectArgumentsAgent";
-export const objectArgumentsAgentVersion: AgentVersionFixture = {
+export const objectArgumentsAgentVersion: AgentDefinitionVersion = {
   agentRid: "ri.aip-agents.main.agent.object-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
@@ -127,7 +121,7 @@ export const objectArgumentsAgentVersion: AgentVersionFixture = {
 };
 
 export const optionalArgumentsAgentApiName = "optionalArgumentsAgent";
-export const optionalArgumentsAgentVersion: AgentVersionFixture = {
+export const optionalArgumentsAgentVersion: AgentDefinitionVersion = {
   agentRid: "ri.aip-agents.main.agent.optional-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
@@ -145,7 +139,7 @@ export const optionalArgumentsAgentVersion: AgentVersionFixture = {
 };
 
 export const structuredArgumentsAgentApiName = "structuredArgumentsAgent";
-export const structuredArgumentsAgentVersion: AgentVersionFixture = {
+export const structuredArgumentsAgentVersion: AgentDefinitionVersion = {
   agentRid: "ri.aip-agents.main.agent.structured-arguments",
   version: "1.2.3",
   createdTime: "2026-01-01T00:00:00Z",
@@ -214,7 +208,7 @@ export const structuredArgumentsAgentVersion: AgentVersionFixture = {
   ],
 };
 
-export const objectArgumentsAgentOtherVersion: AgentVersionFixture = {
+export const objectArgumentsAgentOtherVersion: AgentDefinitionVersion = {
   ...objectArgumentsAgentVersion,
   version: "2.0.0",
   argumentDefinitions: [],
