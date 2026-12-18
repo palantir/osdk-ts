@@ -44,13 +44,19 @@ export function createAgentSessionHandle(
       consistencyKeys.set(client, id, consistencyKey);
     },
     async experimental_getState(options) {
-      const result = await getAgentSessionState(
-        client,
-        id,
-        sessionAgentDefinition,
-        consistencyKeys.get(client, id),
-        options,
-      );
+      const signal = options?.$signal;
+      let result;
+      try {
+        result = await getAgentSessionState(
+          client,
+          id,
+          sessionAgentDefinition,
+          consistencyKeys.get(client, id),
+          options,
+        );
+      } finally {
+        signal?.throwIfAborted();
+      }
       // TODO(mhogberg): Blindly accepting the consistency key here can overwrite a newer key from a concurrent
       //  read or send. Consistency keys are not orderable, so there is no way to tell which key is newer.
       consistencyKeys.set(client, id, result.consistencyKey);

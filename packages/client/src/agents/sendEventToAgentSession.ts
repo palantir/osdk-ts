@@ -23,6 +23,7 @@ import * as Sessions from "@osdk/foundry.agents/AgentSession";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { toDataValueAgents } from "../util/toDataValueAgents.js";
+import { abortableSleep } from "./abortableSleep.js";
 
 declare const process: {
   env: { TARGET: "browser" | "node" | undefined };
@@ -35,6 +36,8 @@ export async function sendEventToAgentSession(
   event: Record<string, unknown>,
   options?: AgentSendEventOptions,
 ): Promise<string> {
+  const signal = options?.$signal;
+  signal?.throwIfAborted();
   const keys = Object.keys(event);
   if (keys.length !== 1) {
     throw new Error("experimental_sendEvent requires exactly one event");
@@ -65,6 +68,7 @@ export async function sendEventToAgentSession(
     : event[eventType];
 
   for (;;) {
+    signal?.throwIfAborted();
     const response = await Sessions.sendEvent(
       client,
       sessionId,
@@ -76,11 +80,12 @@ export async function sendEventToAgentSession(
       return response.result.consistencyKey;
     }
 
+    signal?.throwIfAborted();
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) {
       throw new AgentSendEventTimeoutError();
     }
 
-    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    await abortableSleep(pollIntervalMs, signal);
   }
 }

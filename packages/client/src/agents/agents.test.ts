@@ -900,6 +900,103 @@ describe("agents", () => {
       expect(send.mock.calls[0][0]).toEqual(send.mock.calls[1][0]);
     });
 
+    it("skips the send when the signal is already aborted", async () => {
+      const send = vi.spyOn(agentImpl, "sendEvent");
+      const signal = AbortSignal.abort(new Error("Stopped"));
+
+      const result = session.experimental_sendEvent(
+        { LookupWeather: { city: "Paris" } },
+        { $signal: signal },
+      );
+
+      await expect(result).rejects.toBe(signal.reason);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("aborts the delay before retrying an event", async () => {
+      vi.useFakeTimers();
+      const send = vi.spyOn(agentImpl, "sendEvent").mockReturnValue(notReady);
+      const controller = new AbortController();
+
+      const result = session.experimental_sendEvent(
+        { LookupWeather: { city: "Paris" } },
+        { $signal: controller.signal, $pollIntervalMs: 100 },
+      );
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1), {
+        interval: 1,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      controller.abort(new Error("Stopped"));
+
+      await expect(result).rejects.toBe(controller.signal.reason);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it("records acceptance when the signal aborts during a send", async () => {
+      const response = pDefer<SendEventResponse>();
+      const send = vi
+        .spyOn(agentImpl, "sendEvent")
+        .mockReturnValueOnce(response.promise);
+      const read = vi.spyOn(agentImpl, "getState");
+      const controller = new AbortController();
+
+      const result = session.experimental_sendEvent(
+        { LookupWeather: { city: "Paris" } },
+        { $signal: controller.signal },
+      );
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      controller.abort();
+      response.resolve({
+        result: { type: "accepted", consistencyKey: "accepted-while-aborting" },
+      });
+      await result;
+      await session.experimental_getState();
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(read.mock.calls[0][0].consistencyKey).toBe(
+        "accepted-while-aborting",
+      );
+    });
+
+    it("stops when an in-flight send returns not ready after abort", async () => {
+      const response = pDefer<SendEventResponse>();
+      const send = vi
+        .spyOn(agentImpl, "sendEvent")
+        .mockReturnValueOnce(response.promise);
+      const controller = new AbortController();
+
+      const result = session.experimental_sendEvent(
+        { LookupWeather: { city: "Paris" } },
+        { $signal: controller.signal, $timeoutMs: 0 },
+      );
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      controller.abort(new Error("Stopped"));
+      response.resolve(notReady);
+
+      await expect(result).rejects.toBe(controller.signal.reason);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates the API error when an in-flight send fails after abort", async () => {
+      const response = pDefer<SendEventResponse>();
+      const send = vi
+        .spyOn(agentImpl, "sendEvent")
+        .mockReturnValueOnce(response.promise);
+      const controller = new AbortController();
+
+      const result = session.experimental_sendEvent(
+        { LookupWeather: { city: "Paris" } },
+        { $signal: controller.signal },
+      );
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      controller.abort(new Error("Stopped"));
+      response.reject(new Error("Event delivery failed"));
+
+      await expect(result).rejects.toThrow("Event delivery failed");
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
     it("times out when the event is never accepted", async () => {
       vi.useFakeTimers();
       const send = vi.spyOn(agentImpl, "sendEvent").mockReturnValue(notReady);
@@ -1518,6 +1615,68 @@ describe("agents", () => {
         expect(state.agentState.data).toEqual({ temperature: 20 });
         expect(read).toHaveBeenCalledTimes(2);
         expect(read.mock.calls[0][0]).toEqual(read.mock.calls[1][0]);
+      },
+    );
+
+    it("skips the read when the signal is already aborted", async () => {
+      const read = vi.spyOn(agentImpl, "getState");
+      const signal = AbortSignal.abort(new Error("Stopped"));
+
+      const result = session.experimental_getState({ $signal: signal });
+
+      await expect(result).rejects.toBe(signal.reason);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it("aborts the delay before retrying a state read", async () => {
+      vi.useFakeTimers();
+      const read = vi
+        .spyOn(agentImpl, "getState")
+        .mockReturnValue({ type: "behind" });
+      const controller = new AbortController();
+
+      const result = session.experimental_getState({
+        $signal: controller.signal,
+        $pollIntervalMs: 100,
+      });
+      await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1), {
+        interval: 1,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      controller.abort(new Error("Stopped"));
+
+      await expect(result).rejects.toBe(controller.signal.reason);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["completes", "fails"])(
+      "discards a state read that %s after abort and keeps the previous key",
+      async (outcome) => {
+        await session.experimental_sendEvent({
+          LookupWeather: { city: "Paris" },
+        });
+        const response = pDefer<GetStateResponse>();
+        const read = vi
+          .spyOn(agentImpl, "getState")
+          .mockReturnValueOnce(response.promise);
+        const controller = new AbortController();
+
+        const result = session.experimental_getState({
+          $signal: controller.signal,
+        });
+        await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+        controller.abort(new Error("Stopped"));
+        if (outcome === "completes") {
+          response.resolve(stubData.weatherAgentState);
+        } else {
+          response.reject(new Error("State read failed"));
+        }
+        const error = await result.catch((cause: unknown) => cause);
+        await session.experimental_getState();
+
+        expect(error).toBe(controller.signal.reason);
+        expect(read.mock.calls[1][0].consistencyKey).toBe("accepted-event");
       },
     );
 
