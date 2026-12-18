@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { ObjectMetadata } from "@osdk/api";
+import type { ExternalTabular, ObjectMetadata } from "@osdk/api";
 import type {
   ObjectTypeFullMetadata,
   PropertyApiName,
@@ -120,17 +120,36 @@ export function wireObjectTypeFullMetadataToSdkObjectMetadata(
       }),
     ),
     properties: Object.fromEntries(
-      Object.entries(objectTypeWithLink.objectType.properties).map((
+      Object.entries(objectTypeWithLink.objectType.properties).flatMap((
         [key, value],
-      ) => [
-        key,
-        wirePropertyV2ToSdkPropertyDefinition(
+      ) => {
+        const isPrimaryKey = objectTypeWithLink.objectType.primaryKey === key;
+        const property = wirePropertyV2ToSdkPropertyDefinition(
           value,
-          !(v2 && objectTypeWithLink.objectType.primaryKey === key),
+          !(v2 && isPrimaryKey),
           log,
-        ),
-      ]).filter(([_, value]) => value != null)
-        .sort(([a], [b]) => (a as string).localeCompare(b as string)),
+        );
+
+        if (property == null) return [];
+
+        if (
+          v2 && !isPrimaryKey && value.dataType.type === "string"
+          && value.typeClasses?.length
+        ) {
+          const metadata = externalTabularMetadata(
+            value.typeClasses,
+            objectTypeWithLink.objectType.apiName,
+            key,
+          );
+
+          if (metadata) {
+            property.type = metadata.type;
+            property.typeMetadata = metadata;
+          }
+        }
+
+        return [[key, property] as const];
+      }).sort(([a], [b]) => a.localeCompare(b)),
     ),
     implements: objectTypeWithLink.implementsInterfaces
       ? [...objectTypeWithLink.implementsInterfaces].sort((a, b) =>
@@ -162,6 +181,58 @@ export function wireObjectTypeFullMetadataToSdkObjectMetadata(
       supportedObjectTypeVisibility,
     ),
   };
+}
+
+function externalTabularMetadata(
+  typeClasses: NonNullable<PropertyV2["typeClasses"]>,
+  objectTypeApiName: string,
+  propertyApiName: string,
+): ExternalTabular.Metadata | undefined {
+  const queryApiNames: string[] = [];
+  const columns: ExternalTabular.Columns = {};
+  const seen = new Set<string>();
+
+  for (const { kind, name } of typeClasses) {
+    if (kind === "externalTabular") {
+      if (name.trim() === "") {
+        throw new GeneratorError(
+          "External tabular query API name must not be blank",
+          { objectTypeApiName, propertyApiName },
+        );
+      }
+
+      queryApiNames.push(name);
+    } else if (kind === "externalTabularColumn") {
+      const [column, type, extra] = name.split(":");
+
+      if (
+        !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(column)
+        || extra !== undefined
+        || !isExternalTabularColumnType(type)
+        || seen.has(column.toLowerCase())
+      ) {
+        throw new GeneratorError(
+          "Invalid or duplicate external tabular column",
+          { objectTypeApiName, propertyApiName, column: name },
+        );
+      }
+
+      seen.add(column.toLowerCase());
+      columns[column] = type;
+    }
+  }
+
+  if (queryApiNames.length === 0 && seen.size === 0) return undefined;
+
+  return { type: "externalTabular", queryApiNames, columns };
+}
+
+function isExternalTabularColumnType(
+  type: string,
+): type is ExternalTabular.ColumnType {
+  return type === "STRING" || type === "LONG" || type === "DOUBLE"
+    || type === "DECIMAL" || type === "TIMESTAMP" || type === "DATE"
+    || type === "BOOLEAN";
 }
 
 function invertProps(

@@ -112,3 +112,24 @@ const page = await topEarners.fetchPage({
 ## In React
 
 `useOsdkFunction` from `@osdk/react` executes a function, caches the result by its parameters, and can refetch when objects it depends on change. See [Functions in React](/react/functions).
+
+## Query an ExternalTabular property
+
+An experiment can have millions of log entries in an Iceberg table. If your Ontology defines `logs` as an [ExternalTabular property](../reference/client/external-tabular.mdx), you can fetch the experiment and run a published query when the user opens its logs. Include both the object type and the query when you generate your SDK.
+
+```ts title="src/logs.ts"
+import { Experiment, experimentLogCounts } from "@my-app/sdk";
+import { client } from "./client";
+
+export async function loadCounts(experimentId: string) {
+  const experiment = await client(Experiment).fetchOne(experimentId);
+
+  return experiment.logs?.execute(experimentLogCounts);
+}
+```
+
+Fetching the object reads a reference. Calling `execute` sends the experiment's primary key as `id`, the object type RID and the property API name. The server checks the binding, reads the current reference as the caller and matches that value against the table's key column. Multiple experiments can share a reference.
+
+If the property exposes columns, you can also [group rows or read history](../reference/client/external-tabular.mdx#group-rows-and-read-history) without publishing a function.
+
+A query can start a compute module and scan many files. Run it on demand and avoid calling it for every row of an object list.

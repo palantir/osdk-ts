@@ -34,6 +34,7 @@ export type {
   CompileTimeMetadata,
   CreateCipherText,
   DerivedProperty,
+  ExternalTabular,
   InterfaceDefinition,
   InterfaceMetadata,
   Logger,

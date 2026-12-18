@@ -131,6 +131,21 @@ export async function remapQueryResponse<
   }
 
   switch (responseDataType.type) {
+    case "long": {
+      // Query results can contain JSON numbers even though the SDK represents longs as strings.
+      if (typeof responseValue === "number") {
+        if (!Number.isSafeInteger(responseValue)) {
+          throw new TypeError(
+            "Query returned a long outside the safe integer range. Return the value as a string to preserve precision.",
+          );
+        }
+
+        return String(responseValue) as QueryReturnType<T>;
+      }
+
+      break;
+    }
+
     case "union": {
       throw new Error("Union return types are not yet supported");
     }
@@ -416,12 +431,12 @@ function requiresConversion(dataType: QueryDataTypeDefinition): boolean {
     case "float":
     case "geoshape":
     case "integer":
-    case "long":
     case "string":
     case "timestamp":
     case "typeReference":
       return false;
 
+    case "long":
     case "union":
       return true;
 

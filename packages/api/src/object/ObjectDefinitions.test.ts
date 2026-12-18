@@ -17,9 +17,24 @@
 import { describe, expectTypeOf, it } from "vitest";
 
 import type { OsdkObjectPropertyType } from "../Definitions.js";
+import type { ExternalTabular } from "../queries/Queries.js";
 import type { Attachment } from "./Attachment.js";
 
 describe("Object definitions", () => {
+  it("infers external tabular groups and metrics", () => {
+    type Logs = ExternalTabular<{ severity: "STRING"; value: "DOUBLE" }>;
+
+    const count = (logs: Logs) =>
+      logs.aggregate({
+        $groupBy: ["severity"],
+        $select: { count: { op: "COUNT" } },
+      });
+
+    expectTypeOf(count).returns.resolves.toEqualTypeOf<
+      ExternalTabular.Page<{ severity: string | null } & { count: string }>
+    >();
+  });
+
   it("correctly upgrades attachment types at conversion time", () => {
     const attachment = {
       type: "attachment",

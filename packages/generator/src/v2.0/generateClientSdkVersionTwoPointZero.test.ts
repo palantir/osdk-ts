@@ -544,6 +544,30 @@ describe("generator", () => {
     helper = createMockMinimalFiles();
   });
 
+  it("generates optional external tabular properties with typed columns", async () => {
+    const ontology = immer.produce(TodoWireOntology, draft => {
+      const body = draft.objectTypes.Todo.objectType.properties.body;
+      body.typeClasses = [
+        { kind: "externalTabular", name: "getLogs" },
+        { kind: "externalTabularColumn", name: "value:DOUBLE" },
+      ];
+      body.dataConstraints = { nullability: "NOT_NULLABLE" };
+    });
+
+    await generateClientSdkVersionTwoPointZero(
+      ontology,
+      "",
+      helper.minimalFiles,
+      BASE_PATH,
+    );
+
+    const todo = helper.getFiles()[`${BASE_PATH}/ontology/objects/Todo.ts`];
+    expect(todo).toContain(
+      "readonly body: $ExternalTabular<{ value: 'DOUBLE' }> | undefined;",
+    );
+    expect(todo).toContain("requiredProps: 'id';");
+  });
+
   describe("value type constraints", () => {
     const enumConstraint: ValueTypeConstraint = {
       type: "enum",
