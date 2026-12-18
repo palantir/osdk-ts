@@ -82,7 +82,7 @@ export function convertActionValidation(
     ),
     sectionValidations: {
       ...Object.fromEntries(
-        Object.entries(action.sections ?? {}).map(([sectionId, section]) => [
+        Object.values(action.sections ?? {}).map((section) => [
           section.id,
           {
             defaultDisplayMetadata:

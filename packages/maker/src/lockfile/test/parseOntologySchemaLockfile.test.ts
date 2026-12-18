@@ -296,9 +296,11 @@ describe("parseLockfile", () => {
   it("exercises every locked field in the round-trip fixture", () => {
     const locked = Object.values(lockEveryField().interfaces);
     const schemas = locked.map(({ schema }) => schema);
-    const transitions = locked.flatMap(({ transitions }) => transitions);
+    const transitions = locked.flatMap(
+      ({ transitions: schemaTransitions }) => schemaTransitions,
+    );
     const instructions = transitions.flatMap(
-      ({ instructions }) => instructions,
+      ({ instructions: migrationInstructions }) => migrationInstructions,
     );
     const replacements = instructions.flatMap((instruction) =>
       instruction.type === "replace" ? [instruction.replacement] : [],
@@ -308,8 +310,9 @@ describe("parseLockfile", () => {
       keysSeen(schemas.flatMap(({ properties }) => Object.values(properties))),
     ).toEqual(keysOf(EVERY_PROPERTY_FIELD));
     expect(keysSeen(schemas)).toEqual(keysOf(EVERY_SCHEMA_FIELD));
-    const actionTypeConstraints = schemas.flatMap(({ actionTypeConstraints }) =>
-      Object.values(actionTypeConstraints ?? {}),
+    const actionTypeConstraints = schemas.flatMap(
+      ({ actionTypeConstraints: constraints }) =>
+        Object.values(constraints ?? {}),
     );
     expect(keysSeen(actionTypeConstraints)).toEqual(
       keysOf(EVERY_ACTION_TYPE_CONSTRAINT_FIELD),

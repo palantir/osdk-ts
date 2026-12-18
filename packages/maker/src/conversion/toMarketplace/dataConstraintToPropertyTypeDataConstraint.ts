@@ -98,6 +98,8 @@ export function dataConstraintToPropertyTypeDataConstraint(
       return { ...dc } as PropertyTypeDataConstraints_timestamp;
 
     default:
-      throw new Error(`Unknown DataConstraint type: ${(dc as any).type}`);
+      throw new Error(
+        `Unknown DataConstraint type: ${(dc as { type: unknown }).type}`,
+      );
   }
 }

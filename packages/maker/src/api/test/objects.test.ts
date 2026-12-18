@@ -703,7 +703,7 @@ describe("Object Types", () => {
       properties: { foo: spt },
     });
 
-    const object = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "Foo",
       pluralDisplayName: "Foo",
@@ -809,7 +809,7 @@ describe("Object Types", () => {
   });
 
   it("Explicit datasource definitions are properly defined", () => {
-    const datasetBackedObject = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "datasetBackedObject",
       pluralDisplayName: "datasetBackedObject",
@@ -819,7 +819,7 @@ describe("Object Types", () => {
       datasources: [{ type: "dataset" }],
     });
 
-    const streamBackedObjectNoRetention = defineObject({
+    defineObject({
       titlePropertyApiName: "fizz",
       displayName: "streamBackedObjectNoRetention",
       pluralDisplayName: "streamBackedObjectNoRetention",
@@ -829,7 +829,7 @@ describe("Object Types", () => {
       datasources: [{ type: "stream" }],
     });
 
-    const streamBackedObjectWithRetention = defineObject({
+    defineObject({
       titlePropertyApiName: "buzz",
       displayName: "streamBackedObjectWithRetention",
       pluralDisplayName: "streamBackedObjectWithRetention",
@@ -843,7 +843,7 @@ describe("Object Types", () => {
   });
 
   it("Restricted view datasources are properly defined", () => {
-    const object = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "Foo",
       pluralDisplayName: "Foo",
@@ -858,7 +858,7 @@ describe("Object Types", () => {
   });
 
   it("Edit only properties are properly defined", () => {
-    const object = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "Foo",
       pluralDisplayName: "Foo",
@@ -974,7 +974,7 @@ describe("Object Types", () => {
   });
 
   it("Property-level datasources are properly defined", () => {
-    const exampleObject = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "exampleObject",
       pluralDisplayName: "exampleObject",
@@ -1223,7 +1223,7 @@ describe("Object Types", () => {
       },
     });
 
-    const obj_person = defineObject({
+    defineObject({
       displayName: "Person",
       pluralDisplayName: "Persons",
       description: "person",
@@ -1351,7 +1351,7 @@ describe("Object Types", () => {
   });
 
   it("Default PSGs configurations are defined correctly", () => {
-    const obj = defineObject({
+    defineObject({
       displayName: "Person",
       pluralDisplayName: "Persons",
       description: "person",
@@ -1382,7 +1382,7 @@ describe("Object Types", () => {
   });
 
   it("Complex PSGs configurations are defined correctly", () => {
-    const obj = defineObject({
+    defineObject({
       displayName: "Person",
       pluralDisplayName: "Persons",
       description: "person",
@@ -1476,7 +1476,7 @@ describe("Object Types", () => {
         },
       ],
     });
-    const object = defineObject({
+    defineObject({
       titlePropertyApiName: "bar",
       displayName: "Foo",
       pluralDisplayName: "Foo",

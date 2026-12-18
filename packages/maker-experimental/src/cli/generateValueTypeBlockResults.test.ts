@@ -589,7 +589,7 @@ describe("getValueTypeInternalMappings", () => {
         },
         baseType: {
           type: "primitive",
-          primitive: { type: "string", string: {} as any },
+          primitive: { type: "string", string: {} },
         },
       },
     });
@@ -622,7 +622,7 @@ describe("getValueTypeInternalMappings", () => {
             },
             baseType: {
               type: "primitive",
-              primitive: { type: "string", string: {} as any },
+              primitive: { type: "string", string: {} },
             },
           },
         },

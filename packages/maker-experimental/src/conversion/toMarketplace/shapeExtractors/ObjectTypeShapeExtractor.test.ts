@@ -71,60 +71,58 @@ function createMockRidGenerator(
   overrides: Partial<OntologyRidGenerator> = {},
 ): OntologyRidGenerator {
   return {
-    getActionTypeRids: () => new MockBiMap([]) as any,
-    getParameterRidAndIds: () => new Map() as any,
-    getInterfaceRids: () => new MockBiMap([]) as any,
-    getSharedPropertyTypeRids: () => new MockBiMap([]) as any,
-    getInterfaceLinkTypeRids: () => new MockBiMap([]) as any,
-    getInterfacePropertyTypeRids: () => new MockBiMap([]) as any,
-    getPropertyTypeRids: () => new MockBiMap([]) as any,
-    getDatasourceLocators: () => new MockBiMap([]) as any,
-    getDirectDatasourceLocators: () => new MockBiMap([]) as any,
-    getFilesDatasourceLocators: () => new MockBiMap([]) as any,
-    getGeotimeSeriesIntegrationRids: () => new MockBiMap([]) as any,
-    getTimeSeriesSyncs: () => new MockBiMap([]) as any,
-    getColumnShapes: () => new MockBiMap([]) as any,
-    getDirectDatasourceColumnShapes: () => new MockBiMap([]) as any,
-    getObjectTypeRids: () => new MockBiMap([]) as any,
-    getLinkTypeRids: () => new MockBiMap([]) as any,
-    getGroupIds: () => new MockBiMap([]) as any,
-    getConsumedValueTypeReferences: () => new MockBiMap([]) as any,
-    getProducedValueTypeReferences: () => new Map() as any,
+    getActionTypeRids: () => new MockBiMap([]),
+    getParameterRidAndIds: () => new Map(),
+    getInterfaceRids: () => new MockBiMap([]),
+    getSharedPropertyTypeRids: () => new MockBiMap([]),
+    getInterfaceLinkTypeRids: () => new MockBiMap([]),
+    getInterfacePropertyTypeRids: () => new MockBiMap([]),
+    getPropertyTypeRids: () => new MockBiMap([]),
+    getDatasourceLocators: () => new MockBiMap([]),
+    getDirectDatasourceLocators: () => new MockBiMap([]),
+    getFilesDatasourceLocators: () => new MockBiMap([]),
+    getGeotimeSeriesIntegrationRids: () => new MockBiMap([]),
+    getTimeSeriesSyncs: () => new MockBiMap([]),
+    getColumnShapes: () => new MockBiMap([]),
+    getDirectDatasourceColumnShapes: () => new MockBiMap([]),
+    getObjectTypeRids: () => new MockBiMap([]),
+    getLinkTypeRids: () => new MockBiMap([]),
+    getGroupIds: () => new MockBiMap([]),
+    getConsumedValueTypeReferences: () => new MockBiMap([]),
+    getProducedValueTypeReferences: () => new Map(),
     valueTypeMappingForReference: () => ({
       input: "" as ReadableId,
       output: "" as ReadableId,
     }),
     hashString: (input: string) => input,
     generateRid: (key: string) => key,
-    generateRidForInterface: (apiName: string) => `interface.${apiName}` as any,
+    generateRidForInterface: (apiName: string) => `interface.${apiName}`,
     generateRidForInterfaceLinkType: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) => `interface-link.${interfaceTypeApiName}.${apiName}` as any,
-    generateRidForObjectType: (apiName: string) => `object.${apiName}` as any,
-    generateRidForValueType: (apiName: string, version: string) =>
-      ({
-        rid: `vt.${apiName}.${version}`,
-        versionId: version,
-      }) as any,
-    generateRidForTimeSeriesSync: (name: string) => `ts.${name}` as any,
-    generateRidForLinkType: (linkTypeId: string) => `link.${linkTypeId}` as any,
-    generateRidForGeotimeSeriesIntegration: (name: string) =>
-      `geotime.${name}` as any,
-    generateRidForActionType: (apiName: string) => `action.${apiName}` as any,
+    ) => `interface-link.${interfaceTypeApiName}.${apiName}`,
+    generateRidForObjectType: (apiName: string) => `object.${apiName}`,
+    generateRidForValueType: (apiName: string, version: string) => ({
+      rid: `vt.${apiName}.${version}`,
+      versionId: version,
+    }),
+    generateRidForTimeSeriesSync: (name: string) => `ts.${name}`,
+    generateRidForLinkType: (linkTypeId: string) => `link.${linkTypeId}`,
+    generateRidForGeotimeSeriesIntegration: (name: string) => `geotime.${name}`,
+    generateRidForActionType: (apiName: string) => `action.${apiName}`,
     generateRidForParameter: (actionTypeApiName: string, parameterId: string) =>
-      `param.${actionTypeApiName}.${parameterId}` as any,
-    generateSptRid: (apiName: string) => `spt.${apiName}` as any,
+      `param.${actionTypeApiName}.${parameterId}`,
+    generateSptRid: (apiName: string) => `spt.${apiName}`,
     generatePropertyRid: (apiName: string, objectTypeApiName: string) =>
-      `prop.${objectTypeApiName}.${apiName}` as any,
+      `prop.${objectTypeApiName}.${apiName}`,
     generateInterfacePropertyTypeRid: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) => `interface-prop.${interfaceTypeApiName}.${apiName}` as any,
+    ) => `interface-prop.${interfaceTypeApiName}.${apiName}`,
     generateIptRidFromSptRid: (sptRid: string) =>
-      sptRid.replace("shared-property-type", "interface-property-type") as any,
+      sptRid.replace("shared-property-type", "interface-property-type"),
     generateStructFieldRid: (propertyApiName: string, apiName: string) =>
-      `struct-field.${propertyApiName}.${apiName}` as any,
+      `struct-field.${propertyApiName}.${apiName}`,
     generateDatasetLocator: (
       dataSetName: string,
       _columnNames: Set<string>,
@@ -158,7 +156,7 @@ function createMockRidGenerator(
     toBlockInternalId: (readableId: ReadableId) => {
       return readableId;
     },
-    getObjectTypeIds: () => new MockBiMap([]) as any,
+    getObjectTypeIds: () => new MockBiMap([]),
     generateObjectTypeId: (objectTypeApiName: string) =>
       objectTypeApiName.replace(/\./gu, "-").toLowerCase(),
     generateDatasourceRid: (datasourceName: string) =>
@@ -172,20 +170,19 @@ function createMockRidGenerator(
     generateRidForInterfaceActionTypeConstraint: (
       apiName: string,
       interfaceTypeApiName: string,
-    ) =>
-      `interface-action-type-constraint.${interfaceTypeApiName}.${apiName}` as any,
+    ) => `interface-action-type-constraint.${interfaceTypeApiName}.${apiName}`,
     generateRidForInterfaceParameterConstraint: (
       constraintApiName: string,
       interfaceTypeApiName: string,
       paramApiName: string,
     ) =>
-      `interface-parameter-constraint.${interfaceTypeApiName}.${constraintApiName}.${paramApiName}` as any,
+      `interface-parameter-constraint.${interfaceTypeApiName}.${constraintApiName}.${paramApiName}`,
     generateRidForInterfaceSchemaTransition: (
       transitionId: string,
       interfaceTypeApiName: string,
     ) => `interface-schema-transition.${interfaceTypeApiName}.${transitionId}`,
-    getInterfaceActionTypeConstraintRids: () => new MockBiMap([]) as any,
-    getInterfaceParameterConstraintRids: () => new MockBiMap([]) as any,
+    getInterfaceActionTypeConstraintRids: () => new MockBiMap([]),
+    getInterfaceParameterConstraintRids: () => new MockBiMap([]),
     ...overrides,
   };
 }
@@ -387,7 +384,7 @@ describe("ObjectTypeShapeExtractor", () => {
         },
         datasources: [
           {
-            rid: "ri.foundry.main.datasource.person-dataset" as any,
+            rid: "ri.foundry.main.datasource.person-dataset",
             datasource: {
               type: "datasetV2",
               datasetV2: {
@@ -439,11 +436,11 @@ describe("ObjectTypeShapeExtractor", () => {
               "person.notes" as ReadableId,
               "ri.ontology.main.property-type.person.notes" as PropertyTypeRid,
             ],
-          ]) as any,
+          ]),
         getDatasourceLocators: () =>
           new MockBiMap<ReadableId, DatasourceLocator>([
             ["person-dataset" as ReadableId, datasetLocator],
-          ]) as any,
+          ]),
         getColumnShapes: () =>
           new MockBiMap<ReadableId, ResolvedDatasourceColumnShape>([
             [
@@ -460,7 +457,7 @@ describe("ObjectTypeShapeExtractor", () => {
                 name: "notes",
               },
             ],
-          ]) as any,
+          ]),
       });
 
       const extractor = new ObjectTypeShapeExtractor();
@@ -549,7 +546,7 @@ describe("ObjectTypeShapeExtractor", () => {
         },
         datasources: [
           {
-            rid: "ri.foundry.main.datasource.event-stream" as any,
+            rid: "ri.foundry.main.datasource.event-stream",
             datasource: {
               type: "streamV2",
               streamV2: {
@@ -593,11 +590,11 @@ describe("ObjectTypeShapeExtractor", () => {
               "event.id" as ReadableId,
               "ri.ontology.main.property-type.event.id" as PropertyTypeRid,
             ],
-          ]) as any,
+          ]),
         getDatasourceLocators: () =>
           new MockBiMap<ReadableId, DatasourceLocator>([
             ["event-stream" as ReadableId, streamLocator],
-          ]) as any,
+          ]),
         getColumnShapes: () =>
           new MockBiMap<ReadableId, ResolvedDatasourceColumnShape>([
             [
@@ -607,7 +604,7 @@ describe("ObjectTypeShapeExtractor", () => {
                 name: "event_id",
               },
             ],
-          ]) as any,
+          ]),
       });
 
       const extractor = new ObjectTypeShapeExtractor();
@@ -697,7 +694,7 @@ describe("ObjectTypeShapeExtractor", () => {
               "task.id" as ReadableId,
               "ri.ontology.main.property-type.task.id" as PropertyTypeRid,
             ],
-          ]) as any,
+          ]),
       });
 
       const extractor = new ObjectTypeShapeExtractor("random123");

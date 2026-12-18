@@ -20,6 +20,7 @@ import type {
   LinkTypeRid,
   ManyToManyLinkDefinition,
   ObjectTypeRid,
+  OneToManyLinkDefinition,
 } from "@osdk/client.unstable";
 import type {
   DatasourceColumnShape,
@@ -95,7 +96,7 @@ export class LinkTypeShapeExtractor {
         );
       default:
         throw new Error(
-          `Unknown link definition type: ${(definition as any).type}`,
+          `Unknown link definition type: ${(definition as { type: unknown }).type}`,
         );
     }
   }
@@ -105,7 +106,7 @@ export class LinkTypeShapeExtractor {
    */
   private extractOneToMany(
     linkReadableId: ReadableId,
-    linkDefinition: any,
+    linkDefinition: OneToManyLinkDefinition,
     ridGenerator: OntologyRidGenerator,
   ): BlockShapes {
     const outputShape: LinkTypeOneToManyShape = {
@@ -158,7 +159,7 @@ export class LinkTypeShapeExtractor {
     linkReadableId: ReadableId,
     linkDefinition: ManyToManyLinkDefinition,
     ridGenerator: OntologyRidGenerator,
-    dataSources: any[],
+    dataSources: LinkTypeBlockDataV2["datasources"],
     editsEnabled: boolean,
   ): BlockShapes {
     const linkTypeName =

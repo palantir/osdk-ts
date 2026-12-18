@@ -28,7 +28,7 @@ describe("Marking Constraints", () => {
     await defineOntology("com.palantir.", () => {}, undefined);
   });
   it("supports marking constraints with CBAC type and markingInputGroupName", () => {
-    const obj = defineObject({
+    defineObject({
       titlePropertyApiName: "title",
       displayName: "Document",
       pluralDisplayName: "Documents",
@@ -60,7 +60,7 @@ describe("Marking Constraints", () => {
   });
 
   it("supports marking constraints with multiple markings", () => {
-    const obj = defineObject({
+    defineObject({
       titlePropertyApiName: "title",
       displayName: "Document",
       pluralDisplayName: "Documents",
@@ -103,7 +103,7 @@ describe("Marking Constraints", () => {
   });
 
   it("does not set security on objects if no marking props", () => {
-    const obj = defineObject({
+    defineObject({
       titlePropertyApiName: "title",
       displayName: "Document",
       pluralDisplayName: "Documents",
@@ -128,7 +128,7 @@ describe("Marking Constraints", () => {
   });
 
   it("supports marking constraints with CBAC type and markingInputGroupName", () => {
-    const obj = defineObject({
+    defineObject({
       titlePropertyApiName: "title",
       displayName: "Document",
       pluralDisplayName: "Documents",

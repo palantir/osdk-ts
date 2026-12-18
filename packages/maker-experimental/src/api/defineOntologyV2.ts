@@ -247,10 +247,10 @@ export async function defineOntologyV2(
             includeEmptyBackingMediaSet === true,
         )
         .map(
-          ({ apiName, backingMediaSetMarkings }) =>
+          ({ apiName, backingMediaSetMarkings: propertyMarkings }) =>
             [
               `${objectType.apiName}.${apiName}`,
-              backingMediaSetMarkings ?? {},
+              propertyMarkings ?? {},
             ] as const,
         );
     }),
