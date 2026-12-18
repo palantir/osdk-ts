@@ -94,26 +94,21 @@ export function getPropertyPath(path: string, key: string): string {
   return `${path}[${JSON.stringify(key)}]`;
 }
 
-export async function checkOntology(
+export async function getValidatedOntologyRid(
   client: MinimalClient,
   ontologyApiName: string,
   path: string,
   valueKind: "argument" | "value",
-): Promise<void> {
-  const clientOntologyApiName = await getOntologyApiName(client);
-  if (ontologyApiName !== clientOntologyApiName) {
+): Promise<string> {
+  const ontology = await ontologyCache.get(client, await client.ontologyRid);
+  if (ontologyApiName !== ontology.apiName) {
     throw new Error(
-      `Agent ${valueKind} "${path}" references ontology "${ontologyApiName}", but the client uses ontology "${clientOntologyApiName}".`,
+      `Agent ${valueKind} "${path}" references ontology "${ontologyApiName}", but the client uses ontology "${ontology.apiName}".`,
     );
   }
+  return ontology.rid;
 }
 
-const ontologyApiNameCache = createAsyncClientCache<string, string>(
-  async (client, ontologyRid) => {
-    return (await Ontologies.get(client, ontologyRid)).apiName;
-  },
+const ontologyCache = createAsyncClientCache((client, ontologyRid: string) =>
+  Ontologies.get(client, ontologyRid),
 );
-
-async function getOntologyApiName(client: MinimalClient): Promise<string> {
-  return await ontologyApiNameCache.get(client, await client.ontologyRid);
-}
