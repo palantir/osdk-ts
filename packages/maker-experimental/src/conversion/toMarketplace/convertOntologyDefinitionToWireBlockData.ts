@@ -660,7 +660,7 @@ function buildKnownIdentifiers(
     markingsMappings[ridGenerator.toBlockInternalId(readableId)] = markingIds;
   }
 
-  // The installer resolves each assumed-marking set through one input, including mixed marking types.
+  // Unlike PSG markings, the installer resolves each media set's assumed markings through one input, even when they mix marking types.
   for (const object of Object.values(
     ontology[OntologyEntityTypeEnum.OBJECT_TYPE],
   )) {
