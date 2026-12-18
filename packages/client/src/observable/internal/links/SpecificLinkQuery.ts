@@ -46,6 +46,7 @@ import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
 import { tombstone } from "../tombstone.js";
 import { reloadDataAsFullObjects } from "../utils/reloadDataAsFullObjects.js";
+import { fetchBulkLinks } from "./BulkLinkLoader.js";
 import {
   INCLUDE_ALL_BASE_PROPERTIES_IDX as LINK_INCLUDE_ALL_BASE_PROPERTIES_IDX,
   RESOLVE_TO_OBJECT_TYPE_IDX as LINK_RESOLVE_TO_OBJECT_TYPE_IDX,
@@ -74,14 +75,25 @@ export class SpecificLinkQuery extends BaseListQuery<
   #orderBy: Canonical<Record<string, "asc" | "desc" | undefined>>;
   #select: Canonical<readonly string[]> | undefined;
   #resolveToObjectType: boolean;
+  #targetInterfaceApiName: string | undefined;
 
   protected override createPayload(
     params: CollectionConnectableParams,
   ): SpecificLinkPayload {
+    const targetInterface = this.#resolveToObjectType
+      ? undefined
+      : this.#targetInterfaceApiName;
+    const resolvedList =
+      targetInterface != null
+        ? params.resolvedData?.map((obj) =>
+            obj.$apiName === targetInterface ? obj : obj.$as(targetInterface),
+          )
+        : params.resolvedData;
     return {
       ...super.createPayload(params),
+      resolvedList,
       linkedObjectsBySourcePrimaryKey: new Map([
-        [this.#sourcePk, params.resolvedData ?? []],
+        [this.#sourcePk, resolvedList ?? []],
       ]),
     };
   }
@@ -153,33 +165,35 @@ export class SpecificLinkQuery extends BaseListQuery<
     signal: AbortSignal | undefined,
   ): Promise<PageResult<Osdk.Instance<any>>> {
     const client = this.store.client;
-    const ontologyProvider = client[additionalContext].ontologyProvider;
+    const clientCtx = client[additionalContext];
+    const ontologyProvider = clientCtx.ontologyProvider;
     const isInterface = this.#sourceTypeKind === "interface";
 
     // Resolve the link target's apiName + kind once if needed for sorting or
     // for gating the $includeAllBaseObjectProperties param. The ontology
     // provider caches its lookups, so calling it here is cheap.
     const hasOrderBy = this.#orderBy && Object.keys(this.#orderBy).length > 0;
-    let target: { apiName: string; kind: "object" | "interface" } | undefined;
-    if (
+    const requiresTargetMetadata =
       hasOrderBy ||
       this.includeAllBaseObjectProperties ||
-      this.#resolveToObjectType
-    ) {
+      this.#resolveToObjectType;
+    let target: { apiName: string; kind: "object" | "interface" } | undefined;
+    if (isInterface || requiresTargetMetadata) {
       if (isInterface) {
         const interfaceMetadata = await ontologyProvider.getInterfaceDefinition(
           this.#sourceApiName,
         );
         const linkDef = interfaceMetadata.links?.[this.#linkName];
-        if (!linkDef) {
+        if (linkDef) {
+          target = {
+            apiName: linkDef.targetTypeApiName,
+            kind: linkDef.targetType,
+          };
+        } else if (requiresTargetMetadata) {
           throw new Error(
             `Missing link definition for link '${this.#linkName}' on interface '${this.#sourceApiName}'`,
           );
         }
-        target = {
-          apiName: linkDef.targetTypeApiName,
-          kind: linkDef.targetType,
-        };
       } else {
         const objectMetadata = await ontologyProvider.getObjectDefinition(
           this.#sourceApiName,
@@ -192,6 +206,39 @@ export class SpecificLinkQuery extends BaseListQuery<
         }
         // Object link defs always target an object type.
         target = { apiName: linkDef.targetType, kind: "object" };
+      }
+    }
+
+    this.#targetInterfaceApiName =
+      target?.kind === "interface" ? target.apiName : undefined;
+
+    // loadLinks does not accept where, orderBy, pageSize, scenario, or transaction parameters.
+    if (
+      this.nextPageToken == null &&
+      Object.keys(this.#whereClause).length === 0 &&
+      !hasOrderBy &&
+      this.options.pageSize == null &&
+      clientCtx.scenarioRid == null &&
+      clientCtx.transactionId == null
+    ) {
+      const bulkData = await fetchBulkLinks(client, {
+        originObjectType: this.#sourceUnderlyingObjectType,
+        originInterface: isInterface ? this.#sourceApiName : undefined,
+        pk: this.#sourcePk,
+        linkName: this.#linkName,
+        targetInterface: this.#targetInterfaceApiName,
+        select:
+          this.includeAllBaseObjectProperties || this.#resolveToObjectType
+            ? undefined
+            : this.#select,
+      });
+      if (bulkData !== undefined) {
+        this.nextPageToken = undefined;
+        return {
+          data: bulkData,
+          nextPageToken: undefined,
+          totalCount: String(bulkData.length),
+        };
       }
     }
 
@@ -266,7 +313,7 @@ export class SpecificLinkQuery extends BaseListQuery<
 
     // Only forward $includeAllBaseObjectProperties when the link target is an
     // interface — for object targets the flag is a no-op on the server.
-    if (target?.kind === "interface") {
+    if (this.includeAllBaseObjectProperties && target?.kind === "interface") {
       queryParams.$includeAllBaseObjectProperties = true;
     }
 

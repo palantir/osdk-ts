@@ -280,20 +280,28 @@ export class ObservableClientImpl implements ObservableClient {
       >
     >,
   ) => Unsubscribable = (objects, linkName, options, subFn) => {
-    const objectsArray = Array.isArray(objects) ? objects : [objects];
+    const rawObjects = Array.isArray(objects) ? objects : [objects];
+    const uniqueObjects = Array.from(
+      new Map(
+        rawObjects.map((obj) => [
+          `${obj.$apiName}\0${obj.$objectType ?? obj.$apiName}\0${String(obj.$primaryKey)}`,
+          obj,
+        ]),
+      ).values(),
+    );
     const observer = subFn as unknown as Observer<SpecificLinkPayload>;
 
-    return objectsArray.length <= 1
+    return uniqueObjects.length <= 1
       ? observeSingleLink(
           this.__experimentalStore,
-          objectsArray,
+          uniqueObjects,
           linkName,
           options,
           observer,
         )
       : observeMultiLinks(
           this.__experimentalStore,
-          objectsArray,
+          uniqueObjects,
           linkName,
           options,
           observer,
@@ -538,9 +546,10 @@ function observeMultiLinks(
     { payload: SpecificLinkPayload; pk: string | number }
   >();
   let errored = false;
+  let emitScheduled = false;
 
   function mergeAndEmit() {
-    if (errored) {
+    if (errored || parentSub.closed) {
       return;
     }
 
@@ -600,6 +609,19 @@ function observeMultiLinks(
     });
   }
 
+  // Coalesce emissions within a microtask so bulk updates across many origins
+  // trigger one merged emission instead of one per origin.
+  function scheduleMergeAndEmit() {
+    if (emitScheduled || errored || parentSub.closed) {
+      return;
+    }
+    emitScheduled = true;
+    queueMicrotask(() => {
+      emitScheduled = false;
+      mergeAndEmit();
+    });
+  }
+
   for (const obj of objectsArray) {
     const objKey = `${obj.$objectType ?? obj.$apiName}:${obj.$primaryKey}`;
     const pk = obj.$primaryKey;
@@ -625,7 +647,7 @@ function observeMultiLinks(
               return;
             }
             perObjectData.set(objKey, { payload, pk });
-            mergeAndEmit();
+            scheduleMergeAndEmit();
           },
           error: (err: unknown) => {
             if (errored) {

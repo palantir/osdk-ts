@@ -18,11 +18,17 @@ import type { ObjectMetadata } from "@osdk/api";
 import * as ObjectTypesV2 from "@osdk/foundry.ontologies/ObjectTypeV2";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
+import {
+  type InterfaceLinkMap,
+  InterfaceLinkMappings,
+} from "./OntologyProvider.js";
 
 export async function loadFullObjectMetadata(
   client: MinimalClient,
   objectType: string,
-): Promise<ObjectMetadata & { rid: string }> {
+): Promise<
+  ObjectMetadata & { rid: string; [InterfaceLinkMappings]?: InterfaceLinkMap }
+> {
   const full = await ObjectTypesV2.getFullMetadata(
     client,
     await client.ontologyRid,
@@ -31,6 +37,17 @@ export async function loadFullObjectMetadata(
   );
   const { wireObjectTypeFullMetadataToSdkObjectMetadata } =
     await import("@osdk/generator-converters");
-  const ret = wireObjectTypeFullMetadataToSdkObjectMetadata(full, true);
-  return { ...ret };
+  const ret = { ...wireObjectTypeFullMetadataToSdkObjectMetadata(full, true) };
+  const entries = Object.entries(full.implementsInterfaces2 ?? {}).filter(
+    ([, impl]) => impl.links && Object.keys(impl.links).length > 0,
+  );
+  if (entries.length === 0) {
+    return ret;
+  }
+  return {
+    ...ret,
+    [InterfaceLinkMappings]: Object.fromEntries(
+      entries.map(([iface, impl]) => [iface, impl.links!]),
+    ),
+  };
 }

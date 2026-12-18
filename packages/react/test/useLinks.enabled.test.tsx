@@ -240,4 +240,28 @@ describe("useLinks enabled option", () => {
       expect(options.resolveToObjectType).toBeUndefined();
     });
   });
+
+  it("re-subscribes when interface instances share $apiName and $primaryKey but differ in $objectType", () => {
+    const ifaceA = {
+      ...mockObject,
+      $apiName: "Shared",
+      $objectType: "TypeA",
+      $primaryKey: "pk",
+    };
+    const ifaceB = {
+      ...mockObject,
+      $apiName: "Shared",
+      $objectType: "TypeB",
+      $primaryKey: "pk",
+    };
+
+    const { rerender } = renderHook(
+      ({ items }) => useLinks(items, "relatedObjects"),
+      { wrapper: createWrapper(), initialProps: { items: [ifaceA] } },
+    );
+
+    rerender({ items: [ifaceA, ifaceB] });
+
+    expect(mockObserveLinks).toHaveBeenCalledTimes(2);
+  });
 });

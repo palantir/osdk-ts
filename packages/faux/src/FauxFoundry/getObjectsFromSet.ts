@@ -21,6 +21,19 @@ import type { BaseServerObject } from "./BaseServerObject.js";
 import type { FauxDataStore } from "./FauxDataStore.js";
 import { filterObjects } from "./filterObjects.js";
 
+function resolveObjectLinkNames(
+  objMeta: OntologiesV2.ObjectTypeFullMetadata,
+  linkName: string,
+): readonly string[] {
+  if (objMeta.linkTypes.some((l) => l.apiName === linkName)) {
+    return [linkName];
+  }
+  const mapped = Object.values(objMeta.implementsInterfaces2).flatMap(
+    (impl) => impl.links?.[linkName] ?? [],
+  );
+  return mapped.length > 0 ? mapped : [linkName];
+}
+
 export function getObjectsFromSet(
   ds: FauxDataStore,
   objectSet: OntologiesV2.ObjectSet,
@@ -109,12 +122,13 @@ export function getObjectsFromSet(
     case "interfaceLinkSearchAround": {
       const base = getObjectsFromSet(ds, objectSet.objectSet, methodInput);
       return base.flatMap((o) => {
-        const ret = ds.getLinksOrThrow(
+        const objMeta = ds.ontology.getObjectTypeFullMetadataOrThrow(
           o.__apiName,
-          o.__primaryKey,
-          objectSet.interfaceLink,
         );
-        return ret;
+        return resolveObjectLinkNames(objMeta, objectSet.interfaceLink).flatMap(
+          (linkName) =>
+            ds.getLinksOrThrow(o.__apiName, o.__primaryKey, linkName),
+        );
       });
     }
 
