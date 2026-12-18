@@ -34,6 +34,10 @@ export interface generatePackageCommandArgs {
   agents?: string[];
   linkTypes?: string[];
   interfaceTypes?: string[];
+  objectTypeRids?: string[];
+  linkTypeRids?: string[];
+  actionTypeRids?: string[];
+  interfaceTypeRids?: string[];
   experimentalFeatures?: string[];
   packageName: string;
   packageVersion: string;
@@ -42,7 +46,49 @@ export interface generatePackageCommandArgs {
   sdkPackages?: Map<string, string>;
   packageRid?: string;
   branch?: string;
+  ontologyVersion?: string;
   experimentalOntologyMetadata?: boolean;
+}
+
+const apiNameSelectionArgs = [
+  "objectTypes",
+  "linkTypes",
+  "actionTypes",
+  "interfaceTypes",
+] as const;
+
+const ridSelectionArgs = [
+  "objectTypeRids",
+  "linkTypeRids",
+  "actionTypeRids",
+  "interfaceTypeRids",
+] as const;
+
+function checkEntitySelection(args: generatePackageCommandArgs): true {
+  const passed = (names: ReadonlyArray<keyof generatePackageCommandArgs>) =>
+    names.filter(name =>
+      transformArrayArg(args[name] as string[] | undefined) != null
+    );
+  if (args.ontologyVersion != null) {
+    const apiNameArgs = passed(apiNameSelectionArgs);
+    if (apiNameArgs.length > 0) {
+      throw new Error(
+        `Arguments ${
+          apiNameArgs.join(", ")
+        } cannot be combined with ontologyVersion; select these entities with ${
+          ridSelectionArgs.join(", ")
+        } instead`,
+      );
+    }
+  } else {
+    const ridArgs = passed(ridSelectionArgs);
+    if (ridArgs.length > 0) {
+      throw new Error(
+        `Arguments ${ridArgs.join(", ")} require ontologyVersion`,
+      );
+    }
+  }
+  return true;
 }
 
 export class GeneratePackageCommand implements
@@ -150,6 +196,46 @@ export class GeneratePackageCommand implements
         defaultDescription:
           `By default, no arguments will not load any interface type.`,
       })
+      .options("objectTypeRids", {
+        array: true,
+        string: true,
+        demandOption: false,
+        description:
+          `The rids of the object types to generate at the pinned ontology version. Requires --ontologyVersion. Example Usage: --objectTypeRids ri.ontology.main.object-type.00000000-0000-0000-0000-000000000000`,
+        default: undefined,
+        defaultDescription:
+          `By default, no arguments will not load any object type.`,
+      })
+      .options("linkTypeRids", {
+        array: true,
+        string: true,
+        demandOption: false,
+        description:
+          `The rids of the link types to generate at the pinned ontology version. Requires --ontologyVersion. Example Usage: --linkTypeRids ri.ontology.main.relation.00000000-0000-0000-0000-000000000000`,
+        default: undefined,
+        defaultDescription:
+          `By default, no arguments will not load any link type.`,
+      })
+      .options("actionTypeRids", {
+        array: true,
+        string: true,
+        demandOption: false,
+        description:
+          `The rids of the action types to generate at the pinned ontology version. Requires --ontologyVersion. Example Usage: --actionTypeRids ri.actions.main.action-type.00000000-0000-0000-0000-000000000000`,
+        default: undefined,
+        defaultDescription:
+          `By default, no arguments will not load any action type.`,
+      })
+      .options("interfaceTypeRids", {
+        array: true,
+        string: true,
+        demandOption: false,
+        description:
+          `The rids of the interface types to generate at the pinned ontology version. Requires --ontologyVersion. Example Usage: --interfaceTypeRids ri.ontology.main.interface.00000000-0000-0000-0000-000000000000`,
+        default: undefined,
+        defaultDescription:
+          `By default, no arguments will not load any interface type.`,
+      })
       .options("experimentalFeatures", {
         array: true,
         string: true,
@@ -183,6 +269,17 @@ export class GeneratePackageCommand implements
         defaultDescription:
           `By default, no arguments will load data from the main branch of the ontology you selected`,
       })
+      .options("ontologyVersion", {
+        type: "string",
+        demandOption: false,
+        description:
+          `The ontology version to load the ontology metadata at. Object, link, action and interface types must then be selected with --objectTypeRids, --linkTypeRids, --actionTypeRids and --interfaceTypeRids. Cannot be combined with --branch. Example Usage: --ontologyVersion 00000000-0000-0000-0000-000000000000`,
+        default: undefined,
+        defaultDescription:
+          `By default, the latest version of the ontology's default branch is loaded`,
+      })
+      .conflicts("ontologyVersion", "branch")
+      .check(checkEntitySelection)
       .options("sdkPackages", {
         array: true,
         string: true,
@@ -257,11 +354,16 @@ export class GeneratePackageCommand implements
                   args.interfaceTypes,
                 ),
                 linkTypesApiNamesToLoad: transformArrayArg(args.linkTypes),
+                objectTypeRids: transformArrayArg(args.objectTypeRids),
+                linkTypeRids: transformArrayArg(args.linkTypeRids),
+                actionTypeRids: transformArrayArg(args.actionTypeRids),
+                interfaceTypeRids: transformArrayArg(args.interfaceTypeRids),
                 includeActionTypeFullMetadata: args.experimentalOntologyMetadata
                   ?? false,
               },
               packageInfo,
               args.branch,
+              args.ontologyVersion,
             ),
           { unsafeParams: { ontologyRid } },
         );

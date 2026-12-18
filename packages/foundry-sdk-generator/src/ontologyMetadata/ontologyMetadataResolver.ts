@@ -20,6 +20,7 @@ import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVe
 import type {
   ActionParameterType,
   ActionTypeV2,
+  LoadOntologyMetadataRequest,
   ObjectTypeFullMetadata,
   Ontology,
   OntologyFullMetadata,
@@ -72,6 +73,169 @@ export interface OntologyInfo {
   externalObjects: Map<string, string>;
   queryVersionReferences: ReadonlyMap<string, string>;
   agentVersionReferences: ReadonlyMap<string, string>;
+}
+
+interface OntologyVersionQueryParam {
+  ontologyVersion?: string;
+}
+
+interface EntityRids {
+  objectTypeRids?: string[];
+  linkTypeRids?: string[];
+  actionTypeRids?: string[];
+  interfaceTypeRids?: string[];
+}
+
+interface EntityApiNames {
+  objectTypes: Set<string>;
+  linkTypes: Map<string, Set<string>>;
+  actionTypes: Set<string>;
+  interfaceTypes: Set<string>;
+}
+
+function hasAny(values: string[] | undefined): boolean {
+  return values != null && values.length > 0;
+}
+
+function validateEntitySelection(
+  entities: EntityRids & {
+    objectTypesApiNamesToLoad?: string[];
+    linkTypesApiNamesToLoad?: string[];
+    actionTypesApiNamesToLoad?: string[];
+    interfaceTypesApiNamesToLoad?: string[];
+  },
+  ontologyVersion: string | undefined,
+): GeneratorError[] {
+  const selectsByApiName = hasAny(entities.objectTypesApiNamesToLoad)
+    || hasAny(entities.linkTypesApiNamesToLoad)
+    || hasAny(entities.actionTypesApiNamesToLoad)
+    || hasAny(entities.interfaceTypesApiNamesToLoad);
+  const selectsByRid = hasAny(entities.objectTypeRids)
+    || hasAny(entities.linkTypeRids)
+    || hasAny(entities.actionTypeRids)
+    || hasAny(entities.interfaceTypeRids);
+  if (ontologyVersion != null && selectsByApiName) {
+    return [
+      new GeneratorError(
+        "Object, link, action and interface types must be selected by rid when pinning an ontology version",
+        undefined,
+        { ontologyVersion },
+      ),
+    ];
+  }
+  if (ontologyVersion == null && selectsByRid) {
+    return [
+      new GeneratorError(
+        "Object, link, action and interface types can only be selected by rid when pinning an ontology version",
+      ),
+    ];
+  }
+  return [];
+}
+
+function addEntityApiNames(
+  target: EntityApiNames,
+  source: EntityApiNames,
+): void {
+  source.objectTypes.forEach(apiName => target.objectTypes.add(apiName));
+  source.actionTypes.forEach(apiName => target.actionTypes.add(apiName));
+  source.interfaceTypes.forEach(apiName => target.interfaceTypes.add(apiName));
+  source.linkTypes.forEach((apiNames, objectTypeApiName) =>
+    target.linkTypes.set(objectTypeApiName, apiNames)
+  );
+}
+
+function resolveEntityRids(
+  metadata: OntologyFullMetadata,
+  rids: EntityRids,
+  ontologyVersion: string,
+): Result<EntityApiNames, GeneratorError[]> {
+  const objectTypeRids = new Set(rids.objectTypeRids);
+  const linkTypeRids = new Set(rids.linkTypeRids);
+  const actionTypeRids = new Set(rids.actionTypeRids);
+  const interfaceTypeRids = new Set(rids.interfaceTypeRids);
+
+  const objectTypes = Object.values(metadata.objectTypes).filter(
+    ({ objectType }) => objectTypeRids.has(objectType.rid),
+  );
+  const actionTypes = Object.values(metadata.actionTypes).filter(
+    ({ rid }) => actionTypeRids.has(rid),
+  );
+  const interfaceTypes = Object.values(metadata.interfaceTypes).filter(
+    ({ rid }) => interfaceTypeRids.has(rid),
+  );
+  const linkTypeSides = objectTypes.flatMap(({ objectType, linkTypes }) =>
+    linkTypes
+      .filter(({ linkTypeRid }) => linkTypeRids.has(linkTypeRid))
+      .map(linkType => ({ objectTypeApiName: objectType.apiName, linkType }))
+  );
+
+  const linkTypes = new Map<string, Set<string>>();
+  for (const { objectTypeApiName, linkType } of linkTypeSides) {
+    linkTypes.set(
+      objectTypeApiName,
+      (linkTypes.get(objectTypeApiName) ?? new Set()).add(linkType.apiName),
+    );
+  }
+
+  const missing = (
+    requested: Set<string>,
+    found: Iterable<string>,
+  ): string[] => {
+    const foundRids = new Set(found);
+    return [...requested].filter(rid => !foundRids.has(rid));
+  };
+  const errors = [
+    {
+      message: "Unable to find the following object type rids",
+      key: "objectTypeRids",
+      missingRids: missing(
+        objectTypeRids,
+        objectTypes.map(({ objectType }) => objectType.rid),
+      ),
+    },
+    {
+      message:
+        "Unable to find the following link type rids on the selected object types",
+      key: "linkTypeRids",
+      missingRids: missing(
+        linkTypeRids,
+        linkTypeSides.map(({ linkType }) => linkType.linkTypeRid),
+      ),
+    },
+    {
+      message: "Unable to find the following action type rids",
+      key: "actionTypeRids",
+      missingRids: missing(actionTypeRids, actionTypes.map(({ rid }) => rid)),
+    },
+    {
+      message: "Unable to find the following interface type rids",
+      key: "interfaceTypeRids",
+      missingRids: missing(
+        interfaceTypeRids,
+        interfaceTypes.map(({ rid }) => rid),
+      ),
+    },
+  ].filter(({ missingRids }) => missingRids.length > 0).map((
+    { message, key, missingRids },
+  ) =>
+    new GeneratorError(message, undefined, {
+      [key]: missingRids,
+      ontologyVersion,
+    })
+  );
+  if (errors.length > 0) {
+    return Result.err(errors);
+  }
+
+  return Result.ok({
+    objectTypes: new Set(
+      objectTypes.map(({ objectType }) => objectType.apiName),
+    ),
+    linkTypes,
+    actionTypes: new Set(actionTypes.map(({ apiName }) => apiName)),
+    interfaceTypes: new Set(interfaceTypes.map(({ apiName }) => apiName)),
+  });
 }
 
 export class OntologyMetadataResolver {
@@ -222,12 +386,27 @@ export class OntologyMetadataResolver {
       interfaceTypesApiNamesToLoad?: string[];
       linkTypesApiNamesToLoad?: string[];
       includeActionTypeFullMetadata?: boolean;
-    },
+    } & EntityRids,
     extPackageInfo: PackageInfo = new Map(),
     branch: string | undefined = undefined,
+    ontologyVersion: string | undefined = undefined,
   ): Promise<
     Result<OntologyInfo, GeneratorError[]>
   > {
+    if (branch != null && ontologyVersion != null) {
+      return Result.err([
+        new GeneratorError(
+          "An ontology version can only be pinned on the default branch",
+          { branch, ontologyVersion },
+        ),
+      ]);
+    }
+
+    const selectionErrors = validateEntitySelection(entities, ontologyVersion);
+    if (selectionErrors.length > 0) {
+      return Result.err(selectionErrors);
+    }
+
     let ontology: Ontology;
 
     const { OntologiesV2 } = await import("@osdk/foundry.ontologies");
@@ -302,13 +481,18 @@ export class OntologyMetadataResolver {
     // version pinning. This codepath should be merged with the `loadMetadata` codepath when we have the ability to load
     // objects and interfaces by RID.
     if (extPackageInfo.size > 0) {
+      const queryParams: {
+        branch: string | undefined;
+        includeActionTypeFullMetadata: boolean | undefined;
+      } & OntologyVersionQueryParam = {
+        branch,
+        includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
+        ontologyVersion,
+      };
       const ontologyFullMetadata = await OntologiesV2.getFullMetadata(
         this.getClientContext(),
         ontology.rid as OntologyIdentifier,
-        {
-          branch,
-          includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
-        },
+        queryParams,
       );
 
       if ((ontologyFullMetadata as any).errorName != null) {
@@ -364,6 +548,7 @@ export class OntologyMetadataResolver {
       const linkTypes = new Map<string, Set<string>>();
       const objectTypes = new Set(entities.objectTypesApiNamesToLoad);
       const queryTypes = new Set(entities.queryTypesApiNamesToLoad);
+      const interfaceTypes = new Set(entities.interfaceTypesApiNamesToLoad);
       for (const queryType of entities.queryTypesApiNamesToLoad ?? []) {
         if (queryType.includes(":")) {
           throw new GeneratorError(
@@ -376,14 +561,27 @@ export class OntologyMetadataResolver {
         entities.actionTypesApiNamesToLoad,
       );
 
-      const interfaceTypes = new Set(entities.interfaceTypesApiNamesToLoad);
-
       for (const linkType of entities.linkTypesApiNamesToLoad ?? []) {
         const [objectTypeApiName, linkTypeApiName] = parseLinkType(linkType);
         if (!linkTypes.has(objectTypeApiName)) {
           linkTypes.set(objectTypeApiName, new Set());
         }
         linkTypes.get(objectTypeApiName)?.add(linkTypeApiName);
+      }
+
+      if (ontologyVersion != null) {
+        const pinnedEntities = resolveEntityRids(
+          ontologyFullMetadata,
+          entities,
+          ontologyVersion,
+        );
+        if (pinnedEntities.isErr()) {
+          return Result.err(pinnedEntities.error);
+        }
+        addEntityApiNames(
+          { objectTypes, linkTypes, actionTypes, interfaceTypes },
+          pinnedEntities.value,
+        );
       }
 
       const filteredFullMetadata = this.filterMetadataByApiName(
@@ -467,24 +665,53 @@ export class OntologyMetadataResolver {
         queryTypes.add(queryType);
       }
 
+      const queryParams: {
+        preview: boolean;
+        branch: string | undefined;
+      } & OntologyVersionQueryParam = {
+        preview: true,
+        branch,
+        ontologyVersion,
+      };
+      const request: LoadOntologyMetadataRequest & EntityRids = {
+        actionTypes: [...actionTypes],
+        objectTypes: [...objectTypes],
+        queryTypes: [...queryTypes],
+        interfaceTypes: [...interfaceTypes],
+        linkTypes: Array.from(linkTypes.entries()).flatMap(
+          ([_, linkTypeApiNames]) => [...linkTypeApiNames],
+        ),
+        includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
+        ...(ontologyVersion != null
+          ? {
+            objectTypeRids: [...new Set(entities.objectTypeRids)],
+            linkTypeRids: [...new Set(entities.linkTypeRids)],
+            actionTypeRids: [...new Set(entities.actionTypeRids)],
+            interfaceTypeRids: [...new Set(entities.interfaceTypeRids)],
+          }
+          : {}),
+      };
       const requestedMetadata = await OntologiesV2.loadMetadata(
         this.getClientContext(),
         ontology.rid as OntologyIdentifier,
-        {
-          actionTypes: [...actionTypes],
-          objectTypes: [...objectTypes],
-          queryTypes: [...queryTypes],
-          interfaceTypes: [...interfaceTypes],
-          linkTypes: Array.from(linkTypes.entries()).flatMap(
-            ([_, linkTypeApiNames]) => [...linkTypeApiNames],
-          ),
-          includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
-        },
-        {
-          preview: true,
-          branch,
-        },
+        request,
+        queryParams,
       );
+
+      if (ontologyVersion != null) {
+        const pinnedEntities = resolveEntityRids(
+          requestedMetadata,
+          entities,
+          ontologyVersion,
+        );
+        if (pinnedEntities.isErr()) {
+          return Result.err(pinnedEntities.error);
+        }
+        addEntityApiNames(
+          { objectTypes, linkTypes, actionTypes, interfaceTypes },
+          pinnedEntities.value,
+        );
+      }
 
       const validData: Result<{}, GeneratorError[]> = this
         .validateLoadedOntologyMetadata(
