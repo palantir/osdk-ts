@@ -4,4 +4,4 @@
 "@osdk/generator-converters": patch
 ---
 
-Use the installed agent and ontology when reopening sessions and converting object references.
+Expose required agent RID on `AgentMetadata` and verify agent session ownership by RID when reopening sessions.
