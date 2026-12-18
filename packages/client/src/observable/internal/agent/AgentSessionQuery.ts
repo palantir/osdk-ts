@@ -55,6 +55,7 @@ export class AgentSessionQuery extends Query<
   readonly #pollIntervals = new Map<string, number>();
   #timer?: ReturnType<typeof setTimeout>;
   #pollStartedAt = 0;
+  #backgroundRead?: { controller: AbortController; previousStatus: Status };
 
   constructor(
     store: Store,
@@ -74,7 +75,7 @@ export class AgentSessionQuery extends Query<
     const previousInterval = this.#getMinimumPollInterval();
     this.#pollIntervals.set(subscriptionId, pollIntervalMs);
     if (this.#pollIntervals.size === 1 || force) {
-      await this.revalidate(force);
+      await this.revalidate(force, "subscription");
       // Reusing an in-flight read can skip the fetch that would schedule the next poll.
       if (!this.pendingFetch && this.#timer === undefined) {
         this.#scheduleNextPoll(this.store.getValue(this.cacheKey)?.value);
@@ -93,12 +94,54 @@ export class AgentSessionQuery extends Query<
     this.#pollIntervals.delete(subscriptionId);
     if (this.#pollIntervals.size === 0) {
       this.#cancelPoll();
+      const read = this.#backgroundRead;
+      if (read) {
+        // A same-turn remount can still use this read.
+        queueMicrotask(() => {
+          if (this.#pollIntervals.size === 0 && this.#backgroundRead === read) {
+            read.controller.abort();
+            this.store.batch({}, (batch) =>
+              this.setStatus(read.previousStatus, batch),
+            );
+          }
+        });
+      }
     } else if (
       this.#timer !== undefined &&
       pollIntervalMs < this.#getMinimumPollInterval()
     ) {
       this.#startPollTimer(this.#pollStartedAt);
     }
+  }
+
+  override async revalidate(
+    force = false,
+    source: "subscription" | "explicit" = "explicit",
+  ): Promise<void> {
+    while (
+      this.pendingFetch &&
+      this.#backgroundRead?.controller.signal.aborted
+    ) {
+      // The cancelled request may still be on the wire. Join or start its replacement once it settles.
+      await this.pendingFetch;
+      if (
+        this.store.queries.peek(this.cacheKey) !== this ||
+        (source === "subscription" && this.#pollIntervals.size === 0)
+      ) {
+        return;
+      }
+    }
+
+    if (source === "explicit") {
+      // An explicit refresh still needs its result if the last subscriber leaves.
+      this.#backgroundRead = undefined;
+    } else if (!this.pendingFetch) {
+      this.#backgroundRead = {
+        controller: new AbortController(),
+        previousStatus: this.store.getValue(this.cacheKey)?.status ?? "init",
+      };
+    }
+    return super.revalidate(force);
   }
 
   protected _createConnectable(
@@ -135,13 +178,19 @@ export class AgentSessionQuery extends Query<
         .debug("calling _fetchAndStore");
     }
 
-    const value = await this.#readSessionState();
+    const signal = this.#backgroundRead?.controller.signal;
+    const value = await this.#readSessionState(signal);
     // If this query was evicted during the read, writing its result could restore discarded
     // state or overwrite a newer result from a replacement query for the same session.
-    if (!value || this.store.queries.peek(this.cacheKey) !== this) {
+    if (
+      !value ||
+      signal?.aborted ||
+      this.store.queries.peek(this.cacheKey) !== this
+    ) {
       return;
     }
 
+    this.#backgroundRead = undefined;
     this.store.batch({}, (batch) =>
       this.writeToStore(value, value.error ? "error" : "loaded", batch),
     );
@@ -163,6 +212,8 @@ export class AgentSessionQuery extends Query<
 
   protected override _dispose(): void {
     this.#cancelPoll();
+    this.#backgroundRead?.controller.abort();
+    this.#backgroundRead = undefined;
   }
 
   #getMinimumPollInterval(): number {
@@ -187,7 +238,10 @@ export class AgentSessionQuery extends Query<
       0,
       startedAt + this.#getMinimumPollInterval() - Date.now(),
     );
-    this.#timer = setTimeout(() => void this.revalidate(true), delay);
+    this.#timer = setTimeout(
+      () => void this.revalidate(true, "subscription"),
+      delay,
+    );
   }
 
   #cancelPoll(): void {
@@ -195,20 +249,25 @@ export class AgentSessionQuery extends Query<
     this.#timer = undefined;
   }
 
-  async #readSessionState(): Promise<AgentSessionCacheValue | undefined> {
+  async #readSessionState(
+    signal: AbortSignal | undefined,
+  ): Promise<AgentSessionCacheValue | undefined> {
     try {
       this.session ??= await this.store
         .client(this.agent)
         .experimental_getSession(this.cacheKey.otherKeys[SESSION_ID_IDX]);
-      if (this.store.queries.peek(this.cacheKey) !== this) {
+      if (signal?.aborted || this.store.queries.peek(this.cacheKey) !== this) {
         return;
       }
-      const result = await this.session.experimental_getState();
+      const result = await this.session.experimental_getState({
+        $signal: signal,
+      });
       return {
         result,
         lastUpdated: Date.now(),
       };
     } catch (e) {
+      if (signal?.aborted) return;
       if (process.env.NODE_ENV !== "production") {
         this.logger
           ?.child({ methodName: "readSessionState" })
