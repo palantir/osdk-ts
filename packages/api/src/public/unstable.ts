@@ -44,6 +44,17 @@ export {
 } from "../experimental/fetchPageByRid.js";
 export { __EXPERIMENTAL__NOT_SUPPORTED_YET__getBulkLinks } from "../experimental/getBulkLinks.js";
 export {
+  __EXPERIMENTAL__NOT_SUPPORTED_YET__getEditsHistory,
+  type EditHistoryCreateEdit,
+  type EditHistoryDeleteEdit,
+  type EditHistoryEdit,
+  type EditHistoryEntry,
+  type EditHistoryModifyEdit,
+  type EditHistoryPropertyValues,
+  type GetEditsHistoryOptions,
+  type GetEditsHistoryPage,
+} from "../experimental/getEditsHistory.js";
+export {
   __EXPERIMENTAL__NOT_SUPPORTED_YET__linkSubscriptions,
   type LinkSubscription,
 } from "../experimental/subscribeToLinks.js";

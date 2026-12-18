@@ -1,0 +1,172 @@
+/*
+ * Copyright 2026 Palantir Technologies, Inc. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.card {
+  background: var(--osdk-object-edit-history-card-background);
+  border: var(--osdk-object-edit-history-card-border);
+  border-radius: var(--osdk-object-edit-history-card-border-radius);
+  box-sizing: border-box;
+  color: var(--osdk-object-edit-history-text-color);
+  font-family: var(--osdk-typography-family-default);
+  padding: var(--osdk-object-edit-history-card-padding);
+  transition: box-shadow var(--osdk-emphasis-transition-duration)
+    var(--osdk-emphasis-ease-default);
+}
+
+.expanded {
+  box-shadow: var(--osdk-object-edit-history-card-expanded-shadow);
+}
+
+.summaryRow {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--osdk-object-edit-history-card-gap);
+}
+
+/* Tinted tile in the object type's color, which an instance may override. */
+.iconContainer {
+  align-items: center;
+  background-color: color-mix(
+    in srgb,
+    var(--osdk-object-edit-history-object-type-color) 10%,
+    transparent
+  );
+  border: var(--osdk-surface-border-width) solid
+    color-mix(
+      in srgb,
+      var(--osdk-object-edit-history-object-type-color) 60%,
+      transparent
+    );
+  border-radius: calc(var(--osdk-surface-border-radius) * 0.5);
+  color: var(--osdk-object-edit-history-object-type-color);
+  display: flex;
+  flex-shrink: 0;
+  height: var(--osdk-object-edit-history-icon-container-size);
+  justify-content: center;
+  width: var(--osdk-object-edit-history-icon-container-size);
+}
+
+.summaryAndTimestamp {
+  color: var(--osdk-object-edit-history-muted-color);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--osdk-surface-spacing) * 0.5);
+  min-width: 0;
+}
+
+.summary {
+  font-size: var(--osdk-object-edit-history-summary-font-size);
+  line-height: var(--osdk-typography-line-height-default);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Names and values stand out from the muted connecting words. */
+.emphasis {
+  color: var(--osdk-object-edit-history-text-color);
+}
+
+strong.emphasis,
+.summaryValue {
+  color: var(--osdk-object-edit-history-text-color);
+  font-weight: var(--osdk-typography-weight-bold);
+}
+
+.objectName,
+.objectNameWithTooltip {
+  display: inline-block;
+  max-width: min(100%, var(--osdk-object-edit-history-object-name-max-width));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.objectNameWithTooltip {
+  cursor: help;
+  text-decoration: underline dotted;
+}
+
+.tooltipLabel {
+  font-weight: var(--osdk-typography-weight-bold);
+}
+
+.timestampRow {
+  align-items: center;
+  column-gap: var(--osdk-surface-spacing);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--osdk-object-edit-history-meta-font-size);
+}
+
+.toggleButton {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--osdk-surface-border-radius);
+  color: var(--osdk-object-edit-history-muted-color);
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: var(--osdk-surface-spacing);
+
+  &:hover {
+    background: var(--osdk-surface-background-color-default-hover);
+    color: var(--osdk-object-edit-history-text-color);
+  }
+
+  &:focus-visible {
+    outline: var(--osdk-focus-outline);
+    outline-offset: var(--osdk-focus-visible-outline-offset);
+  }
+
+  & svg {
+    transition: transform var(--osdk-emphasis-transition-duration)
+      var(--osdk-emphasis-ease-default);
+  }
+
+  &[data-panel-open] svg {
+    transform: rotate(180deg);
+  }
+}
+
+/* The vertical rule lines up with the icon's center, and the property list
+   lines up with the summary text above it. */
+.details {
+  display: flex;
+  gap: calc(
+    var(--osdk-object-edit-history-icon-container-size) / 2 +
+      var(--osdk-object-edit-history-card-gap)
+  );
+  margin-left: calc(var(--osdk-object-edit-history-icon-container-size) / 2);
+  margin-top: var(--osdk-object-edit-history-card-gap);
+}
+
+.verticalLine {
+  align-self: stretch;
+  border-left: var(--osdk-surface-border-width) solid
+    var(--osdk-object-edit-history-divider-color);
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .toggleButton svg {
+    transition: none;
+  }
+}
