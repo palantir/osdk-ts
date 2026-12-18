@@ -35,6 +35,10 @@ export interface FetchedObjectTypeDefinition extends ObjectMetadata {
   };
 }
 
+export type AgentDefinitionRemapping =
+  | { readonly mode: "REQUEST_AND_RESPONSE" }
+  | { readonly mode: "RESPONSE_ONLY"; readonly ontology: string };
+
 export interface OntologyProvider {
   /**
    * Returns the current known definition for the object.
@@ -64,6 +68,7 @@ export interface OntologyProvider {
   getAgentDefinition: (
     apiName: string,
     version: string,
+    remapping: AgentDefinitionRemapping,
   ) => Promise<AgentMetadata>;
 
   getActionDefinition: (apiName: string) => Promise<ActionMetadata>;

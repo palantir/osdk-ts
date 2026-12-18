@@ -20,6 +20,7 @@ import type {
   ObjectOrInterfaceDefinition,
   QueryMetadata,
 } from "@osdk/api";
+import type { AgentMetadata } from "@osdk/api/unstable";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { createAsyncClientCache } from "../object/Cache.js";
@@ -30,6 +31,7 @@ import { loadFullObjectMetadata } from "./loadFullObjectMetadata.js";
 import { loadInterfaceMetadata } from "./loadInterfaceMetadata.js";
 import { loadQueryMetadata } from "./loadQueryMetadata.js";
 import {
+  type AgentDefinitionRemapping,
   type FetchedObjectTypeDefinition,
   InterfaceDefinitions,
   type OntologyProviderFactory,
@@ -117,12 +119,33 @@ export const createStandardOntologyProviderFactory: (
       };
     }
 
+    const agentCache = createAsyncClientCache<string, AgentMetadata>(
+      (client, serializedKey) => {
+        const key = JSON.parse(serializedKey) as {
+          apiName: string;
+          version: string;
+          remapping: AgentDefinitionRemapping;
+        };
+        return loadAgentMetadata(
+          client,
+          key.apiName,
+          key.version,
+          key.remapping,
+        );
+      },
+    );
+
     const ret = {
       getObjectDefinition: makeGetter(loadObject),
       getInterfaceDefinition: makeGetter(loadInterface),
       getActionDefinition: makeGetter(loadAction),
       getQueryDefinition: makeVersionedGetter(client, loadQuery),
-      getAgentDefinition: makeVersionedGetter(client, loadAgentMetadata),
+      getAgentDefinition: (
+        apiName: string,
+        version: string,
+        remapping: AgentDefinitionRemapping,
+      ) =>
+        agentCache.get(client, JSON.stringify({ apiName, version, remapping })),
     };
     return ret;
   };

@@ -35,6 +35,7 @@ export async function createAgentSession<D extends AgentDefinition<unknown>>(
   const agentDefinition = await client.ontologyProvider.getAgentDefinition(
     agent.apiName,
     agent.version,
+    { mode: "REQUEST_AND_RESPONSE" },
   );
   const convertedArguments = await toDataValueAgents(args ?? {}, client, {
     type: "struct",
