@@ -50,6 +50,7 @@ export async function createAgentSession<D extends AgentDefinition<unknown>>(
       },
       agentVersion: agent.version,
       arguments: convertedArguments,
+      ...(client.scenarioRid != null ? { scenarioRid: client.scenarioRid } : {}),
     },
     { preview: true },
   );

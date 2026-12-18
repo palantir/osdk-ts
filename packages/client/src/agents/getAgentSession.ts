@@ -47,6 +47,16 @@ export async function getAgentSession(
       "Agent session does not belong to the specified agent and ontology",
     );
   }
+  if (response.metadata.type === "redacted") {
+    throw new Error(
+      "Cannot validate agent session: session metadata is redacted",
+    );
+  }
+  if (response.metadata.scenarioRid !== client.scenarioRid) {
+    throw new Error(
+      "Agent session does not belong to the specified scenario",
+    );
+  }
   const sessionAgentDefinition =
     await client.ontologyProvider.getAgentDefinition(
       agent.apiName,
