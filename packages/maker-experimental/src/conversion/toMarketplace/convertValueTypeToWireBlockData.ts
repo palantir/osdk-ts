@@ -15,11 +15,8 @@
  */
 
 import type { ValueTypeBlockData } from "@osdk/client.unstable";
-import type {
-  OntologyDefinition,
-  ValueTypeDefinitionVersion,
-} from "@osdk/maker";
-import { OntologyEntityTypeEnum } from "@osdk/maker";
+import type { OntologyDefinition } from "@osdk/maker";
+import { getLatestValueTypeVersion, OntologyEntityTypeEnum } from "@osdk/maker";
 
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import {
@@ -38,12 +35,13 @@ export function convertValueTypeToWireBlockData(
 ): ValueTypeBlockDataWithDependencies[] {
   return Object.values(ontology[OntologyEntityTypeEnum.VALUE_TYPE]).map(
     (definitions): ValueTypeBlockDataWithDependencies => {
-      const latestVersion = getLatestVersion(definitions);
-      const convertedVersions = Array.from(
+      const uniqueDefinitions = Array.from(
         new Map(
           definitions.map((definition) => [definition.version, definition]),
         ).values(),
-      ).map((definition) => {
+      );
+      const latestVersion = getLatestValueTypeVersion(uniqueDefinitions);
+      const convertedVersions = uniqueDefinitions.map((definition) => {
         const convertedConstraints = convertConstraints(
           definition.constraints,
           definition.baseType,
@@ -61,10 +59,10 @@ export function convertValueTypeToWireBlockData(
       });
       const blockData: ValueTypeBlockData = {
         metadata: {
-          apiName: definitions[0].apiName,
+          apiName: latestVersion.apiName,
           baseType: latestVersion.baseType,
-          displayMetadata: definitions[0].displayMetadata,
-          status: definitions[0].status,
+          displayMetadata: latestVersion.displayMetadata,
+          status: latestVersion.status,
         },
         versions: convertedVersions.map(({ version }) => version),
       };
@@ -76,29 +74,4 @@ export function convertValueTypeToWireBlockData(
       };
     },
   );
-}
-
-function getLatestVersion(
-  versions: ValueTypeDefinitionVersion[],
-): ValueTypeDefinitionVersion {
-  if (versions.length === 0) {
-    throw new Error("Value type must have at least one version");
-  }
-  return versions.reduce((latest, current) => {
-    return compareSlsVersions(current.version, latest.version) > 0
-      ? current
-      : latest;
-  });
-}
-
-function compareSlsVersions(a: string, b: string): number {
-  const partsA = a.split(".").map(Number);
-  const partsB = b.split(".").map(Number);
-  const maxLen = Math.max(partsA.length, partsB.length);
-  for (let i = 0; i < maxLen; i++) {
-    const segA = partsA[i] ?? 0;
-    const segB = partsB[i] ?? 0;
-    if (segA !== segB) return segA - segB;
-  }
-  return 0;
 }
