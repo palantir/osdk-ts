@@ -25,8 +25,9 @@ const { originalTarget } = vi.hoisted(() => {
 import { resetAliasesCache } from "./browser/loaders.js";
 import * as experimental from "./public/experimental.js";
 import { Aliases } from "./public/experimental.js";
+import type { Dataset } from "./types.js";
 
-const identifier = { rid: "ri.foundry.main.dataset.0" };
+const identifier: Dataset = { rid: "ri.foundry.main.dataset.0" };
 const RESOURCES_JSON = {
   resources: {
     datasets: [{ identifier, alias: "datasetAlias" }],
@@ -36,16 +37,8 @@ const RESOURCES_JSON = {
   },
 };
 
-function mockFetch(): typeof globalThis.fetch {
-  return vi.fn(() =>
-    Promise.resolve({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      headers: { get: () => "application/json" },
-      text: () => Promise.resolve(JSON.stringify(RESOURCES_JSON)),
-    }),
-  ) as unknown as typeof globalThis.fetch;
+function mockFetch(body: unknown = RESOURCES_JSON): typeof globalThis.fetch {
+  return vi.fn(() => Promise.resolve(Response.json(body)));
 }
 
 describe("experimental browser entry point", () => {
@@ -103,6 +96,73 @@ describe("experimental browser entry point", () => {
       "https://api.example.com",
     );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves custom aliases when dataset declarations are invalid", async () => {
+    const fetchImpl = mockFetch({
+      ...RESOURCES_JSON,
+      resources: {
+        datasets: [
+          ...RESOURCES_JSON.resources.datasets,
+          { alias: "draft", identifier: {} },
+        ],
+      },
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+
+    await Promise.all([
+      expect(Aliases.custom("apiBaseUrl")).resolves.toBe(
+        "https://api.example.com",
+      ),
+      expect(Aliases.dataset("datasetAlias")).rejects.toThrow(
+        "Failed to read dataset alias 'draft' from resources.json: expected a non-empty string 'identifier.rid'.",
+      ),
+    ]);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("resolves dataset aliases when custom declarations are invalid", async () => {
+    const fetchImpl = mockFetch({
+      ...RESOURCES_JSON,
+      aliases: {
+        custom: {
+          ...RESOURCES_JSON.aliases.custom,
+          draft: { value: 123 },
+        },
+      },
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+
+    await Promise.all([
+      expect(Aliases.custom("apiBaseUrl")).rejects.toThrow(
+        "Custom alias 'draft' must be a string, got number.",
+      ),
+      expect(Aliases.dataset("datasetAlias")).resolves.toEqual(identifier),
+    ]);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("keeps custom aliases cached after dataset validation fails", async () => {
+    const fetchImpl = mockFetch({
+      ...RESOURCES_JSON,
+      resources: {
+        datasets: [{ alias: "draft", identifier: {} }],
+      },
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+
+    await expect(Aliases.custom("apiBaseUrl")).resolves.toBe(
+      "https://api.example.com",
+    );
+    await expect(Aliases.dataset("draft")).rejects.toThrow(
+      "expected a non-empty string 'identifier.rid'",
+    );
+    vi.mocked(fetchImpl).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(Aliases.custom("apiBaseUrl")).resolves.toBe(
+      "https://api.example.com",
+    );
+    expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
   it("exposes lookups only through the Aliases namespace", () => {

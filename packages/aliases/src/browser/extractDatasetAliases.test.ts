@@ -19,28 +19,24 @@ import { describe, expect, it } from "vitest";
 import type { Dataset } from "../types.js";
 import { extractDatasetAliases } from "./extractDatasetAliases.js";
 
-const DEFAULT_RESOURCES_PATH = "/resources.json";
 const identifier: Dataset = { rid: "ri.foundry.main.dataset.0" };
 
 describe("dataset alias extraction", () => {
   it("returns identifiers and ignores deployment metadata", () => {
     expect(
-      extractDatasetAliases(
-        {
-          datasets: [
-            {
-              alias: "datasetAlias",
-              identifier: { ...identifier, branch: "master" },
-              usage: ["read"],
-            },
-            {
-              alias: "otherDataset",
-              identifier: { rid: "ri.foundry.main.dataset.1" },
-            },
-          ],
-        },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({
+        datasets: [
+          {
+            alias: "datasetAlias",
+            identifier: { ...identifier, branch: "master" },
+            usage: ["read"],
+          },
+          {
+            alias: "otherDataset",
+            identifier: { rid: "ri.foundry.main.dataset.1" },
+          },
+        ],
+      }),
     ).toEqual({
       datasetAlias: identifier,
       otherDataset: { rid: "ri.foundry.main.dataset.1" },
@@ -49,101 +45,82 @@ describe("dataset alias extraction", () => {
 
   it("rejects a duplicate alias", () => {
     expect(() =>
-      extractDatasetAliases(
-        {
-          datasets: [
-            { alias: "datasetAlias", identifier },
-            {
-              alias: "datasetAlias",
-              identifier: { rid: "ri.foundry.main.dataset.1" },
-            },
-          ],
-        },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({
+        datasets: [
+          { alias: "datasetAlias", identifier },
+          {
+            alias: "datasetAlias",
+            identifier: { rid: "ri.foundry.main.dataset.1" },
+          },
+        ],
+      }),
     ).toThrow(
-      `Failed to read dataset alias 'datasetAlias' from ${DEFAULT_RESOURCES_PATH}: the alias is declared more than once.`,
+      `Failed to read dataset alias 'datasetAlias' from resources.json: the alias is declared more than once.`,
     );
   });
 
   it("treats missing resources as no aliases", () => {
-    expect(extractDatasetAliases(undefined, DEFAULT_RESOURCES_PATH)).toEqual(
-      {},
-    );
+    expect(extractDatasetAliases(undefined)).toEqual({});
   });
 
   it("treats null resources or datasets as no aliases", () => {
-    expect(extractDatasetAliases(null, DEFAULT_RESOURCES_PATH)).toEqual({});
-    expect(
-      extractDatasetAliases({ datasets: null }, DEFAULT_RESOURCES_PATH),
-    ).toEqual({});
+    expect(extractDatasetAliases(null)).toEqual({});
+    expect(extractDatasetAliases({ datasets: null })).toEqual({});
   });
 
   it("treats absent datasets as no aliases", () => {
-    expect(extractDatasetAliases({}, DEFAULT_RESOURCES_PATH)).toEqual({});
+    expect(extractDatasetAliases({})).toEqual({});
   });
 
   it("treats an empty datasets array as no aliases", () => {
-    expect(
-      extractDatasetAliases({ datasets: [] }, DEFAULT_RESOURCES_PATH),
-    ).toEqual({});
+    expect(extractDatasetAliases({ datasets: [] })).toEqual({});
   });
 
   it("rejects a non-object resources block", () => {
-    expect(() => extractDatasetAliases([], DEFAULT_RESOURCES_PATH)).toThrow(
-      `Failed to read aliases from ${DEFAULT_RESOURCES_PATH}: expected 'resources' to be an object.`,
+    expect(() => extractDatasetAliases([])).toThrow(
+      `Failed to read aliases from resources.json: expected 'resources' to be an object.`,
     );
   });
 
   it("rejects a non-array datasets block", () => {
-    expect(() =>
-      extractDatasetAliases({ datasets: {} }, DEFAULT_RESOURCES_PATH),
-    ).toThrow("expected 'resources.datasets' to be an array");
+    expect(() => extractDatasetAliases({ datasets: {} })).toThrow(
+      "expected 'resources.datasets' to be an array",
+    );
   });
 
   it("rejects a non-object dataset declaration", () => {
-    expect(() =>
-      extractDatasetAliases({ datasets: [null] }, DEFAULT_RESOURCES_PATH),
-    ).toThrow(
-      `Failed to read dataset at index 0 from ${DEFAULT_RESOURCES_PATH}: expected an object.`,
+    expect(() => extractDatasetAliases({ datasets: [null] })).toThrow(
+      `Failed to read dataset at index 0 from resources.json: expected an object.`,
     );
   });
 
   it("rejects a non-string alias", () => {
     expect(() =>
-      extractDatasetAliases(
-        { datasets: [{ alias: 5, identifier }] },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({ datasets: [{ alias: 5, identifier }] }),
     ).toThrow("expected a string 'alias'");
   });
 
   it("rejects a missing identifier", () => {
     expect(() =>
-      extractDatasetAliases(
-        { datasets: [{ alias: "datasetAlias" }] },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({ datasets: [{ alias: "datasetAlias" }] }),
     ).toThrow(
-      `Failed to read dataset alias 'datasetAlias' from ${DEFAULT_RESOURCES_PATH}: expected a non-empty string 'identifier.rid'.`,
+      `Failed to read dataset alias 'datasetAlias' from resources.json: expected a non-empty string 'identifier.rid'.`,
     );
   });
 
   it("rejects a non-string RID", () => {
     expect(() =>
-      extractDatasetAliases(
-        { datasets: [{ alias: "datasetAlias", identifier: { rid: 123 } }] },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({
+        datasets: [{ alias: "datasetAlias", identifier: { rid: 123 } }],
+      }),
     ).toThrow("expected a non-empty string 'identifier.rid'");
   });
 
   it("rejects an empty RID", () => {
     expect(() =>
-      extractDatasetAliases(
-        { datasets: [{ alias: "datasetAlias", identifier: { rid: "" } }] },
-        DEFAULT_RESOURCES_PATH,
-      ),
+      extractDatasetAliases({
+        datasets: [{ alias: "datasetAlias", identifier: { rid: "" } }],
+      }),
     ).toThrow("expected a non-empty string 'identifier.rid'");
   });
 });

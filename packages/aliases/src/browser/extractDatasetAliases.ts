@@ -19,14 +19,13 @@ import { isJsonObject } from "./utils.js";
 
 export function extractDatasetAliases(
   resources: unknown,
-  url: string,
 ): Record<string, Dataset> {
   if (resources == null) {
     return {};
   }
   if (!isJsonObject(resources)) {
     throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'resources' to be an object.`,
+      "Failed to read aliases from resources.json: expected 'resources' to be an object.",
     );
   }
   const datasets = resources.datasets;
@@ -35,14 +34,14 @@ export function extractDatasetAliases(
   }
   if (!Array.isArray(datasets)) {
     throw new TypeError(
-      `Failed to read aliases from ${url}: expected 'resources.datasets' to be an array.`,
+      "Failed to read aliases from resources.json: expected 'resources.datasets' to be an array.",
     );
   }
   const result = Object.create(null) as Record<string, Dataset>;
   for (const [index, declaration] of datasets.entries()) {
     if (!isJsonObject(declaration)) {
       throw new TypeError(
-        `Failed to read dataset at index ${index} from ${url}: expected an object.`,
+        `Failed to read dataset at index ${index} from resources.json: expected an object.`,
       );
     }
     const { alias, identifier } = declaration;
@@ -51,7 +50,7 @@ export function extractDatasetAliases(
     }
     if (typeof alias !== "string") {
       throw new TypeError(
-        `Failed to read dataset at index ${index} from ${url}: expected a string 'alias'.`,
+        `Failed to read dataset at index ${index} from resources.json: expected a string 'alias'.`,
       );
     }
     if (
@@ -60,12 +59,12 @@ export function extractDatasetAliases(
       identifier.rid.length === 0
     ) {
       throw new TypeError(
-        `Failed to read dataset alias '${alias}' from ${url}: expected a non-empty string 'identifier.rid'.`,
+        `Failed to read dataset alias '${alias}' from resources.json: expected a non-empty string 'identifier.rid'.`,
       );
     }
     if (Object.hasOwn(result, alias)) {
       throw new TypeError(
-        `Failed to read dataset alias '${alias}' from ${url}: the alias is declared more than once.`,
+        `Failed to read dataset alias '${alias}' from resources.json: the alias is declared more than once.`,
       );
     }
     result[alias] = { rid: identifier.rid };

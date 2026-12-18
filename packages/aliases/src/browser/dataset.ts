@@ -22,6 +22,6 @@ export type { Dataset } from "../types.js";
 
 /** Returns a dataset identifier from the resources.json shared by apps and widgets. */
 export async function datasetForBrowser(alias: string): Promise<Dataset> {
-  const aliases = await initAliases();
-  return getAlias(aliases.datasets, alias, "Dataset");
+  const aliases = await initAliases("datasets");
+  return getAlias(aliases, alias, "Dataset");
 }

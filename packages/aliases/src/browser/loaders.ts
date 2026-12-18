@@ -21,6 +21,15 @@ import { isJsonObject } from "./utils.js";
 
 type BrowserAliases = Pick<ResolvedAliases, "custom" | "datasets">;
 
+const aliasExtractors: {
+  [Type in keyof BrowserAliases]: (
+    config: Record<string, unknown>,
+  ) => BrowserAliases[Type];
+} = {
+  custom: (config) => extractCustomAliases(config.aliases),
+  datasets: (config) => extractDatasetAliases(config.resources),
+};
+
 declare global {
   interface ImportMetaEnv {
     DEV: boolean;
@@ -43,33 +52,45 @@ interface InitAliasesOptions {
   fetch?: typeof globalThis.fetch;
 }
 
-let cachedAliases: Promise<BrowserAliases> | undefined;
+let cachedResources: Promise<Record<string, unknown>> | undefined;
+let resolvedAliases: Partial<BrowserAliases> = {};
 
-/** Deduplicates concurrent loads; a later call can retry if failure occurs. */
-export function initAliases(
+/**
+ * Shares the file load and validates only the requested alias type.
+ * Successful results remain cached when another type fails and retries.
+ */
+export async function initAliases<AliasType extends keyof BrowserAliases>(
+  type: AliasType,
   options?: InitAliasesOptions,
-): Promise<BrowserAliases> {
-  if (cachedAliases === undefined) {
-    cachedAliases = loadAliases(options).catch((error: unknown) => {
-      cachedAliases = undefined;
-      throw error;
-    });
+): Promise<BrowserAliases[AliasType]> {
+  const resolved = resolvedAliases[type];
+  if (resolved !== undefined) {
+    return resolved;
   }
-  return cachedAliases;
+
+  cachedResources ??= loadResources(options);
+  const resources = cachedResources;
+  try {
+    const config = await resources;
+    const aliases = resolvedAliases[type] ?? aliasExtractors[type](config);
+    resolvedAliases[type] = aliases;
+    return aliases;
+  } catch (error) {
+    // Retry failed loads or validation without clearing a newer cached load.
+    if (cachedResources === resources) {
+      cachedResources = undefined;
+    }
+    throw error;
+  }
 }
 
-async function loadAliases(
+async function loadResources(
   options?: InitAliasesOptions,
-): Promise<BrowserAliases> {
+): Promise<Record<string, unknown>> {
   const fetchImpl = options?.fetch ?? globalThis.fetch;
   const url = resolveUrl(DEFAULT_RESOURCES_PATH);
   const declarations = await fetchJson(fetchImpl, url);
-  const config =
-    declarations === undefined ? {} : asJsonObject(declarations, url);
-  return {
-    custom: extractCustomAliases(config.aliases, url),
-    datasets: extractDatasetAliases(config.resources, url),
-  };
+  return declarations === undefined ? {} : asJsonObject(declarations, url);
 }
 
 async function fetchJson(
@@ -136,6 +157,8 @@ function asJsonObject(config: unknown, url: string): Record<string, unknown> {
   return config;
 }
 
+/** Test-only helper. Await pending lookups before resetting the caches. */
 export function resetAliasesCache(): void {
-  cachedAliases = undefined;
+  cachedResources = undefined;
+  resolvedAliases = {};
 }
