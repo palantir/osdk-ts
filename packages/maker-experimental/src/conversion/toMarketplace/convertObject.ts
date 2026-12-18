@@ -122,16 +122,16 @@ export function convertObject(
   ridGenerator: OntologyRidGenerator,
   packageForEdge = false,
 ): ObjectTypeBlockDataV2 {
-  const { derivedDatasources, derivedPropertyNames } =
-    extractDerivedDatasources(objectType, ridGenerator);
+  const { derivedDatasources } = extractDerivedDatasources(
+    objectType,
+    ridGenerator,
+  );
 
-  const propertyDatasources: ObjectTypeDatasource[] = (
-    objectType.properties ?? []
-  )
-    .filter((prop) => !derivedPropertyNames.includes(prop.apiName))
-    .flatMap((prop) =>
-      extractPropertyDatasource(prop, objectType.apiName, ridGenerator),
-    );
+  const propertyDatasources: ObjectTypeDatasource[] = getNonDerivedProperties(
+    objectType,
+  ).flatMap((prop) =>
+    extractPropertyDatasource(prop, objectType.apiName, ridGenerator),
+  );
 
   const mediaDatasources = (objectType.referenceSources ?? []).flatMap(
     ({ mediaSet }) => {
@@ -204,9 +204,7 @@ export function convertObject(
     objectType.apiName,
     convertDatasourceDefinition(
       objectType,
-      (objectType.properties ?? []).filter(
-        (prop) => !derivedPropertyNames.includes(prop.apiName),
-      ),
+      getNonDerivedProperties(objectType),
       ridGenerator,
       baseDatasource,
     ),
@@ -574,7 +572,6 @@ function extractDerivedDatasources(
   ridGenerator: OntologyRidGenerator,
 ): {
   derivedDatasources: ObjectTypeDatasource[];
-  derivedPropertyNames: string[];
 } {
   const inputDerivedDatasources = (objectType.datasources ?? []).filter(
     (ds) => ds.type === "derived",
@@ -593,10 +590,24 @@ function extractDerivedDatasources(
   const derivedDatasources = inputDerivedDatasources.map((ds, i) =>
     buildDerivedDatasource(ds, i, objectType.apiName, ridGenerator),
   );
-  const derivedPropertyNames = inputDerivedDatasources.flatMap((ds) =>
-    Object.keys(ds.propertyMapping),
+  return { derivedDatasources };
+}
+
+/**
+ * Returns the object type's properties that are not backed by a derived datasource, which are the properties its
+ * object security policy and property security groups cover.
+ */
+export function getNonDerivedProperties(
+  objectType: ObjectType,
+): ObjectPropertyType[] {
+  const derivedPropertyNames = new Set(
+    (objectType.datasources ?? [])
+      .filter((ds) => ds.type === "derived")
+      .flatMap((ds) => Object.keys(ds.propertyMapping)),
   );
-  return { derivedDatasources, derivedPropertyNames };
+  return (objectType.properties ?? []).filter(
+    (prop) => !derivedPropertyNames.has(prop.apiName),
+  );
 }
 
 function buildDerivedDatasource(

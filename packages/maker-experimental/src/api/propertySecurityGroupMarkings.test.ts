@@ -16,21 +16,48 @@
 
 import type {
   MarkingType,
-  SecurityGroupMandatoryPolicy,
+  OntologyIrSecurityGroupGranularCondition,
 } from "@osdk/client.unstable";
 import {
+  defineLink,
   defineObject,
   type ObjectSecurityPolicy,
   type PropertySecurityGroup,
 } from "@osdk/maker";
 import { describe, expect, it } from "vitest";
 
+import { ReadableIdGenerator } from "../util/generateRid.js";
 import type { OntologyV2Result } from "./defineOntologyV2.js";
 import { defineOntologyV2 } from "./defineOntologyV2.js";
 
-function getMandatoryPolicies(
-  result: OntologyV2Result,
-): SecurityGroupMandatoryPolicy[] {
+function getConstantMarkings(
+  condition: OntologyIrSecurityGroupGranularCondition,
+): string[][] {
+  switch (condition.type) {
+    case "and":
+      return condition.and.conditions.flatMap(getConstantMarkings);
+    case "or":
+      return condition.or.conditions.flatMap(getConstantMarkings);
+    case "not":
+      return getConstantMarkings(condition.not.condition);
+    case "constantMarkings":
+      return [condition.constantMarkings.markings];
+    case "true":
+    case "markings":
+    case "comparison":
+      return [];
+    default: {
+      const _: never = condition;
+      return [];
+    }
+  }
+}
+
+/**
+ * Returns each set of markings installation resolves separately: every policy's applied and assumed markings, and
+ * the markings of each constant markings condition in its granular policy.
+ */
+function getPolicyMarkingSets(result: OntologyV2Result): string[][] {
   return Object.values(result.ontologyIr.ontology.objectTypes).flatMap(
     ({ datasources }) =>
       datasources.flatMap(({ datasource }) => {
@@ -38,12 +65,22 @@ function getMandatoryPolicies(
           datasource.type === "datasetV3"
             ? (datasource.datasetV3.propertySecurityGroups?.groups ?? [])
             : [];
-        return groups.map(({ security }) => {
+        return groups.flatMap(({ security }) => {
           switch (security.type) {
-            case "granular":
-              return security.granular.viewPolicy.additionalMandatory;
+            case "granular": {
+              const { additionalMandatory, granularPolicyCondition } =
+                security.granular.viewPolicy;
+              return [
+                additionalMandatory.markings,
+                additionalMandatory.assumedMarkings,
+                ...getConstantMarkings(granularPolicyCondition),
+              ];
+            }
             case "mandatoryOnly":
-              return security.mandatoryOnly.policy;
+              return [
+                security.mandatoryOnly.policy.markings,
+                security.mandatoryOnly.policy.assumedMarkings,
+              ];
             default:
               throw new Error("Unexpected security type");
           }
@@ -56,7 +93,7 @@ function getMandatoryPolicies(
  * Returns the marking types installation would see.
  *
  * Each marking's type comes from the markings input its known identifier points to, and each per-type subset of a
- * policy's applied or assumed markings must be an exact known identifier with a markings input.
+ * set from {@link getPolicyMarkingSets} must be an exact known identifier with a markings input.
  */
 function resolvePolicyMarkings(
   result: OntologyV2Result,
@@ -85,18 +122,16 @@ function resolvePolicyMarkings(
     markingIds.forEach((markingId) => markingTypes.set(markingId, markingType));
   }
 
-  for (const policy of getMandatoryPolicies(result)) {
-    for (const markingIds of [policy.markings, policy.assumedMarkings]) {
-      for (const markingType of ["CBAC", "MANDATORY"] as const) {
-        const subset = markingIds
-          .filter((markingId) => {
-            expect(markingTypes.has(markingId), markingId).toBe(true);
-            return markingTypes.get(markingId) === markingType;
-          })
-          .sort();
-        if (subset.length > 0) {
-          expect(resolvableSets).toContain(JSON.stringify(subset));
-        }
+  for (const markingIds of getPolicyMarkingSets(result)) {
+    for (const markingType of ["CBAC", "MANDATORY"] as const) {
+      const subset = markingIds
+        .filter((markingId) => {
+          expect(markingTypes.has(markingId), markingId).toBe(true);
+          return markingTypes.get(markingId) === markingType;
+        })
+        .sort();
+      if (subset.length > 0) {
+        expect(resolvableSets).toContain(JSON.stringify(subset));
       }
     }
   }
@@ -147,6 +182,50 @@ const scenarios: Array<{
       mandatoryA: "MANDATORY",
       mandatoryB: "MANDATORY",
       cbac: "CBAC",
+    },
+  },
+  {
+    name: "constant markings conditions in granular policies",
+    objectSecurityPolicy: {
+      granularPolicy: {
+        type: "constantMarkings",
+        constantMarkings: {
+          markings: ["objectConstant"],
+          markingType: "MANDATORY",
+        },
+      },
+    },
+    propertySecurityGroup: {
+      granularPolicy: {
+        type: "or",
+        conditions: [
+          {
+            type: "constantMarkings",
+            constantMarkings: {
+              markings: ["constantA", "constantB"],
+              markingType: "MANDATORY",
+            },
+          },
+          {
+            type: "and",
+            conditions: [
+              {
+                type: "constantMarkings",
+                constantMarkings: {
+                  markings: ["constantC"],
+                  markingType: "MANDATORY",
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+    expected: {
+      objectConstant: "MANDATORY",
+      constantA: "MANDATORY",
+      constantB: "MANDATORY",
+      constantC: "MANDATORY",
     },
   },
 ];
@@ -206,5 +285,69 @@ describe("property security group markings", () => {
       'Marking "shared" is declared as both MANDATORY and CBAC.' +
         " A marking must have the same marking type everywhere in the ontology.",
     );
+  });
+
+  it("excludes derived properties from the object security policy's markings input", async () => {
+    const result = await defineOntologyV2("com.example.", () => {
+      const target = defineObject({
+        apiName: "Target",
+        displayName: "Target",
+        pluralDisplayName: "Targets",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: { id: { type: "string" }, value: { type: "double" } },
+      });
+      const link = defineLink({
+        apiName: "targetToThing",
+        one: { object: target.apiName, metadata: { apiName: "things" } },
+        toMany: {
+          object: "com.example.Thing",
+          metadata: { apiName: "target" },
+        },
+        manyForeignKeyProperty: "targetId",
+      });
+      defineObject({
+        apiName: "Thing",
+        displayName: "Thing",
+        pluralDisplayName: "Things",
+        primaryKeyPropertyApiName: "id",
+        titlePropertyApiName: "id",
+        properties: {
+          id: { type: "string" },
+          targetId: { type: "string" },
+          derived: { type: "double" },
+        },
+        datasources: [
+          {
+            type: "dataset",
+            objectSecurityPolicy: {
+              name: "osp",
+              appliedMarkings: { mandatory: "MANDATORY" },
+            },
+          },
+          {
+            type: "derived",
+            linkDefinition: [{ linkType: link }],
+            propertyMapping: { derived: "value" },
+          },
+        ],
+      });
+    });
+
+    const readableId = ReadableIdGenerator.getForPropertySecurityGroupMarkings(
+      ["mandatory"],
+      "MANDATORY",
+    );
+    const shape = result.shapes.inputShapes.get(readableId);
+    expect(shape?.type).toBe("markings");
+    const toShapeId = (property: string) =>
+      result.blockDataAddOn.idToBlockShapeId[
+        ReadableIdGenerator.getForObjectProperty("com.example.Thing", property)
+      ];
+    expect(
+      shape?.type === "markings"
+        ? [...shape.markings.affectedShapes].sort()
+        : [],
+    ).toEqual([toShapeId("id"), toShapeId("targetId")].sort());
   });
 });

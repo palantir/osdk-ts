@@ -15,12 +15,16 @@
  */
 
 import type { MarkingType } from "@osdk/client.unstable";
-import type { OntologyDefinition } from "@osdk/maker";
+import type {
+  OntologyDefinition,
+  SecurityConditionDefinition,
+} from "@osdk/maker";
 import {
   getDatasourceSecurityConfig,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
 
+import { getNonDerivedProperties } from "../conversion/toMarketplace/convertObject.js";
 import {
   type BlockShapes,
   type OntologyRidGenerator,
@@ -38,9 +42,9 @@ export interface PropertySecurityGroupMarkingSet {
  * Returns the marking sets for object security policies and property security groups, keyed by the readable ID
  * of their markings input.
  *
- * @implNote At installation-time, a policy's applied and assumed markings are resolved separately, each split
- * by marking type, and each per-type subset is looked up as an exact known identifier, so every subset needs its
- * own markings input.
+ * @implNote At installation-time, a policy's applied and assumed markings, and the markings of each constant
+ * markings condition in its granular policy, are resolved separately, each split by marking type, and each per-type
+ * subset is looked up as an exact known identifier, so every subset needs its own markings input.
  */
 export function getPropertySecurityGroupMarkingSets(
   ontology: OntologyDefinition,
@@ -97,7 +101,7 @@ export function getPropertySecurityGroupMarkingSets(
         security.propertySecurityGroups?.flatMap((psg) => psg.properties),
       );
       const objectSecurityPolicyProperties = toReadableIds(
-        (objectType.properties ?? [])
+        getNonDerivedProperties(objectType)
           .map((property) => property.apiName)
           .filter((apiName) => !groupedProperties.has(apiName)),
       );
@@ -109,14 +113,66 @@ export function getPropertySecurityGroupMarkingSets(
         security.objectSecurityPolicy?.assumedMarkings,
         objectSecurityPolicyProperties,
       );
+      getConstantMarkings(
+        security.objectSecurityPolicy?.granularPolicy,
+      ).forEach((markings) =>
+        addPolicyMarkings(markings, objectSecurityPolicyProperties),
+      );
       for (const psg of security.propertySecurityGroups ?? []) {
         const psgProperties = toReadableIds(psg.properties);
         addPolicyMarkings(psg.appliedMarkings, psgProperties);
         addPolicyMarkings(psg.assumedMarkings, psgProperties);
+        getConstantMarkings(psg.granularPolicy).forEach((markings) =>
+          addPolicyMarkings(markings, psgProperties),
+        );
       }
     }
   }
   return markingSets;
+}
+
+/**
+ * Returns the markings of each constant markings condition in a granular policy, keyed by marking ID.
+ */
+function getConstantMarkings(
+  condition: SecurityConditionDefinition | undefined,
+): Array<Record<string, MarkingType>> {
+  switch (condition?.type) {
+    case "and":
+      return (
+        "conditions" in condition
+          ? condition.conditions
+          : condition.and.conditions
+      ).flatMap(getConstantMarkings);
+    case "or":
+      return (
+        "conditions" in condition
+          ? condition.conditions
+          : condition.or.conditions
+      ).flatMap(getConstantMarkings);
+    case "not":
+      return getConstantMarkings(condition.not.condition);
+    case "constantMarkings": {
+      const { markings, markingType } = condition.constantMarkings;
+      return [
+        Object.fromEntries(
+          markings.map((markingId) => [markingId, markingType]),
+        ),
+      ];
+    }
+    case "true":
+    case "markings":
+    case "comparison":
+    case "group":
+    case "groupProperty":
+    case "markingProperty":
+    case undefined:
+      return [];
+    default: {
+      const _: never = condition;
+      return [];
+    }
+  }
 }
 
 /**
