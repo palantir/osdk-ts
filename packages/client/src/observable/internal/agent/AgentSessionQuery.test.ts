@@ -126,6 +126,12 @@ describe("AgentSessionQuery", () => {
   describe("polling", () => {
     it("polls only while an online subscriber is observing the session", async () => {
       const onlineObserver = mockObserver<SessionPayload>();
+      const error = new Error("Unavailable");
+      const pendingRead = pDefer<weatherAgent.SessionState>();
+      session.experimental_getState
+        .mockResolvedValueOnce(state)
+        .mockRejectedValueOnce(error)
+        .mockReturnValueOnce(pendingRead.promise);
 
       const offline = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
@@ -135,14 +141,27 @@ describe("AgentSessionQuery", () => {
       );
       await vi.advanceTimersByTimeAsync(2_000);
       const offlineLookups = getSession.mock.calls.length;
+      const firstReadAt = Date.now();
       const online = observableClient.experimental_observeAgentSessionState(
         weatherAgent,
         session.id,
         {},
         onlineObserver,
       );
-      await vi.advanceTimersByTimeAsync(2_000);
+      const second = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session.id,
+        {},
+        mockObserver<SessionPayload>(),
+      );
+      await vi.advanceTimersByTimeAsync(4_000);
+      const signal = session.experimental_getState.mock.lastCall?.[0]?.$signal;
       online.unsubscribe();
+      await Promise.resolve();
+      const abortedWhileObserved = signal?.aborted;
+      second.unsubscribe();
+      await Promise.resolve();
+      pendingRead.reject(signal?.reason);
       await vi.advanceTimersByTimeAsync(4_000);
       offline.unsubscribe();
 
@@ -153,12 +172,47 @@ describe("AgentSessionQuery", () => {
         lastUpdated: 0,
       });
       expect(getSession).toHaveBeenCalledTimes(1);
-      expect(session.experimental_getState).toHaveBeenCalledTimes(2);
+      expect(session.experimental_getState).toHaveBeenCalledTimes(3);
+      expect(abortedWhileObserved).toBe(false);
+      expect(signal?.aborted).toBe(true);
       expect(observer.next).toHaveBeenLastCalledWith({
-        status: "loaded",
+        status: "error",
         result: state,
-        lastUpdated: expect.any(Number),
+        lastUpdated: firstReadAt,
+        error,
       });
+    });
+
+    it("restores the initial state for an offline subscriber after cancellation", async () => {
+      const pendingRead = pDefer<weatherAgent.SessionState>();
+      session.experimental_getState.mockReturnValueOnce(pendingRead.promise);
+      const offline = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session,
+        { mode: "offline" },
+        observer,
+      );
+
+      const online = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session,
+        {},
+        mockObserver<SessionPayload>(),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      online.unsubscribe();
+      await Promise.resolve();
+      const signal = session.experimental_getState.mock.lastCall?.[0]?.$signal;
+      pendingRead.reject(signal?.reason);
+      await vi.advanceTimersByTimeAsync(4_000);
+      offline.unsubscribe();
+
+      expect(signal?.aborted).toBe(true);
+      expect(
+        observer.next.mock.calls.map(([payload]) => payload.status),
+      ).toEqual(["init", "loading", "init"]);
+      expect(observer.error).not.toHaveBeenCalled();
+      expect(session.experimental_getState).toHaveBeenCalledTimes(1);
     });
 
     it("shares the shortest polling interval among current online subscribers", async () => {
@@ -368,6 +422,56 @@ describe("AgentSessionQuery", () => {
       });
     });
 
+    it("reuses the read on an immediate remount and starts a fresh read after abort", async () => {
+      const pendingRead = pDefer<weatherAgent.SessionState>();
+      const completed = { ...state, status: "completed" } as const;
+      session.experimental_getState
+        .mockReturnValueOnce(pendingRead.promise)
+        .mockResolvedValueOnce(completed);
+      const first = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session,
+        {},
+        observer,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      const signal = session.experimental_getState.mock.lastCall?.[0]?.$signal;
+
+      first.unsubscribe();
+      const remount = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session,
+        {},
+        mockObserver<SessionPayload>(),
+      );
+      await Promise.resolve();
+      const abortedOnRemount = signal?.aborted;
+      const readsOnRemount = session.experimental_getState.mock.calls.length;
+      remount.unsubscribe();
+      await Promise.resolve();
+      const returningObserver = mockObserver<SessionPayload>();
+      const returning = observableClient.experimental_observeAgentSessionState(
+        weatherAgent,
+        session,
+        {},
+        returningObserver,
+      );
+      pendingRead.resolve(state);
+      await vi.advanceTimersByTimeAsync(0);
+      returning.unsubscribe();
+
+      expect(abortedOnRemount).toBe(false);
+      expect(readsOnRemount).toBe(1);
+      expect(signal?.aborted).toBe(true);
+      expect(session.experimental_getState).toHaveBeenCalledTimes(2);
+      expect(returningObserver.next).not.toHaveBeenCalledWith(
+        expect.objectContaining({ result: state }),
+      );
+      expect(returningObserver.next).toHaveBeenLastCalledWith(
+        expect.objectContaining({ result: completed, status: "loaded" }),
+      );
+    });
+
     it("ignores a late read after the query has been evicted and replaced", async () => {
       const store = new Store(client);
       const pendingRead = pDefer<weatherAgent.SessionState>();
@@ -546,6 +650,51 @@ describe("AgentSessionQuery", () => {
   });
 
   describe("invalidation", () => {
+    it.each(["experimental_invalidateAgentSession", "invalidateAll"] as const)(
+      "%s completes its shared read after the last online subscriber leaves",
+      async (method) => {
+        const pendingRead = pDefer<weatherAgent.SessionState>();
+        session.experimental_getState.mockReturnValueOnce(pendingRead.promise);
+        const offline = observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session,
+          { mode: "offline" },
+          observer,
+        );
+        const online = observableClient.experimental_observeAgentSessionState(
+          weatherAgent,
+          session,
+          {},
+          mockObserver<SessionPayload>(),
+        );
+        await vi.advanceTimersByTimeAsync(0);
+
+        const refresh =
+          method === "invalidateAll"
+            ? observableClient.invalidateAll()
+            : observableClient.experimental_invalidateAgentSession(
+                weatherAgent,
+                session.id,
+              );
+        online.unsubscribe();
+        await Promise.resolve();
+        const signal =
+          session.experimental_getState.mock.lastCall?.[0]?.$signal;
+        pendingRead.resolve(state);
+        await refresh;
+        await vi.advanceTimersByTimeAsync(4_000);
+        offline.unsubscribe();
+
+        expect(signal?.aborted).toBe(false);
+        expect(session.experimental_getState).toHaveBeenCalledTimes(1);
+        expect(observer.next).toHaveBeenLastCalledWith({
+          status: "loaded",
+          result: state,
+          lastUpdated: expect.any(Number),
+        });
+      },
+    );
+
     it.each([
       { identity: { apiName: "otherAgent" } },
       { identity: { version: "2.0.0" } },

@@ -17,7 +17,7 @@ Subscribes to changes in an agent session. Pass a session ID or an existing `Ses
 
 Subscribers share one poll loop per session. The default interval is 2,000 ms. If subscribers request different intervals with `pollIntervalMs`, the client uses the shortest one.
 
-The client retries on failures. Any previously loaded state and its timestamp stay available in the result alongside the error. Polling stops when the last subscriber leaves or the session completes, fails, or is canceled.
+The client retries on failures. Any previously loaded state and its timestamp stay available in the result alongside the error. Polling stops when the last online subscriber leaves or the session completes, fails, or is canceled. When the last online subscriber leaves, the client also cancels any retries in the current background read. An explicit refresh still completes.
 
 ## Options
 
