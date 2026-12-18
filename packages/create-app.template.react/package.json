@@ -49,7 +49,7 @@
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "~7.0.2",
-    "vite": "^8.4.2",
+    "vite": "^6.4.6",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
