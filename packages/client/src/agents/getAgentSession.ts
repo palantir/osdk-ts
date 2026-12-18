@@ -16,11 +16,9 @@
 
 import type {
   AgentDefinition,
-  AgentMetadata,
   AgentSession,
 } from "@osdk/api/unstable";
 import * as Sessions from "@osdk/foundry.agents/AgentSession";
-import { PalantirApiError } from "@osdk/shared.net.errors";
 
 import type { MinimalClient } from "../MinimalClientContext.js";
 import { addUserAgentHeader } from "../util/addUserAgentHeader.js";
@@ -34,43 +32,25 @@ export async function getAgentSession(
 ): Promise<AgentSession> {
   validateAgentSessionClient(client);
   const clientWithHeaders = addUserAgentHeader(client, agent);
-  const response = await Sessions.get(clientWithHeaders, sessionId, {
-    preview: true,
-  });
-  let sessionAgentDefinition: AgentMetadata;
-  try {
-    sessionAgentDefinition = await client.ontologyProvider.getAgentDefinition(
-      agent.apiName,
-      response.agentVersion,
+  const [response, pinnedDefinition] = await Promise.all([
+    Sessions.get(clientWithHeaders, sessionId, { preview: true }),
+    client.ontologyProvider.getAgentDefinition(agent.apiName, agent.version),
+  ]);
+  if (pinnedDefinition.rid !== response.agentRid) {
+    throw new Error(
+      "Agent session does not belong to the specified agent and ontology",
     );
-  } catch (error) {
-    if (
-      error instanceof PalantirApiError &&
-      error.errorName === "AgentDefinitionVersionNotFound" &&
-      response.agentVersion !== agent.version
-    ) {
-      // A different agent's session may reference a version this agent never published.
-      const pinnedDefinition = await client.ontologyProvider
-        .getAgentDefinition(agent.apiName, agent.version)
-        .catch(() => undefined);
-      if (pinnedDefinition != null) {
-        validateSessionAgent(pinnedDefinition.rid);
-      }
-    }
-    throw error;
   }
-  validateSessionAgent(sessionAgentDefinition.rid);
+  const sessionAgentDefinition =
+    response.agentVersion === pinnedDefinition.version
+      ? pinnedDefinition
+      : await client.ontologyProvider.getAgentDefinition(
+          agent.apiName,
+          response.agentVersion,
+        );
   return createAgentSessionHandle(
     clientWithHeaders,
     response.id,
     sessionAgentDefinition,
   );
-
-  function validateSessionAgent(definitionRid: string): void {
-    if (definitionRid !== response.agentRid) {
-      throw new Error(
-        "Agent session does not belong to the specified agent and ontology",
-      );
-    }
-  }
 }

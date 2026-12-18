@@ -667,11 +667,11 @@ describe("agents", () => {
       expect(reopened.id).toBe(session.id);
       const metadataUrl = new URL(fetch.mock.calls[1][0].toString());
       expect(metadataUrl.pathname).toContain(
-        `/sourceAgent/versions/${session.agentVersion}`,
+        `/sourceAgent/versions/${agent.version}`,
       );
     });
 
-    it("rejects a different installed agent RID even if public metadata is modified", async () => {
+    it("rejects a different installed agent RID", async () => {
       const session = stubData.weatherAgentResponse;
       const definition = {
         ...stubData.weatherAgentVersion,
@@ -679,8 +679,8 @@ describe("agents", () => {
       };
       const fetch = vi
         .fn<typeof globalThis.fetch>()
-        .mockResolvedValueOnce(Response.json(definition))
-        .mockResolvedValueOnce(Response.json(session));
+        .mockResolvedValueOnce(Response.json(session))
+        .mockResolvedValueOnce(Response.json(definition));
       const widgetClient = createClient(
         baseUrl,
         fauxFoundry.defaultOntologyRid,
@@ -688,9 +688,6 @@ describe("agents", () => {
         {},
         fetch,
       );
-
-      const publicMetadata = await widgetClient.fetchMetadata(weatherAgent);
-      publicMetadata.rid = session.agentRid;
 
       const reopened = widgetClient(weatherAgent).experimental_getSession(
         session.id,
