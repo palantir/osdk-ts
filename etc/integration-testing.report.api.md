@@ -28,8 +28,8 @@ export function createIntegrationServer(config: IntegrationServerConfig): Promis
 
 // @public (undocumented)
 export type IntegrationClient = Client & {
-    	whenQuery: MockClient["whenQuery"]
-    	clearStubs(): MockClient["clearStubs"]
+    	whenQuery: MockClient["whenQuery"];
+    	clearStubs(): MockClient["clearStubs"];
 };
 
 // @public (undocumented)
@@ -65,21 +65,21 @@ export interface IntegrationServerConfig {
 
 // @public (undocumented)
 export type SeedClient = {
-    	<T = void>(seed: OntologySeedFunction<T> | OntologySeedOutput): Promise<T>
-    	ref<Q extends ObjectTypeDefinition>(o: Q, primaryKey: PrimaryKeyType<Q>): OntologySeedRef<Q> | undefined
-    	set(seed?: OntologySeedOutput): Promise<void>
-    	addAll(seed: OntologySeedOutput): Promise<void>
-    	create<Q extends ObjectTypeDefinition>(o: Q, props: OntologySeedProps<Q>): Promise<OntologySeedRef<Q>>
-    	update<Q extends ObjectTypeDefinition>(ref: OntologySeedRef<Q>, props: Partial<Omit<OntologySeedProps<Q>, Exclude<Q["primaryKeyApiName"], undefined>>>): Promise<OntologySeedRef<Q>>
-    	delete<Q extends ObjectTypeDefinition>(ref: OntologySeedRef<Q>): Promise<void>
+    	<T = void>(seed: OntologySeedFunction<T> | OntologySeedOutput): Promise<T>;
+    	ref<Q extends ObjectTypeDefinition>(o: Q, primaryKey: PrimaryKeyType<Q>): OntologySeedRef<Q> | undefined;
+    	set(seed?: OntologySeedOutput): Promise<void>;
+    	addAll(seed: OntologySeedOutput): Promise<void>;
+    	create<Q extends ObjectTypeDefinition>(o: Q, props: OntologySeedProps<Q>): Promise<OntologySeedRef<Q>>;
+    	update<Q extends ObjectTypeDefinition>(ref: OntologySeedRef<Q>, props: Partial<Omit<OntologySeedProps<Q>, Exclude<Q["primaryKeyApiName"], undefined>>>): Promise<OntologySeedRef<Q>>;
+    	delete<Q extends ObjectTypeDefinition>(ref: OntologySeedRef<Q>): Promise<void>;
     	link<
     		Q extends ObjectTypeDefinition,
     		A extends LinkTypeApiNamesFor<Q>
-    	>(source: OntologySeedRef<Q>, apiName: A, target: LinkTargets<Q, A>): Promise<void>
+    	>(source: OntologySeedRef<Q>, apiName: A, target: LinkTargets<Q, A>): Promise<void>;
     	unlink<
     		Q extends ObjectTypeDefinition,
     		A extends LinkTypeApiNamesFor<Q>
-    	>(source: OntologySeedRef<Q>, apiName: A, target: LinkTargets<Q, A>): Promise<void>
+    	>(source: OntologySeedRef<Q>, apiName: A, target: LinkTargets<Q, A>): Promise<void>;
 };
 
 // Warnings were encountered during analysis:
