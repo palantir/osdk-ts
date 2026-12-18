@@ -125,23 +125,33 @@ describe("agents", () => {
   });
 
   describe("createSession", () => {
-    it("rejects scenario clients before making requests", async () => {
-      const fetchFunction = vi.fn<typeof globalThis.fetch>();
-      const scenario = withScenario(
-        createClient(
-          baseUrl,
-          fauxFoundry.defaultOntologyRid,
-          auth,
-          {},
-          fetchFunction,
+    it("forwards scenarioRid when creating a session on a scenario client", async () => {
+      const scenarioRid = "ri.actions..scenario.test";
+      let capturedBody: Record<string, unknown> | undefined;
+      apiServer.use(
+        http.post(
+          `${baseUrl}/api/v2/agents/agentSessions`,
+          async ({ request }) => {
+            capturedBody = (await request.json()) as Record<string, unknown>;
+            return HttpResponse.json({
+              id: "scenario-session-id",
+              agentRid: noArgumentsAgentRid,
+              agentApiNameIdentifier: {
+                ontology: fauxFoundry.defaultOntologyRid,
+                agentApiName: noArgumentsAgent.apiName,
+              },
+              agentVersion: noArgumentsAgent.version,
+              metadata: { type: "full", scenarioRid },
+            });
+          },
         ),
-        "ri.actions..scenario.test",
       );
-      const result = scenario(noArgumentsAgent).experimental_createSession();
-      await expect(result).rejects.toThrow(
-        "Agent sessions are not supported in scenarios",
-      );
-      expect(fetchFunction).not.toHaveBeenCalled();
+      const scenario = withScenario(client, scenarioRid);
+      const session = await scenario(
+        noArgumentsAgent,
+      ).experimental_createSession();
+      expect(session.id).toBe("scenario-session-id");
+      expect(capturedBody?.scenarioRid).toBe(scenarioRid);
     });
 
     it("rejects transaction clients before flushing edits or making requests", async () => {
@@ -448,24 +458,59 @@ describe("agents", () => {
   });
 
   describe("session lookup", () => {
-    it("rejects scenario clients before making requests", async () => {
-      const fetchFunction = vi.fn<typeof globalThis.fetch>();
-      const scenario = withScenario(
-        createClient(
-          baseUrl,
-          fauxFoundry.defaultOntologyRid,
-          auth,
-          {},
-          fetchFunction,
+    it("allows scenario clients when session scenarioRid matches", async () => {
+      const scenarioRid = "ri.actions..scenario.test";
+      apiServer.use(
+        http.get(
+          `${baseUrl}/api/v2/agents/agentSessions/scenario-session-id`,
+          () => {
+            return HttpResponse.json({
+              id: "scenario-session-id",
+              agentRid: weatherAgentRid,
+              agentApiNameIdentifier: {
+                ontology: fauxFoundry.defaultOntologyRid,
+                agentApiName: weatherAgent.apiName,
+              },
+              agentVersion: weatherAgent.version,
+              metadata: { type: "full", scenarioRid },
+            });
+          },
         ),
-        "ri.actions..scenario.test",
       );
-      const result =
-        scenario(weatherAgent).experimental_getSession("session-id");
-      await expect(result).rejects.toThrow(
-        "Agent sessions are not supported in scenarios",
+      const scenario = withScenario(client, scenarioRid);
+      const session = await scenario(weatherAgent).experimental_getSession(
+        "scenario-session-id",
       );
-      expect(fetchFunction).not.toHaveBeenCalled();
+      expect(session.id).toBe("scenario-session-id");
+    });
+
+    it("rejects session lookup when scenarioRid does not match", async () => {
+      apiServer.use(
+        http.get(
+          `${baseUrl}/api/v2/agents/agentSessions/other-scenario-session`,
+          () => {
+            return HttpResponse.json({
+              id: "other-scenario-session",
+              agentRid: weatherAgentRid,
+              agentApiNameIdentifier: {
+                ontology: fauxFoundry.defaultOntologyRid,
+                agentApiName: weatherAgent.apiName,
+              },
+              agentVersion: weatherAgent.version,
+              metadata: { type: "full", scenarioRid: "ri.actions..scenario.other" },
+            });
+          },
+        ),
+      );
+      const scenario = withScenario(client, "ri.actions..scenario.test");
+      await expect(
+        scenario(weatherAgent).experimental_getSession(
+          "other-scenario-session",
+        ),
+      ).rejects.toThrow("Agent session does not belong to the specified scenario");
+      await expect(
+        client(weatherAgent).experimental_getSession("other-scenario-session"),
+      ).rejects.toThrow("Agent session does not belong to the specified scenario");
     });
 
     it("rejects transaction clients before flushing edits or making requests", async () => {

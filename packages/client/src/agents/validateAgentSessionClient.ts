@@ -17,9 +17,6 @@
 import type { MinimalClient } from "../MinimalClientContext.js";
 
 export function validateAgentSessionClient(client: MinimalClient): void {
-  if (client.scenarioRid != null) {
-    throw new Error("Agent sessions are not supported in scenarios");
-  }
   if (client.transactionId != null) {
     throw new Error("Agent sessions are not supported in transactions");
   }
