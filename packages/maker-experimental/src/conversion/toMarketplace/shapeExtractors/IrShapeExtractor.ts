@@ -1204,11 +1204,6 @@ function getMarkingShapes(
   // Collect CBAC and mandatory marking constraints across all object types
   const cbacMarkingsAndAffectedProps = new Map<string, Set<ReadableId>>();
   const mandatoryMarkingsAndAffectedProps = new Map<string, Set<ReadableId>>();
-  // CBAC markings from additionalMandatory.markings in property security groups
-  const additionalCbacMarkingsAndAffectedProps = new Map<
-    string,
-    Set<ReadableId>
-  >();
 
   for (const objectType of Object.values(ontologyBlockDataV2.objectTypes)) {
     const objectApiName = objectType.objectType.apiName ?? "";
@@ -1291,57 +1286,6 @@ function getMarkingShapes(
           mandatoryMarkingsAndAffectedProps.set(markingId, existing);
         }
       }
-
-      // Extract CBAC markings from additionalMandatory.markings in property security groups
-      const dsDef = ds.datasource as unknown as {
-        type: string;
-        [key: string]: unknown;
-      };
-      const innerDef = dsDef[dsDef.type] as
-        | {
-            propertySecurityGroups?: {
-              groups?: Array<{
-                properties?: string[];
-                security?: {
-                  granular?: {
-                    viewPolicy?: {
-                      additionalMandatory?: { markings?: string[] };
-                    };
-                  };
-                };
-              }>;
-            };
-          }
-        | undefined;
-      const groups = innerDef?.propertySecurityGroups?.groups ?? [];
-      for (const group of groups) {
-        const additionalMarkings =
-          group.security?.granular?.viewPolicy?.additionalMandatory?.markings ??
-          [];
-        if (additionalMarkings.length === 0) continue;
-        const groupPropertyRids = group.properties ?? [];
-        for (const markingId of additionalMarkings) {
-          const existing =
-            additionalCbacMarkingsAndAffectedProps.get(markingId) ?? new Set();
-          for (const propRid of groupPropertyRids) {
-            // Look up the property apiName from the object type's propertyTypes
-            const propType = objectType.objectType.propertyTypes[propRid];
-            if (propType) {
-              const propApiName =
-                propType.apiName ?? propType.displayMetadata?.displayName;
-              if (propApiName) {
-                existing.add(
-                  ReadableIdGenerator.getForObjectProperty(
-                    objectApiName,
-                    propApiName,
-                  ),
-                );
-              }
-            }
-          }
-          additionalCbacMarkingsAndAffectedProps.set(markingId, existing);
-        }
-      }
     }
   }
 
@@ -1355,20 +1299,6 @@ function getMarkingShapes(
         `Max Classification ${markingId}`,
         MAX_CLASS_DESC,
       ),
-      operation: "USE",
-      affectedShapes: Array.from(props).map((p) =>
-        ridGenerator.toBlockInternalId(p),
-      ),
-      supportedMarkingsType: "CBAC",
-      stableId: markingId,
-    };
-    inputShapes.set(readableId, { type: "markings", markings: shape });
-  }
-
-  for (const [markingId, props] of additionalCbacMarkingsAndAffectedProps) {
-    const readableId = ReadableIdGenerator.getForMarking(markingId, "CBAC");
-    const shape: MarkingsShape = {
-      about: createLocalizedAbout(`Marking ${markingId}`, "Marking"),
       operation: "USE",
       affectedShapes: Array.from(props).map((p) =>
         ridGenerator.toBlockInternalId(p),

@@ -452,6 +452,18 @@ export class ReadableIdGenerator {
     return `marking-set-${JSON.stringify(entries)}` as ReadableId;
   }
 
+  // Multi-marking sets get their own prefix so they never share an ID with a media set's placeholder marking.
+  static getForPropertySecurityGroupMarkings(
+    markingIds: string[],
+    markingType: MarkingType,
+  ): ReadableId {
+    const sorted = [...markingIds].sort();
+    if (sorted.length === 1) {
+      return this.getForMarking(sorted[0], markingType);
+    }
+    return `marking-psg-set-${markingType}-${JSON.stringify(sorted)}` as ReadableId;
+  }
+
   static getForFunction(functionApiName: string): ReadableId {
     return `function-${functionApiName}` as ReadableId;
   }
