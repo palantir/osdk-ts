@@ -23,7 +23,15 @@ import {
 } from "@osdk/shared.test";
 import { http, HttpResponse } from "msw";
 import type { SetupServerApi } from "msw/node";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { OntologyMetadataResolver } from "./ontologyMetadataResolver.js";
 
 describe("Load Ontologies Metadata", () => {
@@ -455,6 +463,414 @@ describe("Load Ontologies Metadata", () => {
     }
 
     expect(requestBody).toMatchObject({ includeActionTypeFullMetadata: true });
+  });
+
+  describe("ontology version", () => {
+    const ontologyRid =
+      "ri.ontology.main.ontology.698267cc-6b48-4d98-beff-29beb24e9361";
+    const defaultBranchOntologyVersion = "00000000-0000-0000-0000-00000000002a";
+    const pinnedOntologyVersion = "00000000-0000-0000-0000-000000000007";
+    const branch =
+      "ri.ontology.main.branch.00000000-0000-0000-0000-000000000001";
+    const employeeRid = "ri.ontology.main.object-type.employee";
+    const officeRid = "ri.ontology.main.object-type.office";
+    const buildingRid = "ri.ontology.main.object-type.building";
+    const employeeOfficeRid = "ri.ontology.main.relation.employee-office";
+    const officeBuildingRid = "ri.ontology.main.relation.office-building";
+    const promoteEmployeeRid = "ri.actions.main.action-type.promote-employee";
+    const locatedRid = "ri.ontology.main.interface.located";
+
+    const linkTypeSide = (
+      apiName: string,
+      objectTypeApiName: string,
+      linkTypeRid: string,
+    ) => ({
+      apiName,
+      displayName: apiName,
+      status: "ACTIVE",
+      objectTypeApiName,
+      cardinality: "MANY",
+      linkTypeRid,
+    });
+
+    const objectType = (
+      apiName: string,
+      rid: string,
+      linkTypes: ReturnType<typeof linkTypeSide>[],
+    ) => ({
+      objectType: {
+        apiName,
+        displayName: apiName,
+        pluralDisplayName: apiName,
+        status: "ACTIVE",
+        icon: { type: "blueprint", name: "person", color: "blue" },
+        primaryKey: "id",
+        titleProperty: "id",
+        properties: { id: { dataType: { type: "string" }, rid: "property" } },
+        rid,
+      },
+      linkTypes,
+      implementsInterfaces: [],
+      implementsInterfaces2: {},
+      sharedPropertyTypeMapping: {},
+    });
+
+    const pinnedEntities = {
+      objectTypes: {
+        Employee: objectType("Employee", employeeRid, [
+          linkTypeSide("office", "Office", employeeOfficeRid),
+        ]),
+        Office: objectType("Office", officeRid, [
+          linkTypeSide("employees", "Employee", employeeOfficeRid),
+          linkTypeSide("building", "Building", officeBuildingRid),
+        ]),
+        Building: objectType("Building", buildingRid, [
+          linkTypeSide("offices", "Office", officeBuildingRid),
+        ]),
+      },
+      actionTypes: {
+        "promote-employee": {
+          apiName: "promote-employee",
+          status: "ACTIVE",
+          parameters: {},
+          rid: promoteEmployeeRid,
+          operations: [],
+        },
+      },
+      interfaceTypes: {
+        Located: {
+          rid: locatedRid,
+          apiName: "Located",
+          displayName: "Located",
+          properties: {},
+          allProperties: {},
+          propertiesV2: {},
+          allPropertiesV2: {},
+          extendsInterfaces: [],
+          allExtendsInterfaces: [],
+          implementedByObjectTypes: [],
+          links: {},
+          allLinks: {},
+        },
+      },
+    };
+
+    const pinnedRids = {
+      objectTypeRids: [employeeRid, officeRid],
+      linkTypeRids: [employeeOfficeRid],
+      actionTypeRids: [promoteEmployeeRid],
+      interfaceTypeRids: [locatedRid],
+    };
+
+    let requestedUrls: URL[];
+    let requestBodies: unknown[];
+    let respondedEntities: Record<string, unknown>;
+
+    const metadataResponse = () =>
+      HttpResponse.json({
+        ontology: {
+          apiName: "default-ontology",
+          displayName: "Ontology",
+          description: "The default ontology",
+          rid: ontologyRid,
+          defaultBranchOntologyVersion,
+        },
+        objectTypes: {},
+        actionTypes: {},
+        actionTypesFullMetadata: {},
+        queryTypes: {},
+        interfaceTypes: {},
+        sharedPropertyTypes: {},
+        valueTypes: {},
+        ...respondedEntities,
+      });
+
+    const externalPackageInfo = new Map([
+      ["ri.third-party-applications.main.sdk-package.external", {
+        sdkPackage: {},
+        sdk: {
+          npm: { npmPackageName: "@external/osdk" },
+          inputs: {
+            dataScope: { ontologyV2: { objectTypes: [], interfaceTypes: [] } },
+          },
+        },
+        packageVersion: "1.0.0",
+      }],
+    ]) as unknown as Parameters<
+      OntologyMetadataResolver["getWireOntologyDefinition"]
+    >[2];
+
+    beforeEach(() => {
+      requestedUrls = [];
+      requestBodies = [];
+      respondedEntities = {};
+      apiServer.use(
+        http.post(
+          "https://stack.palantir.com/api/v2/ontologies/:ontology/metadata",
+          async ({ request }) => {
+            requestedUrls.push(new URL(request.url));
+            requestBodies.push(await request.json());
+            return metadataResponse();
+          },
+        ),
+        http.get(
+          "https://stack.palantir.com/api/v2/ontologies/:ontology/fullMetadata",
+          ({ request }) => {
+            requestedUrls.push(new URL(request.url));
+            return metadataResponse();
+          },
+        ),
+      );
+    });
+
+    afterEach(() => {
+      apiServer.resetHandlers();
+    });
+
+    it("loads the latest ontology version when not pinned", async () => {
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(ontologyRid, {});
+
+      if (ontologyDefinitions.isErr()) {
+        throw new Error(ontologyDefinitions.error.join("\n"));
+      }
+
+      expect(
+        requestedUrls.map(url => url.searchParams.has("ontologyVersion")),
+      ).toEqual([false]);
+    });
+
+    it.each([
+      ["loadMetadata", new Map()],
+      ["getFullMetadata", externalPackageInfo],
+    ])(
+      "loads through %s at a pinned ontology version",
+      async (_, extPackageInfo) => {
+        const ontologyDefinitions = await ontologyMetadataResolver
+          .getWireOntologyDefinition(
+            ontologyRid,
+            {},
+            extPackageInfo,
+            undefined,
+            pinnedOntologyVersion,
+          );
+
+        if (ontologyDefinitions.isErr()) {
+          throw new Error(ontologyDefinitions.error.join("\n"));
+        }
+
+        expect(
+          requestedUrls.map(url => url.searchParams.get("ontologyVersion")),
+        ).toEqual([pinnedOntologyVersion]);
+      },
+    );
+
+    it("requests pinned entities by rid from loadMetadata", async () => {
+      respondedEntities = {
+        objectTypes: {
+          Employee: pinnedEntities.objectTypes.Employee,
+          Office: {
+            ...pinnedEntities.objectTypes.Office,
+            linkTypes: [
+              linkTypeSide("employees", "Employee", employeeOfficeRid),
+            ],
+          },
+        },
+        actionTypes: pinnedEntities.actionTypes,
+        interfaceTypes: pinnedEntities.interfaceTypes,
+      };
+
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(
+          ontologyRid,
+          { ...pinnedRids, queryTypesApiNamesToLoad: [] },
+          new Map(),
+          undefined,
+          pinnedOntologyVersion,
+        );
+
+      if (ontologyDefinitions.isErr()) {
+        throw new Error(ontologyDefinitions.error.join("\n"));
+      }
+
+      expect(requestBodies).toEqual([{
+        objectTypes: [],
+        linkTypes: [],
+        actionTypes: [],
+        queryTypes: [],
+        interfaceTypes: [],
+        ...pinnedRids,
+      }]);
+      expect(
+        requestedUrls.map(url => url.searchParams.get("ontologyVersion")),
+      ).toEqual([pinnedOntologyVersion]);
+    });
+
+    it("selects pinned entities by rid from getFullMetadata", async () => {
+      respondedEntities = pinnedEntities;
+
+      const ontologyDefinitions = await ontologyMetadataResolver
+        .getWireOntologyDefinition(
+          ontologyRid,
+          pinnedRids,
+          externalPackageInfo,
+          undefined,
+          pinnedOntologyVersion,
+        );
+
+      if (ontologyDefinitions.isErr()) {
+        throw new Error(ontologyDefinitions.error.join("\n"));
+      }
+
+      const { requestedMetadata } = ontologyDefinitions.value;
+      expect({
+        objectTypes: Object.fromEntries(
+          Object.entries(requestedMetadata.objectTypes).map((
+            [objectTypeApiName, { linkTypes }],
+          ) => [objectTypeApiName, linkTypes.map(({ apiName }) => apiName)]),
+        ),
+        actionTypes: Object.keys(requestedMetadata.actionTypes),
+        interfaceTypes: Object.keys(requestedMetadata.interfaceTypes),
+        requestedUrls: requestedUrls.map(url =>
+          url.searchParams.get("ontologyVersion")
+        ),
+        requestBodies,
+      }).toEqual({
+        objectTypes: { Employee: ["office"], Office: ["employees"] },
+        actionTypes: ["promote-employee"],
+        interfaceTypes: ["Located"],
+        requestedUrls: [pinnedOntologyVersion],
+        requestBodies: [],
+      });
+    });
+
+    it.each([
+      ["loadMetadata", new Map()],
+      ["getFullMetadata", externalPackageInfo],
+    ])(
+      "fails when rids requested from %s are missing at the pinned ontology version",
+      async (_, extPackageInfo) => {
+        respondedEntities = { objectTypes: pinnedEntities.objectTypes };
+
+        const result = await ontologyMetadataResolver.getWireOntologyDefinition(
+          ontologyRid,
+          {
+            objectTypeRids: [employeeRid, "ri.ontology.main.object-type.gone"],
+            linkTypeRids: [employeeOfficeRid, officeBuildingRid],
+            actionTypeRids: [promoteEmployeeRid],
+            interfaceTypeRids: [locatedRid],
+          },
+          extPackageInfo,
+          undefined,
+          pinnedOntologyVersion,
+        );
+
+        if (result.isOk()) {
+          throw new Error("Expected missing rid errors");
+        }
+        expect(errorDetails(result.error)).toEqual([
+          {
+            message: "Unable to find the following object type rids",
+            params: {
+              objectTypeRids: ["ri.ontology.main.object-type.gone"],
+              ontologyVersion: pinnedOntologyVersion,
+            },
+            unsafeParams: undefined,
+          },
+          {
+            message:
+              "Unable to find the following link type rids on the selected object types",
+            params: {
+              linkTypeRids: [officeBuildingRid],
+              ontologyVersion: pinnedOntologyVersion,
+            },
+            unsafeParams: undefined,
+          },
+          {
+            message: "Unable to find the following action type rids",
+            params: {
+              actionTypeRids: [promoteEmployeeRid],
+              ontologyVersion: pinnedOntologyVersion,
+            },
+            unsafeParams: undefined,
+          },
+          {
+            message: "Unable to find the following interface type rids",
+            params: {
+              interfaceTypeRids: [locatedRid],
+              ontologyVersion: pinnedOntologyVersion,
+            },
+            unsafeParams: undefined,
+          },
+        ]);
+      },
+    );
+
+    it("rejects selecting entities by api name when pinning an ontology version", async () => {
+      const result = await ontologyMetadataResolver.getWireOntologyDefinition(
+        ontologyRid,
+        { objectTypesApiNamesToLoad: ["Employee"] },
+        new Map(),
+        undefined,
+        pinnedOntologyVersion,
+      );
+
+      if (result.isOk()) {
+        throw new Error("Expected an api name selection error");
+      }
+      expect(errorDetails(result.error)).toEqual([
+        {
+          message:
+            "Object, link, action and interface types must be selected by rid when pinning an ontology version",
+          params: { ontologyVersion: pinnedOntologyVersion },
+          unsafeParams: undefined,
+        },
+      ]);
+      expect(requestedUrls).toEqual([]);
+    });
+
+    it("rejects selecting entities by rid without pinning an ontology version", async () => {
+      const result = await ontologyMetadataResolver.getWireOntologyDefinition(
+        ontologyRid,
+        { linkTypeRids: [employeeOfficeRid] },
+      );
+
+      if (result.isOk()) {
+        throw new Error("Expected a rid selection error");
+      }
+      expect(errorDetails(result.error)).toEqual([
+        {
+          message:
+            "Object, link, action and interface types can only be selected by rid when pinning an ontology version",
+          params: undefined,
+          unsafeParams: undefined,
+        },
+      ]);
+      expect(requestedUrls).toEqual([]);
+    });
+
+    it("rejects pinning an ontology version on a branch", async () => {
+      const result = await ontologyMetadataResolver.getWireOntologyDefinition(
+        ontologyRid,
+        {},
+        new Map(),
+        branch,
+        pinnedOntologyVersion,
+      );
+
+      if (result.isOk()) {
+        throw new Error("Expected a branch and ontology version error");
+      }
+      expect(errorDetails(result.error)).toEqual([
+        {
+          message:
+            "An ontology version can only be pinned on the default branch",
+          params: undefined,
+          unsafeParams: { branch, ontologyVersion: pinnedOntologyVersion },
+        },
+      ]);
+      expect(requestedUrls).toEqual([]);
+    });
   });
 
   it("Loads object and action types using only specified link types", async () => {
