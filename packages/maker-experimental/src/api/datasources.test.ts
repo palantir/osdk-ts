@@ -354,6 +354,8 @@ describe("Object type datasources", () => {
         "multipassGroup",
         "multipassGroup",
         "allowOntologySchemaMigrations",
+        "markings",
+        "markings",
       ]);
       expect(
         Object.values(result.ontologyIr.ontology.knownIdentifiers.markings),

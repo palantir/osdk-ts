@@ -37,7 +37,6 @@ import type {
 import type { EntityPermission, OntologyDefinition } from "@osdk/maker";
 import {
   cleanAndValidateLinkTypeId,
-  getDatasourceSecurityConfig,
   isInterfaceSharedPropertyType,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
@@ -46,6 +45,7 @@ import type { FunctionsIr } from "../../api/defineOntologyV2.js";
 import type { OntologyRidGenerator } from "../../util/generateRid.js";
 import { ReadableIdGenerator } from "../../util/generateRid.js";
 import { getMediaSetMarkings } from "../../util/mediaSetMarkings.js";
+import { getPropertySecurityGroupMarkingSets } from "../../util/propertySecurityGroupMarkings.js";
 import { convertAction } from "./convertActionHelpers.js";
 import { convertInterface } from "./convertInterface.js";
 import { convertInterfaceSchemaMigrations } from "./convertInterfaceSchemaMigrations.js";
@@ -618,35 +618,27 @@ function buildKnownIdentifiers(
     });
   });
 
-  // Collect additionalMandatoryMarkings from object security policies and property security groups.
-  const collectAppliedMarkings = (
-    appliedMarkings?: Record<string, MarkingType>,
-  ) => {
-    if (!appliedMarkings) return;
-    Object.entries(appliedMarkings).forEach(([markingId, markingType]) => {
-      markingEntries.push({
-        markingId,
-        markingType,
-      });
-    });
+  // OMS indexes known markings by marking set, so one marking registered under both types breaks the install.
+  const declaredMarkingTypes = new Map<string, MarkingType>();
+  const declareMarkingType = (markingId: string, markingType: MarkingType) => {
+    const declaredMarkingType = declaredMarkingTypes.get(markingId);
+    if (
+      declaredMarkingType !== undefined &&
+      declaredMarkingType !== markingType
+    ) {
+      throw new Error(
+        `Marking "${markingId}" is declared as both ${declaredMarkingType} and ${markingType}.` +
+          " A marking must have the same marking type everywhere in the ontology.",
+      );
+    }
+    declaredMarkingTypes.set(markingId, markingType);
   };
-  Object.values(ontology[OntologyEntityTypeEnum.OBJECT_TYPE]).forEach(
-    (objectType) => {
-      (objectType.datasources ?? []).forEach((ds) => {
-        const security = getDatasourceSecurityConfig(ds);
-        if (!security) return;
-        collectAppliedMarkings(security.objectSecurityPolicy?.appliedMarkings);
-        security.propertySecurityGroups?.forEach((psg) => {
-          collectAppliedMarkings(psg.appliedMarkings);
-        });
-      });
-    },
-  );
 
   // Deduplicate and build mapping
   const markingsMappings: Record<string, string[]> = {};
   const seenMarkings = new Set<string>();
   markingEntries.forEach(({ markingId, markingType }) => {
+    declareMarkingType(markingId, markingType);
     const key = `${markingId}-${markingType}`;
     if (seenMarkings.has(key)) return;
     seenMarkings.add(key);
@@ -658,6 +650,16 @@ function buildKnownIdentifiers(
     markingsMappings[blockInternalId] = [markingId];
   });
 
+  for (const [
+    readableId,
+    { markingIds, markingType },
+  ] of getPropertySecurityGroupMarkingSets(ontology)) {
+    markingIds.forEach((markingId) =>
+      declareMarkingType(markingId, markingType),
+    );
+    markingsMappings[ridGenerator.toBlockInternalId(readableId)] = markingIds;
+  }
+
   // The installer resolves each assumed-marking set through one input, including mixed marking types.
   for (const object of Object.values(
     ontology[OntologyEntityTypeEnum.OBJECT_TYPE],
@@ -665,6 +667,9 @@ function buildKnownIdentifiers(
     for (const property of object.properties ?? []) {
       const markings = property.backingMediaSetMarkings ?? {};
       if (Object.keys(markings).length > 0) {
+        Object.entries(markings).forEach(([markingId, markingType]) =>
+          declareMarkingType(markingId, markingType),
+        );
         const { readableId, placeholderMarkings } =
           getMediaSetMarkings(markings);
         markingsMappings[ridGenerator.toBlockInternalId(readableId)] =

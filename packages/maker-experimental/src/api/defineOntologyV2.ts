@@ -66,6 +66,7 @@ import {
   ReadableIdGenerator,
 } from "../util/generateRid.js";
 import { getMediaSetMarkings } from "../util/mediaSetMarkings.js";
+import { addPropertySecurityGroupMarkingShapes } from "../util/propertySecurityGroupMarkings.js";
 import type { OntologyIrV2 } from "./OntologyIrV2.js";
 
 export interface OntologyPackagingOptions extends OntologyProductIdentityOptions {
@@ -184,6 +185,11 @@ export async function defineOntologyV2(
     // so we'll avoid packaging until the fleet upgrades or we have a use case to pipe the flag
     // through SuperRepo
     packagingOptions.targetEnvironment !== "EDGE",
+  );
+  addPropertySecurityGroupMarkingShapes(
+    shapes,
+    ontologyDefinition,
+    ridGenerator,
   );
   const folders = getOntologyFolders(folderDefinitions, shapes.outputShapes);
   const folderLocations = getFolderLocationInputs(folders);
