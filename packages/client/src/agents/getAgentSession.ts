@@ -33,14 +33,17 @@ export async function getAgentSession(
     Sessions.get(clientWithHeaders, sessionId, { preview: true }),
     client.ontologyProvider.getAgentDefinition(agent.apiName, agent.version),
   ]);
-  if (pinnedDefinition.rid !== response.agentRid) {
+  if (
+    pinnedDefinition.rid !== response.agentRid ||
+    response.agentApiNameIdentifier == null
+  ) {
     throw new Error("Agent session does not belong to the specified agent");
   }
   const sessionAgentDefinition =
     response.agentVersion === pinnedDefinition.version
       ? pinnedDefinition
       : await client.ontologyProvider.getAgentDefinition(
-          agent.apiName,
+          response.agentApiNameIdentifier.agentApiName,
           response.agentVersion,
         );
   return createAgentSessionHandle(
