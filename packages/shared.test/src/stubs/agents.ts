@@ -55,7 +55,7 @@ export const weatherAgentRequest: CreateAgentSessionRequest = {
 
 export const weatherAgentResponse: AgentSession = {
   id: "weather-session",
-  agentRid: "ri.aip-agents.main.agent.weather",
+  agentRid: weatherAgentVersion.agentRid,
   agentApiNameIdentifier: {
     ontology: defaultOntologyMetadata.rid as string,
     agentApiName: weatherAgentApiName,
@@ -86,7 +86,7 @@ export const noArgumentsAgentRequest: CreateAgentSessionRequest = {
 
 export const noArgumentsAgentResponse: AgentSession = {
   id: "no-arguments-session",
-  agentRid: "ri.aip-agents.main.agent.no-arguments",
+  agentRid: noArgumentsAgentVersion.agentRid,
   agentApiNameIdentifier: {
     ontology: defaultOntologyMetadata.rid as string,
     agentApiName: noArgumentsAgentApiName,
@@ -128,7 +128,7 @@ export function objectArgumentsAgentRequest(
 
 export const objectArgumentsAgentResponse: AgentSession = {
   id: "object-arguments-session",
-  agentRid: "ri.aip-agents.main.agent.object-arguments",
+  agentRid: objectArgumentsAgentVersion.agentRid,
   agentApiNameIdentifier: {
     ontology: defaultOntologyMetadata.rid as string,
     agentApiName: objectArgumentsAgentApiName,
@@ -154,7 +154,7 @@ export const optionalArgumentsAgentWithCityRequest: CreateAgentSessionRequest =
 
 export const optionalArgumentsAgentResponse: AgentSession = {
   id: "optional-arguments-session",
-  agentRid: "ri.aip-agents.main.agent.optional-arguments",
+  agentRid: optionalArgumentsAgentVersion.agentRid,
   agentApiNameIdentifier: {
     ontology: defaultOntologyMetadata.rid as string,
     agentApiName: optionalArgumentsAgentApiName,
@@ -198,7 +198,7 @@ export const structuredArgumentsAgentRequest: CreateAgentSessionRequest = {
 
 export const structuredArgumentsAgentResponse: AgentSession = {
   id: "structured-arguments-session",
-  agentRid: "ri.aip-agents.main.agent.structured-arguments",
+  agentRid: structuredArgumentsAgentVersion.agentRid,
   agentApiNameIdentifier: {
     ontology: defaultOntologyMetadata.rid as string,
     agentApiName: structuredArgumentsAgentApiName,

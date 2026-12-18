@@ -28,11 +28,7 @@ import {
   $Objects,
   $Queries,
 } from "@osdk/client.test.ontology";
-import {
-  LegacyFauxFoundry,
-  startNodeApiServer,
-  stubData,
-} from "@osdk/shared.test";
+import { LegacyFauxFoundry, startNodeApiServer } from "@osdk/shared.test";
 import {
   afterEach,
   beforeAll,
@@ -436,13 +432,6 @@ describe("FetchMetadata", () => {
   });
 
   it("fetches agent metadata correctly", async () => {
-    const ontology = fauxFoundry.getOntology(fauxFoundry.defaultOntologyRid);
-    const definition = {
-      ...stubData.weatherAgentVersion,
-      agentRid: stubData.weatherAgentResponse.agentRid,
-    };
-    vi.spyOn(ontology, "getAgentDef").mockReturnValueOnce(definition);
-
     const agentMetadata = await client.fetchMetadata($Agents.weatherAgent);
 
     expectTypeOf(agentMetadata).toEqualTypeOf<AgentMetadata>();

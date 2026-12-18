@@ -65,6 +65,7 @@ export interface escapingAgent
     apiName: 'escapingAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
@@ -152,6 +153,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};
@@ -231,6 +233,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};
@@ -322,6 +325,7 @@ export interface objectArgumentsAgent
     apiName: 'objectArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.object-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
@@ -474,6 +478,7 @@ export interface optionalArgumentsAgent
     apiName: 'optionalArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.optional-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: { city: { nullable: true; optional: true; type: 'string' } };
@@ -594,6 +599,7 @@ export interface structuredArgumentsAgent
     apiName: 'structuredArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.structured-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
@@ -732,6 +738,7 @@ export interface weatherAgent extends $AgentDefinition<weatherAgent.Signatures>,
     apiName: 'weatherAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.weather';
     type: 'agent';
     version: '1.2.3';
     arguments: { city: { nullable: false; optional: false; type: 'string' } };
@@ -863,6 +870,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
@@ -1222,6 +1230,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};
@@ -1370,6 +1379,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};
@@ -1529,6 +1539,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};
@@ -1680,6 +1691,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {
@@ -1781,6 +1793,7 @@ export interface noArgumentsAgent
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
     createdTime: '2026-01-01T00:00:00Z';
+    rid: 'ri.aip-agents.main.agent.no-arguments';
     type: 'agent';
     version: '1.2.3';
     arguments: {};

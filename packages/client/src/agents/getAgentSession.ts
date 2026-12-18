@@ -53,38 +53,21 @@ export async function getAgentSession(
       const pinnedDefinition = await client.ontologyProvider
         .getAgentDefinition(agent.apiName, agent.version)
         .catch(() => undefined);
-      if (
-        pinnedDefinition != null &&
-        (pinnedDefinition.rid != null ||
-          response.agentApiNameIdentifier != null)
-      ) {
-        await validateSessionAgent(pinnedDefinition.rid);
+      if (pinnedDefinition != null) {
+        validateSessionAgent(pinnedDefinition.rid);
       }
     }
     throw error;
   }
-  await validateSessionAgent(sessionAgentDefinition.rid);
+  validateSessionAgent(sessionAgentDefinition.rid);
   return createAgentSessionHandle(
     clientWithHeaders,
     response.id,
     sessionAgentDefinition,
   );
 
-  async function validateSessionAgent(
-    definitionRid: string | undefined,
-  ): Promise<void> {
-    const identifier = response.agentApiNameIdentifier;
-    if (definitionRid == null && identifier == null) {
-      throw new Error(
-        "Cannot validate agent identity: session has no ontology/API-name identifier",
-      );
-    }
-    const matchesAgent =
-      definitionRid != null
-        ? definitionRid === response.agentRid
-        : identifier?.ontology === (await client.ontologyRid) &&
-          identifier?.agentApiName === agent.apiName;
-    if (!matchesAgent) {
+  function validateSessionAgent(definitionRid: string): void {
+    if (definitionRid !== response.agentRid) {
       throw new Error(
         "Agent session does not belong to the specified agent and ontology",
       );

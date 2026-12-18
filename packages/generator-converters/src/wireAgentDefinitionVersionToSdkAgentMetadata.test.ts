@@ -15,31 +15,34 @@
  */
 
 import type { AgentDefinitionVersion } from "@osdk/foundry.agents";
-import { expect, it } from "vitest";
+import { expect, expectTypeOf, it } from "vitest";
 import {
   wireAgentDefinitionVersionToSdkAgentDefinitionNoParams,
   wireAgentDefinitionVersionToSdkAgentMetadata,
 } from "./wireAgentDefinitionVersionToSdkAgentMetadata.js";
 
+const agent: AgentDefinitionVersion & { agentRid: string } = {
+  agentRid: "ri.agent-engine.main.agent-definition.123",
+  version: "1.4.0",
+  createdTime: "2026-01-01T00:00:00Z",
+  createdBy: "user",
+  argumentDefinitions: [],
+  eventDefinitions: [],
+  contextItemDefinitions: [],
+  agentStateType: { type: "struct", fields: [] },
+};
+
 it.each([
   wireAgentDefinitionVersionToSdkAgentMetadata,
   wireAgentDefinitionVersionToSdkAgentDefinitionNoParams,
 ])("%s preserves publication metadata", convert => {
-  const input: AgentDefinitionVersion = {
-    version: "1.4.0",
-    createdTime: "2026-01-01T00:00:00Z",
-    createdBy: "user",
-    argumentDefinitions: [],
-    eventDefinitions: [],
-    contextItemDefinitions: [],
-    agentStateType: { type: "struct", fields: [] },
-  };
+  const result = convert(agent, "agent");
 
-  const result = convert(input, "agent");
-
+  expectTypeOf(result.rid).toEqualTypeOf<string>();
   expect(result).toMatchObject({
     type: "agent",
     apiName: "agent",
+    rid: agent.agentRid,
     version: "1.4.0",
     createdTime: "2026-01-01T00:00:00Z",
     createdBy: "user",
@@ -48,9 +51,7 @@ it.each([
 
 it("sorts arguments without changing the source or nested field order", () => {
   const input: AgentDefinitionVersion = {
-    version: "1.0.0",
-    createdTime: "2026-01-01T00:00:00Z",
-    createdBy: "user",
+    ...agent,
     argumentDefinitions: [
       {
         name: "z",
@@ -69,9 +70,6 @@ it("sorts arguments without changing the source or nested field order", () => {
         },
       },
     ],
-    eventDefinitions: [],
-    contextItemDefinitions: [],
-    agentStateType: { type: "struct", fields: [] },
   };
 
   const result = wireAgentDefinitionVersionToSdkAgentMetadata(input, "agent");
