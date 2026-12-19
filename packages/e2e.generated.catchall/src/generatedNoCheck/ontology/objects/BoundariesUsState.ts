@@ -49,7 +49,7 @@ export namespace BoundariesUsState {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<BoundariesUsState, BoundariesUsState.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<BoundariesUsState> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

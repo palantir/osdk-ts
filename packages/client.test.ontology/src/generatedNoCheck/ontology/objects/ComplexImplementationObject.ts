@@ -61,7 +61,7 @@ export namespace ComplexImplementationObject {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ComplexImplementationObject, ComplexImplementationObject.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ComplexImplementationObject> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

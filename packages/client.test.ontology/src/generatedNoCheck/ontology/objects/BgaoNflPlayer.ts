@@ -67,7 +67,7 @@ export namespace BgaoNflPlayer {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<BgaoNflPlayer, BgaoNflPlayer.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<BgaoNflPlayer> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

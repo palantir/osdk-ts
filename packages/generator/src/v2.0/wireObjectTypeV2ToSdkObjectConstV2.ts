@@ -83,12 +83,10 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
   const objectDefIdentifier = object.getDefinitionIdentifier(true);
 
   const objectSetIdentifier = `${object.shortApiName}.ObjectSet`;
-  const propertyKeysIdentifier = `${object.shortApiName}.PropertyKeys`;
   // const osdkObjectPropsIdentifier = `OsdkObjectProps$${objectDefIdentifier}`;
   const osdkObjectPropsIdentifier = `${object.shortApiName}.Props`;
   const osdkObjectStrictPropsIdentifier = `${object.shortApiName}.StrictProps`;
   const osdkObjectLinksIdentifier = `${object.shortApiName}.Links`;
-  const osdkObjectIdentifier = `${object.shortApiName}.OsdkObject`;
 
   const identifiers: Identifiers = {
     objectDefIdentifier: object.shortApiName,
@@ -96,8 +94,6 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
     osdkObjectPropsIdentifier,
     osdkObjectStrictPropsIdentifier,
     objectSetIdentifier,
-    osdkObjectIdentifier,
-    propertyKeysIdentifier,
   };
 
   function getV2Types(
@@ -128,7 +124,7 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
       ${createProps(object, "Props", false, ontology.raw.valueTypes)}
       ${createProps(object, "StrictProps", true, ontology.raw.valueTypes)}
 
-      ${createObjectSet(object, identifiers)}
+      ${createObjectSet(identifiers)}
       
       ${createOsdkObject(object, "OsdkInstance", identifiers)}
     }    
@@ -163,8 +159,6 @@ export function wireObjectTypeV2ToSdkObjectConstV2(
 
 export interface Identifiers extends
   Record<
-    | "osdkObjectIdentifier"
-    | "propertyKeysIdentifier"
     | "osdkObjectPropsIdentifier"
     | "objectDefIdentifier"
     | "osdkObjectLinksIdentifier"
@@ -206,25 +200,8 @@ export function createOsdkObject(
     `;
 }
 
-export function createObjectSet(
-  object: EnhancedObjectType | EnhancedInterfaceType,
-  {
-    objectDefIdentifier,
-    objectSetIdentifier,
-    propertyKeysIdentifier,
-    osdkObjectIdentifier,
-  }: Identifiers,
-) {
-  return `
-export interface ObjectSet extends 
-$ObjectSet<${objectDefIdentifier},
-
-${objectSetIdentifier}
->
-{
-
-}
-`;
+export function createObjectSet({ objectDefIdentifier }: Identifiers) {
+  return `export interface ObjectSet extends $ObjectSet<${objectDefIdentifier}> {}`;
 }
 
 function maybeStripNamespace(

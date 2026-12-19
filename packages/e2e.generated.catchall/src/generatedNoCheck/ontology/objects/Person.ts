@@ -32,7 +32,7 @@ export namespace Person {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Person, Person.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Person> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

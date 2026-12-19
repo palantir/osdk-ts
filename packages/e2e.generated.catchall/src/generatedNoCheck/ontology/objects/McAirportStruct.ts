@@ -49,7 +49,7 @@ export namespace McAirportStruct {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<McAirportStruct, McAirportStruct.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<McAirportStruct> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

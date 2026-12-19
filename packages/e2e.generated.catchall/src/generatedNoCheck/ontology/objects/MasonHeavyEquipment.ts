@@ -457,7 +457,7 @@ export namespace MasonHeavyEquipment {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MasonHeavyEquipment, MasonHeavyEquipment.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MasonHeavyEquipment> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

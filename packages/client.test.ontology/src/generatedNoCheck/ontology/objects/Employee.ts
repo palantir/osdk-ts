@@ -104,7 +104,7 @@ export namespace Employee {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Employee, Employee.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Employee> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

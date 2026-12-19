@@ -39,7 +39,7 @@ export namespace MatthewvsDevOrderEmbedding {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MatthewvsDevOrderEmbedding, MatthewvsDevOrderEmbedding.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MatthewvsDevOrderEmbedding> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

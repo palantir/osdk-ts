@@ -35,7 +35,7 @@ export namespace WontDo {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<WontDo, WontDo.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<WontDo> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

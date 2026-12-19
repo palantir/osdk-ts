@@ -31,7 +31,7 @@ export namespace equipment {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<equipment, equipment.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<equipment> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

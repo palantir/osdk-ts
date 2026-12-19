@@ -27,8 +27,7 @@ export namespace StructImplementationInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet
-    extends $ObjectSet<StructImplementationInterface, StructImplementationInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<StructImplementationInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

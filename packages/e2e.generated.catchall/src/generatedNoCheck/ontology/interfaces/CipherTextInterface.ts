@@ -23,7 +23,7 @@ export namespace CipherTextInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<CipherTextInterface, CipherTextInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<CipherTextInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

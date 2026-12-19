@@ -25,7 +25,7 @@ export namespace NihalbCastingInterfaceB {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<NihalbCastingInterfaceB, NihalbCastingInterfaceB.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<NihalbCastingInterfaceB> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

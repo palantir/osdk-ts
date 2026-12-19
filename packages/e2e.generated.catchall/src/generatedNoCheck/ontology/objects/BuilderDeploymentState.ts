@@ -35,7 +35,7 @@ export namespace BuilderDeploymentState {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<BuilderDeploymentState, BuilderDeploymentState.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<BuilderDeploymentState> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

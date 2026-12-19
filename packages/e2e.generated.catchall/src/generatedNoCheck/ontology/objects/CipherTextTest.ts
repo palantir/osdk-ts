@@ -47,7 +47,7 @@ export namespace CipherTextTest {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<CipherTextTest, CipherTextTest.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<CipherTextTest> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

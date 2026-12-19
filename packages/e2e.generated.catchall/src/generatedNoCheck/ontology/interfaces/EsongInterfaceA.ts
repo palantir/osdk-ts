@@ -25,7 +25,7 @@ export namespace EsongInterfaceA {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<EsongInterfaceA, EsongInterfaceA.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<EsongInterfaceA> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

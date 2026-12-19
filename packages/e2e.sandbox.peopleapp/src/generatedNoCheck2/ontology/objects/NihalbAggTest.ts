@@ -50,7 +50,7 @@ export namespace NihalbAggTest {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<NihalbAggTest, NihalbAggTest.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<NihalbAggTest> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

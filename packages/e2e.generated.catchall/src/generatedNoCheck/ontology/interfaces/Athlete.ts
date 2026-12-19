@@ -37,7 +37,7 @@ export namespace Athlete {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Athlete, Athlete.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Athlete> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

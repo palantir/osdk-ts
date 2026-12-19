@@ -58,7 +58,7 @@ export namespace ExampleEw03osdkTodoProject {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ExampleEw03osdkTodoProject, ExampleEw03osdkTodoProject.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ExampleEw03osdkTodoProject> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

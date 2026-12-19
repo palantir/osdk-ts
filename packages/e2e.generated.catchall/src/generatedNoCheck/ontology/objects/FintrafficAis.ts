@@ -51,7 +51,7 @@ export namespace FintrafficAis {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<FintrafficAis, FintrafficAis.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<FintrafficAis> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

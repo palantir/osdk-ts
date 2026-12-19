@@ -23,7 +23,7 @@ export namespace SomeInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<SomeInterface, SomeInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<SomeInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

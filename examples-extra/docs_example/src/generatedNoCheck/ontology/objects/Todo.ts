@@ -37,7 +37,7 @@ export namespace Todo {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<Todo, Todo.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Todo> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

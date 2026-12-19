@@ -47,7 +47,7 @@ export namespace ScenarioTestOsdk {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ScenarioTestOsdk, ScenarioTestOsdk.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ScenarioTestOsdk> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

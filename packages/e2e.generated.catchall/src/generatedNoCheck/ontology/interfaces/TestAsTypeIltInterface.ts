@@ -25,7 +25,7 @@ export namespace TestAsTypeIltInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<TestAsTypeIltInterface, TestAsTypeIltInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<TestAsTypeIltInterface> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

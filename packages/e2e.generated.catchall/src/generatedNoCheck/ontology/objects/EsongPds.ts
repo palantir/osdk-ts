@@ -75,7 +75,7 @@ export namespace EsongPds {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<EsongPds, EsongPds.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<EsongPds> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

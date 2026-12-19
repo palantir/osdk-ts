@@ -39,7 +39,7 @@ export namespace MtaBus {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<MtaBus, MtaBus.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<MtaBus> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

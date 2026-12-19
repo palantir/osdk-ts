@@ -31,7 +31,7 @@ export namespace lowerCaseApiDataset {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<lowerCaseApiDataset, lowerCaseApiDataset.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<lowerCaseApiDataset> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

@@ -113,7 +113,7 @@ export namespace ThreadsEmbeddedPdfChunk {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<ThreadsEmbeddedPdfChunk, ThreadsEmbeddedPdfChunk.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<ThreadsEmbeddedPdfChunk> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,
