@@ -1,5 +1,19 @@
 # @osdk/maker
 
+## 0.104.0
+
+### Minor Changes
+
+- de39d02: Lock an interface's directly-declared link type constraints in the ontology lockfile.
+- a93807f: Record addRequiredLinkTypeConstraint transitions in the ontology schema lockfile and classify their finalization or deletion
+- 9677b7b: Add `type: "editsOnly"` datasource support for object types with no backing datasource.
+- 3026abd: Include IR documentation on generated declarative TypeScript types and properties, and regenerate resource types and Zod schemas from API Gateway 1.1979.0.
+
+### Patch Changes
+
+- @osdk/api@2.108.0
+- @osdk/generator-converters.ontologyir@2.108.0
+
 ## 0.103.0
 
 ### Minor Changes
