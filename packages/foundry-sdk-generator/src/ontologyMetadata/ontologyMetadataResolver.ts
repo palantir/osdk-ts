@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { PalantirApiError } from "@osdk/client";
 import type { Sdk, SdkPackage } from "@osdk/client.unstable.tpsa";
 import { getSdk, getSdkPackage } from "@osdk/client.unstable.tpsa";
 import * as AgentDefinitionVersions from "@osdk/foundry.agents/AgentDefinitionVersion";
@@ -467,24 +468,53 @@ export class OntologyMetadataResolver {
         queryTypes.add(queryType);
       }
 
-      const requestedMetadata = await OntologiesV2.loadMetadata(
-        this.getClientContext(),
-        ontology.rid as OntologyIdentifier,
-        {
-          actionTypes: [...actionTypes],
-          objectTypes: [...objectTypes],
-          queryTypes: [...queryTypes],
-          interfaceTypes: [...interfaceTypes],
-          linkTypes: Array.from(linkTypes.entries()).flatMap(
-            ([_, linkTypeApiNames]) => [...linkTypeApiNames],
-          ),
-          includeActionTypeFullMetadata: entities.includeActionTypeFullMetadata,
-        },
-        {
-          preview: true,
-          branch,
-        },
-      );
+      let requestedMetadata: OntologyFullMetadata;
+      try {
+        requestedMetadata = await OntologiesV2.loadMetadata(
+          this.getClientContext(),
+          ontology.rid as OntologyIdentifier,
+          {
+            actionTypes: [...actionTypes],
+            objectTypes: [...objectTypes],
+            queryTypes: [...queryTypes],
+            interfaceTypes: [...interfaceTypes],
+            linkTypes: Array.from(linkTypes.entries()).flatMap(
+              ([_, linkTypeApiNames]) => [...linkTypeApiNames],
+            ),
+            includeActionTypeFullMetadata:
+              entities.includeActionTypeFullMetadata,
+          },
+          {
+            preview: true,
+            branch,
+          },
+        );
+      } catch (e) {
+        if (
+          interfaceTypes.size > 0
+          && e instanceof PalantirApiError
+          && (e.statusCode === 403 || e.statusCode === 404)
+        ) {
+          return Result.err([
+            new GeneratorError(
+              "Unable to load ontology metadata. A requested entity or an extended parent interface may be missing from the application data scope or inaccessible with the current token.",
+              {
+                interfaceTypeApiNames: [...interfaceTypes],
+                errorMessage: e.message,
+                errorDescription: e.errorDescription,
+                errorParameters: e.parameters,
+              },
+              {
+                statusCode: e.statusCode,
+                errorCode: e.errorCode,
+                errorName: e.errorName,
+                errorInstanceId: e.errorInstanceId,
+              },
+            ),
+          ]);
+        }
+        throw e;
+      }
 
       const validData: Result<{}, GeneratorError[]> = this
         .validateLoadedOntologyMetadata(
@@ -616,13 +646,46 @@ export class OntologyMetadataResolver {
       }
     }
 
+    const externalInterfaceRids = new Set(
+      [...packageInfo.values()].flatMap(
+        p => p.sdk.inputs.dataScope.ontologyV2.interfaceTypes,
+      ),
+    );
     const missingInterfaceTypes: string[] = [];
     for (const expectedInterface of expectedEntities.interfaceTypes) {
-      if (!loadedInterfaceTypes[expectedInterface]) {
+      const loadedInterface = loadedInterfaceTypes[expectedInterface];
+      if (!loadedInterface) {
         missingInterfaceTypes.push(expectedInterface);
         continue;
       }
+
+      for (
+        const parentInterfaceApiName of new Set([
+          ...(loadedInterface.extendsInterfaces ?? []),
+          ...(loadedInterface.allExtendsInterfaces ?? []),
+        ])
+      ) {
+        const parentRid = fullMetadata?.interfaceTypes[parentInterfaceApiName]
+          ?.rid;
+        if (
+          expectedEntities.interfaceTypes.has(parentInterfaceApiName)
+          || (parentRid != null && externalInterfaceRids.has(parentRid))
+        ) {
+          continue;
+        }
+
+        errors.push(
+          new GeneratorError(
+            "Unable to load interface type because an extended parent interface is not loaded. Please specify the parent interface type with --interfaceTypes <parentInterfaceApiName>",
+            {
+              interfaceTypeApiName: loadedInterface.apiName,
+              parentInterfaceApiName,
+            },
+          ),
+        );
+      }
     }
+
     if (missingInterfaceTypes.length > 0) {
       errors.push(
         new GeneratorError("Unable to find the following interface types", {
