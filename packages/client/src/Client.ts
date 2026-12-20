@@ -61,7 +61,7 @@ export interface Client extends SharedClient, OldSharedClient {
    * - object type → the object set type for that ontology object (typically a generated extension of {@link ObjectSet})
    * - interface → a {@link MinimalObjectSet} for the interface
    * - action → a callable with `applyAction` / `batchApplyAction`
-   * - query → a callable with `executeFunction`
+   * - query → a callable with `executeFunction` / `experimental_executeFunctionAsync`
    * - experiment → the unstable feature surface for that experiment
    *
    * @param o - The object type definition to wrap.

@@ -198,10 +198,10 @@ export function useObjectTableSnapshot<
             FunctionColumns
           >(visibleFunctionLocators, pages, (queryDefinition, params) =>
             (
-              client(queryDefinition) as {
-                executeFunction: (params: unknown) => Promise<unknown>;
-              }
-            ).executeFunction(params),
+              client(queryDefinition).executeFunction as (
+                params: unknown,
+              ) => Promise<unknown>
+            )(params),
           );
         }
       }
