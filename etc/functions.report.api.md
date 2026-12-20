@@ -180,6 +180,7 @@ export type Float<T extends number = number> = T & {
 export interface FunctionConfig {
     	// (undocumented)
     apiName?: string;
+    displayName?: string;
     	// Warning: (ae-forgotten-export) The symbol "Scope" needs to be exported by the entry point index.d.ts
     scope?: Scope;
     	// (undocumented)
