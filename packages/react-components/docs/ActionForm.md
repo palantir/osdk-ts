@@ -67,17 +67,17 @@ Type parameters: `Q extends ActionDefinition<unknown>`
 
 When `formFieldDefinitions` is omitted, `ActionForm` derives one field per action parameter from action metadata.
 
-| Action parameter type                                                           | Default field component | Default behavior                               |
-| ------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------- |
-| `string`                                                                        | `TEXT_INPUT`            | Single-line text input                         |
-| `boolean`                                                                       | `RADIO_BUTTONS`         | True/False radio options                       |
-| `integer`, `double`, `long`                                                     | `NUMBER_INPUT`          | Numeric input                                  |
-| `datetime`, `timestamp`                                                         | `DATETIME_PICKER`       | Date picker                                    |
-| `attachment`, `mediaReference`                                                  | `FILE_PICKER`           | File picker                                    |
-| `{ type: "object" }`                                                            | `OBJECT_SELECT`         | Object selector for the referenced object type |
-| `{ type: "objectSet" }`                                                         | `OBJECT_SET`            | Read-only object set summary                   |
-| `marking`, `geohash`, `geoshape`, `geotimeSeriesReference`, `objectType`        | `UNSUPPORTED`           | Disabled field recommending a custom field     |
-| `{ type: "interface" }`, `{ type: "interfaceObjectSet" }`, `{ type: "struct" }` | `UNSUPPORTED`           | Disabled field recommending a custom field     |
+| Action parameter type                                                           | Default field component | Default behavior                            |
+| ------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------- |
+| `string`                                                                        | `TEXT_INPUT`            | Single-line text input                      |
+| `boolean`                                                                       | `RADIO_BUTTONS`         | True/False radio options                    |
+| `integer`, `double`, `long`                                                     | `NUMBER_INPUT`          | Numeric input                               |
+| `datetime`, `timestamp`                                                         | `DATETIME_PICKER`       | Date picker                                 |
+| `attachment`, `mediaReference`                                                  | `FILE_PICKER`           | File picker                                 |
+| `{ type: "object" }`                                                            | `OBJECT_SELECT`         | Object selector that searches object titles |
+| `{ type: "objectSet" }`                                                         | `OBJECT_SET`            | Read-only object set summary                |
+| `marking`, `geohash`, `geoshape`, `geotimeSeriesReference`, `objectType`        | `UNSUPPORTED`           | Disabled field recommending a custom field  |
+| `{ type: "interface" }`, `{ type: "interfaceObjectSet" }`, `{ type: "struct" }` | `UNSUPPORTED`           | Disabled field recommending a custom field  |
 
 Required validation is inferred from the action parameter's nullability. Additional client-side validation comes from field-specific props such as `min`, `max`, `minLength`, `maxLength`, and `maxSize`.
 
@@ -92,6 +92,7 @@ Required validation is inferred from the action parameter's nullability. Additio
 | Action-authored layout metadata             | Action-defined sections, form content ordering, section validation, and layout toggles are not read from metadata. Fields render in metadata parameter order unless fully replaced by `formFieldDefinitions`.                                                                                                                                                                                                  | Group fields with `formContentDefinitions` sections, or control field order with `formFieldDefinitions`.                                                                 |
 | Conditional logic and dynamic display state | Backend-driven hidden, disabled, required, and allowed-value rules are not evaluated as the user edits the form.                                                                                                                                                                                                                                                                                               | Encode static display state in field definitions, or manage dynamic state in your app and pass updated `formFieldDefinitions` / controlled `formState`.                  |
 | Defaults and prefills                       | Backend prefills, type-class defaults, current timestamp defaults, and validation-derived default values are not applied automatically.                                                                                                                                                                                                                                                                        | Provide `defaultValue` in field definitions, seed controlled `formState`, or compute defaults in app code before rendering.                                              |
+| Action-authored object search settings      | Object parameters search each object's title. The search properties configured for a parameter in the action are not read.                                                                                                                                                                                                                                                                                     | Pass `search.where` on the `OBJECT_SELECT` field in `formFieldDefinitions`. See [Object select search](#object-select-search).                                           |
 
 ## Custom Field Definitions
 
@@ -188,6 +189,43 @@ const fields = [
 ] satisfies Array<FormFieldDefinition<typeof updateEmployee>>;
 ```
 
+### Object select search
+
+`OBJECT_SELECT` fields search Foundry as the user types. By default, an object matches when its title contains every search word, whole, in order, and next to each other: "Jane Smith" and "Smith" find "Jane Smith", but the partial word "Smi" does not.
+
+To change how the search text matches, pass `search.where`. It receives the search text without surrounding whitespace and returns the where clause that filters the options. It is not called while the text is blank, and returning `undefined` shows all options. Each property the clause searches must be searchable in the ontology; otherwise the search fails and the field shows the error.
+
+This example searches the name or the email and matches the last word as the start of a word, so "Jane Smi" finds "Jane Smith":
+
+```tsx
+import { Employee, updateEmployee } from "@my-app/sdk";
+import { ActionForm } from "@osdk/react-components/action-form";
+import type { FormFieldDefinition } from "@osdk/react-components/action-form";
+
+const fields = [
+  {
+    fieldKey: "manager",
+    label: "Manager",
+    isRequired: true,
+    fieldComponent: "OBJECT_SELECT",
+    fieldComponentProps: {
+      objectType: Employee,
+      search: {
+        where: (searchText) => ({
+          $or: [
+            { fullName: { $startsWith: searchText } },
+            { email: { $startsWith: searchText } },
+          ],
+        }),
+      },
+      placeholder: "Search by name or email…",
+    },
+  },
+] satisfies Array<FormFieldDefinition<typeof updateEmployee>>;
+
+<ActionForm actionDefinition={updateEmployee} formFieldDefinitions={fields} />;
+```
+
 ### Scoped object select fields
 
 `OBJECT_SELECT` can load options from either an object type or a pre-scoped object set. Pass `objectType` for an unfiltered selector, or pass `objectSet` to limit selectable options. The two are mutually exclusive. Search text is applied within the object set, and the current value is not automatically cleared when it is outside that set.
@@ -249,6 +287,7 @@ const fields = [
 ## Behavior Notes
 
 - `formFieldDefinitions` replaces generated fields. Passing one custom field means only that field renders.
+- Fields from custom definitions are marked required only when they set `isRequired`. Required validation is inferred from parameter nullability only for generated fields.
 - Pass `formFieldDefinitions` or `formContentDefinitions`, not both.
 - `fieldKey` must match the action parameter key; submitted form state uses the same keys.
 - `fieldComponentProps` should not include `value`, `onChange`, or `id`; form state wiring provides those.
