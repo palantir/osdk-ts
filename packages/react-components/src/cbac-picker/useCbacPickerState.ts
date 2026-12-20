@@ -17,8 +17,6 @@
 import {
   useCbacBanner,
   useCbacMarkingRestrictions,
-  useMarkingCategories,
-  useMarkings,
 } from "@osdk/react/platform-apis";
 import React from "react";
 
@@ -28,6 +26,8 @@ import type {
   MarkingSelectionState,
   RequiredMarkingGroup,
 } from "./types.js";
+import { useCbacCategories } from "./useCbacCategories.js";
+import { useCbacMarkings } from "./useCbacMarkings.js";
 import { EMPTY_ARRAY, resolveRequiredGroups } from "./utils/cbacPickerUtils.js";
 import {
   computeMarkingStates,
@@ -49,6 +49,10 @@ export interface UseCbacPickerStateResult {
   userSatisfiesMarkings: boolean;
   disallowedMarkingIds: readonly string[];
   isLoading: boolean;
+  hasMoreMarkings: boolean;
+  hasMoreCategories: boolean;
+  /** Loads more markings and categories, where more exist. */
+  loadMore: () => void;
   error: Error | undefined;
   retry: () => void;
 }
@@ -74,13 +78,17 @@ export function useCbacPickerState(
     isLoading: categoriesLoading,
     error: categoriesError,
     refetch: refetchCategories,
-  } = useMarkingCategories({ ...options, markingType: "CBAC" });
+    hasMore: hasMoreCategories,
+    fetchMore: fetchMoreCategories,
+  } = useCbacCategories(options);
   const {
     markings: rawMarkings,
     isLoading: markingsLoading,
     error: markingsError,
     refetch: refetchMarkings,
-  } = useMarkings({ ...options, markingType: "CBAC" });
+    hasMore: hasMoreMarkings,
+    fetchMore: fetchMoreMarkings,
+  } = useCbacMarkings(options);
   const {
     banner: latestBanner,
     isLoading: bannerLoading,
@@ -128,6 +136,11 @@ export function useCbacPickerState(
     return errors[0];
   }, [categoriesError, markingsError, restrictionsError, bannerError]);
 
+  const loadMore = React.useCallback(() => {
+    void fetchMoreCategories?.();
+    void fetchMoreMarkings?.();
+  }, [fetchMoreCategories, fetchMoreMarkings]);
+
   const retry = React.useCallback(() => {
     refetchCategories();
     refetchMarkings();
@@ -167,6 +180,9 @@ export function useCbacPickerState(
       userSatisfiesMarkings,
       disallowedMarkingIds,
       isLoading,
+      hasMoreMarkings,
+      hasMoreCategories,
+      loadMore,
       error,
       retry,
     }),
@@ -179,6 +195,9 @@ export function useCbacPickerState(
       userSatisfiesMarkings,
       disallowedMarkingIds,
       isLoading,
+      hasMoreMarkings,
+      hasMoreCategories,
+      loadMore,
       error,
       retry,
     ],

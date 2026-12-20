@@ -50,6 +50,8 @@ function ClassificationForm() {
 
 This renders a marking picker that fetches CBAC categories and markings via the OSDK, displays them grouped by category, and shows a classification banner. The server enforces marking restrictions automatically — the picker reflects which markings are implied, disallowed, or required based on the current selection.
 
+`CbacPicker`, `CbacPickerDialog` and `CbacBannerPopover` load the first 5 pages of CBAC markings and categories, 100 per page.
+
 ### Picker in a Dialog
 
 For modal workflows, use `CbacPickerDialog`:

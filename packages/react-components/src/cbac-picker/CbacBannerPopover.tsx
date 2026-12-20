@@ -14,16 +14,14 @@
  * limitations under the License.
  */
 
-import {
-  useCbacBanner,
-  useMarkingCategories,
-  useMarkings,
-} from "@osdk/react/platform-apis";
+import { useCbacBanner } from "@osdk/react/platform-apis";
 import React from "react";
 
 import { BaseCbacBannerPopover } from "./base/BaseCbacBannerPopover.js";
 import { CbacPickerDialog } from "./CbacPickerDialog.js";
 import type { MaxClassificationConstraint } from "./types.js";
+import { useCbacCategories } from "./useCbacCategories.js";
+import { useCbacMarkings } from "./useCbacMarkings.js";
 import {
   groupMarkingsByCategory,
   resolveBannerDisplay,
@@ -55,13 +53,13 @@ export function CbacBannerPopover({
     isLoading: categoriesLoading,
     error: categoriesError,
     refetch: refetchCategories,
-  } = useMarkingCategories({ includeDeleted });
+  } = useCbacCategories({ includeDeleted });
   const {
     markings,
     isLoading: markingsLoading,
     error: markingsError,
     refetch: refetchMarkings,
-  } = useMarkings({ includeDeleted });
+  } = useCbacMarkings({ includeDeleted });
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
 
