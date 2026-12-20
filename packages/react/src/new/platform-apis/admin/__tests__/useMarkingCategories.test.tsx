@@ -142,4 +142,22 @@ describe("useMarkingCategories", () => {
     expect(result.current.hasMore).toBe(false);
     expect(result.current.fetchMore).toBeUndefined();
   });
+
+  it("loads pagesPerFetch pages on the first load", async () => {
+    vi.mocked(MarkingCategories.list)
+      .mockResolvedValueOnce({ data: [FIRST], nextPageToken: "t1" })
+      .mockResolvedValueOnce({ data: [SECOND] });
+    const { result } = renderHook(
+      () => useMarkingCategories({ pagesPerFetch: 2 }),
+      { wrapper: Wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.categories).toEqual([FIRST, SECOND]);
+    expect(result.current.hasMore).toBe(false);
+    expect(MarkingCategories.list).toHaveBeenLastCalledWith(client, {
+      includeDeleted: true,
+      pageToken: "t1",
+    });
+  });
 });
