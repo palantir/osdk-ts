@@ -46,6 +46,7 @@ import type { Store } from "../Store.js";
 import type { SubjectPayload } from "../SubjectPayload.js";
 import { tombstone } from "../tombstone.js";
 import { reloadDataAsFullObjects } from "../utils/reloadDataAsFullObjects.js";
+import { getBulkLinkLoader } from "./BulkLinkLoader.js";
 import {
   INCLUDE_ALL_BASE_PROPERTIES_IDX as LINK_INCLUDE_ALL_BASE_PROPERTIES_IDX,
   RESOLVE_TO_OBJECT_TYPE_IDX as LINK_RESOLVE_TO_OBJECT_TYPE_IDX,
@@ -202,6 +203,27 @@ export class SpecificLinkQuery extends BaseListQuery<
       );
     }
 
+    if (this.#canBulkLoad()) {
+      const bulkData = await getBulkLinkLoader(client).fetch(
+        {
+          sourceApiName: this.#sourceApiName,
+          linkName: this.#linkName,
+          where: this.#whereClause,
+          orderBy: this.#orderBy,
+          select: this.#select,
+        },
+        this.#sourcePk,
+        this.getEffectiveFetchPageSize(),
+      );
+      if (bulkData != null) {
+        return {
+          data: bulkData,
+          nextPageToken: undefined,
+          totalCount: String(bulkData.length),
+        };
+      }
+    }
+
     let linkQuery: ObjectSet<ObjectOrInterfaceDefinition>;
 
     if (isInterface) {
@@ -283,6 +305,17 @@ export class SpecificLinkQuery extends BaseListQuery<
     }
 
     return response;
+  }
+
+  #canBulkLoad(): boolean {
+    const clientCtx = this.store.client[additionalContext];
+    return (
+      this.options.bulkLoad === true &&
+      this.#sourceTypeKind === "object" &&
+      this.nextPageToken == null &&
+      clientCtx.transactionId == null &&
+      clientCtx.scenarioRid == null
+    );
   }
 
   /**

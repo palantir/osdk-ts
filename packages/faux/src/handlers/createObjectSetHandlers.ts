@@ -65,6 +65,35 @@ export const createObjectSetHandlers = (
     },
   ),
 
+  OntologiesV2.OntologyObjectSets.loadLinks(
+    baseUrl,
+    async ({ request, params }) => {
+      const body = await request.json();
+      const ds = fauxFoundry.getDataStore(params.ontologyApiName);
+      const sources = getObjectsFromSet(ds, body.objectSet, undefined);
+
+      return {
+        data: sources.map((source) => ({
+          sourceObject: {
+            __apiName: source.__apiName,
+            __primaryKey: source.__primaryKey,
+          },
+          linkedObjects: body.links.flatMap((linkType) =>
+            ds
+              .getLinksOrThrow(source.__apiName, source.__primaryKey, linkType)
+              .map((target) => ({
+                targetObject: {
+                  __apiName: target.__apiName,
+                  __primaryKey: target.__primaryKey,
+                },
+                linkType,
+              })),
+          ),
+        })),
+      };
+    },
+  ),
+
   /**
    * Load interface objectset Objects
    */
