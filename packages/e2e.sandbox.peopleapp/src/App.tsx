@@ -14,15 +14,17 @@ function PeopleApp() {
       ? "employees"
       : path === "/employees/filter-list"
         ? "filter-list"
-        : path === "/employees/action-form-filter-list-repro"
-          ? "action-form-filter-list-repro"
-          : path === "/form"
-            ? "form"
-            : path === "/aip-agent-chat"
-              ? "aip-agent-chat"
-              : path === "/workshop-module"
-                ? "workshop-module"
-                : "offices";
+        : path === "/employees/edit-history"
+          ? "edit-history"
+          : path === "/employees/action-form-filter-list-repro"
+            ? "action-form-filter-list-repro"
+            : path === "/form"
+              ? "form"
+              : path === "/aip-agent-chat"
+                ? "aip-agent-chat"
+                : path === "/workshop-module"
+                  ? "workshop-module"
+                  : "offices";
 
   return (
     <main className="flex min-h-screen flex-col items-center p-24">
@@ -42,6 +44,13 @@ function PeopleApp() {
           onClick={() => navigate("/employees/filter-list")}
         >
           Filter List
+        </Button>
+        <Button
+          variant="tab"
+          active={activeTab === "edit-history"}
+          onClick={() => navigate("/employees/edit-history")}
+        >
+          Edit History
         </Button>
         <Button
           variant="tab"

@@ -214,6 +214,15 @@
       "require": "./build/cjs/public/experimental/markdown-renderer.cjs",
       "default": "./build/browser/public/experimental/markdown-renderer.js"
     },
+    "./experimental/object-edit-history": {
+      "browser": "./build/browser/public/experimental/object-edit-history.js",
+      "import": {
+        "types": "./build/types/public/experimental/object-edit-history.d.ts",
+        "default": "./build/esm/public/experimental/object-edit-history.js"
+      },
+      "require": "./build/cjs/public/experimental/object-edit-history.cjs",
+      "default": "./build/browser/public/experimental/object-edit-history.js"
+    },
     "./experimental/object-table": {
       "browser": "./build/browser/public/experimental/object-table.js",
       "import": {
@@ -298,7 +307,7 @@
     }
   },
   "scripts": {
-    "check-attw": "attw --pack . --exclude-entrypoints ./styles.css ./experimental/action-form ./experimental/aip-agent-chat ./experimental/cbac-picker ./experimental/document-viewer ./experimental/email-viewer ./experimental/filter-list ./experimental/image-viewer ./experimental/markdown-renderer ./experimental/object-table ./experimental/pdf-viewer ./experimental/spreadsheet-viewer ./experimental/theme ./experimental/tiff-renderer ./experimental/video-viewer ./experimental/workshop-module ./experimental/xml-viewer",
+    "check-attw": "attw --pack . --exclude-entrypoints ./styles.css ./experimental/action-form ./experimental/aip-agent-chat ./experimental/cbac-picker ./experimental/document-viewer ./experimental/email-viewer ./experimental/filter-list ./experimental/image-viewer ./experimental/markdown-renderer ./experimental/object-edit-history ./experimental/object-table ./experimental/pdf-viewer ./experimental/spreadsheet-viewer ./experimental/theme ./experimental/tiff-renderer ./experimental/video-viewer ./experimental/workshop-module ./experimental/xml-viewer",
     "check-gen-props": "node scripts/gen-props.mjs --check",
     "check-spelling": "cspell --quiet .",
     "clean": "rm -rf lib dist types build tsconfig.tsbuildinfo",

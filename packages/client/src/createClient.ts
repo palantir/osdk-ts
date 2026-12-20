@@ -28,6 +28,7 @@ import type {
   ObjectTypeDefinition,
   Osdk,
   OsdkBase,
+  PrimaryKeyType,
   PropertyKeys,
   QueryDefinition,
   SelectArg,
@@ -36,6 +37,7 @@ import type {
   AgentDefinition,
   Experiment,
   ExperimentFns,
+  GetEditsHistoryOptions,
   LinkSubscription,
   MediaTransformation,
   MinimalObjectSet,
@@ -46,6 +48,7 @@ import {
   __EXPERIMENTAL__NOT_SUPPORTED_YET__fetchOneByRid,
   __EXPERIMENTAL__NOT_SUPPORTED_YET__fetchPageByRid,
   __EXPERIMENTAL__NOT_SUPPORTED_YET__getBulkLinks,
+  __EXPERIMENTAL__NOT_SUPPORTED_YET__getEditsHistory,
   __EXPERIMENTAL__NOT_SUPPORTED_YET__linkSubscriptions,
   __EXPERIMENTAL__NOT_SUPPORTED_YET__subscribeToNoTypeObjectSet,
   transformAndWait,
@@ -197,7 +200,8 @@ export function createClientFromContext(clientCtx: MinimalClient) {
       | Experiment<"2.1.0">
       | Experiment<"2.59.0">
       | Experiment<"2.8.0">
-      | Experiment<"2.19.0">,
+      | Experiment<"2.19.0">
+      | Experiment<"2.107.0">,
   >(
     o: T,
   ): T extends ObjectTypeDefinition
@@ -216,6 +220,7 @@ export function createClientFromContext(clientCtx: MinimalClient) {
                   | Experiment<"2.59.0">
                   | Experiment<"2.8.0">
                   | Experiment<"2.19.0">
+                  | Experiment<"2.107.0">
               ? { invoke: ExperimentFns<T> }
               : never {
     if (o.type === "object" || o.type === "interface") {
@@ -280,6 +285,23 @@ export function createClientFromContext(clientCtx: MinimalClient) {
               return {
                 unsubscribe: async () => (await pendingSubscription)(),
               };
+            },
+          } as any;
+        case __EXPERIMENTAL__NOT_SUPPORTED_YET__getEditsHistory.name:
+          return {
+            getEditsHistory: async (
+              objectType: ObjectTypeDefinition,
+              primaryKey: PrimaryKeyType<ObjectTypeDefinition>,
+              options?: GetEditsHistoryOptions,
+            ) => {
+              const { getEditsHistory } =
+                await import("./object/getEditsHistory.js");
+              return getEditsHistory(
+                clientCtx,
+                objectType,
+                primaryKey,
+                options,
+              );
             },
           } as any;
         case __EXPERIMENTAL__NOT_SUPPORTED_YET__fetchOneByRid.name:

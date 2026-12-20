@@ -1,0 +1,78 @@
+:root {
+  /* Container */
+  --osdk-object-edit-history-background: var(--osdk-background-primary);
+  --osdk-object-edit-history-padding: calc(var(--osdk-surface-spacing) * 3);
+  --osdk-object-edit-history-event-gap: calc(var(--osdk-surface-spacing) * 2);
+  --osdk-object-edit-history-divider-color: var(
+    --osdk-surface-border-color-default
+  );
+  --osdk-object-edit-history-non-ideal-min-height: calc(
+    var(--osdk-surface-spacing) * 56
+  );
+
+  /* Text */
+  --osdk-object-edit-history-text-color: var(
+    --osdk-typography-color-default-rest
+  );
+  --osdk-object-edit-history-muted-color: var(--osdk-typography-color-muted);
+  --osdk-object-edit-history-placeholder-color: var(
+    --osdk-typography-color-muted
+  );
+  --osdk-object-edit-history-error-color: var(
+    --osdk-typography-color-danger-rest
+  );
+  --osdk-object-edit-history-title-font-size: var(
+    --osdk-typography-size-body-large
+  );
+  --osdk-object-edit-history-summary-font-size: var(
+    --osdk-typography-size-body-medium
+  );
+  --osdk-object-edit-history-meta-font-size: var(
+    --osdk-typography-size-body-small
+  );
+
+  /* Date separator */
+  --osdk-object-edit-history-date-separator-background: color-mix(
+    in srgb,
+    var(--osdk-palette-gray-4) 15%,
+    transparent
+  );
+
+  /* Event card */
+  --osdk-object-edit-history-card-background: var(--osdk-background-primary);
+  --osdk-object-edit-history-card-border: var(--osdk-surface-border);
+  --osdk-object-edit-history-card-border-radius: var(
+    --osdk-surface-border-radius
+  );
+  --osdk-object-edit-history-card-padding: calc(
+    var(--osdk-surface-spacing) * 2
+  );
+  --osdk-object-edit-history-card-gap: calc(var(--osdk-surface-spacing) * 2);
+  --osdk-object-edit-history-card-expanded-shadow:
+    0 0 0 calc(var(--osdk-surface-border-width) * 3)
+      color-mix(in srgb, var(--osdk-intent-primary-rest) 20%, transparent),
+    0 0 0 var(--osdk-surface-border-width) var(--osdk-intent-primary-rest);
+  --osdk-object-edit-history-object-name-max-width: calc(
+    var(--osdk-surface-spacing) * 62
+  );
+  --osdk-object-edit-history-tooltip-max-width: calc(
+    var(--osdk-surface-spacing) * 100
+  );
+
+  /* Object type icon; overridden per edit by the object type's own color */
+  --osdk-object-edit-history-icon-container-size: calc(
+    var(--osdk-surface-spacing) * 7.5
+  );
+  --osdk-object-edit-history-object-type-color: var(--osdk-intent-primary-rest);
+
+  /* Property change values */
+  --osdk-object-edit-history-current-value-color: var(
+    --osdk-intent-success-rest
+  );
+  --osdk-object-edit-history-previous-value-color: var(
+    --osdk-typography-color-default-disabled
+  );
+  --osdk-object-edit-history-deleted-value-color: var(
+    --osdk-typography-color-danger-rest
+  );
+}

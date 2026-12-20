@@ -21,6 +21,7 @@ export * from "./experimental/email-viewer.js";
 export * from "./experimental/filter-list.js";
 export * from "./experimental/image-viewer.js";
 export * from "./experimental/markdown-renderer.js";
+export * from "./experimental/object-edit-history.js";
 export * from "./experimental/object-table.js";
 export * from "./experimental/pdf-viewer.js";
 export * from "./experimental/spreadsheet-viewer.js";
