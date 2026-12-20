@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
+import type { Client } from "@osdk/client";
 import type { MarkingCategory, MarkingType } from "@osdk/foundry.admin";
 import { MarkingCategories } from "@osdk/foundry.admin";
-import React from "react";
 
-import { usePlatformQuery } from "../../../utils/usePlatformQuery.js";
-import { OsdkContext } from "../../OsdkContext.js";
+import { usePagedPlatformQuery } from "../../../utils/usePagedPlatformQuery.js";
 
 export interface UseMarkingCategoriesOptions {
   /**
@@ -49,42 +48,70 @@ export interface UseMarkingCategoriesOptions {
    * @default undefined
    */
   markingType?: MarkingType;
+
+  /**
+   * Results per page. The server maximum is 100. When omitted, the server
+   * picks the page size.
+   */
+  pageSize?: number;
 }
 
 export interface UseMarkingCategoriesResult {
+  /** The marking categories loaded so far. Holds the first page until `fetchMore` is called. */
   categories: MarkingCategory[] | undefined;
   isLoading: boolean;
 
   error: Error | undefined;
 
   refetch: () => void;
+
+  /** Whether the server has more pages after the ones loaded so far. */
+  hasMore: boolean;
+
+  /**
+   * Loads the next page and appends it. Undefined when there is no next page.
+   */
+  fetchMore: (() => Promise<void>) | undefined;
 }
 
 /**
- * List all marking categories.
+ * Lists marking categories one page at a time; call `fetchMore` for the next page.
+ *
+ * `MarkingCategories.list` returns each category's `markings` empty. To find a
+ * category's markings, join on `marking.categoryId` from `useMarkings`.
  * @param options Options to control the query.
  */
 export function useMarkingCategories({
   enabled = true,
   includeDeleted = true,
   markingType,
+  pageSize,
 }: UseMarkingCategoriesOptions = {}): UseMarkingCategoriesResult {
-  const { client } = React.useContext(OsdkContext);
-
-  const handleQuery = React.useCallback(() => {
-    return MarkingCategories.list(client, { includeDeleted, markingType });
-  }, [client, includeDeleted, markingType]);
-
-  const query = usePlatformQuery({
-    query: handleQuery,
-    enabled,
+  const query = usePagedPlatformQuery({
     queryName: "marking-categories",
+    enabled,
+    params: { includeDeleted, markingType, pageSize },
+    fetchPage: listMarkingCategoriesPage,
   });
 
   return {
-    categories: query.data?.data,
+    categories: query.data,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
+    hasMore: query.hasMore,
+    fetchMore: query.fetchMore,
   };
+}
+
+function listMarkingCategoriesPage(
+  client: Client,
+  params: {
+    includeDeleted: boolean;
+    markingType: MarkingType | undefined;
+    pageSize: number | undefined;
+  },
+  pageToken: string | undefined,
+) {
+  return MarkingCategories.list(client, { ...params, pageToken });
 }
