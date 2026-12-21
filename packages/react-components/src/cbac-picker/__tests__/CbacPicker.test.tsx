@@ -91,14 +91,14 @@ describe("CbacPicker", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(["m1"]);
   });
 
-  it("defers the includeDeleted default to the hooks", () => {
+  it("excludes deleted markings and categories by default", () => {
     render(<CbacPicker onChange={vi.fn()} />);
     expect(useMarkingCategories).toHaveBeenLastCalledWith({
-      includeDeleted: undefined,
+      includeDeleted: false,
       markingType: "CBAC",
     });
     expect(useMarkings).toHaveBeenLastCalledWith({
-      includeDeleted: undefined,
+      includeDeleted: false,
       markingType: "CBAC",
     });
   });

@@ -33,6 +33,11 @@ export interface CbacBannerPopoverProps {
   markingIds: string[];
   onChange: (markingIds: string[]) => void;
   maxClassificationConstraint?: MaxClassificationConstraint;
+  /**
+   * Whether deleted markings and marking categories are shown.
+   *
+   * @default false
+   */
   includeDeleted?: boolean;
   className?: string;
 }
@@ -41,7 +46,7 @@ export function CbacBannerPopover({
   markingIds,
   onChange,
   maxClassificationConstraint,
-  includeDeleted,
+  includeDeleted = false,
   className,
 }: CbacBannerPopoverProps): React.ReactElement {
   const {

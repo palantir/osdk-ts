@@ -28,6 +28,11 @@ export interface CbacPickerDialogProps {
   onConfirm: (markingIds: string[]) => void;
   initialMarkingIds?: string[];
   maxClassificationConstraint?: MaxClassificationConstraint;
+  /**
+   * Whether deleted markings and marking categories are shown.
+   *
+   * @default false
+   */
   includeDeleted?: boolean;
 }
 
@@ -37,7 +42,7 @@ export function CbacPickerDialog({
   onConfirm,
   initialMarkingIds,
   maxClassificationConstraint,
-  includeDeleted,
+  includeDeleted = false,
 }: CbacPickerDialogProps): React.ReactElement {
   const {
     selectedIds,
