@@ -219,7 +219,7 @@ describe("LinkedPropertyInput", () => {
       );
 
       const toggle = screen.getByRole("switch");
-      expect(toggle.getAttribute("aria-checked")).toBe("true");
+      expect((toggle as HTMLInputElement).checked).toBe(true);
     });
 
     it("handles undefined filterState gracefully", () => {
@@ -237,7 +237,7 @@ describe("LinkedPropertyInput", () => {
       );
 
       const toggle = screen.getByRole("switch");
-      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      expect((toggle as HTMLInputElement).checked).toBe(false);
     });
 
     it("handles filterState with wrong type gracefully", () => {
@@ -260,7 +260,7 @@ describe("LinkedPropertyInput", () => {
       );
 
       const toggle = screen.getByRole("switch");
-      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      expect((toggle as HTMLInputElement).checked).toBe(false);
     });
   });
 
@@ -364,13 +364,11 @@ describe("LinkedPropertyInput", () => {
         />,
       );
 
-      // Without the fix, values.length === 0 shows "No options available"
-      // and the Combobox never mounts — no chip, no way to see the selection.
       expect(screen.queryByText("No options available")).toBeNull();
       expect(screen.getByText("Research")).toBeDefined();
     });
 
-    it("mounts combobox for filtered-out selected value in SINGLE_SELECT", () => {
+    it("keeps the single-select input for a filtered-out selected value", () => {
       mockAggregationData([]);
       const mockObjectSet = createMockObjectSet();
 
@@ -390,9 +388,6 @@ describe("LinkedPropertyInput", () => {
         />,
       );
 
-      // Without the fix, values.length === 0 renders "No options available"
-      // and the Combobox never mounts. With the fix, the filtered-out value
-      // makes values.length > 0, so the search input renders instead.
       expect(screen.queryByText("No options available")).toBeNull();
       expect(screen.getByLabelText("Select name")).toBeDefined();
     });

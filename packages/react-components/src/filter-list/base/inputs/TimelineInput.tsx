@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import classnames from "classnames";
 import React, { memo, useCallback, useMemo } from "react";
 
+import { Input } from "../../../base-components/input/Input.js";
 import {
   formatDateForDisplay,
   formatDateForInput,

@@ -31,6 +31,7 @@ hideable
 inbetween
 isModifierable
 jsons
+listoption
 llms
 lockfiles
 Multimap

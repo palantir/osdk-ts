@@ -79,7 +79,6 @@ export const AsyncDropdownField: <V, Multiple extends boolean = false>(
     if (isLoading && itemCount === 0) {
       return <div className={styles.osdkAsyncDropdownStatus}>Loading…</div>;
     }
-    // "No results" is handled by Combobox.Empty inside DropdownField
     return null;
   }, [fetchError, isSearching, isLoading, itemCount]);
 

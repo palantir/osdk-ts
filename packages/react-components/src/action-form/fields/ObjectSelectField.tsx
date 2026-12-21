@@ -67,7 +67,7 @@ const ObjectSelectInner: React.NamedExoticComponent<
   disabled,
 }): React.ReactElement {
   // Tracks the user's search text. Cleared on selection so the selected
-  // label (managed by base-ui) doesn't trigger a server-side search.
+  // label in the selected value doesn't trigger a server-side search.
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
 

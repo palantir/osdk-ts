@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
+import { TextArea } from "@blueprintjs/core";
 import classNames from "classnames";
 import * as React from "react";
 
@@ -82,25 +82,24 @@ export function AipAgentChatComposer({
     [handleSend, isInFlight],
   );
 
-  // Attach the keydown handler in the `render` prop so it can be typed against
-  // the actual rendered <textarea> element rather than base-ui's HTMLInputElement.
-  const renderTextarea = React.useCallback(
-    (props: React.ComponentPropsWithRef<"textarea">) => (
-      <textarea {...props} onKeyDown={handleKeyDown} rows={3} />
-    ),
-    [handleKeyDown],
+  const handleDraftChange = React.useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setDraft(event.currentTarget.value);
+    },
+    [],
   );
 
   return (
     <div className={classNames(styles.composer, className)}>
       <div className={styles.inputWrapper}>
-        <Input
+        <TextArea
           aria-label="Message input"
           className={styles.textarea}
-          onValueChange={setDraft}
+          onChange={handleDraftChange}
+          onKeyDown={handleKeyDown}
           placeholder={placeholder}
           value={draft}
-          render={renderTextarea}
+          rows={3}
         />
         <div className={styles.inputActions}>
           {isInFlight && onStop != null ? (

@@ -14,16 +14,15 @@
  * limitations under the License.
  */
 
+import { InputGroup, Menu, MenuItem } from "@blueprintjs/core";
+import { MultiSelect, type ItemRendererProps } from "@blueprintjs/select";
 import classnames from "classnames";
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo, useState } from "react";
 
-import { Combobox } from "../../../base-components/combobox/Combobox.js";
 import type { PropertyAggregationValue } from "../../types/AggregationTypes.js";
 import { useFilterListBoundary } from "../FilterListBoundaryContext.js";
-import { createRenderValueFilter } from "./comboboxFilter.js";
-import { MultiSelectDropdownLayout } from "./MultiSelectDropdownLayout.js";
-import { MultiSelectInlineLayout } from "./MultiSelectInlineLayout.js";
 import { getOptionLabelText, OptionLabel } from "./OptionLabel.js";
+import { createRenderValuePredicate } from "./selectFilter.js";
 import { SelectInputSkeleton } from "./SelectInputSkeleton.js";
 import { useStableData } from "./useStableData.js";
 
@@ -32,7 +31,7 @@ import sharedStyles from "./shared.module.css";
 
 /**
  * Layout for the value list:
- * - `"dropdown"` (default): chips inline + portaled Combobox popup. Use when
+ * - `"dropdown"` (default): tags inline + portaled Blueprint MultiSelect popup. Use when
  *   the input drives its own surface (e.g. standalone in a row).
  * - `"inline"`: search input + always-visible value list rendered in flow.
  *   Use when wrapping the input in your own popover so the values are
@@ -73,11 +72,21 @@ function MultiSelectInputInner({
 }: MultiSelectInputProps): React.ReactElement {
   const collisionBoundary = useFilterListBoundary();
 
-  const handleValueChange = useCallback(
-    (newValues: string[] | null) => {
-      onChange(newValues ?? []);
+  const [inlineQuery, setInlineQuery] = useState("");
+  const handleSelect = useCallback(
+    (value: string) => {
+      onChange(
+        selectedValues.includes(value)
+          ? selectedValues.filter((selected) => selected !== value)
+          : [...selectedValues, value],
+      );
     },
-    [onChange],
+    [selectedValues, onChange],
+  );
+  const handleRemove = useCallback(
+    (value: string) =>
+      onChange(selectedValues.filter((selected) => selected !== value)),
+    [selectedValues, onChange],
   );
 
   const stableValues = useStableData(values, isLoading);
@@ -94,53 +103,58 @@ function MultiSelectInputInner({
 
   const selectedSet = useMemo(() => new Set(selectedValues), [selectedValues]);
 
-  const comboboxFilter = useMemo(
-    () => (renderValue ? createRenderValueFilter(renderValue) : undefined),
+  const itemPredicate = useMemo(
+    () => (renderValue ? createRenderValuePredicate(renderValue) : undefined),
     [renderValue],
   );
 
   const renderItem = useCallback(
-    (value: string) => {
+    (value: string, { handleClick, modifiers, ref, id }: ItemRendererProps) => {
       const count = countByValue.get(value) ?? 0;
       const isFilteredOut =
         showFilteredOutValues && count === 0 && !selectedSet.has(value);
       return (
-        <Combobox.Item
+        <MenuItem
           key={value}
-          value={value}
+          ref={ref}
+          id={id}
+          roleStructure="listoption"
+          aria-label={getOptionLabelText(value)}
+          active={modifiers.active}
+          selected={selectedSet.has(value)}
+          shouldDismissPopover={false}
+          onClick={handleClick}
           className={isFilteredOut ? styles.filteredOutItem : undefined}
-        >
-          <Combobox.ItemIndicator />
-          <span className={styles.itemLabel}>
-            <OptionLabel value={value} renderValue={renderValue} />
-          </span>
-          {showCounts && (
-            <span className={styles.itemCount}>({count.toLocaleString()})</span>
-          )}
-        </Combobox.Item>
+          text={
+            <span className={styles.itemLabel}>
+              <OptionLabel value={value} renderValue={renderValue} />
+            </span>
+          }
+          labelElement={
+            showCounts && (
+              <span className={styles.itemCount}>
+                ({count.toLocaleString()})
+              </span>
+            )
+          }
+        />
       );
     },
     [countByValue, selectedSet, showCounts, showFilteredOutValues, renderValue],
   );
 
-  const renderChips = useCallback(
-    (selectedItems: string[]) => (
-      <>
-        {selectedItems.map((value) => {
-          return (
-            <Combobox.Chip key={value} aria-label={getOptionLabelText(value)}>
-              <OptionLabel value={value} renderValue={renderValue} />
-              <Combobox.ChipRemove />
-            </Combobox.Chip>
-          );
-        })}
-        <Combobox.Input
-          placeholder={selectedItems.length > 0 ? "" : placeholder}
-          aria-label={ariaLabel}
-        />
-      </>
-    ),
-    [placeholder, ariaLabel, renderValue],
+  const inlineItems = useMemo(
+    () =>
+      items.filter(
+        (value) =>
+          itemPredicate?.(inlineQuery, value) ??
+          value.toLowerCase().includes(inlineQuery.toLowerCase()),
+      ),
+    [items, inlineQuery, itemPredicate],
+  );
+  const renderTag = useCallback(
+    (value: string) => <OptionLabel value={value} renderValue={renderValue} />,
+    [renderValue],
   );
 
   const isNoData = !error && stableValues.length === 0;
@@ -167,29 +181,68 @@ function MultiSelectInputInner({
         <div className={sharedStyles.emptyMessage}>No options available</div>
       )}
 
-      {stableValues.length > 0 && (
-        <Combobox.Root<string, true>
-          multiple={true}
-          value={selectedValues}
-          onValueChange={handleValueChange}
-          items={items}
-          filter={comboboxFilter}
-        >
-          {layout === "inline" ? (
-            <MultiSelectInlineLayout
+      {stableValues.length > 0 &&
+        (layout === "inline" ? (
+          <>
+            <InputGroup
               placeholder={placeholder}
-              ariaLabel={ariaLabel}
-              renderItem={renderItem}
+              aria-label={ariaLabel}
+              value={inlineQuery}
+              onChange={(event) => setInlineQuery(event.currentTarget.value)}
             />
-          ) : (
-            <MultiSelectDropdownLayout
-              renderChips={renderChips}
-              renderItem={renderItem}
-              collisionBoundary={collisionBoundary}
-            />
-          )}
-        </Combobox.Root>
-      )}
+            <Menu
+              role="listbox"
+              aria-label={ariaLabel}
+              className={styles.inlineList}
+            >
+              {inlineItems.length > 0 ? (
+                inlineItems.map((value, index) =>
+                  renderItem(value, {
+                    handleClick: () => handleSelect(value),
+                    index,
+                    modifiers: {
+                      active: false,
+                      disabled: false,
+                      matchesPredicate: true,
+                    },
+                    query: inlineQuery,
+                  }),
+                )
+              ) : (
+                <MenuItem
+                  roleStructure="listoption"
+                  disabled
+                  text="No matching options"
+                />
+              )}
+            </Menu>
+          </>
+        ) : (
+          <MultiSelect<string>
+            items={items}
+            itemRenderer={renderItem}
+            onItemSelect={handleSelect}
+            selectedItems={selectedValues}
+            tagRenderer={renderTag}
+            onRemove={handleRemove}
+            onClear={() => onChange([])}
+            itemPredicate={(query, value) =>
+              itemPredicate?.(query, value) ??
+              value.toLowerCase().includes(query.toLowerCase())
+            }
+            noResults={
+              <MenuItem
+                roleStructure="listoption"
+                disabled
+                text="No matching options"
+              />
+            }
+            placeholder={placeholder}
+            menuProps={{ "aria-label": ariaLabel }}
+            tagInputProps={{ inputProps: { "aria-label": ariaLabel } }}
+            popoverProps={{ boundary: collisionBoundary, minimal: true }}
+          />
+        ))}
     </div>
   );
 }

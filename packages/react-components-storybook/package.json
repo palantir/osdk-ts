@@ -22,7 +22,7 @@
     "msw-storybook-addon": "^2.0.0"
   },
   "devDependencies": {
-    "@blueprintjs/core": "^6.10.0",
+    "@blueprintjs/core": "^6.23.3",
     "@osdk/api": "workspace:*",
     "@osdk/client": "workspace:*",
     "@osdk/monorepo.tsconfig": "workspace:~",

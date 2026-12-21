@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { BlueprintProvider } from "@blueprintjs/core";
 import { createClient } from "@osdk/client";
 import { OsdkProvider } from "@osdk/react";
 import type { Preview } from "@storybook/react-vite";
@@ -175,9 +176,11 @@ const preview: Preview = {
   decorators: [
     (Story) => (
       <div className="root">
-        <OsdkProvider client={mockClient}>
-          <Story />
-        </OsdkProvider>
+        <BlueprintProvider>
+          <OsdkProvider client={mockClient}>
+            <Story />
+          </OsdkProvider>
+        </BlueprintProvider>
       </div>
     ),
     BrandThemeDecorator,

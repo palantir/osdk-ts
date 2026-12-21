@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
 import { Search } from "@blueprintjs/icons";
-import classNames from "classnames";
 import React from "react";
 
-import styles from "./SearchBar.module.css";
+import { Input } from "../input/Input.js";
 
 interface SearchBarProps {
   value: string;
@@ -39,17 +37,15 @@ export function SearchBar({
   onKeyDown,
 }: SearchBarProps): React.ReactElement {
   return (
-    <div className={classNames(styles.searchBar, className)}>
-      <Search className={styles.searchIcon} />
-      <Input
-        type="text"
-        placeholder={placeholder}
-        aria-label={ariaLabel ?? placeholder}
-        value={value}
-        onChange={onChange}
-        className={styles.searchInput}
-        onKeyDown={onKeyDown}
-      />
-    </div>
+    <Input
+      type="text"
+      leftIcon={<Search />}
+      placeholder={placeholder}
+      aria-label={ariaLabel ?? placeholder}
+      value={value}
+      onChange={onChange}
+      className={className}
+      onKeyDown={onKeyDown}
+    />
   );
 }

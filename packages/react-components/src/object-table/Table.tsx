@@ -298,7 +298,7 @@ function BaseTableInner<TData extends RowData>({
     );
 
   // Use pointerdown instead of click to detect outside interactions.
-  // base-ui's Select renders a full-screen backdrop that intercepts
+  // The dropdown dismiss layer intercepts
   // pointerdown to close the popup. By the time the click event fires,
   // the backdrop is unmounted and event.target falls through to <body>,
   // which would incorrectly trigger the outside-click handler.

@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import { Popover } from "@base-ui/react/popover";
 import classnames from "classnames";
 import React, { memo, useCallback, useState } from "react";
 
+import { Popover } from "../../base-components/popover/Popover.js";
 import { RemoveIcon } from "./FilterIcons.js";
 
 import styles from "./FilterPopover.module.css";

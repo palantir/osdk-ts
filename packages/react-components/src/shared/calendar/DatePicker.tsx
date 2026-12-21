@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { Input } from "@base-ui/react/input";
-import { Popover } from "@base-ui/react/popover";
 import classnames from "classnames";
-import React, { useCallback, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Input } from "../../base-components/input/Input.js";
+import { Popover } from "../../base-components/popover/Popover.js";
 import {
   formatDateForInput,
   formatDatetimeForInput,
@@ -126,7 +126,7 @@ export interface DatePickerProps {
    * inside the calendar and renders a transparent dismiss layer over the
    * page. Pass `false` when nesting this picker inside another popover so
    * the inner dismiss layer doesn't intercept clicks intended for the
-   * outer popover and base-ui's default outside-click handles dismissal
+   * outer popover and Blueprint's outside-click handles dismissal
    * instead.
    */
   modal?: "trap-focus" | false;
@@ -172,6 +172,15 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
     // Set before focusing the input from a popover boundary exit so that
     // Tab/Shift-Tab proceeds to the adjacent form field naturally.
     const skipReopenRef = useRef(false);
+    const restoreFocusAfterCloseRef = useRef(false);
+
+    useEffect(() => {
+      if (!isOpen && restoreFocusAfterCloseRef.current) {
+        restoreFocusAfterCloseRef.current = false;
+        skipReopenRef.current = true;
+        inputRef.current?.focus();
+      }
+    }, [isOpen]);
 
     // Format/parse: pick between date-only and datetime variants.
     // editFormatFn produces a parsable string for typing (e.g. "2024-01-15" or "2024-01-15 14:30").
@@ -244,7 +253,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
 
     const handlePointerDown = useCallback(() => {
       // Opening from pointer-down keeps mouse interactions in sync with focus
-      // editing before Base UI's later click trigger handler runs.
+      // editing before the later click handler runs.
       inputRef.current?.focus();
       handleFocus();
     }, [handleFocus]);
@@ -316,7 +325,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
 
     // --- Popover handlers ---
 
-    // Called by base-ui when the popover opens or closes (e.g. click outside, Escape).
+    // Called when the popover opens or closes via outside click or Escape.
     const handleOpenChange = useCallback(
       (nextOpen: boolean) => {
         if (nextOpen) {
@@ -386,6 +395,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
           // return focus to the input without reopening it, so the next
           // Tab advances to the next form field.
           skipReopenRef.current = true;
+          restoreFocusAfterCloseRef.current = true;
           setIsOpen(false);
           stopEditing();
           inputRef.current?.focus();
@@ -402,7 +412,6 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
     const wrapperClassName = classnames(
       commonStyles.osdkDatePickerInputWrapper,
       styles.osdkDatetimeInputWrapper,
-      inputError != null && commonStyles.osdkDatePickerInputWrapperError,
     );
     const isPopoverOpen = !disabled && isOpen;
 
@@ -413,9 +422,10 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
       <Popover.Root
         open={isPopoverOpen}
         onOpenChange={handleOpenChange}
-        // When `modal === "trap-focus"`, base-ui traps Tab cycling and we render
-        // a transparent dismiss layer for outside-click. When `false`, we rely
-        // on base-ui's default outside-click — required for nested popover use
+        manualTrigger={true}
+        // When `modal === "trap-focus"`, focus boundaries trap Tab cycling and
+        // a transparent dismiss layer handles outside-click. When `false`, we rely
+        // on Blueprint's outside-click — required for nested popover use
         // (e.g. inside FilterPopover) where a fullscreen dismiss layer would
         // intercept clicks intended for the parent.
         modal={modal}
@@ -436,6 +446,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
                 value={displayedValue}
                 onValueChange={handleInputValueChange}
                 disabled={disabled}
+                intent={inputError != null ? "danger" : "none"}
                 onFocus={handleFocus}
                 onPointerDown={handlePointerDown}
                 onBlur={handleBlur}
@@ -472,7 +483,7 @@ export const DatePicker: React.NamedExoticComponent<DatePickerProps> =
               id={popoverId}
               role="dialog"
               aria-label="Date picker"
-              // Disable base-ui's automatic focus restoration to the trigger on close.
+              // Disable automatic focus restoration to the trigger on close.
               // We manage focus ourselves via closePopover() which blurs the input.
               finalFocus={false}
             >

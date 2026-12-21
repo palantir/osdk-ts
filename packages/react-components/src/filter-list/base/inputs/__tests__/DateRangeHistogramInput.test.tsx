@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -95,7 +101,11 @@ describe("DateRangeHistogramInput", () => {
       fireEvent.focus(screen.getByLabelText("From"));
 
       expect(screen.getByRole("button", { name: "Today" })).toBeDefined();
-      expect(screen.getByRole("button", { name: "Clear" })).toBeDefined();
+      expect(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Clear",
+        }),
+      ).toBeDefined();
     });
 
     it("renders Today and Clear in the To popover", () => {
@@ -103,7 +113,11 @@ describe("DateRangeHistogramInput", () => {
       fireEvent.focus(screen.getByLabelText("To"));
 
       expect(screen.getByRole("button", { name: "Today" })).toBeDefined();
-      expect(screen.getByRole("button", { name: "Clear" })).toBeDefined();
+      expect(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Clear",
+        }),
+      ).toBeDefined();
     });
 
     it("Clear in From input resets only minValue", () => {
@@ -112,7 +126,11 @@ describe("DateRangeHistogramInput", () => {
       const max = new Date(2024, 5, 30);
       renderInput({ minValue: min, maxValue: max, onChange });
       fireEvent.focus(screen.getByLabelText("From"));
-      fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Clear",
+        }),
+      );
 
       expect(onChange).toHaveBeenCalledWith(undefined, max);
     });

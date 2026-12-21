@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-import { Collapsible } from "@base-ui/react/collapsible";
+import { Button, Collapse } from "@blueprintjs/core";
 import { CaretDown } from "@blueprintjs/icons";
 import classNames from "classnames";
-import React, { memo } from "react";
+import React, { memo, useCallback, useState } from "react";
 
 import type { FormSectionDefinition } from "./ActionFormApi.js";
 
@@ -35,10 +35,11 @@ export const FormSection: React.NamedExoticComponent<FormSectionProps> = memo(
     errorCount,
     children,
   }: FormSectionProps): React.ReactElement {
+    const [isOpen, setIsOpen] = useState(!definition.collapsedByDefault);
+    const handleToggle = useCallback(() => setIsOpen((open) => !open), []);
     const {
       title,
       description,
-      collapsedByDefault = false,
       showTitleBar = true,
       columnCount = 1,
       style = "box",
@@ -70,11 +71,7 @@ export const FormSection: React.NamedExoticComponent<FormSectionProps> = memo(
     }
 
     return (
-      <Collapsible.Root
-        // Inverted: Base UI uses "open" semantics, our API uses "collapsed" semantics
-        defaultOpen={!collapsedByDefault}
-        className={styles.osdkFormSectionBox}
-      >
+      <div className={styles.osdkFormSectionBox}>
         <div className={styles.osdkFormSectionHeader}>
           <div className={styles.osdkFormSectionTitleArea}>
             <span className={styles.osdkFormSectionTitle}>{title}</span>
@@ -84,9 +81,12 @@ export const FormSection: React.NamedExoticComponent<FormSectionProps> = memo(
               </span>
             )}
           </div>
-          <Collapsible.Trigger
+          <Button
             className={styles.osdkFormSectionTrigger}
             aria-label={title}
+            aria-expanded={isOpen}
+            onClick={handleToggle}
+            variant="minimal"
           >
             {errorCount > 0 && (
               <span className={styles.osdkFormSectionErrorBadge} role="status">
@@ -96,13 +96,15 @@ export const FormSection: React.NamedExoticComponent<FormSectionProps> = memo(
             <span className={styles.osdkFormSectionChevron}>
               <CaretDown size={16} />
             </span>
-          </Collapsible.Trigger>
+          </Button>
         </div>
         {/* keepMounted: RHF needs fields in the DOM even when collapsed for validation */}
-        <Collapsible.Panel keepMounted={true}>
-          <div className={contentClassName}>{children}</div>
-        </Collapsible.Panel>
-      </Collapsible.Root>
+        <Collapse isOpen={isOpen} keepChildrenMounted={true}>
+          <div className={contentClassName} hidden={!isOpen}>
+            {children}
+          </div>
+        </Collapse>
+      </div>
     );
   },
 );

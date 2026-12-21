@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-import { Button } from "@base-ui/react/button";
-import { Input } from "@base-ui/react/input";
+import { Button } from "@blueprintjs/core";
 import classnames from "classnames";
 import { debounce } from "lodash-es";
 import React, {
@@ -28,6 +27,7 @@ import React, {
   useState,
 } from "react";
 
+import { Input } from "../../../base-components/input/Input.js";
 import { DatePicker } from "../../../shared/calendar/index.js";
 import {
   createHistogramBuckets,
@@ -980,6 +980,12 @@ function RangeBoundInput({
   inputProps,
   ariaLabel,
 }: RangeBoundInputProps): React.ReactElement {
+  const {
+    value: overrideValue,
+    defaultValue: overrideDefaultValue,
+    size,
+    ...restInputProps
+  } = inputProps ?? {};
   const handleNativeChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onChange(e.target.value);
@@ -991,11 +997,15 @@ function RangeBoundInput({
       id={id}
       type="number"
       className={styles.input}
-      value={value}
       onChange={handleNativeChange}
       placeholder={placeholder}
       aria-label={ariaLabel}
-      {...inputProps}
+      {...restInputProps}
+      inputSize={size}
+      value={overrideValue == null ? value : String(overrideValue)}
+      defaultValue={
+        overrideDefaultValue == null ? undefined : String(overrideDefaultValue)
+      }
     />
   );
 }
