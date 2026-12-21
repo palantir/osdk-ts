@@ -497,6 +497,7 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
 
   #handleMessage_refreshObjectSet = (payload: RefreshObjectSet) => {
     const sub = this.subscriptions.get(payload.id);
+    if (sub == null && this.#endedSubscriptions.has(payload.id)) return;
     invariant(sub, `Expected subscription id ${payload.id}`);
     try {
       sub.listener.onOutOfDate();
@@ -531,8 +532,12 @@ export class ObjectSetListenerWebsocket extends SubscriptionWebsocket<
           break;
 
         case "success":
-          // cancelled before the ack arrived
-          if (isSubscriptionDone(sub)) break;
+          // cancelled before the ack arrived. Remember the server's id so a
+          // later subscriptionClosed or refreshObjectSet for it is ignored.
+          if (isSubscriptionDone(sub)) {
+            this.#endedSubscriptions.add(response.id);
+            break;
+          }
 
           // `"preparing"` should only be the status on an initial subscribe.
           const shouldFireOutOfDate =

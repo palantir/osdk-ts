@@ -344,6 +344,30 @@ describe("ObjectSetListenerWebsocket", () => {
         unsubscribe2();
       });
 
+      it("ignores a close or refresh for a subscription cancelled before the ack", async () => {
+        unsubscribe();
+        await expectSubscribeMessages(ws);
+        respondSuccessToSubscribe(ws, subReq1);
+        const serverSubscriptionId = `${currentSubscriptionId}`;
+
+        await expect(
+          client["handleWebsocketMessage"]({
+            type: "refreshObjectSet",
+            id: serverSubscriptionId,
+            objectType: Employee.apiName,
+          }),
+        ).resolves.toBeUndefined();
+        await expect(
+          client["handleWebsocketMessage"]({
+            type: "subscriptionClosed",
+            id: serverSubscriptionId,
+            cause: { type: "reason", reason: "USER_CLOSED" },
+          }),
+        ).resolves.toBeUndefined();
+        expect(listener.onOutOfDate).not.toHaveBeenCalled();
+        expect(listener.onError).not.toHaveBeenCalled();
+      });
+
       describe("correctly try catches errors in handlers", () => {
         beforeEach(() => {
           listener.onSuccessfulSubscription.mockImplementationOnce(() => {
