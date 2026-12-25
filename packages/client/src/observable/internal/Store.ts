@@ -792,6 +792,12 @@ export class Store {
       let totalSize = 0;
 
       for (const cacheKey of this.layers.truth.keys()) {
+        if (
+          this.cacheKeys.peek(cacheKey.type, ...cacheKey.otherKeys) !== cacheKey
+        ) {
+          continue;
+        }
+
         const entry = this.layers.top.get(cacheKey);
         if (!entry) {
           continue;

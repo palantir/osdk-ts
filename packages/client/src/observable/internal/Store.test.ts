@@ -3415,6 +3415,66 @@ describe(Store, () => {
   });
 });
 
+describe("Store.getCacheSnapshot", () => {
+  const employee = {
+    $primaryKey: 1,
+    $objectType: "Employee",
+    $apiName: "Employee",
+    $title: "first",
+  } as Osdk.Instance<Employee> & ObjectHolder<Osdk.Instance<Employee>>;
+
+  let store: Store;
+
+  beforeEach(() => {
+    vi.useFakeTimers({});
+    store = new Store(createClientMockHelper().client);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("omits a dropped key that is still referenced elsewhere", () => {
+    updateObject(store, employee);
+    const droppedKey = store.cacheKeys.get("object", "Employee", 1);
+
+    vi.advanceTimersByTime(62_000);
+
+    expect(store.layers.truth.get(droppedKey)).toBeDefined();
+    expect(store.getCacheSnapshot()).toEqual({
+      entries: [],
+      stats: { totalEntries: 0, totalSize: 0 },
+    });
+  });
+
+  it("lists an object once when its key is dropped and recreated", () => {
+    updateObject(store, employee);
+    const droppedKey = store.cacheKeys.get("object", "Employee", 1);
+
+    vi.advanceTimersByTime(62_000);
+    updateObject(store, { ...employee, $title: "second" });
+
+    expect(store.layers.truth.get(droppedKey)).toBeDefined();
+    expect(store.getCacheSnapshot().entries).toEqual([
+      expect.objectContaining({
+        key: "objectCacheKey<'Employee', 1>",
+        data: expect.objectContaining({ $title: "second" }),
+      }),
+    ]);
+  });
+
+  it("lists an unused key until cleanup without extending its life", () => {
+    updateObject(store, employee);
+
+    vi.advanceTimersByTime(59_000);
+    expect(store.getCacheSnapshot().entries).toHaveLength(1);
+
+    vi.advanceTimersByTime(3_000);
+    expect(store.cacheKeys.peek("object", "Employee", 1)).toBeUndefined();
+    expect(store.getCacheSnapshot().entries).toEqual([]);
+  });
+});
+
 describe("Store dev-mode logLevel and debug forwarding", () => {
   it("forwards devMode.logLevel to the root logger", () => {
     const { client } = createClientMockHelper();
