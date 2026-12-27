@@ -56,8 +56,7 @@ export namespace ComplexImplementationObject {
      * (no ontology metadata)
      */
     readonly nestedStruct:
-      | { count: $PropType['integer'] | undefined; label: $PropType['string'] | undefined }
-      | undefined;
+      { count: $PropType['integer'] | undefined; label: $PropType['string'] | undefined } | undefined;
   }
   export type StrictProps = Props;
 

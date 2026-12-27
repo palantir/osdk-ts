@@ -16,12 +16,7 @@ import type {
 
 export namespace ReducerTest {
   export type PropertyKeys =
-    | 'integerArray'
-    | 'primaryKey_'
-    | 'stringArray'
-    | 'struct'
-    | 'structArray'
-    | 'structWithMultipleMain';
+    'integerArray' | 'primaryKey_' | 'stringArray' | 'struct' | 'structArray' | 'structWithMultipleMain';
 
   export type Links = {};
 
@@ -64,8 +59,7 @@ export namespace ReducerTest {
      *   property status: experimental
      */
     readonly structArray:
-      | { integer: $PropType['string'] | undefined; string: $PropType['string'] | undefined }[]
-      | undefined;
+      { integer: $PropType['string'] | undefined; string: $PropType['string'] | undefined }[] | undefined;
     /**
      * @experimental
      *

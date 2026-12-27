@@ -18,8 +18,7 @@ export namespace queryTypeReturnsArray {
 }
 
 export interface queryTypeReturnsArray
-  extends QueryDefinition<queryTypeReturnsArray.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryTypeReturnsArray.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryTypeReturnsArray';
     rid: 'ri.function-registry.main.function.c3e58d52-8430-44ee-9f0b-3785d9a9bdda';

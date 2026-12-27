@@ -28,14 +28,12 @@ export namespace ComplexImplementationInterface {
      *   display name: 'i Struct'
      */
     readonly iStruct:
-      | { theAlpha: $PropType['string'] | undefined; theBeta: $PropType['integer'] | undefined }
-      | undefined;
+      { theAlpha: $PropType['string'] | undefined; theBeta: $PropType['integer'] | undefined } | undefined;
     /**
      *   display name: 'i Struct Array'
      */
     readonly iStructArray:
-      | { theAlpha: $PropType['string'] | undefined; theBeta: $PropType['integer'] | undefined }[]
-      | undefined;
+      { theAlpha: $PropType['string'] | undefined; theBeta: $PropType['integer'] | undefined }[] | undefined;
     /**
      *   display name: 'i Struct Field'
      */
@@ -43,8 +41,10 @@ export namespace ComplexImplementationInterface {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet
-    extends $ObjectSet<ComplexImplementationInterface, ComplexImplementationInterface.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<
+    ComplexImplementationInterface,
+    ComplexImplementationInterface.ObjectSet
+  > {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

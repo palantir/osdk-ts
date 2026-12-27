@@ -20,8 +20,7 @@ export namespace acceptsTwoDimensionalAggregationFunction {
 }
 
 export interface acceptsTwoDimensionalAggregationFunction
-  extends QueryDefinition<acceptsTwoDimensionalAggregationFunction.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<acceptsTwoDimensionalAggregationFunction.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'acceptsTwoDimensionalAggregationFunction';
     displayName: 'acceptsTwoDimensionalAggregation';

@@ -133,8 +133,7 @@ export namespace queryTakesAllParameterTypes {
  * description of the query that takes all parameter types
  */
 export interface queryTakesAllParameterTypes
-  extends QueryDefinition<queryTakesAllParameterTypes.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryTakesAllParameterTypes.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryTakesAllParameterTypes';
     description: 'description of the query that takes all parameter types';

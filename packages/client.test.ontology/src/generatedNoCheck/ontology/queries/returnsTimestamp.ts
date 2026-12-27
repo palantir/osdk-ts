@@ -11,8 +11,7 @@ export namespace returnsTimestamp {
 }
 
 export interface returnsTimestamp
-  extends QueryDefinition<returnsTimestamp.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<returnsTimestamp.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'returnsTimestamp';
     displayName: 'returnsTimestamp';

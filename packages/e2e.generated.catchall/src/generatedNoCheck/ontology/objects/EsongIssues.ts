@@ -17,14 +17,7 @@ import type {
 
 export namespace EsongIssues {
   export type PropertyKeys =
-    | 'createdAt'
-    | 'id'
-    | 'label'
-    | 'numComments'
-    | 'pdsTicket'
-    | 'pdsTicketId'
-    | 'status'
-    | 'title';
+    'createdAt' | 'id' | 'label' | 'numComments' | 'pdsTicket' | 'pdsTicketId' | 'status' | 'title';
 
   export interface Links {
     readonly esongPds: $SingleLinkAccessor<EsongPds>;

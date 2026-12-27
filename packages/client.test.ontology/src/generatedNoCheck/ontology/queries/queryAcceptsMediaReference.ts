@@ -18,8 +18,7 @@ export namespace queryAcceptsMediaReference {
 }
 
 export interface queryAcceptsMediaReference
-  extends QueryDefinition<queryAcceptsMediaReference.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryAcceptsMediaReference.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryAcceptsMediaReference';
     displayName: 'queryAcceptsMediaReference';

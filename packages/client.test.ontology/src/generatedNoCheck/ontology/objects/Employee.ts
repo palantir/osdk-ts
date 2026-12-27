@@ -44,8 +44,7 @@ export namespace Employee {
      *   description: Bonus history with the latest amount as its main value
      */
     readonly bonusHistory:
-      | { amount: $PropType['integer'] | undefined; year: $PropType['integer'] | undefined }[]
-      | undefined;
+      { amount: $PropType['integer'] | undefined; year: $PropType['integer'] | undefined }[] | undefined;
     /**
      * (no ontology metadata)
      */
@@ -62,8 +61,7 @@ export namespace Employee {
      *   description: Employee profile with main value being the bio
      */
     readonly employeeProfile:
-      | { bio: $PropType['string'] | undefined; yearsExperience: $PropType['integer'] | undefined }
-      | undefined;
+      { bio: $PropType['string'] | undefined; yearsExperience: $PropType['integer'] | undefined } | undefined;
     /**
      *   description: TimeSeries sensor of the status of the employee
      */

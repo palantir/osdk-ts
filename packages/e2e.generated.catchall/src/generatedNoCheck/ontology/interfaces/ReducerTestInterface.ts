@@ -41,8 +41,7 @@ export namespace ReducerTestInterface {
      * (no ontology metadata)
      */
     readonly structWithLessPropsThanOt:
-      | { integer: $PropType['integer'] | undefined; string: $PropType['string'] | undefined }
-      | undefined;
+      { integer: $PropType['integer'] | undefined; string: $PropType['string'] | undefined } | undefined;
   }
   export type StrictProps = Props;
 

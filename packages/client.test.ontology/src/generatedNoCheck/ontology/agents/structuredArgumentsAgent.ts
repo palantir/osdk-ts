@@ -83,8 +83,7 @@ export namespace structuredArgumentsAgent {
 
 /** @beta */
 export interface structuredArgumentsAgent
-  extends $AgentDefinition<structuredArgumentsAgent.Signatures>,
-    $VersionBound<$ExpectedClientVersion> {
+  extends $AgentDefinition<structuredArgumentsAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'structuredArgumentsAgent';
     createdBy: 'user';

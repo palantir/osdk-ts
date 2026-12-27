@@ -19,8 +19,7 @@ export namespace getBusInterface {
 }
 
 export interface getBusInterface
-  extends QueryDefinition<getBusInterface.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<getBusInterface.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'getBusInterface';
     displayName: 'outputInterface';

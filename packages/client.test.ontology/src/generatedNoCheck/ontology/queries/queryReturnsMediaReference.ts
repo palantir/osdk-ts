@@ -11,8 +11,7 @@ export namespace queryReturnsMediaReference {
 }
 
 export interface queryReturnsMediaReference
-  extends QueryDefinition<queryReturnsMediaReference.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryReturnsMediaReference.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryReturnsMediaReference';
     displayName: 'queryReturnsMediaReference';

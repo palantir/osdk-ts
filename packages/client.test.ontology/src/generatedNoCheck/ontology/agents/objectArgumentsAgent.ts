@@ -54,8 +54,7 @@ export namespace objectArgumentsAgent {
 
 /** @beta */
 export interface objectArgumentsAgent
-  extends $AgentDefinition<objectArgumentsAgent.Signatures>,
-    $VersionBound<$ExpectedClientVersion> {
+  extends $AgentDefinition<objectArgumentsAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'objectArgumentsAgent';
     createdBy: 'user';

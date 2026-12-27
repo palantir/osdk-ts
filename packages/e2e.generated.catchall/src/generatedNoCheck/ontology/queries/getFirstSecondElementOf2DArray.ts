@@ -18,8 +18,7 @@ export namespace getFirstSecondElementOf2DArray {
 }
 
 export interface getFirstSecondElementOf2DArray
-  extends QueryDefinition<getFirstSecondElementOf2DArray.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<getFirstSecondElementOf2DArray.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'getFirstSecondElementOf2DArray';
     displayName: 'getFirstSecondElementOf2DArray';

@@ -25,8 +25,7 @@ export namespace queryAcceptsObject {
  * description of the query that takes object types
  */
 export interface queryAcceptsObject
-  extends QueryDefinition<queryAcceptsObject.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryAcceptsObject.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryAcceptsObject';
     description: 'description of the query that takes object types';

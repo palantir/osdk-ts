@@ -42,8 +42,7 @@ export namespace noArgumentsAgent {
 
 /** @beta */
 export interface noArgumentsAgent
-  extends $AgentDefinition<noArgumentsAgent.Signatures>,
-    $VersionBound<$ExpectedClientVersion> {
+  extends $AgentDefinition<noArgumentsAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'noArgumentsAgent';
     createdBy: 'user';
