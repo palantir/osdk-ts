@@ -318,6 +318,8 @@ for await (const delta of result.textStream) {
 
 `foundry(model)` and `foundry.languageModel(model)` accept the same API name or `ModelIdentifier` as `foundryModel`. The provider also ignores `topK` and JSON response formats, and reports them as warnings.
 
+If the response stream reports an error partway through, `streamText` calls `onError` and ends with `finishReason: "error"`. Text received before the error is kept.
+
 ## Call a provider SDK directly
 
 `@osdk/language-models` is the lower-level package `@osdk/aip-core` is built on. It returns Foundry's provider-compatible proxy URLs, so you can point an OpenAI, Anthropic, or Google SDK at Foundry instead of the provider. Use it when you need a provider feature `@osdk/aip-core` does not cover yet, such as the OpenAI Responses API or embeddings.

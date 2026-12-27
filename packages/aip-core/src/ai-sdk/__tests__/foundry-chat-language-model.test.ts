@@ -17,6 +17,7 @@
 import type {
   LanguageModelV3CallOptions,
   LanguageModelV3Prompt,
+  LanguageModelV3StreamPart,
 } from "@ai-sdk/provider";
 import { describe, expect, it, vi } from "vitest";
 
@@ -98,6 +99,58 @@ function callOptions(
     ...overrides,
   };
 }
+
+function sseChunk(
+  delta: Record<string, unknown>,
+  finishReason: string | null = null,
+): string {
+  return sseFrame({
+    id: "chatcmpl-s1",
+    object: "chat.completion.chunk",
+    created: 1_700_000_000,
+    model: "gpt-4o",
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
+  });
+}
+
+function sseFrame(payload: unknown): string {
+  return `data: ${JSON.stringify(payload)}\n\n`;
+}
+
+async function streamParts(
+  responseBody: string,
+): Promise<LanguageModelV3StreamPart[]> {
+  const { model } = createModel({ stream: true, responseBody });
+  const { stream } = await model.doStream(callOptions());
+  const parts: LanguageModelV3StreamPart[] = [];
+  const reader = stream.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return parts;
+    parts.push(value);
+  }
+}
+
+const STREAM_START = { type: "stream-start", warnings: [] };
+const RESPONSE_METADATA = {
+  type: "response-metadata",
+  id: "chatcmpl-s1",
+  modelId: "gpt-4o",
+  timestamp: new Date(1_700_000_000_000),
+};
+const FINISH_ERROR = {
+  type: "finish",
+  finishReason: { unified: "error", raw: undefined },
+  usage: {
+    inputTokens: {
+      total: undefined,
+      noCache: undefined,
+      cacheRead: undefined,
+      cacheWrite: undefined,
+    },
+    outputTokens: { total: undefined, text: undefined, reasoning: undefined },
+  },
+};
 
 describe("FoundryChatLanguageModel", () => {
   describe("doGenerate", () => {
@@ -339,6 +392,138 @@ describe("FoundryChatLanguageModel", () => {
       await expect(model.doStream(callOptions())).rejects.toThrow(
         "LMS chat/completions request failed: 500",
       );
+    });
+
+    it("reports an error frame that arrives first", async () => {
+      const parts = await streamParts(
+        sseFrame({ error: { message: "upstream model went away" } }),
+      );
+
+      expect(parts).toEqual([
+        STREAM_START,
+        { type: "error", error: new Error("upstream model went away") },
+        FINISH_ERROR,
+      ]);
+    });
+
+    it("reports an error frame mid text and closes the text part", async () => {
+      const parts = await streamParts(
+        sseChunk({ content: "Hel" }) +
+          sseFrame({ error: { message: "upstream model went away" } }) +
+          "data: [DONE]\n\n",
+      );
+
+      expect(parts).toEqual([
+        STREAM_START,
+        RESPONSE_METADATA,
+        { type: "text-start", id: "text-0" },
+        { type: "text-delta", id: "text-0", delta: "Hel" },
+        { type: "error", error: new Error("upstream model went away") },
+        { type: "text-end", id: "text-0" },
+        FINISH_ERROR,
+      ]);
+    });
+
+    it("ignores frames that follow an error frame", async () => {
+      const parts = await streamParts(
+        sseChunk({ content: "Hel" }) +
+          sseFrame({ error: { message: "upstream model went away" } }) +
+          sseChunk({ content: "lo" }) +
+          sseChunk({}, "stop") +
+          "data: [DONE]\n\n",
+      );
+
+      expect(parts.slice(3)).toEqual([
+        { type: "text-delta", id: "text-0", delta: "Hel" },
+        { type: "error", error: new Error("upstream model went away") },
+        { type: "text-end", id: "text-0" },
+        FINISH_ERROR,
+      ]);
+    });
+
+    it("closes an open tool input on an error frame", async () => {
+      const parts = await streamParts(
+        sseChunk({
+          tool_calls: [
+            {
+              index: 0,
+              id: "call_1",
+              function: { name: "getWeather", arguments: "{" },
+            },
+          ],
+        }) + sseFrame({ error: { message: "upstream model went away" } }),
+      );
+
+      expect(parts.slice(2)).toEqual([
+        { type: "tool-input-start", id: "call_1", toolName: "getWeather" },
+        { type: "tool-input-delta", id: "call_1", delta: "{" },
+        { type: "error", error: new Error("upstream model went away") },
+        { type: "tool-input-end", id: "call_1" },
+        FINISH_ERROR,
+      ]);
+    });
+
+    it("does not finish twice when an error frame follows the finish", async () => {
+      const parts = await streamParts(
+        sseChunk({ content: "Hi" }) +
+          sseChunk({}, "stop") +
+          sseFrame({ error: { message: "upstream model went away" } }),
+      );
+
+      expect(parts.slice(4)).toEqual([
+        { type: "text-end", id: "text-0" },
+        {
+          type: "finish",
+          finishReason: { unified: "stop", raw: "stop" },
+          usage: FINISH_ERROR.usage,
+        },
+        { type: "error", error: new Error("upstream model went away") },
+      ]);
+    });
+
+    it("uses a string error payload as the message", async () => {
+      const parts = await streamParts(sseFrame({ error: "rate limited" }));
+
+      expect(parts).toContainEqual({
+        type: "error",
+        error: new Error("rate limited"),
+      });
+    });
+
+    it("falls back to a default message when the error has none", async () => {
+      const parts = await streamParts(sseFrame({ error: { code: 500 } }));
+
+      expect(parts).toContainEqual({
+        type: "error",
+        error: new Error("LMS chat/completions stream emitted an error frame"),
+      });
+    });
+
+    it("keeps streaming when a chunk carries a null error", async () => {
+      const parts = await streamParts(
+        sseFrame({
+          id: "chatcmpl-s1",
+          created: 1_700_000_000,
+          model: "gpt-4o",
+          choices: [
+            { index: 0, delta: { content: "Hi" }, finish_reason: null },
+          ],
+          error: null,
+        }) + sseChunk({}, "stop"),
+      );
+
+      expect(parts).toEqual([
+        STREAM_START,
+        RESPONSE_METADATA,
+        { type: "text-start", id: "text-0" },
+        { type: "text-delta", id: "text-0", delta: "Hi" },
+        { type: "text-end", id: "text-0" },
+        {
+          type: "finish",
+          finishReason: { unified: "stop", raw: "stop" },
+          usage: FINISH_ERROR.usage,
+        },
+      ]);
     });
   });
 });
