@@ -200,7 +200,13 @@ export async function defineOntologyV2(
 
   // Generate input shapes for imported entities and merge into main shapes
   const importedShapes = getImportedShapes(
-    ontologyIr.importedOntology,
+    {
+      ...ontologyIr.importedOntology,
+      interfaceTypes: {
+        ...ontologyIr.importedOntology.interfaceTypes,
+        ...ontologyIr.inheritedOntology.interfaceTypes,
+      },
+    },
     ridGenerator,
     shapes.outputShapes,
     importedLinkTypeIdsByApiName,

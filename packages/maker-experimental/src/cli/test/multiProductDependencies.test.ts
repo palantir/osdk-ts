@@ -18,11 +18,15 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { OntologyBlockDataV2 } from "@osdk/client.unstable";
 import { consola } from "consola";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import main from "../main.js";
-import type { BlockGeneratorResult } from "../marketplaceSerialization/BlockGeneratorResult.js";
+import type {
+  BlockDataAddOn,
+  BlockGeneratorResult,
+} from "../marketplaceSerialization/BlockGeneratorResult.js";
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PRODUCT_A_SALT = "b35a33b7-ab4e-4571-bc2a-832a11e45ae3";
@@ -549,5 +553,88 @@ describe("maker-experimental CLI multi-product integration", () => {
       upstreamOutputReadableId: "produced-value-type-Text-1.0.0",
     });
     expect(snapshotOutputs(productB, productC)).toMatchSnapshot();
+  });
+
+  it("declares inputs for the interfaces an implemented imported interface extends", async () => {
+    await generate(
+      "a",
+      `
+        import { defineInterface, defineInterfaceLinkConstraint } from "@osdk/maker";
+
+        const c = defineInterface({
+          apiName: "C",
+          properties: { c1: { type: "string" } },
+        });
+        const b = defineInterface({ apiName: "B" });
+        const a = defineInterface({ apiName: "A", extends: c });
+        defineInterfaceLinkConstraint({
+          apiName: "toB",
+          from: a,
+          toOne: b,
+          required: false,
+        });
+      `,
+      ["--mavenCoordinate", "com.example:product-a"],
+    );
+    const productB = await generate(
+      "b",
+      `
+        import { defineObject } from "@osdk/maker";
+        import { a } from "../a/index.js";
+
+        defineObject({
+          apiName: "Thing",
+          displayName: "Thing",
+          pluralDisplayName: "Things",
+          primaryKeyPropertyApiName: "id",
+          titlePropertyApiName: "id",
+          properties: { id: { type: "string" } },
+          implementsInterfaces: [
+            {
+              implements: a,
+              propertyMapping: [{ interfaceProperty: "c1", mapsTo: "id" }],
+            },
+          ],
+        });
+      `,
+      ["--mavenCoordinate", "com.example:product-b"],
+    );
+
+    const ontology = productB.blocks.find(
+      ({ block_identifier }) => block_identifier === "ontology",
+    )!;
+    const propertyId = "interface-property-type-com.example.a.C-c1";
+    const interfaceInputs = Object.keys(ontology.inputs)
+      .filter((id) => id.startsWith("interface-"))
+      .sort();
+    expect(interfaceInputs).toEqual([
+      "interface-com.example.a.A",
+      "interface-com.example.a.C",
+      propertyId,
+    ]);
+    const recommendations = recommendationsByInputId(productB.blocks);
+    for (const id of interfaceInputs) {
+      expect(recommendations.get(id)).toEqual({
+        upstreamPackageName: "com.example.product-a",
+        upstreamRandomnessKey: undefined,
+        upstreamOutputReadableId: id,
+      });
+    }
+
+    const { objectTypes, knownIdentifiers } = JSON.parse(
+      await fs.readFile(
+        path.join(ontology.block_data_directory, "ontology.json"),
+        "utf8",
+      ),
+    ) as OntologyBlockDataV2;
+    const [implementation] =
+      Object.values(objectTypes)[0].objectType.implementsInterfaces2;
+    expect(
+      Object.keys(implementation.propertiesV2).map(
+        (rid) => knownIdentifiers.interfacePropertyTypes[rid],
+      ),
+    ).toEqual([
+      (ontology.add_on_override as BlockDataAddOn).idToBlockShapeId[propertyId],
+    ]);
   });
 });

@@ -666,3 +666,26 @@ export function getExternalRecommendations(
     ),
   ];
 }
+
+export function getInheritedInterfaceRecommendations(
+  context: Omit<RecommendationContext, "importedOntology">,
+  inheritedOntology: OntologyBlockDataV2,
+): GeneratedBlockExternalRecommendations[] {
+  const inheritedContext: RecommendationContext = {
+    ...context,
+    importedOntology: inheritedOntology,
+    // Upstream packages do not record owners for parents they imported from a metadata file.
+    importedProductMetadata: {
+      ...context.importedProductMetadata,
+      strict: false,
+    },
+  };
+  return [
+    ...externalRecsForInterfaces(inheritedContext),
+    ...externalRecsForInterfaceProperties(inheritedContext),
+    ...externalRecsForInterfaceLinks(inheritedContext),
+    ...externalRecsForInterfaceActionTypeConstraints(inheritedContext),
+    ...externalRecsForInterfaceParameterConstraints(inheritedContext),
+    ...externalRecsForSpts(inheritedContext),
+  ];
+}

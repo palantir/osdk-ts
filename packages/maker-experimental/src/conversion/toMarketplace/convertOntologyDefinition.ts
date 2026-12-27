@@ -22,6 +22,7 @@ import invariant from "tiny-invariant";
 import type { FunctionsIr } from "../../api/defineOntologyV2.js";
 import type { OntologyIrV2 } from "../../api/OntologyIrV2.js";
 import { OntologyRidGeneratorImpl } from "../../util/generateRid.js";
+import { collectInheritedInterfaces } from "./collectInheritedInterfaces.js";
 import { validateInterfaceEditsValidationsPackageable } from "./convertInterfaceEditsValidation.js";
 import { flattenInterface } from "./convertObject.js";
 import { convertOntologyDefinitionToWireBlockData } from "./convertOntologyDefinitionToWireBlockData.js";
@@ -37,14 +38,35 @@ export function convertOntologyDefinition(
   validateOntology(context);
   const { ontology, importedTypes } = context;
 
-  const allOntologies = [ontology, importedTypes];
-  validateInterfaceEditsValidationsPackageable(ontology, allOntologies);
+  const fullImportedInterfaces = collectInterfaceDefinitions(
+    Object.values(importedTypes.INTERFACE_TYPE),
+  );
+  const inheritedTypes: OntologyDefinition = {
+    INTERFACE_TYPE: collectInheritedInterfaces(context, fullImportedInterfaces),
+    OBJECT_TYPE: {},
+    ACTION_TYPE: {},
+    LINK_TYPE: {},
+    SHARED_PROPERTY_TYPE: {},
+    VALUE_TYPE: {},
+  };
+
+  validateInterfaceEditsValidationsPackageable(ontology, [
+    ontology,
+    importedTypes,
+  ]);
+  const allOntologies = [ontology, importedTypes, inheritedTypes];
   const mainOntology = convertOntologyDefinitionToWireBlockData(
     ontology,
     ridGenerator,
     allOntologies,
     functionsIr,
     packageForEdge,
+  );
+
+  const inheritedOntology = convertOntologyDefinitionToWireBlockData(
+    inheritedTypes,
+    ridGenerator,
+    allOntologies,
   );
 
   const importedOntology = convertOntologyDefinitionToWireBlockData(
@@ -62,10 +84,6 @@ export function convertOntologyDefinition(
     Object.keys(importedTypes.INTERFACE_TYPE),
   );
 
-  const fullImportedInterfaces = collectInterfaceDefinitions(
-    Object.values(importedTypes.INTERFACE_TYPE),
-  );
-
   const transitiveInterfaces: OntologyDefinition["INTERFACE_TYPE"] = {};
   for (const [apiName, iface] of fullImportedInterfaces) {
     if (!importedInterfaceApiNames.has(apiName)) {
@@ -73,12 +91,8 @@ export function convertOntologyDefinition(
     }
   }
   const transitiveOntology: OntologyDefinition = {
+    ...inheritedTypes,
     INTERFACE_TYPE: transitiveInterfaces,
-    OBJECT_TYPE: {},
-    ACTION_TYPE: {},
-    LINK_TYPE: {},
-    SHARED_PROPERTY_TYPE: {},
-    VALUE_TYPE: {},
   };
 
   const throwawayRidGenerator = new OntologyRidGeneratorImpl(
@@ -99,6 +113,7 @@ export function convertOntologyDefinition(
   return {
     ontology: mainOntology,
     importedOntology,
+    inheritedOntology,
     transitiveImportedOntology,
     valueTypes,
     importedValueTypes: importedValueTypeBlocks.map(

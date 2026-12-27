@@ -44,7 +44,10 @@ import {
   defineOntologyV2,
   type OntologyPackagingOptions,
 } from "../api/defineOntologyV2.js";
-import { getExternalRecommendations } from "../conversion/toMarketplace/RecommendationUtils.js";
+import {
+  getExternalRecommendations,
+  getInheritedInterfaceRecommendations,
+} from "../conversion/toMarketplace/RecommendationUtils.js";
 import type {
   ExternalImportedOntologyMetadata,
   LinkTypeIdsByApiName,
@@ -616,6 +619,14 @@ export default async function main(
     }),
   );
 
+  const recommendationContext = {
+    producedValueTypes,
+    importedTypes,
+    inputShapes: shapes.inputShapes,
+    importedProductMetadata,
+    shapeSpec,
+  };
+
   // Create BlockGeneratorResult
   const blockGeneratorResult: BlockGeneratorResult = {
     block_identifier: "ontology",
@@ -631,14 +642,16 @@ export default async function main(
       : Object.fromEntries(importedInputPresets),
     outputs: Object.fromEntries(shapes.outputShapes),
     input_mapping_entries: ontologyInputMappingEntries,
-    external_recommendations: getExternalRecommendations({
-      importedOntology: ontologyIr.importedOntology,
-      producedValueTypes,
-      importedTypes,
-      inputShapes: shapes.inputShapes,
-      importedProductMetadata,
-      shapeSpec,
-    }),
+    external_recommendations: [
+      ...getExternalRecommendations({
+        ...recommendationContext,
+        importedOntology: ontologyIr.importedOntology,
+      }),
+      ...getInheritedInterfaceRecommendations(
+        recommendationContext,
+        ontologyIr.inheritedOntology,
+      ),
+    ],
     add_on_override: blockDataAddOn,
     input_shape_metadata: Object.fromEntries(shapes.inputShapeMetadata),
     block_type: "ONTOLOGY",
