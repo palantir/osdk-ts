@@ -29,6 +29,7 @@ import type {
 import type { PlatformClient } from "@osdk/client";
 import { getOpenAiBaseUrl } from "@osdk/language-models";
 
+import { extractErrorMessage, isErrorFrame } from "../internal/streamStep.js";
 import type { OpenAiAssistantToolCall } from "./convert-prompt.js";
 import { convertPrompt } from "./convert-prompt.js";
 import { mapFinishReason } from "./map-finish-reason.js";
@@ -252,6 +253,7 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
     const textId = "text-0";
     let textStarted = false;
     const toolInputStarted = new Set<string>();
+    let finishSent = false;
 
     return new ReadableStream<LanguageModelV3StreamPart>({
       pull: async (controller) => {
@@ -288,6 +290,32 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
               continue;
             }
 
+            if (isErrorFrame(chunk)) {
+              if (!sentStart) {
+                controller.enqueue({ type: "stream-start", warnings });
+              }
+              controller.enqueue({
+                type: "error",
+                error: new Error(extractErrorMessage(chunk)),
+              });
+              if (textStarted) {
+                controller.enqueue({ type: "text-end", id: textId });
+              }
+              if (!finishSent) {
+                for (const id of toolInputStarted) {
+                  controller.enqueue({ type: "tool-input-end", id });
+                }
+                controller.enqueue({
+                  type: "finish",
+                  usage: mapUsage(chunk.usage),
+                  finishReason: { unified: "error", raw: undefined },
+                });
+              }
+              controller.close();
+              reader.cancel().catch(() => {});
+              return;
+            }
+
             if (!sentStart) {
               sentStart = true;
               controller.enqueue({ type: "stream-start", warnings });
@@ -302,6 +330,7 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
             const delta = chunk.choices?.[0]?.delta;
             if (delta == null) {
               if (chunk.usage != null) {
+                finishSent = true;
                 controller.enqueue({
                   type: "finish",
                   usage: mapUsage(chunk.usage),
@@ -359,6 +388,7 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
               for (const id of toolInputStarted) {
                 controller.enqueue({ type: "tool-input-end", id });
               }
+              finishSent = true;
               controller.enqueue({
                 type: "finish",
                 usage: mapUsage(chunk.usage),

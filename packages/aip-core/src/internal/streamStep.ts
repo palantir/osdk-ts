@@ -341,7 +341,7 @@ async function parseSseStream(
   };
 }
 
-function isErrorFrame(payload: unknown): payload is { error: unknown } {
+export function isErrorFrame(payload: unknown): payload is { error: unknown } {
   return (
     typeof payload === "object" &&
     payload != null &&
@@ -350,7 +350,7 @@ function isErrorFrame(payload: unknown): payload is { error: unknown } {
   );
 }
 
-function extractErrorMessage(payload: { error: unknown }): string {
+export function extractErrorMessage(payload: { error: unknown }): string {
   const err = payload.error;
   if (typeof err === "string") {
     return err;
