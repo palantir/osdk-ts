@@ -2823,6 +2823,139 @@ describe("Experimental Test Suite", () => {
       ).toEqual([localRid]);
     });
 
+    it("declares inputs for every interface an imported interface extends", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          const root = defineInterface({
+            apiName: "Root",
+            properties: {
+              rootInline: { type: "string" },
+              rootShared: defineSharedPropertyType({
+                apiName: "rootShared",
+                type: "string",
+              }),
+            },
+          });
+          const unrelated = defineInterface({ apiName: "Unrelated" });
+          defineInterfaceLinkConstraint({
+            apiName: "toRoot",
+            from: root,
+            toOne: root,
+          });
+          defineInterfaceLinkConstraint({
+            apiName: "toUnrelated",
+            from: root,
+            toOne: unrelated,
+          });
+          defineInterfaceActionTypeConstraint({
+            interfaceType: root,
+            apiName: "archive",
+            displayName: "Archive",
+            description: "Archive",
+            requireImplementation: false,
+            parameters: [],
+          });
+          const left = defineInterface({ apiName: "Left", extends: root });
+          const right = defineInterface({ apiName: "Right", extends: root });
+          const bottom = defineInterface({
+            apiName: "Bottom",
+            extends: [left, right],
+          });
+          defineInterfaceLinkConstraint({
+            apiName: "toRight",
+            from: bottom,
+            toOne: right,
+          });
+        },
+        undefined,
+      );
+      const upstream = getOntologyDefinition().INTERFACE_TYPE;
+
+      const { ontologyIr, shapes, blockDataAddOn } = await defineTestOntology(
+        () => {
+          importOntologyEntity(upstream["com.palantir.Bottom"]);
+        },
+      );
+
+      expect(Array.from(shapes.inputShapes.keys()).sort()).toEqual(
+        [
+          "migration-input",
+          ...["Bottom", "Left", "Right", "Root"].map((name) =>
+            ReadableIdGenerator.getForInterface(`com.palantir.${name}`),
+          ),
+          ReadableIdGenerator.getForInterfaceProperty(
+            "com.palantir.Root",
+            "rootInline",
+          ),
+          ReadableIdGenerator.getForSpt("com.palantir.rootShared"),
+          ReadableIdGenerator.getForInterfaceLinkType(
+            "com.palantir.Root",
+            "com.palantir.toRoot",
+          ),
+          ReadableIdGenerator.getForInterfaceLinkType(
+            "com.palantir.Bottom",
+            "com.palantir.toRight",
+          ),
+          ReadableIdGenerator.getForInterfaceActionTypeConstraint(
+            "com.palantir.Root",
+            "com.palantir.archive",
+          ),
+        ].sort(),
+      );
+      expect(
+        shapes.inputShapes.get(
+          ReadableIdGenerator.getForInterface("com.palantir.Root"),
+        ),
+      ).toMatchObject({
+        interfaceType: {
+          actionTypeConstraints: [
+            blockDataAddOn.idToBlockShapeId[
+              ReadableIdGenerator.getForInterfaceActionTypeConstraint(
+                "com.palantir.Root",
+                "com.palantir.archive",
+              )
+            ],
+          ],
+        },
+      });
+      expect(
+        Object.values(ontologyIr.importedOntology.interfaceTypes).map(
+          ({ interfaceType }) => interfaceType.apiName,
+        ),
+      ).toEqual(["com.palantir.Bottom"]);
+    });
+
+    it("does not declare an input for an imported interface's parent that is defined locally", async () => {
+      await defineOntology(
+        "com.palantir.",
+        () => {
+          const grandparent = defineInterface({ apiName: "Grandparent" });
+          const parent = defineInterface({
+            apiName: "Parent",
+            extends: grandparent,
+          });
+          defineInterface({ apiName: "Child", extends: parent });
+        },
+        undefined,
+      );
+      const upstream = getOntologyDefinition().INTERFACE_TYPE;
+
+      const { shapes } = await defineTestOntology(() => {
+        importOntologyEntity(upstream["com.palantir.Child"]);
+        defineInterface({ apiName: "Parent" });
+      });
+
+      const parentId = ReadableIdGenerator.getForInterface(
+        "com.palantir.Parent",
+      );
+      expect(shapes.outputShapes.has(parentId)).toBe(true);
+      expect(Array.from(shapes.inputShapes.keys())).toEqual([
+        "migration-input",
+        ReadableIdGenerator.getForInterface("com.palantir.Child"),
+      ]);
+    });
+
     it("maps imported SPT-backed interface properties using the SPT API name", async () => {
       const interfaceApiName =
         "com.palantir.core.ontology.types.sourceSystemMetadata";

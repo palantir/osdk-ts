@@ -25,6 +25,7 @@ import type { ValueTypeBlockDataWithDependencies } from "../conversion/toMarketp
 export interface OntologyIrV2 {
   ontology: OntologyBlockDataV2;
   importedOntology: OntologyBlockDataV2;
+  inheritedOntology: OntologyBlockDataV2;
   valueTypes: ValueTypeBlockDataWithDependencies[];
   importedValueTypes: ValueTypeBlockData[];
   transitiveImportedOntology: OntologyBlockDataV2;

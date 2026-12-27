@@ -20,6 +20,7 @@ import type { InputShape } from "@osdk/client.unstable/api";
 import type { ActionType, InterfaceType } from "@osdk/maker";
 import {
   addDependency,
+  defineInterface,
   defineObject,
   defineOntology,
   defineValueType,
@@ -27,6 +28,7 @@ import {
   getValueTypeReferenceKey,
   importOntologyEntity,
   importSharedPropertyType,
+  initializeOntologyState,
   OntologyEntityTypeEnum,
 } from "@osdk/maker";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -35,6 +37,7 @@ import { defineOntologyV2 } from "../../api/defineOntologyV2.js";
 import { ReadableIdGenerator } from "../../util/generateRid.js";
 import {
   getExternalRecommendations,
+  getInheritedInterfaceRecommendations,
   getValueTypeExternalRecommendations,
 } from "./RecommendationUtils.js";
 
@@ -71,6 +74,56 @@ describe("RecommendationUtils", () => {
 
     const recs = callGetExternalRecommendations(result);
     expect(recs).toEqual([]);
+  });
+
+  it("generates recs for inherited interfaces without a recorded owner", async () => {
+    initializeOntologyState("com.external.");
+    const parent = defineInterface({
+      apiName: "Parent",
+      properties: { name: { type: "string" } },
+    });
+    const child = defineInterface({
+      apiName: "Child",
+      extends: parent,
+    });
+    const result = await defineOntologyV2("com.palantir.", () => {
+      importOntologyEntity(child);
+    });
+
+    const recs = getInheritedInterfaceRecommendations(
+      {
+        producedValueTypes: [],
+        importedTypes: result.importedTypes,
+        inputShapes: result.shapes.inputShapes,
+        importedProductMetadata: {
+          packageNames: new Map(),
+          randomnessKeys: new Map(),
+          strict: true,
+        },
+      },
+      result.ontologyIr.inheritedOntology,
+    );
+
+    expect(
+      recs.map(({ upstreamPackageName, mappings }) => [
+        upstreamPackageName,
+        mappings.map(({ targetInputReadableId }) => targetInputReadableId),
+      ]),
+    ).toEqual([
+      [
+        "com.external",
+        [ReadableIdGenerator.getForInterface("com.external.Parent")],
+      ],
+      [
+        "com.external",
+        [
+          ReadableIdGenerator.getForInterfaceProperty(
+            "com.external.Parent",
+            "name",
+          ),
+        ],
+      ],
+    ]);
   });
 
   it("generates external recs for imported SPTs", async () => {
