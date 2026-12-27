@@ -19,8 +19,7 @@ export namespace queryOutputsInterface {
 }
 
 export interface queryOutputsInterface
-  extends QueryDefinition<queryOutputsInterface.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryOutputsInterface.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryOutputsInterface';
     displayName: 'description of the query that outputs interface type';

@@ -46,8 +46,7 @@ export namespace optionalArgumentsAgent {
 
 /** @beta */
 export interface optionalArgumentsAgent
-  extends $AgentDefinition<optionalArgumentsAgent.Signatures>,
-    $VersionBound<$ExpectedClientVersion> {
+  extends $AgentDefinition<optionalArgumentsAgent.Signatures>, $VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'optionalArgumentsAgent';
     createdBy: 'user';

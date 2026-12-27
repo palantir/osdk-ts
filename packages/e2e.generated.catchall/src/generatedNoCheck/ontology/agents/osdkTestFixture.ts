@@ -120,8 +120,7 @@ export namespace osdkTestFixture {
 
 /** @beta */
 export interface osdkTestFixture
-  extends $AgentDefinition<osdkTestFixture.Signatures>,
-    $VersionBound<$ExpectedClientVersion> {
+  extends $AgentDefinition<osdkTestFixture.Signatures>, $VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'osdkTestFixture';
     createdBy: '59a138e5-881f-4171-841c-eb3e124fe166';

@@ -35,8 +35,7 @@ export namespace incrementPersonAgeComplex {
 }
 
 export interface incrementPersonAgeComplex
-  extends QueryDefinition<incrementPersonAgeComplex.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<incrementPersonAgeComplex.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'incrementPersonAgeComplex';
     displayName: 'incrementAgeComplex';

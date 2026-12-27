@@ -18,8 +18,7 @@ export namespace identity2DArray {
 }
 
 export interface identity2DArray
-  extends QueryDefinition<identity2DArray.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<identity2DArray.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'identity2DArray';
     displayName: 'identity2DArray';

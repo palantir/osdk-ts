@@ -191,8 +191,7 @@ export namespace Employee {
      *   display name: 'Latest Venture '
      */
     readonly latestVenture:
-      | { days: $PropType['integer'] | undefined; venture: $PropType['string'] | undefined }
-      | undefined;
+      { days: $PropType['integer'] | undefined; venture: $PropType['string'] | undefined } | undefined;
     /**
      * @experimental
      *

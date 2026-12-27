@@ -15,8 +15,7 @@ export namespace threeDimensionalAggregationFunction {
 }
 
 export interface threeDimensionalAggregationFunction
-  extends QueryDefinition<threeDimensionalAggregationFunction.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<threeDimensionalAggregationFunction.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'threeDimensionalAggregationFunction';
     displayName: 'threeDimensionalAggregation';

@@ -49,8 +49,7 @@ export namespace exampleEw03DeleteOsdkTodoProject {
  * Delete a todo project
  * @param {ActionParam.ObjectType<ExampleEw03osdkTodoProject>} osdkTodoProject
  */
-export interface exampleEw03DeleteOsdkTodoProject
-  extends ActionDefinition<exampleEw03DeleteOsdkTodoProject.Signatures> {
+export interface exampleEw03DeleteOsdkTodoProject extends ActionDefinition<exampleEw03DeleteOsdkTodoProject.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'exampleEw03DeleteOsdkTodoProject';
     description: 'Delete a todo project';

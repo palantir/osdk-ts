@@ -26,8 +26,7 @@ export namespace getEmployeeDaysSinceStart {
 }
 
 export interface getEmployeeDaysSinceStart
-  extends QueryDefinition<getEmployeeDaysSinceStart.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<getEmployeeDaysSinceStart.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'getEmployeeDaysSinceStart';
     displayName: 'getEmployeeDaysSinceStart';

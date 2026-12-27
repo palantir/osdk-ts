@@ -48,8 +48,7 @@ export namespace recursiveStruct {
 }
 
 export interface recursiveStruct
-  extends QueryDefinition<recursiveStruct.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<recursiveStruct.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'recursiveStruct';
     displayName: 'recursiveStruct';

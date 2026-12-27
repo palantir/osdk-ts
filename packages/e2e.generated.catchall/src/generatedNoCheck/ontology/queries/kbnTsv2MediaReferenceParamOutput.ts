@@ -18,8 +18,7 @@ export namespace kbnTsv2MediaReferenceParamOutput {
 }
 
 export interface kbnTsv2MediaReferenceParamOutput
-  extends QueryDefinition<kbnTsv2MediaReferenceParamOutput.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<kbnTsv2MediaReferenceParamOutput.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'kbnTsv2MediaReferenceParamOutput';
     displayName: 'kbnTsv2MediaReferenceParamOutput';

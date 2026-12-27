@@ -28,8 +28,7 @@ export namespace acceptsThreeDimensionalAggregationFunction {
 }
 
 export interface acceptsThreeDimensionalAggregationFunction
-  extends QueryDefinition<acceptsThreeDimensionalAggregationFunction.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<acceptsThreeDimensionalAggregationFunction.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'acceptsThreeDimensionalAggregationFunction';
     displayName: 'acceptsThreeDimensionalAggregation';

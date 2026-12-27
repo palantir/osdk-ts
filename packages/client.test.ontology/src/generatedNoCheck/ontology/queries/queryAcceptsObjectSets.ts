@@ -25,8 +25,7 @@ export namespace queryAcceptsObjectSets {
  * description of the query that takes objectSet types
  */
 export interface queryAcceptsObjectSets
-  extends QueryDefinition<queryAcceptsObjectSets.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryAcceptsObjectSets.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryAcceptsObjectSets';
     description: 'description of the query that takes objectSet types';

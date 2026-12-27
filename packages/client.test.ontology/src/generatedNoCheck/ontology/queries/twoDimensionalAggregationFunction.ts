@@ -11,8 +11,7 @@ export namespace twoDimensionalAggregationFunction {
 }
 
 export interface twoDimensionalAggregationFunction
-  extends QueryDefinition<twoDimensionalAggregationFunction.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<twoDimensionalAggregationFunction.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'twoDimensionalAggregationFunction';
     displayName: 'twoDimensionalAggregation';

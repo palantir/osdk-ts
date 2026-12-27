@@ -178,8 +178,10 @@ export namespace ObjectTypeWithAllPropertyTypes {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet
-    extends $ObjectSet<ObjectTypeWithAllPropertyTypes, ObjectTypeWithAllPropertyTypes.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<
+    ObjectTypeWithAllPropertyTypes,
+    ObjectTypeWithAllPropertyTypes.ObjectSet
+  > {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,

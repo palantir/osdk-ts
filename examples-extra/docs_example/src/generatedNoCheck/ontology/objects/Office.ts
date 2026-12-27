@@ -16,12 +16,7 @@ import type {
 
 export namespace Office {
   export type PropertyKeys =
-    | 'entrance'
-    | 'meetingRoomCapacities'
-    | 'meetingRooms'
-    | 'name'
-    | 'occupiedArea'
-    | 'officeId';
+    'entrance' | 'meetingRoomCapacities' | 'meetingRooms' | 'name' | 'occupiedArea' | 'officeId';
 
   export type Links = {};
 

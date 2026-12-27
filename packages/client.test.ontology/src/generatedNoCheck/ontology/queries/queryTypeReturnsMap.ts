@@ -19,8 +19,7 @@ export namespace queryTypeReturnsMap {
 }
 
 export interface queryTypeReturnsMap
-  extends QueryDefinition<queryTypeReturnsMap.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryTypeReturnsMap.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryTypeReturnsMap';
     rid: 'ri.function-registry.main.function.c3e58d52-8430-44ee-9f0b-3785d9a9bdd2';

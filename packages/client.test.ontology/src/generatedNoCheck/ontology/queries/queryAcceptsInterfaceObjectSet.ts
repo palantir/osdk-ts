@@ -19,8 +19,7 @@ export namespace queryAcceptsInterfaceObjectSet {
 }
 
 export interface queryAcceptsInterfaceObjectSet
-  extends QueryDefinition<queryAcceptsInterfaceObjectSet.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryAcceptsInterfaceObjectSet.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryAcceptsInterfaceObjectSet';
     displayName: 'description of the query that takes interface type object sets';

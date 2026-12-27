@@ -25,8 +25,7 @@ export namespace queryAcceptsInterface {
  * description of the query that takes interface types
  */
 export interface queryAcceptsInterface
-  extends QueryDefinition<queryAcceptsInterface.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<queryAcceptsInterface.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'queryAcceptsInterface';
     description: 'description of the query that takes interface types';

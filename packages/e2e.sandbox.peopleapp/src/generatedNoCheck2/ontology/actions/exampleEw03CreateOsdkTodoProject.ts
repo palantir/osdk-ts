@@ -84,8 +84,7 @@ export namespace exampleEw03CreateOsdkTodoProject {
  * @param {ActionParam.PrimitiveType<"string">} name
  * @param {ActionParam.ObjectType<ExampleEw03osdkTodoProject>} osdkTodoProject
  */
-export interface exampleEw03CreateOsdkTodoProject
-  extends ActionDefinition<exampleEw03CreateOsdkTodoProject.Signatures> {
+export interface exampleEw03CreateOsdkTodoProject extends ActionDefinition<exampleEw03CreateOsdkTodoProject.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'exampleEw03CreateOsdkTodoProject';
     description: 'Create a new Osdk Project';

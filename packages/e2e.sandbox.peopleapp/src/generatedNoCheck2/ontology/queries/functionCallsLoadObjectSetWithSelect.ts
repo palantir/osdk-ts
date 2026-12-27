@@ -11,8 +11,7 @@ export namespace functionCallsLoadObjectSetWithSelect {
 }
 
 export interface functionCallsLoadObjectSetWithSelect
-  extends QueryDefinition<functionCallsLoadObjectSetWithSelect.Signature>,
-    VersionBound<$ExpectedClientVersion> {
+  extends QueryDefinition<functionCallsLoadObjectSetWithSelect.Signature>, VersionBound<$ExpectedClientVersion> {
   __DefinitionMetadata?: {
     apiName: 'functionCallsLoadObjectSetWithSelect';
     displayName: 'functionCallsLoadObjectSetWithSelect';
