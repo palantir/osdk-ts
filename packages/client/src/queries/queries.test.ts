@@ -47,7 +47,11 @@ import {
   threeDimensionalAggregationFunction,
   twoDimensionalAggregationFunction,
 } from "@osdk/client.test.ontology";
-import type { QueryTypeV2 } from "@osdk/foundry.ontologies";
+import type {
+  DataValue,
+  QueryDataType,
+  QueryTypeV2,
+} from "@osdk/foundry.ontologies";
 import {
   LegacyFauxFoundry,
   msw,
@@ -372,6 +376,340 @@ describe("queries", () => {
           $title: undefined,
         },
       ]);
+    });
+  });
+
+  describe("type references in responses", () => {
+    interface Node {
+      owner: OsdkBase<FooInterface>;
+      lists: ObjectSet<FooInterface>;
+      children: Node[];
+      next?: Node;
+    }
+    interface Team {
+      members: OsdkBase<Employee>[];
+      department?: Department;
+    }
+    interface Department {
+      teams: Record<string, Team>;
+    }
+
+    const nodeReference: QueryDataType = {
+      type: "typeReference",
+      typeId: "node",
+    };
+    const nodeDefinition: QueryDataType = {
+      type: "struct",
+      fields: [
+        {
+          name: "owner",
+          fieldType: {
+            type: "interfaceObject",
+            interfaceTypeApiName: "FooInterface",
+          },
+        },
+        {
+          name: "lists",
+          fieldType: {
+            type: "interfaceObjectSet",
+            interfaceTypeApiName: "FooInterface",
+          },
+        },
+        {
+          name: "children",
+          fieldType: { type: "array", subType: nodeReference },
+        },
+        {
+          name: "next",
+          fieldType: {
+            type: "union",
+            unionTypes: [nodeReference, { type: "null" }],
+          },
+        },
+      ],
+    };
+
+    const nodeWireValue = (
+      primaryKeyValue: number,
+      links: { children?: DataValue[]; next?: DataValue } = {},
+    ): DataValue => ({
+      owner: { objectTypeApiName: "Employee", primaryKeyValue },
+      lists: { type: "interfaceBase", interfaceType: "FooInterface" },
+      children: [],
+      next: null,
+      ...links,
+    });
+
+    const hydratedOwner = ($primaryKey: number) => ({
+      $apiName: "FooInterface",
+      $objectType: "Employee",
+      $primaryKey,
+      $objectSpecifier: `Employee:${$primaryKey}`,
+      $title: undefined,
+    });
+
+    const registerQuery = (
+      apiName: string,
+      queryType: Pick<QueryTypeV2, "output" | "typeReferences"> &
+        Partial<Pick<QueryTypeV2, "parameters">>,
+      value: DataValue,
+    ): QueryDefinition => {
+      fauxFoundry.getDefaultOntology().registerQueryType(
+        {
+          apiName,
+          displayName: apiName,
+          parameters: {},
+          rid: `ri.function-registry.main.function.${apiName}`,
+          version: "0.0.1",
+          ...queryType,
+        },
+        () => ({ value }),
+      );
+      return { type: "query", apiName };
+    };
+
+    it("hydrates every populated level of a recursive struct", async () => {
+      const query = registerQuery(
+        "returnsRecursiveNode",
+        { output: nodeReference, typeReferences: { node: nodeDefinition } },
+        nodeWireValue(50030, {
+          children: [
+            nodeWireValue(50031, { children: [nodeWireValue(50032)] }),
+          ],
+          next: nodeWireValue(50033),
+        }),
+      );
+
+      const root = (await client(query).executeFunction()) as Node;
+
+      expect(root.owner).toEqual(hydratedOwner(50030));
+      expect(root.children[0].owner).toEqual(hydratedOwner(50031));
+      expect(root.children[0].children[0].owner).toEqual(hydratedOwner(50032));
+      expect(root.next?.owner).toEqual(hydratedOwner(50033));
+
+      const page = await root.children[0].children[0].lists.fetchPage();
+      expect(page.data.length).toBeGreaterThan(0);
+      expect(page.data.every((o) => o.$apiName === "FooInterface")).toBe(true);
+    });
+
+    it("leaves a null nullable reference unset", async () => {
+      const query = registerQuery(
+        "returnsNodeWithNullNext",
+        { output: nodeReference, typeReferences: { node: nodeDefinition } },
+        nodeWireValue(50030, { next: null }),
+      );
+
+      const root = (await client(query).executeFunction()) as Node;
+
+      expect(root.owner).toEqual(hydratedOwner(50030));
+      expect(root.next).toBeUndefined();
+    });
+
+    it("hydrates structs that reference each other through maps and nullable fields", async () => {
+      const query = registerQuery(
+        "returnsMutuallyRecursiveStructs",
+        {
+          output: { type: "typeReference", typeId: "department" },
+          typeReferences: {
+            department: {
+              type: "struct",
+              fields: [
+                {
+                  name: "teams",
+                  fieldType: {
+                    type: "entrySet",
+                    keyType: { type: "string" },
+                    valueType: { type: "typeReference", typeId: "team" },
+                  },
+                },
+              ],
+            },
+            team: {
+              type: "struct",
+              fields: [
+                {
+                  name: "members",
+                  fieldType: {
+                    type: "set",
+                    subType: {
+                      type: "object",
+                      objectApiName: "Employee",
+                      objectTypeApiName: "Employee",
+                    },
+                  },
+                },
+                {
+                  name: "department",
+                  fieldType: {
+                    type: "union",
+                    unionTypes: [
+                      { type: "typeReference", typeId: "department" },
+                      { type: "null" },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        },
+        {
+          teams: [
+            {
+              key: "outer",
+              value: {
+                members: [50030],
+                department: {
+                  teams: [
+                    {
+                      key: "inner",
+                      value: { members: [50031], department: null },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      );
+
+      const result = (await client(query).executeFunction()) as Department;
+
+      expect(result).toEqual({
+        teams: {
+          outer: {
+            members: [
+              {
+                $apiName: "Employee",
+                $objectType: "Employee",
+                $primaryKey: 50030,
+                $objectSpecifier: "Employee:50030",
+                $title: undefined,
+              },
+            ],
+            department: {
+              teams: {
+                inner: {
+                  members: [
+                    {
+                      $apiName: "Employee",
+                      $objectType: "Employee",
+                      $primaryKey: 50031,
+                      $objectSpecifier: "Employee:50031",
+                      $title: undefined,
+                    },
+                  ],
+                  department: undefined,
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+
+    it("rejects when the referenced definition is missing", async () => {
+      const query = registerQuery(
+        "returnsMissingReference",
+        { output: nodeReference, typeReferences: {} },
+        nodeWireValue(50030),
+      );
+
+      await expect(client(query).executeFunction()).rejects.toThrow(
+        "Missing definition for type reference node",
+      );
+    });
+
+    it("rejects when the reference does not point to a struct", async () => {
+      const query = registerQuery(
+        "returnsReferenceToItself",
+        { output: nodeReference, typeReferences: { node: nodeReference } },
+        nodeWireValue(50030),
+      );
+
+      await expect(client(query).executeFunction()).rejects.toThrow(
+        'Unsupported type "typeReference" for type reference node',
+      );
+    });
+
+    it("does not load definitions used only by parameters", async () => {
+      const query = registerQuery(
+        "returnsNodeWithUnrelatedParameter",
+        {
+          parameters: {
+            filter: {
+              dataType: { type: "typeReference", typeId: "filter" },
+              required: false,
+            },
+          },
+          output: nodeReference,
+          typeReferences: {
+            node: nodeDefinition,
+            filter: {
+              type: "struct",
+              fields: [
+                {
+                  name: "target",
+                  fieldType: {
+                    type: "object",
+                    objectApiName: "NotInOntology",
+                    objectTypeApiName: "NotInOntology",
+                  },
+                },
+              ],
+            },
+          },
+        },
+        nodeWireValue(50030),
+      );
+
+      const root = (await client(query).executeFunction()) as Node;
+
+      expect(root.owner).toEqual(hydratedOwner(50030));
+    });
+
+    it("hydrates referenced structs in streamed batches", async () => {
+      const query = registerQuery(
+        "streamsRecursiveNodes",
+        {
+          output: { type: "array", subType: nodeReference },
+          typeReferences: { node: nodeDefinition },
+        },
+        [],
+      );
+      const events = [
+        {
+          type: "data",
+          value: [nodeWireValue(50030, { next: nodeWireValue(50031) })],
+        },
+        { type: "data", value: [nodeWireValue(50032)] },
+      ];
+      apiServer.use(
+        msw.http.post(
+          `https://stack.palantir.com/api/v2/functions/queries/${query.apiName}/streamingExecute`,
+          () =>
+            new Response(
+              events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(""),
+              { headers: { "Content-Type": "text/event-stream" } },
+            ),
+          { once: true },
+        ),
+      );
+
+      const nodes: Node[] = [];
+      for await (const node of client(
+        __EXPERIMENTAL__NOT_SUPPORTED_YET__executeStreamingFunction,
+      ).executeStreamingFunction(query)) {
+        nodes.push(node as Node);
+      }
+
+      expect(nodes.map((node) => node.owner)).toEqual([
+        hydratedOwner(50030),
+        hydratedOwner(50032),
+      ]);
+      expect(nodes[0].next?.owner).toEqual(hydratedOwner(50031));
+      expect(nodes[1].next).toBeUndefined();
+      const page = await nodes[0].lists.fetchPage();
+      expect(page.data.length).toBeGreaterThan(0);
     });
   });
 
