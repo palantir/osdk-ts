@@ -725,8 +725,7 @@ describe("generatePerQueryDataFiles", () => {
         }
 
         export interface queryWithRecursiveType
-          extends QueryDefinition<queryWithRecursiveType.Signature>,
-            VersionBound<$ExpectedClientVersion> {
+          extends QueryDefinition<queryWithRecursiveType.Signature>, VersionBound<$ExpectedClientVersion> {
           __DefinitionMetadata?: {
             apiName: 'queryWithRecursiveType';
             rid: 'rid.query.recursive';
@@ -953,8 +952,7 @@ describe("generatePerQueryDataFiles", () => {
         }
 
         export interface queryWithMultipleTypeRefs
-          extends QueryDefinition<queryWithMultipleTypeRefs.Signature>,
-            VersionBound<$ExpectedClientVersion> {
+          extends QueryDefinition<queryWithMultipleTypeRefs.Signature>, VersionBound<$ExpectedClientVersion> {
           __DefinitionMetadata?: {
             apiName: 'queryWithMultipleTypeRefs';
             rid: 'rid.query.multi';
