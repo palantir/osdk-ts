@@ -505,6 +505,53 @@ describe("queries", () => {
       expect(root.next).toBeUndefined();
     });
 
+    it("handles a long linked list", async () => {
+      interface ListNode {
+        data: string;
+        next?: ListNode;
+      }
+      const listReference: QueryDataType = {
+        type: "typeReference",
+        typeId: "list",
+      };
+      let list: DataValue = { data: "last", next: null };
+      for (let i = 1; i < 2000; i++) {
+        list = { data: "node", next: list };
+      }
+      const query = registerQuery(
+        "returnsLongLinkedList",
+        {
+          output: listReference,
+          typeReferences: {
+            list: {
+              type: "struct",
+              fields: [
+                { name: "data", fieldType: { type: "string" } },
+                {
+                  name: "next",
+                  fieldType: {
+                    type: "union",
+                    unionTypes: [listReference, { type: "null" }],
+                  },
+                },
+              ],
+            },
+          },
+        },
+        list,
+      );
+
+      let node = (await client(query).executeFunction()) as ListNode;
+      let length = 1;
+      while (node.next != null) {
+        node = node.next;
+        length++;
+      }
+
+      expect(length).toBe(2000);
+      expect(node).toEqual({ data: "last", next: undefined });
+    });
+
     it("hydrates structs that reference each other through maps and nullable fields", async () => {
       const query = registerQuery(
         "returnsMutuallyRecursiveStructs",

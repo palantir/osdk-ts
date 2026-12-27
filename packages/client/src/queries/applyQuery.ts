@@ -260,6 +260,8 @@ export async function remapQueryResponse<
     }
 
     case "typeReference": {
+      // resume on a fresh stack so long reference chains do not overflow it
+      await Promise.resolve();
       return (await remapQueryResponse(
         client,
         getReferencedStruct(responseDataType, typeReferences),
