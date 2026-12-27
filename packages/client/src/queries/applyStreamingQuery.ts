@@ -72,7 +72,11 @@ export async function* applyStreamingQuery<
     },
   );
 
-  const definitions = await getRequiredDefinitions(qd.output, client);
+  const definitions = await getRequiredDefinitions(
+    qd.output,
+    client,
+    qd.typeReferences,
+  );
 
   for await (const event of response) {
     if (event.type !== "data") continue;
@@ -82,6 +86,7 @@ export async function* applyStreamingQuery<
       qd.output,
       event.value,
       definitions,
+      qd.typeReferences,
     );
 
     if (qd.output.type === "array" && Array.isArray(remapped)) {

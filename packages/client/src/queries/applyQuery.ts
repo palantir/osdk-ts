@@ -86,12 +86,14 @@ export async function applyQuery<
   const objectOutputDefs = await getRequiredDefinitions(
     (await qd).output,
     client,
+    (await qd).typeReferences,
   );
   const remappedResponse = await remapQueryResponse(
     client,
     (await qd).output,
     response.value,
     objectOutputDefs,
+    (await qd).typeReferences,
   );
   return remappedResponse as QueryReturnType<CompileTimeMetadata<QD>["output"]>;
 }
@@ -120,6 +122,7 @@ export async function remapQueryResponse<
   responseDataType: T,
   responseValue: DataValue,
   definitions: Map<string, ObjectOrInterfaceDefinition>,
+  typeReferences?: QueryMetadata["typeReferences"],
 ): Promise<QueryReturnType<T>> {
   // handle null responses
   if (responseValue == null) {
@@ -142,6 +145,7 @@ export async function remapQueryResponse<
           responseDataType.array,
           responseValue[i],
           definitions,
+          typeReferences,
         );
       }
 
@@ -155,6 +159,7 @@ export async function remapQueryResponse<
           responseDataType.set,
           responseValue[i],
           definitions,
+          typeReferences,
         );
       }
 
@@ -246,11 +251,24 @@ export async function remapQueryResponse<
             subtype,
             responseValue[key],
             definitions,
+            typeReferences,
           );
         }
       }
 
       return responseValue as QueryReturnType<typeof responseDataType>;
+    }
+
+    case "typeReference": {
+      // resume on a fresh stack so long reference chains do not overflow it
+      await Promise.resolve();
+      return (await remapQueryResponse(
+        client,
+        getReferencedStruct(responseDataType, typeReferences),
+        responseValue,
+        definitions,
+        typeReferences,
+      )) as QueryReturnType<typeof responseDataType>;
     }
 
     case "map": {
@@ -276,6 +294,7 @@ export async function remapQueryResponse<
           responseDataType.valueType,
           entry.value,
           definitions,
+          typeReferences,
         );
         map[key] = value;
       }
@@ -315,6 +334,8 @@ export async function remapQueryResponse<
 export async function getRequiredDefinitions(
   dataType: QueryDataTypeDefinition,
   client: MinimalClient,
+  typeReferences?: QueryMetadata["typeReferences"],
+  visitedTypeIds: Set<string> = new Set(),
 ): Promise<Map<string, ObjectOrInterfaceDefinition>> {
   const result = new Map<string, ObjectOrInterfaceDefinition>();
   switch (dataType.type) {
@@ -349,17 +370,29 @@ export async function getRequiredDefinitions(
     }
 
     case "set": {
-      return getRequiredDefinitions(dataType.set, client);
+      return getRequiredDefinitions(
+        dataType.set,
+        client,
+        typeReferences,
+        visitedTypeIds,
+      );
     }
     case "array": {
-      return getRequiredDefinitions(dataType.array, client);
+      return getRequiredDefinitions(
+        dataType.array,
+        client,
+        typeReferences,
+        visitedTypeIds,
+      );
     }
 
     case "map": {
       const types = [dataType.keyType, dataType.valueType];
 
       const allDefs = await Promise.all(
-        types.map((value) => getRequiredDefinitions(value, client)),
+        types.map((value) =>
+          getRequiredDefinitions(value, client, typeReferences, visitedTypeIds),
+        ),
       );
 
       for (const defs of allDefs) {
@@ -374,7 +407,9 @@ export async function getRequiredDefinitions(
       const structValues = Object.values(dataType.struct);
 
       const allDefs = await Promise.all(
-        structValues.map((value) => getRequiredDefinitions(value, client)),
+        structValues.map((value) =>
+          getRequiredDefinitions(value, client, typeReferences, visitedTypeIds),
+        ),
       );
 
       for (const defs of allDefs) {
@@ -384,6 +419,20 @@ export async function getRequiredDefinitions(
       }
       break;
     }
+
+    case "typeReference": {
+      if (visitedTypeIds.has(dataType.typeId)) {
+        break;
+      }
+      visitedTypeIds.add(dataType.typeId);
+      return getRequiredDefinitions(
+        getReferencedStruct(dataType, typeReferences),
+        client,
+        typeReferences,
+        visitedTypeIds,
+      );
+    }
+
     case "attachment":
     case "boolean":
     case "date":
@@ -397,7 +446,6 @@ export async function getRequiredDefinitions(
     case "threeDimensionalAggregation":
     case "timestamp":
     case "twoDimensionalAggregation":
-    case "typeReference":
     case "union":
       break;
     default: {
@@ -408,6 +456,23 @@ export async function getRequiredDefinitions(
 
   return result;
 }
+
+function getReferencedStruct(
+  { typeId }: Extract<QueryDataTypeDefinition, { type: "typeReference" }>,
+  typeReferences: QueryMetadata["typeReferences"],
+): Extract<QueryDataTypeDefinition, { type: "struct" }> {
+  const definition = typeReferences?.[typeId];
+  if (definition == null) {
+    throw new Error(`Missing definition for type reference ${typeId}`);
+  }
+  if (definition.type !== "struct") {
+    throw new Error(
+      `Unsupported type "${definition.type}" for type reference ${typeId}`,
+    );
+  }
+  return definition;
+}
+
 function requiresConversion(dataType: QueryDataTypeDefinition): boolean {
   switch (dataType.type) {
     case "boolean":
@@ -419,7 +484,6 @@ function requiresConversion(dataType: QueryDataTypeDefinition): boolean {
     case "long":
     case "string":
     case "timestamp":
-    case "typeReference":
       return false;
 
     case "union":
@@ -444,6 +508,7 @@ function requiresConversion(dataType: QueryDataTypeDefinition): boolean {
     case "threeDimensionalAggregation":
     case "object":
     case "interface":
+    case "typeReference":
       return true;
 
     default: {
