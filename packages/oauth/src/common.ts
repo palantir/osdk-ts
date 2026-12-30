@@ -22,7 +22,6 @@ import type {
 } from "oauth4webapi";
 import { processRevocationResponse, revocationRequest } from "oauth4webapi";
 import invariant from "tiny-invariant";
-import { TypedEventTarget } from "typescript-event-target";
 
 import type { BaseOauthClient, Events } from "./BaseOauthClient.js";
 import { throwIfError } from "./throwIfError.js";
@@ -171,7 +170,13 @@ export function common<
   ) => Token;
 } {
   let token: Token | undefined;
-  const eventTarget = new TypedEventTarget<Events>();
+  const eventTarget = new EventTarget();
+  const addEventListener = eventTarget.addEventListener.bind(
+    eventTarget,
+  ) as BaseOauthClient<keyof Events & string>["addEventListener"];
+  const removeEventListener = eventTarget.removeEventListener.bind(
+    eventTarget,
+  ) as BaseOauthClient<keyof Events & string>["removeEventListener"];
 
   function makeTokenAndSaveRefresh(
     resp: OAuth2TokenEndpointResponse,
@@ -195,10 +200,7 @@ export function common<
       expires_at: Date.now() + expires_in * 1000,
     };
 
-    eventTarget.dispatchTypedEvent(
-      type,
-      new CustomEvent(type, { detail: token }),
-    );
+    eventTarget.dispatchEvent(new CustomEvent(type, { detail: token }));
     return token;
   }
 
@@ -229,7 +231,7 @@ export function common<
     removeLocal(client, storage);
     token = undefined;
     throwIfError(result);
-    eventTarget.dispatchTypedEvent("signOut", new Event("signOut"));
+    eventTarget.dispatchEvent(new Event("signOut"));
   }
 
   let pendingSignIn: Promise<Token> | undefined;
@@ -245,8 +247,8 @@ export function common<
     }
   }
 
-  eventTarget.addEventListener("signIn", restartRefreshTimer);
-  eventTarget.addEventListener("refresh", restartRefreshTimer);
+  addEventListener("signIn", restartRefreshTimer);
+  addEventListener("refresh", restartRefreshTimer);
 
   function getTokenOrUndefined() {
     if (!token || Date.now() >= token.expires_at) {
@@ -268,12 +270,8 @@ export function common<
       signOut,
       rmTimeout,
       getTokenOrUndefined,
-      addEventListener: eventTarget.addEventListener.bind(
-        eventTarget,
-      ) as typeof eventTarget.addEventListener,
-      removeEventListener: eventTarget.removeEventListener.bind(
-        eventTarget,
-      ) as typeof eventTarget.removeEventListener,
+      addEventListener,
+      removeEventListener,
     },
   );
 
