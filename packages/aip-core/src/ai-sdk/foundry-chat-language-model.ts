@@ -251,7 +251,12 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
     let sentStart = false;
     const textId = "text-0";
     let textStarted = false;
-    const toolInputStarted = new Set<string>();
+    // Only the first delta usually carries the ID and name. Subsequent
+    // argument fragments identify their call by index, even when interleaved.
+    const toolCalls = new Map<
+      number,
+      { id: string; toolName?: string; input: string }
+    >();
 
     return new ReadableStream<LanguageModelV3StreamPart>({
       pull: async (controller) => {
@@ -327,24 +332,35 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
 
             if (delta.tool_calls != null) {
               for (const tc of delta.tool_calls) {
-                const id = tc.id ?? `tool-${tc.index}`;
-                if (tc.function?.name != null && !toolInputStarted.has(id)) {
+                if (typeof tc.index !== "number") continue;
+                let call = toolCalls.get(tc.index);
+                if (call == null) {
+                  call = { id: tc.id ?? `tool-${tc.index}`, input: "" };
+                  toolCalls.set(tc.index, call);
+                }
+
+                let inputDelta = tc.function?.arguments;
+                call.input += inputDelta ?? "";
+                if (call.toolName == null) {
+                  if (!tc.function?.name) continue;
+                  call.toolName = tc.function.name;
+                  // Include any arguments buffered before the name arrived.
+                  if (call.input.length > 0) inputDelta = call.input;
                   if (textStarted) {
                     textStarted = false;
                     controller.enqueue({ type: "text-end", id: textId });
                   }
-                  toolInputStarted.add(id);
                   controller.enqueue({
                     type: "tool-input-start",
-                    id,
-                    toolName: tc.function.name,
+                    id: call.id,
+                    toolName: call.toolName,
                   });
                 }
-                if (tc.function?.arguments != null) {
+                if (inputDelta != null) {
                   controller.enqueue({
                     type: "tool-input-delta",
-                    id,
-                    delta: tc.function.arguments,
+                    id: call.id,
+                    delta: inputDelta,
                   });
                 }
               }
@@ -356,13 +372,24 @@ export class FoundryChatLanguageModel implements LanguageModelV3 {
                 textStarted = false;
                 controller.enqueue({ type: "text-end", id: textId });
               }
-              for (const id of toolInputStarted) {
+              const reason = mapFinishReason(finishReason);
+              for (const { id, toolName, input } of toolCalls.values()) {
+                if (toolName == null) continue;
                 controller.enqueue({ type: "tool-input-end", id });
+                if (reason.unified === "tool-calls") {
+                  controller.enqueue({
+                    type: "tool-call",
+                    toolCallId: id,
+                    toolName,
+                    input,
+                  });
+                }
               }
+              toolCalls.clear();
               controller.enqueue({
                 type: "finish",
                 usage: mapUsage(chunk.usage),
-                finishReason: mapFinishReason(finishReason),
+                finishReason: reason,
               });
             }
           }

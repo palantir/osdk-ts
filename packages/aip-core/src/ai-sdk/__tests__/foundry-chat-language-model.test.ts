@@ -17,6 +17,7 @@
 import type {
   LanguageModelV3CallOptions,
   LanguageModelV3Prompt,
+  LanguageModelV3StreamPart,
 } from "@ai-sdk/provider";
 import { describe, expect, it, vi } from "vitest";
 
@@ -263,6 +264,166 @@ describe("FoundryChatLanguageModel", () => {
   });
 
   describe("doStream", () => {
+    async function streamToolParts(
+      deltas: Array<{
+        index: number;
+        id?: string;
+        name?: string;
+        arguments?: string;
+      }>,
+      finishReason: string | null,
+    ): Promise<LanguageModelV3StreamPart[]> {
+      const choices = deltas.map(({ index, id, name, arguments: args }) => ({
+        index: 0,
+        delta: {
+          tool_calls: [{ index, id, function: { name, arguments: args } }],
+        },
+        finish_reason: null,
+      }));
+      const frames =
+        finishReason == null
+          ? choices
+          : [...choices, { index: 0, delta: {}, finish_reason: finishReason }];
+      const responseBody =
+        frames
+          .map((choice) => {
+            const chunk = {
+              id: "chatcmpl-s1",
+              object: "chat.completion.chunk",
+              created: 1_700_000_000,
+              model: "gpt-4o",
+              choices: [choice],
+            };
+            return `data: ${JSON.stringify(chunk)}\n\n`;
+          })
+          .join("") + "data: [DONE]\n\n";
+
+      const { model } = createModel({ stream: true, responseBody });
+      const { stream } = await model.doStream(callOptions());
+      const reader = stream.getReader();
+      const parts: LanguageModelV3StreamPart[] = [];
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) return parts;
+        if (
+          value.type !== "stream-start" &&
+          value.type !== "response-metadata"
+        ) {
+          parts.push(value);
+        }
+      }
+    }
+
+    it("keeps the original ID through argument deltas and emits the call before finish", async () => {
+      const parts = await streamToolParts(
+        [
+          { index: 0, id: "call_1", name: "getWeather", arguments: "" },
+          { index: 0, arguments: '{"city":' },
+          { index: 0, arguments: '"London"}' },
+        ],
+        "tool_calls",
+      );
+
+      expect(parts).toEqual([
+        { type: "tool-input-start", id: "call_1", toolName: "getWeather" },
+        { type: "tool-input-delta", id: "call_1", delta: "" },
+        { type: "tool-input-delta", id: "call_1", delta: '{"city":' },
+        { type: "tool-input-delta", id: "call_1", delta: '"London"}' },
+        { type: "tool-input-end", id: "call_1" },
+        {
+          type: "tool-call",
+          toolCallId: "call_1",
+          toolName: "getWeather",
+          input: '{"city":"London"}',
+        },
+        expect.objectContaining({
+          type: "finish",
+          finishReason: { unified: "tool-calls", raw: "tool_calls" },
+        }),
+      ]);
+    });
+
+    it("keeps interleaved calls separate when their arguments finish in reverse order", async () => {
+      const parts = await streamToolParts(
+        [
+          { index: 0, id: "first", name: "getWeather", arguments: '{"city":' },
+          { index: 1, id: "second", name: "getTime", arguments: '{"zone":' },
+          { index: 1, arguments: '"UTC"}' },
+          { index: 0, arguments: '"Paris"}' },
+        ],
+        "tool_calls",
+      );
+
+      expect(parts.filter((part) => part.type === "tool-call")).toEqual([
+        {
+          type: "tool-call",
+          toolCallId: "first",
+          toolName: "getWeather",
+          input: '{"city":"Paris"}',
+        },
+        {
+          type: "tool-call",
+          toolCallId: "second",
+          toolName: "getTime",
+          input: '{"zone":"UTC"}',
+        },
+      ]);
+    });
+
+    it("emits a complete single-chunk call even without a subsequent argument delta", async () => {
+      const parts = await streamToolParts(
+        [{ index: 0, id: "clock", name: "getTime", arguments: "{}" }],
+        "tool_calls",
+      );
+
+      expect(parts.filter((part) => part.type === "tool-call")).toEqual([
+        {
+          type: "tool-call",
+          toolCallId: "clock",
+          toolName: "getTime",
+          input: "{}",
+        },
+      ]);
+    });
+
+    it("buffers input until the tool name arrives", async () => {
+      const parts = await streamToolParts(
+        [
+          { index: 0, id: "call_1", arguments: '{"city":' },
+          { index: 0, name: "getWeather", arguments: '"Tokyo"}' },
+        ],
+        "tool_calls",
+      );
+
+      expect(parts.slice(0, 2)).toEqual([
+        { type: "tool-input-start", id: "call_1", toolName: "getWeather" },
+        { type: "tool-input-delta", id: "call_1", delta: '{"city":"Tokyo"}' },
+      ]);
+    });
+
+    it("ends truncated input without asking the SDK to execute it", async () => {
+      const parts = await streamToolParts(
+        [{ index: 0, id: "call_1", name: "getWeather", arguments: '{"city":' }],
+        "length",
+      );
+
+      expect(parts.map((part) => part.type)).toEqual([
+        "tool-input-start",
+        "tool-input-delta",
+        "tool-input-end",
+        "finish",
+      ]);
+    });
+
+    it("does not emit a call if the stream ends without a finish reason", async () => {
+      const parts = await streamToolParts(
+        [{ index: 0, id: "call_1", name: "getTime", arguments: "{}" }],
+        null,
+      );
+
+      expect(parts.filter((part) => part.type === "tool-call")).toEqual([]);
+    });
+
     it("parses SSE stream into AI SDK stream parts", async () => {
       const sseBody = [
         `data: ${JSON.stringify({
