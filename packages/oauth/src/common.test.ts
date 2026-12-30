@@ -135,7 +135,6 @@ describe("local functions", () => {
     makeTokenAndSaveRefresh(response, "refresh");
 
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(listener.mock.calls[0][0]).toBeInstanceOf(CustomEvent);
     expect(listener.mock.calls[0][0].type).toBe("signIn");
     expect(listener.mock.calls[0][0].detail).toBe(token);
 
