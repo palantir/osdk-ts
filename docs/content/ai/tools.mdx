@@ -300,6 +300,8 @@ Call `runProposalTool` from your loop's `runTool` for `proposeJobTitleChange`, a
 
 The AI SDK provider in `@osdk/aip-core/ai-sdk` accepts Zod schemas, runs each tool's `execute` for you, and loops until a stop condition. It needs `ai` version 6.
 
+When you use `streamText` from `ai`, the provider assembles each tool's arguments separately, even if the model streams several calls at once. Wait for the SDK to run `execute`. Calling the tool yourself on a `tool-input-delta` event can run it twice or pass incomplete input.
+
 ```npm
 npm install @osdk/aip-core ai @ai-sdk/provider zod
 ```
