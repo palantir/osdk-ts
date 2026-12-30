@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { OAuth2TokenEndpointResponse } from "oauth4webapi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -107,5 +108,40 @@ describe("local functions", () => {
         requestedScopes: "yay:my-fun-scope sad:my-boring-scope",
       }),
     );
+  });
+
+  it("notifies sign in listeners until they are removed", () => {
+    const client = { client_id: "hi_mom" };
+    const { getToken, makeTokenAndSaveRefresh } = common(
+      client,
+      createAuthorizationServer("multipass", "https://stack.palantir.com"),
+      vi.fn(),
+      {},
+      undefined,
+      undefined,
+      "api:read-data",
+      globalThis.localStorage,
+    );
+    const listener = vi.fn();
+    const response: OAuth2TokenEndpointResponse = {
+      refresh_token: "refresh",
+      access_token: "access",
+      token_type: "bearer",
+      expires_in: 10_000,
+    };
+
+    getToken.addEventListener("signIn", listener);
+    const token = makeTokenAndSaveRefresh(response, "signIn");
+    makeTokenAndSaveRefresh(response, "refresh");
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener.mock.calls[0][0]).toBeInstanceOf(CustomEvent);
+    expect(listener.mock.calls[0][0].type).toBe("signIn");
+    expect(listener.mock.calls[0][0].detail).toBe(token);
+
+    getToken.removeEventListener("signIn", listener);
+    makeTokenAndSaveRefresh(response, "signIn");
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
